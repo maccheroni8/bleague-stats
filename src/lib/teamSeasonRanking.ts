@@ -148,7 +148,7 @@ export const MOVED_TO_MISC_KEYS: ReadonlySet<string> = new Set(["japanesePts3", 
 /** 状態の条件（スタッツの条件）の項目に出さない列。試合ログの合計だけでは値が決まらない（索引を読んで初めて入る）ため */
 const CONDITION_EXCLUDED_KEYS: ReadonlySet<string> = new Set(["offfoul", "charge", "livetov", "livetovpct"]);
 
-/** 区間（Q別・前後半・延長・クラッチ）を選んでいるときに値を出せない列（ライブ／デッドボールのターンオーバーは試合全体の記録だけ） */
+/** 区間（Q別・前後半・延長・クラッチタイム）を選んでいるときに値を出せない列（ライブ／デッドボールのターンオーバーは試合全体の記録だけ） */
 const PERIOD_UNAVAILABLE_KEYS: ReadonlySet<string> = INDEX_UNAVAILABLE_COLUMN_KEYS;
 
 /** keys に当てはまる列を「-」固定にする（順位は付かない） */
@@ -298,7 +298,7 @@ export function useTeamSeasonRanking(
       }
       return { team, gamesPlayed: scoped.length, wins, losses: scoped.length - wins, totals: logTotals };
     });
-    // 延長のランキングは、延長のあった試合が3試合以上のチームだけ（256章の決定4）。クラッチも同じ（クラッチタイムになった試合が3試合以上。設計書375章）
+    // 延長のランキングは、延長のあった試合が3試合以上のチームだけ（256章の決定4）。クラッチタイムも同じ（クラッチタイムになった試合が3試合以上。設計書375章）
     return periodActive && (period === "ot" || period === "clutch") ? all.filter((r) => r.gamesPlayed >= OVERTIME_MIN_TEAM_GAMES_FOR_RANKING) : all;
   }, [teams, gameLogsByTeam, scopedLogsByTeam, periodActive, periodSource, period, classActive, classSource, classPeriodMissing, splitClass, perspective, foulIndexActive, foulIndexPending, classFoulPending, classFoulNeeded, classFoul]);
 

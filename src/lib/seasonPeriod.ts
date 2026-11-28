@@ -43,8 +43,8 @@ import {
 } from "./playerSeasonBoxscore";
 import type { GameTeamInfo } from "./situational";
 
-/** クラッチ（第4Q・延長の残り5:00以下で5点差以内。shared/clutchTime.ts。設計書375章）。periods は索引の仮のピリオド番号で、試合の生データにはこの番号のプレーは無い */
-export const CLUTCH_PERIOD_OPTION: PeriodRangeOption = { value: "clutch", label: "クラッチ", periods: [CLUTCH_PERIOD] };
+/** クラッチタイム（第4Q・延長の残り5:00以下で5点差以内。shared/clutchTime.ts。設計書375章）。periods は索引の仮のピリオド番号で、試合の生データにはこの番号のプレーは無い */
+export const CLUTCH_PERIOD_OPTION: PeriodRangeOption = { value: "clutch", label: "クラッチタイム", periods: [CLUTCH_PERIOD] };
 
 /** 延長のピリオド番号（第1延長が5）。生データを使う表（アシストの関係性など）が延長を絞り込むときに使う。10回の延長まで */
 const OVERTIME_PERIOD_NUMBERS = Array.from({ length: 10 }, (_, i) => 5 + i);
@@ -57,8 +57,8 @@ export const SEASON_PERIOD_OPTIONS: PeriodRangeOption[] = [
 ];
 
 /**
- * クラッチを除いた選択肢。試合の生データ（プレーバイプレー・ショット）をピリオド番号で絞る表（ショットチャート・ラインナップの出場区間など）用。
- * クラッチはピリオド番号では絞れないので、索引から読む表だけで選べる（設計書375章）
+ * クラッチタイムを除いた選択肢。試合の生データ（プレーバイプレー・ショット）をピリオド番号で絞る表（ショットチャート・ラインナップの出場区間など）用。
+ * クラッチタイムはピリオド番号では絞れないので、索引から読む表だけで選べる（設計書375章）
  */
 export const SEASON_PERIOD_OPTIONS_NO_CLUTCH: PeriodRangeOption[] = SEASON_PERIOD_OPTIONS.filter((o) => o.value !== "clutch");
 
@@ -70,12 +70,12 @@ export function seasonPeriodOption(value: PeriodRangeValue): PeriodRangeOption {
 export const OVERTIME_MIN_GAMES = 3;
 export const OVERTIME_ELIGIBILITY_LABEL = `延長に出た試合が${OVERTIME_MIN_GAMES}試合以上`;
 export const OVERTIME_ELIGIBILITY_REASON = `延長は、${OVERTIME_ELIGIBILITY_LABEL}の選手が対象です（出場率などの掲載基準は使いません）。`;
-/** Shooting（スポーツナビの記録）はプレーバイプレーと結び付かず、クラッチの判定ができないので出さない（設計書375章。2段階目の候補） */
-export const SHOOTING_CLUTCH_UNSUPPORTED_REASON = "Shooting（スポーツナビの記録）は、クラッチでは出せません（Q別・前後半・延長は選べます）。";
-/** クラッチのランキングの掲載基準: クラッチに出た試合の数（延長と同じ数。設計書375章） */
+/** Shooting（スポーツナビの記録）はプレーバイプレーと結び付かず、クラッチタイムの判定ができないので出さない（設計書375章。2段階目の候補） */
+export const SHOOTING_CLUTCH_UNSUPPORTED_REASON = "Shooting（スポーツナビの記録）は、クラッチタイムでは出せません（Q別・前後半・延長は選べます）。";
+/** クラッチタイムのランキングの掲載基準: クラッチタイムに出た試合の数（延長と同じ数。設計書375章） */
 export const CLUTCH_ELIGIBILITY_LABEL = `クラッチタイムに出た試合が${OVERTIME_MIN_GAMES}試合以上`;
-export const CLUTCH_ELIGIBILITY_REASON = `クラッチは、${CLUTCH_ELIGIBILITY_LABEL}の選手が対象です（出場率などの掲載基準は使いません）。`;
-/** 延長・クラッチの掲載基準の表示（それ以外の区間は null） */
+export const CLUTCH_ELIGIBILITY_REASON = `クラッチタイムは、${CLUTCH_ELIGIBILITY_LABEL}の選手が対象です（出場率などの掲載基準は使いません）。`;
+/** 延長・クラッチタイムの掲載基準の表示（それ以外の区間は null） */
 export function subsetEligibilityLabel(period: string): string | null {
   return period === "ot" ? OVERTIME_ELIGIBILITY_LABEL : period === "clutch" ? CLUTCH_ELIGIBILITY_LABEL : null;
 }
@@ -261,7 +261,7 @@ export function seasonPeriodTotalsOf(
     }
   }
   if (isSubsetPeriod(value) && !found) return null;
-  // クラッチの被ファウルは「値なし」（画面は「-」。periodIndex.ts の periodGameAt と同じ。設計書375章）
+  // クラッチタイムの被ファウルは「値なし」（画面は「-」。periodIndex.ts の periodGameAt と同じ。設計書375章）
   if (value === "clutch") sum.foulsDrawn = Number.NaN;
   const ownRow = g * 2 + (isHome ? 0 : 1);
   const oppRow = g * 2 + (isHome ? 1 : 0);
@@ -282,7 +282,7 @@ export function seasonPeriodTotalsOf(
   };
 }
 
-/** 延長（クラッチ）に出た試合が基準以上の選手の選手ID（シーズン全体・試合区分を問わない） */
+/** 延長（クラッチタイム）に出た試合が基準以上の選手の選手ID（シーズン全体・試合区分を問わない） */
 export function overtimeCandidates(source: SeasonPeriodSource, minGames: number, atom: "ot" | "clutch" = "ot"): Set<string> {
   const otAtom = PERIOD_ATOMS.indexOf(atom);
   const counts = new Map<number, number>();
@@ -303,24 +303,24 @@ export function overtimeCandidates(source: SeasonPeriodSource, minGames: number,
   return ids;
 }
 
-/** クラッチ出場率の初期値（%）。つまみは0〜100%・10%刻み（ランキング（個人）のクラッチの掲載基準。設計書479章） */
+/** クラッチタイム出場率の初期値（%）。つまみは0〜100%・10%刻み（ランキング（個人）のクラッチタイムの掲載基準。設計書479章） */
 export const CLUTCH_RATIO_DEFAULT = 50;
 export const CLUTCH_RATIO_STEP = 10;
-/** 掲載基準の書き方（条件の行・保存画像のサブタイトル）。「クラッチ出場率50%以上」 */
+/** 掲載基準の書き方（条件の行・保存画像のサブタイトル）。「クラッチタイム出場率50%以上」 */
 export function clutchRatioLabel(percent: number): string {
-  return `クラッチ出場率${percent}%以上`;
+  return `クラッチタイム出場率${percent}%以上`;
 }
-export const CLUTCH_RATIO_REASON = `クラッチは、チームのクラッチになった試合のうち一定の割合以上に出場した選手が対象です（最低${OVERTIME_MIN_GAMES}試合。出場率などの掲載基準は使いません）。`;
+export const CLUTCH_RATIO_REASON = `クラッチタイムは、チームのクラッチタイムになった試合のうち一定の割合以上に出場した選手が対象です（最低${OVERTIME_MIN_GAMES}試合。出場率などの掲載基準は使いません）。`;
 
-/** 1人のクラッチ出場の数: played＝クラッチタイムに1秒以上出た試合、teamGames＝所属していた期間（チームごとの最初〜最後の出場試合の間）のチームのクラッチになった試合 */
+/** 1人のクラッチタイム出場の数: played＝クラッチタイムに1秒以上出た試合、teamGames＝所属していた期間（チームごとの最初〜最後の出場試合の間）のチームのクラッチタイムになった試合 */
 export interface ClutchAppearance {
   played: number;
   teamGames: number;
 }
 
 /**
- * クラッチ出場率の元になる数を、選手ごとに数える（索引だけから。保存キーの対象のファイルは使わない）。
- * チームのクラッチになった試合＝チームのピリオド別の索引のクラッチの区間に値がある試合（前後半5分の特別な試合・判定できない試合は無し）。
+ * クラッチタイム出場率の元になる数を、選手ごとに数える（索引だけから。保存キーの対象のファイルは使わない）。
+ * チームのクラッチタイムになった試合＝チームのピリオド別の索引のクラッチタイムの区間に値がある試合（前後半5分の特別な試合・判定できない試合は無し）。
  * 所属していた期間＝その選手が出場した試合の索引の行（出場した試合だけ）で、チームごとに最初の試合から最後の試合まで。途中で移籍した選手はチームごとの分母を足す
  */
 export function clutchAppearances(source: SeasonPeriodSource): Map<string, ClutchAppearance> {
@@ -329,7 +329,7 @@ export function clutchAppearances(source: SeasonPeriodSource): Map<string, Clutc
   const { rows, games, teams, players } = pv.file;
   const clutchPts = teamPeriod.rows.counts["clutch.pts"];
   const teamId = (g: number, home: boolean) => teams[(home ? games.home : games.away)[g]!]![0];
-  // チームごとの、クラッチになった試合の試合の番号（索引の試合の並び順）
+  // チームごとの、クラッチタイムになった試合の試合の番号（索引の試合の並び順）
   const clutchGamesByTeam = new Map<string, number[]>();
   for (let g = 0; g < games.key.length; g++) {
     const no = teamGameNo.get(games.key[g]!);
@@ -342,7 +342,7 @@ export function clutchAppearances(source: SeasonPeriodSource): Map<string, Clutc
       else clutchGamesByTeam.set(id, [g]);
     }
   }
-  // 選手×チームごとに、最初・最後に出場した試合の番号と、クラッチに出た試合数
+  // 選手×チームごとに、最初・最後に出場した試合の番号と、クラッチタイムに出た試合数
   const spans = new Map<string, { player: number; team: string; first: number; last: number; played: number }>();
   for (let i = 0; i < pv.size; i++) {
     const p = rows.player[i]!;
@@ -379,7 +379,7 @@ export function clutchAppearances(source: SeasonPeriodSource): Map<string, Clutc
   return out;
 }
 
-/** クラッチのランキングの対象: クラッチに出た試合が minGames 以上で、クラッチ出場率（出た試合÷チームのクラッチになった試合）が minPercent% 以上の選手の選手ID */
+/** クラッチタイムのランキングの対象: クラッチタイムに出た試合が minGames 以上で、クラッチタイム出場率（出た試合÷チームのクラッチタイムになった試合）が minPercent% 以上の選手の選手ID */
 export function clutchCandidates(source: SeasonPeriodSource, minGames: number, minPercent: number): Set<string> {
   const ids = new Set<string>();
   for (const [id, a] of clutchAppearances(source)) {

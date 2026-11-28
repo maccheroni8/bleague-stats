@@ -1162,7 +1162,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
     return [...byId.entries()].map(([teamId, teamName]) => ({ teamId, label: teamShortName(teamId, teamName) }));
   }, [shotChartOwnTeamByScheduleKey]);
 
-  // ショットはピリオド番号で絞るので、クラッチは選べない（設計書375章）
+  // ショットはピリオド番号で絞るので、クラッチタイムは選べない（設計書375章）
   const shotChartPeriodOption = SEASON_PERIOD_OPTIONS_NO_CLUTCH.find((o) => o.value === shotChartPeriod);
   const filteredSeasonShotEvents = useMemo(() => {
     if (!seasonShotGameData) return [];
@@ -1839,7 +1839,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
       const rawGame = periodRawGames.get(g.scheduleKey);
       if (!rawGame) continue;
       readyCount++;
-      // クラッチは、試合の生データにクラッチのプレー（仮のピリオド）を足した写しで数える。クラッチにならなかった試合は数えない（設計書375章）
+      // クラッチタイムは、試合の生データにクラッチタイムのプレー（仮のピリオド）を足した写しで数える。クラッチタイムにならなかった試合は数えない（設計書375章）
       const game = situationalStatsPeriod === "clutch" && rawGame.raw.PlayByPlays.length > 0 ? gameWithClutchView(rawGame) : rawGame;
       if (!game) continue;
       if (game.raw.PlayByPlays.length === 0) {

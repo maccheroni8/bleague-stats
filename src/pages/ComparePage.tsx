@@ -116,7 +116,7 @@ interface SlotValue {
   /** レギュラー/プレーオフ/合算。詳細ページの比較タブは全スロット共通だが、このページでは
    * 「スロット1はレギュラー、スロット2はプレーオフ」のような比較ができるようスロットごとに持つ */
   gameType: SeasonGameTypeFilter;
-  /** Q別・前後半・延長・クラッチ（"all"＝試合全体） */
+  /** Q別・前後半・延長・クラッチタイム（"all"＝試合全体） */
   period: PeriodRangeValue;
   /** 登録区分（チームのスロットだけ。"all"＝全選手。選手のスロットは常に "all"） */
   cls: string;
@@ -126,7 +126,7 @@ interface SlotValue {
 // スロットは "id@season"（?t0=703@2018-19 等。paramが無ければ「そのスロットは未上書き＝ページの
 // デフォルトシーズン＋デフォルトIDを使う」）、そのスロットのシチュエーション別フィルタは
 // JSON（?tf0=...、無指定＝シーズン全体）、そのスロットの
-// レギュラー・プレーオフ・合算は tg0/pg0（無指定＝レギュラー）、Q別・前後半・延長・クラッチは tq0/pq0（無指定＝試合全体）、
+// レギュラー・プレーオフ・合算は tg0/pg0（無指定＝レギュラー）、Q別・前後半・延長・クラッチタイムは tq0/pq0（無指定＝試合全体）、
 // チームの登録区分は tc0（無指定＝全選手。ランキングの cls と同じ書き方）、共通の軸は cat（カテゴリタブ）/
 // v（自チーム・opp・+/-、チーム版のみ）で持つ。共有・リロードで再現できる
 function parseSlotParam(raw: string | null): { id: string; season: string } | null {
@@ -426,7 +426,7 @@ function TeamCompareView({
   // 「リーグ平均」（DESIGN.md 149章）もチームと同じ枠で選べる（シーズン・試合種別は選べる。シチュエーションの絞り込みは無し）
   const valid = slots.map((s, i) => !!s.id && (s.id === LEAGUE_TEAM_ID ? !!lists[i] : !!lists[i]?.some((t) => t.teamId === s.id)));
   // スロットごとに独立して（そのスロットが選択されて初めて）取得する。3つのフックは固定数の呼び出し
-  // Q別・前後半・延長・クラッチ、または登録区分を選んだスロットは、値も順位もランキング（チーム・シーズン成績）と同じ集計から出す（試合の生データは読まない）
+  // Q別・前後半・延長・クラッチタイム、または登録区分を選んだスロットは、値も順位もランキング（チーム・シーズン成績）と同じ集計から出す（試合の生データは読まない）
   const overridden = slots.map((s, i) => valid[i]! && s.id !== LEAGUE_TEAM_ID && (s.period !== "all" || s.cls !== "all"));
   const slotData: TeamSlotData[] = [
     useTeamCompareSlot({ teamId: slots[0]!.id, season: slots[0]!.season, filter: slots[0]!.filter, gameType: slots[0]!.gameType, active: valid[0]!, divisionHistory, seasons, skipBox: overridden[0], league }),

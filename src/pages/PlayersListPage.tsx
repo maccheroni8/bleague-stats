@@ -316,7 +316,7 @@ interface PlayerRow {
   ctx?: SeasonBoxscoreCtx;
   /** DD2・TD3・PTS10（絞り込み中は、絞り込んだ試合のうち出場した試合から数える。個人詳細と同じ数え方）。無ければシーズンの値（players.json） */
   ddtd?: { dd: number; td: number; p10: number } | null;
-  /** 区間（Q別・前後半・延長・クラッチ）を選んでいるときは true。DD2・TD3・PTS10 は試合全体でしか判定できないので「-」 */
+  /** 区間（Q別・前後半・延長・クラッチタイム）を選んでいるときは true。DD2・TD3・PTS10 は試合全体でしか判定できないので「-」 */
   periodRow?: boolean;
 }
 
@@ -802,7 +802,7 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
   const filterActive = !isDefaultFilter(situationalFilter) || gameType !== "regular" || classRecompute;
   // スタッツの条件（DESIGN.md 162章）
   const [statConditions, setStatConditions] = useUrlState(statConditionsParam, DEFAULT_STAT_CONDITIONS);
-  // Q別・前後半・延長・クラッチ（URL q。ランキングと同じ選択肢。設計書376章）。値はピリオド別の索引から組み立てる。
+  // Q別・前後半・延長・クラッチタイム（URL q。ランキングと同じ選択肢。設計書376章）。値はピリオド別の索引から組み立てる。
   // シューティング（シーズン通算の値）・得点構成（レギュラーシーズン・シーズン合計）のタブでは使えない（URL に残っていても無視する）
   const [urlPeriod, setPeriod] = useUrlState(PLAYER_SEASON_PERIOD_PARAM, "all");
   const periodTabOk = tab !== "shooting" && tab !== "scoringComposition";
@@ -814,7 +814,7 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
   const { sources: periodSources, loading: periodSourceLoading, failedSeasons: periodFailedSeasons, retry: retryPeriodSource } = useSeasonPeriodSources([season], periodActive, league);
   const periodSource = periodSources.get(season) ?? null;
   const periodFailed = periodActive && periodFailedSeasons.length > 0;
-  // 延長・クラッチは、出場率の代わりに「その区間に出た試合が3試合以上」の選手（シーズン全体で先に選び、条件で絞ったあとの試合数でもう一度確かめる）
+  // 延長・クラッチタイムは、出場率の代わりに「その区間に出た試合が3試合以上」の選手（シーズン全体で先に選び、条件で絞ったあとの試合数でもう一度確かめる）
   const subsetIds = useMemo(() => (subsetPeriod && periodSource ? overtimeCandidates(periodSource, OVERTIME_MIN_GAMES, period === "clutch" ? "clutch" : "ot") : null), [subsetPeriod, periodSource, period]);
   // 試合ログから集計し直す表（条件を付けたとき、または区間を選んだとき）。区間だけを選んだときは、チームの試合ログは要らない
   const recompute = filterActive || periodActive;
@@ -909,7 +909,7 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
     if (rookieActive && !rookies.ids) return [];
     return scopedPlayers.filter((p) => {
       const teamGames = teamGamesById.get(p.teamId);
-      // 延長・クラッチ: 出場率の代わりに、その区間に出た試合が基準以上の選手（索引を読み込むまでは空）
+      // 延長・クラッチタイム: 出場率の代わりに、その区間に出た試合が基準以上の選手（索引を読み込むまでは空）
       if (subsetPeriod) {
         if (!subsetIds || !subsetIds.has(p.playerId)) return false;
       } else if (!matchesGamesPlayedRatioRange(p.gamesPlayed, teamGames, minRatio, maxRatio, remainingByTeam ? remainingByTeam.get(p.teamId) ?? 0 : undefined)) return false;
@@ -1023,7 +1023,7 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
         if (!gameLogs) return { season, player: p };
         const logs = classLogs(gameLogs, p.playerId);
         if (periodActive) {
-          // Q別・前後半・延長・クラッチ: 試合の条件で絞った試合の、区間の値をピリオド別の索引から足す（ランキングと同じ。値のある試合が無ければ ctx なし）
+          // Q別・前後半・延長・クラッチタイム: 試合の条件で絞った試合の、区間の値をピリオド別の索引から足す（ランキングと同じ。値のある試合が無ければ ctx なし）
           const scoped = filterByGameType(
             filterGameLogs(logs, { ...situationalFilter, includePlayoffs: true }, opponentRecords, divisionHistory, season, ownTeamOf, league),
             gameType,
@@ -1096,7 +1096,7 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
       periodSource,
     ],
   );
-  // 区間を選んだときは、区間の値がある試合が基準（延長・クラッチ3試合、それ以外1試合）に届いた選手だけ
+  // 区間を選んだときは、区間の値がある試合が基準（延長・クラッチタイム3試合、それ以外1試合）に届いた選手だけ
   const periodRowsOk = useMemo(
     () => (periodActive ? rows.filter((r) => periodRowMeetsMinimum(r.ctx ?? null, period)) : rows),
     [periodActive, period, rows],
@@ -1239,7 +1239,7 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
     classificationLabels(classificationFilter),
     multiSelectLabels("ポジション", selectedPositionLabels(positionOptions, positionList), "全ポジション"),
     clubFilterLabels,
-    // 延長・クラッチは、出場率の代わりに「その区間に出た試合が3試合以上」（ランキングと同じ書き方）
+    // 延長・クラッチタイムは、出場率の代わりに「その区間に出た試合が3試合以上」（ランキングと同じ書き方）
     subsetPeriod ? (subsetEligibilityLabel(period) ?? []) : gamesPlayedRatioRangeLabels(minRatio, maxRatio, achievable),
   );
   const statsTitle = {
@@ -1371,7 +1371,7 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
         })}
       />
       {recompute && tab !== "shooting" && (
-        <GlossaryNote anchor={GLOSSARY_ANCHORS.boxscoreColumns} label="全選手スタッツ" scope="試合種別・シチュエーション別・Q別・前後半・延長・クラッチの絞り込みの選択中は、試合ログから集計し直した値です（シューティングは対象外）。" />
+        <GlossaryNote anchor={GLOSSARY_ANCHORS.boxscoreColumns} label="全選手スタッツ" scope="試合種別・シチュエーション別・Q別・前後半・延長・クラッチタイムの絞り込みの選択中は、試合ログから集計し直した値です（シューティングは対象外）。" />
       )}
 
       <div className="tab-bar">

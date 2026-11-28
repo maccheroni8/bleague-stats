@@ -38,7 +38,7 @@ interface CompareSlotFilterProps {
     /** スロットのシーズン（ポストシーズンの表示名「CS」/「プレーオフ」の切り替えに使う） */
     season: string | null;
   };
-  /** Q別・前後半・延長・クラッチ（比較ページのスロットだけ） */
+  /** Q別・前後半・延長・クラッチタイム（比較ページのスロットだけ） */
   period?: { value: PeriodRangeValue; onChange: (v: PeriodRangeValue) => void };
   /** 登録区分（比較ページのチームのスロットだけ。選手は区分が決まっているので渡さない） */
   classification?: { value: string; onChange: (v: string) => void; season: string | null };

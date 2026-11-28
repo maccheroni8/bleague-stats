@@ -113,7 +113,7 @@ export function gameTypeLabels(gameType: SeasonGameTypeFilter, season: string | 
   return [gameType === "both" ? `レギュラー+${postseasonLabel(season)}` : seasonGameTypeLabels(season)[gameType]];
 }
 
-/** サブタイトル・保存画像でのクラッチの名前（選択肢の名前は「クラッチ」。設計書387章） */
+/** サブタイトル・保存画像でのクラッチタイムの名前（選択肢の名前も同じ。設計書387章） */
 export const CLUTCH_TIME_LABEL = "クラッチタイム";
 /** 保存画像のフッターに書くクラッチタイムの定義（設計書375章と同じ中身。クラッチタイムの条件が条件の行にあるときだけ） */
 export const CLUTCH_TIME_DEFINITION = "クラッチタイム：第4Q・延長の残り5:00以下で、点差5点以内の時間帯";
@@ -131,7 +131,7 @@ export function periodLabels(option: PeriodRangeOption | undefined): string[] {
   if (!option || option.periods === null) return ["試合全体"];
   if (option.value === "h1") return ["試合前半"];
   if (option.value === "h2") return ["試合後半"];
-  // 選択肢の名前は「クラッチ」のまま、サブタイトル・保存画像では「クラッチタイム」（設計書387章）
+  // サブタイトル・保存画像でも選択肢と同じ「クラッチタイム」（設計書387章・クラッチタイム表記の統一）
   if (option.value === "clutch") return [CLUTCH_TIME_LABEL];
   return [option.label];
 }

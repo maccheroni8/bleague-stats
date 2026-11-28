@@ -66,7 +66,7 @@ export interface PlayerMdInput {
   careers: PlayerCareersFile | null;
   awards: { season: string; name: string; category?: string }[];
   nameHistory: { name: string; fromSeason?: string; toSeason?: string }[];
-  /** 区間（Q別・前後半・延長・クラッチ）の索引 */
+  /** 区間（Q別・前後半・延長・クラッチタイム）の索引 */
   periodSource: SeasonPeriodSource | null;
   /** リーグ内の順位の材料（ランキングの掲載基準を満たす選手の値） */
   rank: AiPlayerRankData | null;

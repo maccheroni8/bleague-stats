@@ -497,7 +497,7 @@ export interface PlayerRankingParams {
   role?: RoleFilter;
   /** 片方だけのとき、その形で出た試合が出場した試合の何%以上の人を載せるか（%の整数） */
   rolePercent?: number;
-  /** クラッチのとき、チームのクラッチになった試合の何%以上に出た選手を載せるか（%。省略は50。最低3試合は別に残る）。設計書479章 */
+  /** クラッチタイムのとき、チームのクラッチタイムになった試合の何%以上に出た選手を載せるか（%。省略は50。最低3試合は別に残る）。設計書479章 */
   clutchRatio?: number;
 }
 
@@ -518,7 +518,7 @@ export function usePlayerSeasonRanking(
   const role: RoleFilter = params.role ?? "both";
   const rolePercent = params.rolePercent ?? 50;
   const rookieActive = isRookieFilter(group);
-  // クラッチは、チームのクラッチになった試合のうち、この割合（%）以上に出た選手（最低3試合。設計書479章）
+  // クラッチタイムは、チームのクラッチタイムになった試合のうち、この割合（%）以上に出た選手（最低3試合。設計書479章）
   const clutchRatio = params.clutchRatio ?? CLUTCH_RATIO_DEFAULT;
 
   // シーズンを切り替えた直後は、読み込み中の間、前のシーズンのデータが残る（useJsonData）。別のシーズンのデータで集計しないよう、どのシーズンのデータかを添えて読み、今のシーズンと一致するときだけ使う
@@ -546,7 +546,7 @@ export function usePlayerSeasonRanking(
   const periodOption = seasonPeriodOption(period);
   const periodActive = periodOption.periods !== null;
   // 延長は、出場率などの掲載基準の代わりに「延長に出た試合が3試合以上」（256章の決定4）
-  // クラッチも延長と同じ（クラッチに出た試合が3試合以上。設計書375章）
+  // クラッチタイムも延長と同じ（クラッチタイムに出た試合が3試合以上。設計書375章）
   const overtimeActive = period === "ot" || period === "clutch";
   const conditionKeys = activeStatConditionKeys(statConditions);
   const conditionNeedsLogs = conditionKeys.some((k) => PLAYER_CONDITION_KEYS_NEEDING_LOGS.has(k));

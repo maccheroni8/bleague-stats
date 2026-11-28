@@ -21,7 +21,7 @@ export const PERIOD_ATOM_INDEXES: Record<GameRecordPeriod, readonly number[]> = 
 };
 
 /**
- * 区間の値がある試合だけを数える区間（延長は延長のあった試合、クラッチはクラッチタイムになった試合。平均の分母・試合数もその試合だけ）。
+ * 区間の値がある試合だけを数える区間（延長は延長のあった試合、クラッチタイムはクラッチタイムになった試合。平均の分母・試合数もその試合だけ）。
  * 1Q〜4Q・前半・後半は、試合に出ていれば区間に出ていなくても0として数える
  */
 export function isSubsetPeriod(value: string): value is "ot" | "clutch" {
@@ -80,7 +80,7 @@ export function periodGameAt(main: PlayerGameIndexView, period: PlayerPeriodView
     for (const c of PLAYER_PERIOD_STAT_COLUMNS) if (c !== "plusMinus" || officialPm) sum[c] += stats[c][k]!;
   }
   if (!found) return null;
-  // クラッチの被ファウルは「値なし」（プレーバイプレーの記録が足りない。画面は「-」。2020-21以降の EFF もこの値を使うので「-」になる。設計書375章）
+  // クラッチタイムの被ファウルは「値なし」（プレーバイプレーの記録が足りない。画面は「-」。2020-21以降の EFF もこの値を使うので「-」になる。設計書375章）
   if (atoms.includes(CLUTCH_ATOM_INDEX)) sum.foulsDrawn = Number.NaN;
   const base = playerGameAt(main, i);
   // 試合全体の値を、区間の値に置き換える（出場時間は分に戻す）。勝負所（第4Q・延長の窓）は区間の値ではないので外す

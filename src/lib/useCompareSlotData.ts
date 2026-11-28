@@ -185,7 +185,7 @@ interface CommonArgs {
   divisionHistory: DivisionHistoryFile | null;
   /** 見ているリーグ（B.PREMIER／B.ONE）。読み込み・条件・キャッシュの鍵に使う */
   league: League;
-  /** Q別・前後半・延長・クラッチ（"all"＝試合全体）。選手はピリオド別の索引から出す。チームの値はランキングと同じ集計（ComparePage）で出すので、ここでは使わない */
+  /** Q別・前後半・延長・クラッチタイム（"all"＝試合全体）。選手はピリオド別の索引から出す。チームの値はランキングと同じ集計（ComparePage）で出すので、ここでは使わない */
   period?: PeriodRangeValue;
 }
 
@@ -370,7 +370,7 @@ export function usePlayerCompareSlot({
     () => (active ? loadPlayerBase(season, playerId, league) : Promise.resolve(null)),
     [active, season, playerId, league],
   );
-  // Q別・前後半・延長・クラッチを選んだときは、ピリオド別の索引（個人詳細のQ別タブ・シーズン別成績と同じ集計）から出す
+  // Q別・前後半・延長・クラッチタイムを選んだときは、ピリオド別の索引（個人詳細のQ別タブ・シーズン別成績と同じ集計）から出す
   const periodOn = period !== "all";
   const periodSrc = useJsonData(
     () => (active && periodOn ? loadSeasonPeriodSource(season, league).then((source) => ({ key: leagueCacheKey(season, league), source })) : Promise.resolve(null)),

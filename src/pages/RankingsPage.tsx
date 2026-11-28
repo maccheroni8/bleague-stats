@@ -677,8 +677,8 @@ function TeamRankingSection({ season, league, teamColors }: { season: string; le
                 ? FORCED_TURNOVER_ITEMS
                 : columns
                     .filter((c) => c.key !== "paint2games")
-                    // クラッチの被ファウルは「値なし」なので選べない（設計書375章）
-                    .map((c) => (period === "clutch" && c.key === "fd" ? { ...c, label: `${c.label}（クラッチは対象外）`, disabled: true } : c))
+                    // クラッチタイムの被ファウルは「値なし」なので選べない（設計書375章）
+                    .map((c) => (period === "clutch" && c.key === "fd" ? { ...c, label: `${c.label}（クラッチタイムは対象外）`, disabled: true } : c))
                     // 登録区分別では出せない項目は選べない
                     .map((c) => (classActive && isClassUnavailableRankingStat(c.key, period) ? { ...c, label: `${c.label}（登録区分別は対象外）`, disabled: true } : c)),
             statKey,
@@ -886,7 +886,7 @@ function PlayerRankingSection({ season, league, teamColors }: { season: string; 
   const extraThreshold = extraRule ? crit.min : 0;
   // スタメン出場時／ベンチ出場時（設計書433章）
   const [role, setRole] = useUrlState(ROLE_PARAM, "both");
-  // クラッチの掲載基準: チームのクラッチになった試合のうち、この割合（%）以上に出た選手（最低3試合。書かないと50。前の URL・保存した検索条件もこの初期値で開く。設計書479章）
+  // クラッチタイムの掲載基準: チームのクラッチタイムになった試合のうち、この割合（%）以上に出た選手（最低3試合。書かないと50。前の URL・保存した検索条件もこの初期値で開く。設計書479章）
   const [clutchRatio, setClutchRatio] = useUrlState(CLUTCH_RATIO_PARAM, CLUTCH_RATIO_DEFAULT);
   const [rolePercent, setRolePercent] = useUrlState(ROLE_SHARE_PARAM, DEFAULT_ROLE_SHARE_PERCENT);
 
@@ -1159,7 +1159,7 @@ function PlayerRankingSection({ season, league, teamColors }: { season: string; 
     summary: eligibilitySummary,
     chipValue: eligibilitySummary,
     content: clutchEligibility ? (
-      <EligibilitySlider label="クラッチ出場率" value={clutchRatio} min={0} max={100} step={CLUTCH_RATIO_STEP} format={(v) => `${v}%`} onChange={setClutchRatio} />
+      <EligibilitySlider label="クラッチタイム出場率" value={clutchRatio} min={0} max={100} step={CLUTCH_RATIO_STEP} format={(v) => `${v}%`} onChange={setClutchRatio} />
     ) : (
       <>
         <GamesPlayedRatioSlider
@@ -1289,7 +1289,7 @@ function PlayerRankingSection({ season, league, teamColors }: { season: string; 
                   effPeriodActive && (i.key === "dd2" || i.key === "td3" || i.key === "pts10")
                     ? { ...i, label: `${statJa(i.label)}（Q別・前後半は対象外）`, disabled: true }
                     : effPeriodActive && period === "clutch" && (i.key === "fd" || i.key === "eff")
-                      ? { ...i, label: `${statJa(i.label)}（クラッチは対象外）`, disabled: true }
+                      ? { ...i, label: `${statJa(i.label)}（クラッチタイムは対象外）`, disabled: true }
                       : i,
                 ),
             statKey,

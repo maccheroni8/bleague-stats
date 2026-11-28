@@ -86,15 +86,15 @@ export function sectionShooting(i: PlayerMdInput, scope: PlayerScope, used: Used
 // ---- 5. 時間帯 ----
 const PERIODS: { value: PeriodRangeValue; label: string }[] = [
   { value: 'q1', label: '1Q' }, { value: 'q2', label: '2Q' }, { value: 'q3', label: '3Q' }, { value: 'q4', label: '4Q' },
-  { value: 'h1', label: '前半（1Q・2Q）' }, { value: 'h2', label: '後半（3Q・4Q）' }, { value: 'ot', label: '延長' }, { value: 'clutch', label: 'クラッチ' },
+  { value: 'h1', label: '前半（1Q・2Q）' }, { value: 'h2', label: '後半（3Q・4Q）' }, { value: 'ot', label: '延長' }, { value: 'clutch', label: 'クラッチタイム' },
 ];
 export function sectionPeriods(i: PlayerMdInput, scope: PlayerScope, used: UsedLabels): string[] {
-  const out: string[] = ['## 5. 時間帯（Q別・前後半・延長・クラッチ）', ''];
+  const out: string[] = ['## 5. 時間帯（Q別・前後半・延長・クラッチタイム）', ''];
   const source: SeasonPeriodSource | null = i.periodSource;
   if (!source) return [...out, '- 出せません：区間の索引を読み込めなかった。', ''];
   if (!scope.playedUnion.length) return [...out, '- 対象期間に出場した試合がありません。', ''];
-  out.push('- 1試合平均。G＝その区間の記録がある試合（延長・クラッチはその区間に出た試合だけ。平均もその試合数で割る）。前後半5分の特別な試合・ボックススコアが手入力の試合は区間の値が無いので数えない。',
-    '- 延長：延長のあった試合の、すべての延長の合計。クラッチ：第4Q・延長の残り5:00以下で、5点差以内の時間帯（被ファウル・2020-21以降のEFFは「-」）。', '');
+  out.push('- 1試合平均。G＝その区間の記録がある試合（延長・クラッチタイムはその区間に出た試合だけ。平均もその試合数で割る）。前後半5分の特別な試合・ボックススコアが手入力の試合は区間の値が無いので数えない。',
+    '- 延長：延長のあった試合の、すべての延長の合計。クラッチタイム：第4Q・延長の残り5:00以下で、5点差以内の時間帯（被ファウル・2020-21以降のEFFは「-」）。', '');
   if (i.compare) out.push(prevCtxOf(i) ? `- 前季全体の区間＝${i.prevName}シーズンのレギュラーシーズン全体の同じ区間。区間ごとに「今回」「前季全体」「差（今回−前季全体。％の項目は pt）」の3つの表を並べる。` : `- 前季なし：${i.prevReason ?? '-'}`, '');
   for (const cat of ['traditional', 'advanced', 'misc', 'scoring'] as SeasonBoxTabKey[]) {
     const ctxs = PERIODS.map(p => ctxForLogs(i.cur, i.playerId, scope.union, p.value, source));

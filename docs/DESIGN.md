@@ -17761,3 +17761,10 @@ B.LEAGUE 公式の用語集（bleague.jp/glossary）の書き方に合わせる�
 - ラインナップ検索の保存画像（`LineupSearch` の `exportTitle`）: 組み合わせの行はすべて開いて載せる・表は画面で選んでいるタブ（得失点・レーティング／Traditional／Advanced）と平均／合計・視点のまま・サブタイトルはシーズン・試合区分・区間・会場（サイトの決まりどおり、試合全体・すべての会場は書かない）・平均／合計と視点（Traditional／Advanced）・選手の名前で1行。名前の行が表より広くなるときは名字だけにする（保存画像を組む側〔PC幅で組まれた複製〕で測る `fitShortConditionsIn`〔lib/exportImage.ts〕。スマホから保存しても PC と同じ判定）。表の下に短い説明。選手を選んでいないときは選べない（`ExportChoice.disabledReason`。窓のチェックを薄くする）。
 - 宇都宮 2026-27・5人（エドワーズ・小川・比江島・フォトゥ・フレイジャー）: 得失点の画像 4059×4857px（3倍。約1620px）・Traditional 5844×4845px。名前は組み合わせの列が広いのでフルネームで1行に収まる。
 - 書き出しの確認は `node scripts/export-team-lineups-image.mjs <URL> <出力フォルダ> <チームID> <シーズン> [選手名,...] [rating|traditional|advanced] [幅]`（手で実行）。
+
+## 484. 「クラッチ」の表記を「クラッチタイム」に統一（2026-11-28。**画面だけの変更でキー不変**）
+
+- 画面・保存画像・md・用語集に出る「クラッチ」を「クラッチタイム」にそろえた（Q別の選択肢・条件の「クラッチタイムになった試合」・「クラッチタイム出場率」・用語集・md の見出しなど）。387章でサブタイトルだけ「クラッチタイム」にしていた分けは不要になり、選択肢も同じ名前。
+- 変えないもの: URL の値（`q=clutch`）・保存した設定・列のキー・データの中の名前。
+- 保存キー対象のファイル（`scripts/lib/periodIndexBuild.ts`・`shared/clutchTime.ts`・`shared/clutchGame.ts`・`shared/periodIndex.ts`・`shared/onCourt.ts`・`src/lib/periodRange.ts`・`src/lib/format.ts`）に残る「クラッチ」は、コメントと索引づくり内部の表示名（`CLUTCH_OPTION.label`）だけ。変えるとキーが変わるので触っていない。
+- クラッチタイム出場率の分母（所属期間＝チームごとに、その選手が出場した最初〜最後の試合の間のクラッチタイムになった試合）は、通常の出場率（出場試合数 ÷ チームの試合数）の分母とは数え方が違う（調べただけで未変更）。

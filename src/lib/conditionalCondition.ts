@@ -466,7 +466,7 @@ export function buildConditionGroups({ presentDivisions, backToBackStatus, regul
       })),
     },
     {
-      label: "クラッチ",
+      label: "クラッチタイム",
       options: [{ key: "clutch", label: CLUTCH_GAMES_LABEL, condition: { kind: "clutch" } }],
     },
   ];

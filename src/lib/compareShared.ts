@@ -142,7 +142,7 @@ export interface TeamCompareColumnData {
    */
   logTotals?: { totals: TeamTotals; games: number; classPoints?: SplitClassPoints | null } | null;
   /**
-   * Q別・前後半・延長・クラッチ、または登録区分を選んだスロットの値の元。ランキング（チーム・シーズン成績）と同じ集計の行と列
+   * Q別・前後半・延長・クラッチタイム、または登録区分を選んだスロットの値の元。ランキング（チーム・シーズン成績）と同じ集計の行と列
    * （useTeamSeasonRanking）で、これがあるときは表の値をすべてこの列の式で出す（ランキングと同じ値・同じ順位になる）
    */
   override?: TeamCompareOverride;
