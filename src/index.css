@@ -4862,6 +4862,12 @@ table.compare-table th .compare-condition-line {
   font-weight: 700;
 }
 
+.filter-bar-primary .filter-popover-button {
+  /* 列が狭い（11軸のとき86px）ので、「50%以上」のような短い文字が切れないよう余白を詰める。高さ・列幅は変えない */
+  gap: 4px;
+  padding: 0 6px;
+}
+
 .filter-popover-button > span:first-child {
   min-width: 0;
   overflow: hidden;

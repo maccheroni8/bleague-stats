@@ -1137,6 +1137,7 @@ function PlayerRankingSection({ season, league, teamColors }: { season: string; 
           ? "このカテゴリは試合種別・シチュエーション別フィルタ・Q別/前後半の対象外です（登録区分・ポジションのみ適用されます）。"
         : undefined;
   const clutchEligibility = period === "clutch" && !registeredTarget;
+  // クラッチタイムの掲載基準は、ボタンの幅（狭い）に収まる「50%以上」と書く（条件の行・保存画像には全文「クラッチタイム出場率50%以上」）
   const eligibilitySummary = clutchEligibility ? clutchRatioLabel(clutchRatio) : eligibilityLabels({ gamesRatio, gamesRatioMax, achievable }).join(LABEL_SEPARATOR);
   const eligibilityAxis: FilterAxis = {
     kind: "popover",
@@ -1156,7 +1157,7 @@ function PlayerRankingSection({ season, league, teamColors }: { season: string; 
       setGamesRatioMax(1);
       setAchievable(false);
     },
-    summary: eligibilitySummary,
+    summary: clutchEligibility ? `${clutchRatio}%以上` : eligibilitySummary,
     chipValue: eligibilitySummary,
     content: clutchEligibility ? (
       <EligibilitySlider label="クラッチタイム出場率" value={clutchRatio} min={0} max={100} step={CLUTCH_RATIO_STEP} format={(v) => `${v}%`} onChange={setClutchRatio} />
