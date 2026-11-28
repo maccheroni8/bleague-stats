@@ -17768,3 +17768,10 @@ B.LEAGUE 公式の用語集（bleague.jp/glossary）の書き方に合わせる�
 - 変えないもの: URL の値（`q=clutch`）・保存した設定・列のキー・データの中の名前。
 - 保存キー対象のファイル（`scripts/lib/periodIndexBuild.ts`・`shared/clutchTime.ts`・`shared/clutchGame.ts`・`shared/periodIndex.ts`・`shared/onCourt.ts`・`src/lib/periodRange.ts`・`src/lib/format.ts`）に残る「クラッチ」は、コメントと索引づくり内部の表示名（`CLUTCH_OPTION.label`）だけ。変えるとキーが変わるので触っていない。
 - クラッチタイム出場率の分母（所属期間＝チームごとに、その選手が出場した最初〜最後の試合の間のクラッチタイムになった試合）は、通常の出場率（出場試合数 ÷ チームの試合数）の分母とは数え方が違う（調べただけで未変更）。
+
+## 485. 比較のリーグ平均を、絞り込みに合わせて出す（2026-11-29。**画面だけの変更でキー不変**）
+
+- 比較ページ（チーム）とチーム詳細の比較タブのリーグ平均の列は、これまでシーズン全体の値（`league-compare.json`）で、絞り込み（Q別・前後半・延長・クラッチタイム・登録区分・期間・会場・相手の強さなど）を掛けても変わらなかった（Misc・Scoring の登録区分別の得点・ベンチ得点は「-」）。
+- 今は、枠の条件で絞った全チームの集計（`useTeamSeasonRanking`）から、全チームスタッツのリーグ平均の行と同じ部品（`src/lib/leagueRow.ts` の `leagueRowOf`。全チームスタッツもこれを使う）で出す。条件がなくても同じ経路。値は全チームスタッツの列の式（`override`）。
+- チーム詳細の比較タブは `src/lib/useLeagueCompareRow.ts`。比較の Scoring の MIN・PTS はランキングの Scoring に無いので Traditional の列を足す（`leagueExtraColumns`）。
+- 前と変わる点: 列の見出しの試合数は「全チーム平均17.8試合」。+/- の視点は今までどおり「-」。全チームスタッツに列が無い項目（DEADTOV・DEAD）は「-」。`league-compare.json` は比較では読まなくなった（作る処理・md の書き出しは残してある）。

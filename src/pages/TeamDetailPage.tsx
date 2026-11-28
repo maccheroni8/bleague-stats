@@ -37,7 +37,6 @@ import {
   fetchDivisionHistory,
   fetchGame,
   fetchGameSummaries,
-  fetchLeagueCompare,
   fetchLeagueTeamRankings,
   fetchPlayerGameLogs,
   fetchPlayers,
@@ -54,7 +53,8 @@ import {
   fetchYahooGamePbp,
   fetchSeasonRules,
 } from "../lib/data";
-import { LEAGUE_COLOR, LEAGUE_SLOT_NOTE, LEAGUE_TEAM_NAME } from "../lib/leagueAverage";
+import { LEAGUE_COLOR, LEAGUE_TEAM_NAME } from "../lib/leagueAverage";
+import { useLeagueCompareRow } from "../lib/useLeagueCompareRow";
 import { useJsonData } from "../lib/useJsonData";
 import { NATURALIZED_ASIA_LABEL, statJa } from "../lib/statNames";
 import { isPastSeason } from "../lib/season";
@@ -259,7 +259,6 @@ import {
   formatColumnDiff,
   recordOfLogs,
   teamCompareDefs,
-  teamTotalsFromBoxTotals,
   type TeamCompareColumnData,
 } from "../lib/compareShared";
 import { CLASSIFICATION_COLORS } from "../lib/classificationFilter";
@@ -275,7 +274,6 @@ import { buildScoringColumns, EMPTY_TOTALS, sumTeamGameLogs, type AllTeamsRow, t
 import { addGameFlowLog, EMPTY_GAME_FLOW, opponentRunOf, formatGameFlow, GAME_FLOW_LABELS, gameFlowOf, gameFlowValue, sumGameFlow, withGameFlow, type GameFlowKey } from "../lib/gameFlowTotals";
 import { noFlowOf, noFlowTotalsOf, SELF_COUNT_DEFS, selfCountsOf, selfPct, selfSplitOf, SELF_PCT_DEFS, withNoFlow, type SelfCounts, type SelfShotKind, type ShotMadeSource } from "../lib/selfScoring";
 import { midPtsColumn, paintColumns, paintOf, summarizePaintLogs, withPaint, PAINT2_NOTE, withoutCoverageColumn } from "../lib/teamPaint2";
-import { loadLeaguePaintComplete } from "../lib/teamPaint2Load";
 import { FORCED_TURNOVER_COLUMNS } from "../lib/forcedTurnoverColumns";
 import { categoryNeedsYahoo, type OpponentSplitCategory } from "../lib/opponentSplit";
 import { useClassSplitSources } from "../lib/teamClassSplitLoad";
@@ -2906,33 +2904,12 @@ export function TeamDetailPage({ season }: { season: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab, careerData, seasons, compareSlots[0].season, compareSlots[1].season, league]);
 
-  const compareDataLoading = compareRawGamesLoading || compareYahooPbpLoading;
 
-  // 「リーグ平均」を選んだ枠のデータ（data/{season}/league-compare.json）。枠は2つで固定なので2つ呼ぶ
-  const compareLeague0 = useJsonData(
-    () => (tab === "compare" && compareSlots[0].league && compareSlots[0].season ? fetchLeagueCompare(compareSlots[0].season, league) : Promise.resolve(null)),
-    [tab, compareSlots[0].league, compareSlots[0].season, league],
-  );
-  const compareLeague1 = useJsonData(
-    () => (tab === "compare" && compareSlots[1].league && compareSlots[1].season ? fetchLeagueCompare(compareSlots[1].season, league) : Promise.resolve(null)),
-    [tab, compareSlots[1].league, compareSlots[1].season, league],
-  );
-  const compareLeagueFiles = [compareLeague0.data, compareLeague1.data] as const;
-  const leaguePaint0 = useJsonData(async () => {
-    const slot = compareSlots[0];
-    const box = compareLeague0.data?.season === slot.season ? compareLeague0.data.totals[compareGameType] : null;
-    if (!box) return null;
-    const complete = await loadLeaguePaintComplete(slot.season, compareGameType, teamTotalsFromBoxTotals(box), league);
-    return { key: `${slot.season}|${compareGameType}`, complete };
-  }, [compareLeague0.data, compareSlots[0].season, compareGameType, league]);
-  const leaguePaint1 = useJsonData(async () => {
-    const slot = compareSlots[1];
-    const box = compareLeague1.data?.season === slot.season ? compareLeague1.data.totals[compareGameType] : null;
-    if (!box) return null;
-    const complete = await loadLeaguePaintComplete(slot.season, compareGameType, teamTotalsFromBoxTotals(box), league);
-    return { key: `${slot.season}|${compareGameType}`, complete };
-  }, [compareLeague1.data, compareSlots[1].season, compareGameType, league]);
-  const compareLeaguePaint = [leaguePaint0.data, leaguePaint1.data];
+  // 「リーグ平均」を選んだ枠の値: 枠の条件（シーズン・試合区分・絞り込み）で絞った全チームの集計から、全チームスタッツと同じ部品で出す。枠は2つで固定なので2つ呼ぶ
+  const compareLeague0 = useLeagueCompareRow({ season: compareSlots[0].season, gameType: compareGameType, perspective: comparePerspective, filter: compareSlots[0].filter, cat: compareTab, enabled: tab === "compare" && !!compareSlots[0].league, league });
+  const compareLeague1 = useLeagueCompareRow({ season: compareSlots[1].season, gameType: compareGameType, perspective: comparePerspective, filter: compareSlots[1].filter, cat: compareTab, enabled: tab === "compare" && !!compareSlots[1].league, league });
+  const compareLeagueRows = [compareLeague0, compareLeague1] as const;
+  const compareDataLoading = compareRawGamesLoading || compareYahooPbpLoading || compareLeagueRows.some((r) => r.status === "loading");
 
 
   // 結果だけの試合（228章）。枠のシーズンが2つあるので2つ呼ぶ（G の勝敗の横の「※」の説明用。取得に失敗しても比較は止めない）
@@ -2951,19 +2928,16 @@ export function TeamDetailPage({ season }: { season: string }) {
       .map((i): ComparisonRow<TeamCompareColumnData> | null => {
         const slot = compareSlots[i];
         if (slot.league) {
-          const file = compareLeagueFiles[i];
-          const totals = file && file.season === slot.season ? file.totals[compareGameType] : null;
-          if (!slot.season || !file || !totals) return null;
+          const state = compareLeagueRows[i];
+          if (!slot.season || state.status !== "ready") return null;
           return {
             item: {
               key: `slot${i}`,
               label: LEAGUE_TEAM_NAME,
-              boxTotals: totals,
-              gamesCount: file.games[compareGameType],
+              boxTotals: {} as TeamCompareColumnData["boxTotals"],
+              gamesCount: state.override.row.gamesPlayed,
               isLeague: true,
-              paintLeagueComplete:
-                compareLeaguePaint[i]?.key === `${slot.season}|${compareGameType}` ? compareLeaguePaint[i]!.complete : undefined,
-              logTotals: { totals: teamTotalsFromBoxTotals(totals), games: 1 },
+              override: state.override,
             },
             season: slot.season,
           };
@@ -3019,7 +2993,7 @@ export function TeamDetailPage({ season }: { season: string }) {
       })
       .filter((r): r is ComparisonRow<TeamCompareColumnData> => r !== null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [compareSlots, careerData, compareGameType, compareOpponentRecords, compareRawGames, compareYahooPbp, seasons, teamId, divisionHistory, compareLeague0.data, compareLeague1.data, compareResultOnly0.data, compareResultOnly1.data, leaguePaint0.data, leaguePaint1.data, league]);
+  }, [compareSlots, careerData, compareGameType, compareOpponentRecords, compareRawGames, compareYahooPbp, seasons, teamId, divisionHistory, compareLeague0, compareLeague1, comparePerspective, compareTab, compareResultOnly0.data, compareResultOnly1.data, league]);
 
   // 「チームスタッツ」タブの「シチュエーション別成績」（チーム版）専用の自チーム/opp/+/-トグル・Q別/前後半トグル。
   // 「ショットチャート」のQ別/前後半（teamShotChartPeriod）とは独立して持つ（旧・概要タブの選択シーズン集計表と
@@ -4184,7 +4158,7 @@ export function TeamDetailPage({ season }: { season: string }) {
   // 「比較」タブ: 各スロットの選択内容（シーズン・シチュエーション）をタイトルに、共通の軸（カテゴリ・V・G）を条件行に出す
   const compareSlotDescriptions = compareSlots
     .filter((slot) => slot.season)
-    .map((slot) => (slot.league ? `${LEAGUE_TEAM_NAME} ${slot.season}` : `${slot.season}（${joinLabels(situationalFilterLabels(slot.filter))}）`));
+    .map((slot) => `${slot.league ? `${LEAGUE_TEAM_NAME} ` : ""}${slot.season}（${joinLabels(situationalFilterLabels(slot.filter))}）`);
   const compareTitle = {
     title: `${team.teamName} 比較：${compareSlotDescriptions.join(" vs ")}`,
     conditions: composeLabels(
@@ -6261,7 +6235,6 @@ export function TeamDetailPage({ season }: { season: string }) {
                     opponentLatestWinRateSupported={!!compareOpponentRecords[i]?.latestWinRates}
                     ownTeamDivisionSupported={!!divisionHistory}
                     opponentDivisions={opponentDivisionChoices(divisionHistory, slot.season, league)}
-                    {...(slot.league ? { situationalDisabledNote: LEAGUE_SLOT_NOTE } : {})}
                   />
                 </div>
               );

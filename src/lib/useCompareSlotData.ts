@@ -15,7 +15,6 @@ import { useOpponentRecords } from "./useOpponentRecords";
 import { splitClassificationSeason } from "./classificationFilter";
 import { sumSplitClassPoints, type SplitClassPoints } from "./compareShared";
 import { leagueCacheKey, type League } from "./league";
-import { loadLeaguePaintComplete } from "./teamPaint2Load";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type {
   DivisionHistoryFile,
@@ -26,7 +25,7 @@ import type {
   TeamGameLog,
   YahooGamePbp,
 } from "../../shared/types";
-import { fetchGame, fetchGameSummaries, fetchLeagueCompare, fetchPlayerGameLogs, fetchTeamGameLogs, fetchYahooGamePbp } from "./data";
+import { fetchGame, fetchGameSummaries, fetchPlayerGameLogs, fetchTeamGameLogs, fetchYahooGamePbp } from "./data";
 import { LEAGUE_TEAM_ID } from "./leagueAverage";
 import {
   buildTeamMultiGameBoxTotals,
@@ -51,7 +50,7 @@ import type { PeriodRangeValue } from "./periodRange";
 import { buildTeamSplitRowsFromPeriodSource, loadSeasonPeriodSource } from "./seasonPeriod";
 import { playerRecordOfLogs } from "./playerQuarterSplit";
 import type { SeasonBoxscoreCtx } from "./playerSeasonBoxscore";
-import { recordOfLogs, teamTotalsFromBoxTotals, type CompareRecord } from "./compareShared";
+import { recordOfLogs, type CompareRecord } from "./compareShared";
 import { sumTeamGameLogs, type TeamTotals } from "./teamStatsColumns";
 
 export type SlotStatus =
@@ -81,6 +80,8 @@ interface SlotDataCommon {
   gamesCount: number;
   /** 取得待ちの試合数（チーム版のfetching中のみ0より大きい） */
   pendingGames: number;
+  /** リーグ平均のスロットだけ: 全チームの1チームあたり平均の試合数（値は比較ページ側で全チームの集計から入れる） */
+  perTeamAverageGames?: number;
 }
 
 export interface TeamSlotData extends SlotDataCommon {
@@ -202,30 +203,19 @@ export function useTeamCompareSlot({
   league,
   skipBox = false,
 }: CommonArgs & { teamId: string; seasons: SeasonEntry[] | null; /** 値をランキングと同じ集計で出すスロット: 試合の生データは読まない */ skipBox?: boolean }): TeamSlotData {
-  // 「リーグ平均」（teamId が LEAGUE_TEAM_ID）: そのシーズン全体の値（data/{season}/league-compare.json）。シチュエーションの絞り込みは使わない
+  // 「リーグ平均」（teamId が LEAGUE_TEAM_ID）: 値はスロットの条件で絞った全チームの集計から出す（ComparePage・TeamDetailPage が全チームスタッツと同じ部品で出す）。
+  // ここでは、前半戦・後半戦や対戦相手の勝率の絞り込みの選択肢に要る日程だけを読む
   const isLeague = teamId === LEAGUE_TEAM_ID;
-  const leagueFile = useJsonData(
-    () => (active && isLeague ? fetchLeagueCompare(season, league).then((file) => ({ key: leagueCacheKey(season, league), file })) : Promise.resolve(null)),
-    [active, isLeague, season, league],
-  );
-  const leaguePaint = useJsonData(
-    async () => {
-      const file = leagueFile.data?.key === leagueCacheKey(season, league) ? leagueFile.data.file : null;
-      const totals = file?.totals[gameType];
-      if (!active || !isLeague || !totals) return null;
-      const complete = await loadLeaguePaintComplete(season, gameType, teamTotalsFromBoxTotals(totals), league);
-      return { key: `${leagueCacheKey(season, league)}|${gameType}`, complete };
-    },
-    [active, isLeague, season, gameType, leagueFile.data, league],
-  );
   const { data, loading, error } = useJsonData(
     () =>
-      active && !isLeague
-        ? Promise.all([fetchTeamGameLogs(season, teamId, league), fetchGameSummaries(season, league)]).then(([logs, summaries]) => ({
-            key: `${leagueCacheKey(season, league)}|${teamId}`,
-            logs,
-            summaries,
-          }))
+      active
+        ? isLeague
+          ? fetchGameSummaries(season, league).then((summaries) => ({ key: `${leagueCacheKey(season, league)}|${teamId}`, logs: [] as TeamGameLog[], summaries }))
+          : Promise.all([fetchTeamGameLogs(season, teamId, league), fetchGameSummaries(season, league)]).then(([logs, summaries]) => ({
+              key: `${leagueCacheKey(season, league)}|${teamId}`,
+              logs,
+              summaries,
+            }))
         : Promise.resolve(null),
     [active, season, teamId, league],
   );
@@ -276,21 +266,18 @@ export function useTeamCompareSlot({
   );
 
   if (isLeague) {
-    const file = leagueFile.data && leagueFile.data.key === season && !leagueFile.loading ? leagueFile.data.file : null;
-    const totals = file ? file.totals[gameType] : null;
     return {
-      status: !active ? "idle" : leagueFile.error ? "error" : !file ? "loading" : totals ? "ready" : "empty",
-      error: active ? leagueFile.error : null,
-      boundary: null,
-      opponentWinRateSupported: false,
-      opponentLatestWinRateSupported: false,
-      ownTeamDivisionSupported: false,
-      gamesCount: file ? file.games[gameType] : 0,
+      status: !active ? "idle" : error ? "error" : !base ? "loading" : "ready",
+      error: active ? error : null,
+      boundary,
+      opponentWinRateSupported: !!opponentRecords,
+      opponentLatestWinRateSupported: !!opponentRecords?.latestWinRates,
+      ownTeamDivisionSupported: !!divisionHistory,
+      gamesCount: 0,
       pendingGames: 0,
-      boxTotals: totals,
-      paintLeagueComplete: leaguePaint.data?.key === `${season}|${gameType}` ? leaguePaint.data.complete : undefined,
+      boxTotals: null,
       record: null,
-      logTotals: totals ? { totals: teamTotalsFromBoxTotals(totals), games: 1 } : null,
+      logTotals: null,
     };
   }
 

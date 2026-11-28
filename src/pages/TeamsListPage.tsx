@@ -1,4 +1,4 @@
-import { withPaint, mergePaint, PAINT2_NOTE, withoutCoverageColumn } from "../lib/teamPaint2";
+import { PAINT2_NOTE, withoutCoverageColumn } from "../lib/teamPaint2";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useFoulConditionCleanup, useSeasonFilterCleanup } from "../lib/seasonFilterCleanup";
 import { foulColumnsSplit } from "../lib/ruleChange";
@@ -41,7 +41,8 @@ import {
   fetchSeasons,
   fetchTeams,
 } from "../lib/data";
-import { LEAGUE_TEAM_ID, LEAGUE_TEAM_NAME, averageTotals } from "../lib/leagueAverage";
+import { LEAGUE_TEAM_ID, LEAGUE_TEAM_NAME } from "../lib/leagueAverage";
+import { leagueRowOf } from "../lib/leagueRow";
 import { scopedTurnovers } from "../lib/teamTurnoverScoped";
 import { useJsonData } from "../lib/useJsonData";
 import { CATEGORY_LABELS } from "../lib/categoryLabels";
@@ -691,17 +692,7 @@ function AllTeamsStatsTab({ season, league }: { season: string; league: League }
 
   // リーグ平均の行（DESIGN.md 149章）。選択中の条件で絞った全チームの合計から出す（割合は合計÷合計、1試合平均は合計÷延べ試合数）。
   // カウント系はチーム数で割り、「合計」表示では平均的な1チームの合計にする。自チームの視点のときだけ出す（opp・+/-では出さない）
-  const leagueRow: AllTeamsRow | null = useMemo(() => {
-    const played = rows.filter((r) => r.gamesPlayed > 0);
-    if (played.length === 0) return null;
-    return {
-      team: { teamId: LEAGUE_TEAM_ID, teamName: LEAGUE_TEAM_NAME },
-      gamesPlayed: played.reduce((sum, r) => sum + r.gamesPlayed, 0) / played.length,
-      wins: 0,
-      losses: 0,
-      totals: withPaint(averageTotals(played.map((r) => r.totals)), mergePaint(played.map((r) => r.totals))),
-    };
-  }, [rows]);
+  const leagueRow: AllTeamsRow | null = useMemo(() => leagueRowOf(rows), [rows]);
 
   // Periods（DESIGN.md 226章）: 区間別の得点・失点の合計。リーグ平均の行は、全チームの合計をチーム数で割る（平均は区間の値のある試合数で割るので、試合数も同じ割合で割る）
   const periodRows: PeriodTeamRow[] = useMemo(
