@@ -2,13 +2,13 @@ import { useLeague } from "../lib/league";
 import { teamChipColor } from "../lib/teamChipColors";
 import { useEffect, useMemo, useRef } from "react";
 import type { TeamColors } from "../../shared/types";
-import { isRookieFilter, splitSeasonsOnly, withRookie, SPLIT_CLASSIFICATION_FIRST_SEASON, SPLIT_CLASSIFICATION_UNAVAILABLE_REASON, splitClassificationBlocked } from "../lib/classificationFilter";
+import { isRookieFilter, rookieKindOf, splitSeasonsOnly, withRookie, SPLIT_CLASSIFICATION_FIRST_SEASON, SPLIT_CLASSIFICATION_UNAVAILABLE_REASON, splitClassificationBlocked } from "../lib/classificationFilter";
 import { ClassificationNotes } from "./ClassificationNotes";
 import { ACTIVE_LABEL, ACTIVE_PARAM, activeAxis, activeNote, useActivePlayerIds } from "../lib/activePlayers";
 import { useCurrentPlayerNames } from "../lib/currentPlayerNames";
 import { buildExportFilename, classTitleLabel, classificationConditionLabels, classificationLabels, composeLabels, gameTypeLabels } from "../lib/conditionLabels";
 import { teamShortName } from "../../shared/teamNames";
-import { classificationAxis, rookieAxis, gameTypeAxis, simpleSelectAxis, statItemAxis, type FilterAxis } from "../lib/filterAxes";
+import { classificationAxis, rookieAxis, youthAxis, gameTypeAxis, simpleSelectAxis, statItemAxis, type FilterAxis } from "../lib/filterAxes";
 import { DEFAULT_GAME_RECORD_CONDITIONS, cleanGameConditionsForSeason, gameRecordConditionLabels, gameRecordConditionsParam } from "../lib/gameRecordConditions";
 import { gameRecordAdvancedAxes, gameRecordPrimaryAxes } from "../lib/gameRecordAxes";
 import { GAME_RECORD_TIE_EXPAND_MAX } from "../lib/gameRecordQuery";
@@ -89,7 +89,7 @@ export function PlayerClutchRanking({ season, teamColors }: { season: string; te
   // 分けた区分を選べないシーズン（388章から無い）で選んでいるときは、表の代わりに理由を出す。通算で分けた区分は記録のあるシーズン（全シーズン）の索引を読む
   const classBlocked = splitClassificationBlocked(group, allTime ? null : season);
   const index = useGameIndexViews("player", scope, season, !classBlocked, { fromSeason: splitSeasonsOnly(group) ? SPLIT_CLASSIFICATION_FIRST_SEASON : null, league });
-  const rookies = useRookieFile(isRookieFilter(group), league);
+  const rookies = useRookieFile(isRookieFilter(group), league, rookieKindOf(group) ?? "rookie");
   const active = useActivePlayerIds(activeOn);
   // 通算は、選手名を今の登録名にそろえる
   const current = useCurrentPlayerNames(allTime);
@@ -139,6 +139,7 @@ export function PlayerClutchRanking({ season, teamColors }: { season: string; te
       season: allTime ? null : season,
     }),
     rookieAxis(group, setGroup, { disabledReason: !allTime && !rookieSupportedSeason(season) ? ROOKIE_UNSUPPORTED_REASON : undefined }),
+    youthAxis(group, setGroup, { disabledReason: !allTime && !rookieSupportedSeason(season) ? ROOKIE_UNSUPPORTED_REASON : undefined }),
     ...(allTime ? [activeAxis(activeParam, setActive)] : []),
     gameTypeAxis(gameType, setGameType, seasonForTitle),
     simpleSelectAxis({
@@ -238,7 +239,7 @@ export function PlayerClutchRanking({ season, teamColors }: { season: string; te
               </p>
               {activeOn && <p className="rule-change-footnote">※ {activeNote()}</p>}
               <ClassificationNotes filter={group} scope={allTime ? "allTime" : "season"} />
-              {isRookieFilter(group) && <p className="rule-change-footnote">※ {rookieNote(league)}{allTime ? "2016-17は、ルーキーを判定できないため、含めていません。" : ""}</p>}
+              {rookieKindOf(group) === "rookie" && <p className="rule-change-footnote">※ {rookieNote(league)}{allTime ? "2016-17は、ルーキーを判定できないため、含めていません。" : ""}</p>}
             </PlayerNamePool>
           </ExportTarget>
         </>

@@ -26,7 +26,8 @@ import {
   SPLIT_CLASSIFICATION_GROUPS,
   SPLIT_CLASSIFICATION_UNAVAILABLE_REASON,
   splitClassificationSeason,
-  withRookie,
+  withRookieKind,
+  rookieKindOf,
   type PlayerGroupFilter,
 } from "./classificationFilter";
 import type { PeriodRangeOption, PeriodRangeValue } from "./periodRange";
@@ -433,9 +434,31 @@ export function rookieAxis<V extends PlayerGroupFilter>(
       { value: "off", label: "しない" },
       { value: "on", label: "する", disabled: !!opts.disabledReason, disabledReason: opts.disabledReason },
     ],
-    value: isRookieFilter(value) ? "on" : "off",
+    value: rookieKindOf(value) === "rookie" ? "on" : "off",
     defaultValue: "off",
-    onChange: (v) => onChange(withRookie(value, v === "on") as V),
+    // ルーキーとユース育成特別枠は同時に選べない（ユース育成特別枠が入っているときに「しない」を押しても、そちらは外さない）
+    onChange: (v) => onChange(v === "on" ? (withRookieKind(value, "rookie") as V) : rookieKindOf(value) === "rookie" ? (withRookieKind(value, null) as V) : value),
+  };
+}
+
+/** ユース育成特別枠のみのスイッチ（ルーキーとは別の区分。ルーキーを選べる場所に並べて置く） */
+export function youthAxis<V extends PlayerGroupFilter>(
+  value: V,
+  onChange: (v: V) => void,
+  opts: SimpleAxisOptions & { disabledReason?: string } = {},
+): FilterAxis {
+  return {
+    kind: "select",
+    id: "youth",
+    label: "ユース育成特別枠のみ",
+    tier: opts.tier ?? "primary",
+    options: [
+      { value: "off", label: "しない" },
+      { value: "on", label: "する", disabled: !!opts.disabledReason, disabledReason: opts.disabledReason },
+    ],
+    value: rookieKindOf(value) === "youth" ? "on" : "off",
+    defaultValue: "off",
+    onChange: (v) => onChange(v === "on" ? (withRookieKind(value, "youth") as V) : rookieKindOf(value) === "youth" ? (withRookieKind(value, null) as V) : value),
   };
 }
 

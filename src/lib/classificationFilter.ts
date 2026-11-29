@@ -47,6 +47,11 @@ export function isSplitClassificationGroup(filter: string): filter is SplitClass
 
 /** ルーキーのスイッチの値（URL の cls に区分と並べて書く。cls=rookie だけで開いても「ルーキーのみ」が入る） */
 export const ROOKIE_TOKEN = "rookie";
+/** ユース育成特別枠のスイッチの値（ルーキーとは別の区分。ルーキーと同時には選べない） */
+export const YOUTH_TOKEN = "youth";
+
+/** 選手の一覧で絞る区分の種類（ルーキー／ユース育成特別枠） */
+export type RookieKind = "rookie" | "youth";
 
 /** チェックの並び（保存・URL・表示で共通。まとめは最後） */
 const CLASS_TOKEN_ORDER: readonly ClassificationGroup[] = ["日本人", "外国籍", "帰化", "アジア特別枠", COMBINED_INTL_GROUP];
@@ -57,9 +62,17 @@ export function classTokens(filter: string): ClassificationGroup[] {
   return CLASS_TOKEN_ORDER.filter((t) => set.has(t));
 }
 
-/** ルーキーのスイッチが入っているか */
+/** ルーキーまたはユース育成特別枠のスイッチが入っているか（どちらも、シーズンごとの選手の一覧で絞る。どちらかは rookieKindOf） */
 export function isRookieFilter(filter: string): boolean {
-  return filter.split(",").includes(ROOKIE_TOKEN);
+  return rookieKindOf(filter) !== null;
+}
+
+/** 入っているスイッチの種類（どちらも入っていなければ null） */
+export function rookieKindOf(filter: string): RookieKind | null {
+  const parts = filter.split(",");
+  if (parts.includes(ROOKIE_TOKEN)) return "rookie";
+  if (parts.includes(YOUTH_TOKEN)) return "youth";
+  return null;
 }
 
 /**
@@ -74,9 +87,10 @@ export function joinClassTokens(tokens: readonly string[]): ClassificationGroupF
 }
 
 /** 区分のチェックとルーキーのスイッチを、1つの値にまとめる */
-export function composeGroupFilter(classPart: ClassificationGroupFilter, rookie: boolean): PlayerGroupFilter {
+export function composeGroupFilter(classPart: ClassificationGroupFilter, rookie: boolean | RookieKind): PlayerGroupFilter {
   if (!rookie) return classPart;
-  return (classPart === "all" ? ROOKIE_TOKEN : `${classPart},${ROOKIE_TOKEN}`) as PlayerGroupFilter;
+  const token = rookie === "youth" ? YOUTH_TOKEN : ROOKIE_TOKEN;
+  return (classPart === "all" ? token : `${classPart},${token}`) as PlayerGroupFilter;
 }
 
 /** 値から、ルーキーを除いた区分の絞り込み */
@@ -84,7 +98,12 @@ export function classPartOf(filter: PlayerGroupFilter): ClassificationGroupFilte
   return joinClassTokens(classTokens(filter));
 }
 
-/** ルーキーのスイッチだけを入れる・外す */
+/** ルーキー・ユース育成特別枠のスイッチを切り替える（kind を渡すとそちらに入れ替え。false はどちらも外す） */
+export function withRookieKind(filter: PlayerGroupFilter, kind: RookieKind | null): PlayerGroupFilter {
+  return composeGroupFilter(classPartOf(filter), kind ?? false);
+}
+
+/** ルーキーのスイッチだけを入れる・外す（外すときは、ユース育成特別枠も外す） */
 export function withRookie(filter: PlayerGroupFilter, rookie: boolean): PlayerGroupFilter {
   return composeGroupFilter(classPartOf(filter), rookie);
 }
@@ -247,7 +266,12 @@ export function topFileClassKey(filter: PlayerGroupFilter): ClassKey | "all" | n
  * 全選手スタッツ・ランキングのシーズン成績（個人）の登録区分の選択肢には、最後に「ルーキー」がある（DESIGN.md 217章）。
  * ルーキーは、日本人・外国籍・帰化・アジア特別枠の区分と並ぶ選択肢（ルーキーは規程の定義で日本人だけ）
  */
-export type PlayerGroupFilter = ClassificationGroupFilter | typeof ROOKIE_TOKEN | `${ClassificationGroupFilter},${typeof ROOKIE_TOKEN}`;
+export type PlayerGroupFilter =
+  | ClassificationGroupFilter
+  | typeof ROOKIE_TOKEN
+  | `${ClassificationGroupFilter},${typeof ROOKIE_TOKEN}`
+  | typeof YOUTH_TOKEN
+  | `${ClassificationGroupFilter},${typeof YOUTH_TOKEN}`;
 
 /**
  * 登録区分＋ルーキーの絞り込み。filterが"rookie"のときは、そのシーズンのルーキーの選手ID（rookieIds）に入っている選手だけ

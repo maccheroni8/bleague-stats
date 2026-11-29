@@ -1,6 +1,7 @@
 import { Suspense, useEffect } from "react";
 import { RookieProvider } from "./components/RookieProvider";
-import { HashRouter, Route, Routes, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { HashRouter, Navigate, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { canonicalPlayerId } from "./lib/playerIdAlias";
 import { SeasonLink, SeasonNavLink } from "./components/SeasonLink";
 import { ThemeToggle } from "./components/ThemeToggle";
 import { ExportDebugPanel } from "./components/ExportDebugPanel";
@@ -27,6 +28,21 @@ const ComparePage = lazyPage(() => import("./pages/ComparePage").then((m) => m.C
 const StandingsPage = lazyPage(() => import("./pages/StandingsPage").then((m) => m.StandingsPage));
 const FiguresPage = lazyPage(() => import("./pages/FiguresPage").then((m) => m.FiguresPage));
 const GlossaryPage = lazyPage(() => import("./pages/GlossaryPage").then((m) => m.GlossaryPage));
+
+/** 選手ページ。同じ人に公式の選手IDが2つある選手の古いIDで開いたときは、新しいIDのページへ移す（playerIdAlias.ts） */
+function PlayerDetailRoute({ season }: { season: string }) {
+  const { playerId } = useParams<{ playerId: string }>();
+  const location = useLocation();
+  const canonical = playerId ? canonicalPlayerId(playerId) : playerId;
+  if (playerId && canonical && canonical !== playerId) {
+    return <Navigate replace to={{ pathname: `/players/${canonical}`, search: location.search }} />;
+  }
+  return (
+    <LeagueGate page="playerDetail">
+      <PlayerDetailPage season={season} />
+    </LeagueGate>
+  );
+}
 
 export default function App() {
   return (
@@ -170,7 +186,7 @@ function AppShell() {
             <Route path="/teams/stats" element={<TeamsStatsRedirect />} />
             <Route path="/teams/:teamId" element={<LeagueGate page="teamDetail"><TeamDetailPage season={season} /></LeagueGate>} />
             <Route path="/players" element={<LeagueGate page="players"><PlayersListPage season={season} /></LeagueGate>} />
-            <Route path="/players/:playerId" element={<LeagueGate page="playerDetail"><PlayerDetailPage season={season} /></LeagueGate>} />
+            <Route path="/players/:playerId" element={<PlayerDetailRoute season={season} />} />
             <Route path="/games/:scheduleKey" element={<LeagueGate page="game"><GameDetailPage season={season} /></LeagueGate>} />
             <Route path="/schedule" element={<LeagueGate page="schedule"><SchedulePage season={season} /></LeagueGate>} />
             <Route path="/rankings" element={<LeagueGate page="rankings"><RankingsPage season={season} /></LeagueGate>} />

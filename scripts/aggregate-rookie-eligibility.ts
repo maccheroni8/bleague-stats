@@ -10,7 +10,7 @@ import { DATA_DIR, writeJsonIfChanged } from "./lib/storage.ts";
 import { loadRookieInputs } from "./lib/rookieInputs.ts";
 import { judgeRookieForPlayer } from "../shared/rookieEligibility.ts";
 import type { RookieEligibilityFile } from "../shared/types.ts";
-import { ROOKIE_LEDGER } from "../shared/rookieLedger.ts";
+import { ROOKIE_LEDGER, YOUTH_LEDGER } from "../shared/rookieLedger.ts";
 
 async function main(): Promise<void> {
   const { players } = await loadRookieInputs();
@@ -29,18 +29,33 @@ async function main(): Promise<void> {
     const ids = target.get(e.season) ?? target.set(e.season, []).get(e.season)!;
     if (!ids.includes(e.playerId)) ids.push(e.playerId);
   }
-  for (const ids of [...bySeason.values(), ...oneBySeason.values()]) ids.sort();
+  // ユース育成特別枠（台帳）。ルーキーとは重ならないので、ルーキーから外す
+  const youthBySeason = new Map<string, string[]>();
+  const oneYouthBySeason = new Map<string, string[]>();
+  for (const e of YOUTH_LEDGER) {
+    const target = e.league === "premier" ? youthBySeason : oneYouthBySeason;
+    const ids = target.get(e.season) ?? target.set(e.season, []).get(e.season)!;
+    if (!ids.includes(e.playerId)) ids.push(e.playerId);
+    const rookies = (e.league === "premier" ? bySeason : oneBySeason).get(e.season);
+    if (rookies) {
+      const i = rookies.indexOf(e.playerId);
+      if (i >= 0) rookies.splice(i, 1);
+    }
+  }
+  for (const ids of [...bySeason.values(), ...oneBySeason.values(), ...youthBySeason.values(), ...oneYouthBySeason.values()]) ids.sort();
   const sortedObj = (m: Map<string, string[]>) => Object.fromEntries([...m].sort(([a], [b]) => a.localeCompare(b)));
-  const file: RookieEligibilityFile & { one: Record<string, string[]> } = {
+  const file: RookieEligibilityFile & { one: Record<string, string[]>; youth: Record<string, string[]>; oneYouth: Record<string, string[]> } = {
     generatedAt: new Date().toISOString(),
     seasons: sortedObj(bySeason),
     undeterminable,
     one: sortedObj(oneBySeason),
+    youth: sortedObj(youthBySeason),
+    oneYouth: sortedObj(oneYouthBySeason),
   };
   await writeJsonIfChanged(path.join(DATA_DIR, "rookie-eligibility.json"), file as unknown as Record<string, unknown>);
   const counts = Object.entries(file.seasons).map(([s, ids]) => `${s}:${ids.length}`).join(" ");
   const oneCounts = Object.entries(file.one).map(([s, ids]) => `${s}:${ids.length}`).join(" ");
-  console.log(`ルーキーの対象 ${counts}／B.ONE ${oneCounts}／判定不能 ${Object.keys(undeterminable).length}名`);
+  console.log(`ルーキーの対象 ${counts}／B.ONE ${oneCounts}／ユース育成特別枠 ${Object.entries(file.youth).map(([s, ids]) => `${s}:${ids.length}`).join(" ")}／判定不能 ${Object.keys(undeterminable).length}名`);
 }
 
 main().catch((err) => {

@@ -22,6 +22,7 @@ export const ROOKIE_LEDGER_FIRST_SEASON = "2026-27";
 
 export const ROOKIE_LEDGER: readonly RookieLedgerEntry[] = [
   { season: "2026-27", league: "premier", playerId: "51000563", name: "松野 遥弥", note: "B.LEAGUE DRAFT 2026 の指名選手（広島）。2025-26 に鹿児島（B2）の所属履歴があり、判定では「先にB2で登録」として外れていたため足した" },
+  { season: "2026-27", league: "premier", playerId: "51000342", name: "阿部 真冴橙", note: "ドラフトのユース優先交渉権で U22 登録枠（仙台）。判定では2023-24からの所属で延長が切れていたため足した" },
   { season: "2026-27", league: "one", playerId: "51000606", name: "石川 響太郎", note: "B.LEAGUE DRAFT 2026 の候補選手" },
   { season: "2026-27", league: "one", playerId: "51000570", name: "植田 碧羽", note: "B.LEAGUE DRAFT 2026 の候補選手" },
   { season: "2026-27", league: "one", playerId: "54143", name: "内山 晴輝", note: "B.LEAGUE DRAFT 2026 の候補選手" },
@@ -45,6 +46,20 @@ export const ROOKIE_LEDGER: readonly RookieLedgerEntry[] = [
   { season: "2026-27", league: "one", playerId: "51000588", name: "堀 陽稀", note: "B.LEAGUE DRAFT 2026 の候補選手" },
   { season: "2026-27", league: "one", playerId: "34615", name: "宮本 龍世", note: "B.LEAGUE DRAFT 2026 の候補選手" },
   { season: "2026-27", league: "one", playerId: "51000444", name: "山本 愛哉", note: "B.LEAGUE DRAFT 2026 の候補選手" },
+];
+
+/**
+ * ユース育成特別枠（18歳以下の選手）の台帳。ルーキーとは別の区分で、ルーキーとは重ならない
+ * （判定・台帳でルーキーに入った選手でも、ここにいればルーキーから外れる。集計 scripts/aggregate-rookie-eligibility.ts）。
+ * 足し方はルーキーの台帳と同じ（season・league・playerId・name・note）。2026-27 以降だけ。
+ */
+export const YOUTH_LEDGER: readonly RookieLedgerEntry[] = [
+  { season: "2026-27", league: "premier", playerId: "47407", name: "矢作 拓真", note: "ユース育成特別枠（三河）" },
+  { season: "2026-27", league: "premier", playerId: "51000564", name: "深水 虎太郎", note: "ユース育成特別枠（千葉J）" },
+  { season: "2026-27", league: "premier", playerId: "51000605", name: "佐藤 瑠一シャンドレイ", note: "ユース育成特別枠（滋賀）" },
+  { season: "2026-27", league: "premier", playerId: "51000692", name: "山本 大扇", note: "ユース育成特別枠（大阪）" },
+  { season: "2026-27", league: "premier", playerId: "55000974", name: "小松 亮太", note: "ユース育成特別枠（秋田）" },
+  { season: "2026-27", league: "premier", playerId: "55000981", name: "プラット 聖也", note: "ユース育成特別枠（長崎）" },
 ];
 
 export function rookieLedgerIds(league: "premier" | "one", season: string): string[] {

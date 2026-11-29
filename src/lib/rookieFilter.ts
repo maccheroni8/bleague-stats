@@ -1,6 +1,7 @@
 import { createContext, useContext, useMemo } from "react";
 import { FIRST_LEAGUE_SEASON, OPENING_REGISTRATION_MAX_GAME } from "../../shared/rookieEligibility";
 import { fetchRookieEligibility, type League } from "./data";
+import type { RookieKind } from "./classificationFilter";
 import { useJsonData } from "./useJsonData";
 
 /**
@@ -41,6 +42,9 @@ export function rookieNote(league: League): string {
   return league === "one" ? ROOKIE_NOTE_ONE : ROOKIE_NOTE;
 }
 
+/** ユース育成特別枠を選んだときの条件の書き方（保存画像のタイトルの下の行・ファイル名。ルーキーを選んだときと同じ形） */
+export const YOUTH_LABEL = "ユース育成特別枠";
+
 export interface SeasonRookies {
   /** そのシーズンのルーキーの選手ID。読み込み前・読み込めなかったときは null。選べないシーズンは空 */
   ids: ReadonlySet<string> | null;
@@ -54,10 +58,10 @@ const NO_ROOKIES: ReadonlySet<string> = new Set();
  * そのシーズンのルーキーの選手ID。enabled のときだけ導出データ（約6KB）を読む。
  * ランキングの個人は、ルーキーの選手の名前の下の行に「Rookie」を出すので、登録区分の選択によらず読む
  */
-export function useSeasonRookies(season: string, enabled: boolean, league: League = "premier"): SeasonRookies {
+export function useSeasonRookies(season: string, enabled: boolean, league: League = "premier", kind: RookieKind = "rookie"): SeasonRookies {
   const supported = rookieSupportedSeason(season);
   const fetching = enabled && supported;
-  const { data, error } = useJsonData(() => (fetching ? fetchRookieEligibility(league) : Promise.resolve(null)), [fetching, league]);
+  const { data, error } = useJsonData(() => (fetching ? fetchRookieEligibility(league, kind) : Promise.resolve(null)), [fetching, league, kind]);
   const ids = useMemo<ReadonlySet<string> | null>(() => {
     if (!supported) return NO_ROOKIES;
     return data ? new Set(data.seasons[season] ?? []) : null;
@@ -67,17 +71,18 @@ export function useSeasonRookies(season: string, enabled: boolean, league: Leagu
 
 // ---- サイト全体の「Rookie」表示（DESIGN.md 217-3章） ----
 
-const rookieFilePromises = new Map<League, ReturnType<typeof fetchRookieEligibility>>();
+const rookieFilePromises = new Map<string, ReturnType<typeof fetchRookieEligibility>>();
 
 /** リーグごとの全シーズン分の導出データ。画面をまたいで1回だけ読む（失敗したときは次の呼び出しでやり直す） */
-function loadRookieFile(league: League): ReturnType<typeof fetchRookieEligibility> {
-  let promise = rookieFilePromises.get(league);
+function loadRookieFile(league: League, kind: RookieKind): ReturnType<typeof fetchRookieEligibility> {
+  const key = `${league}:${kind}`;
+  let promise = rookieFilePromises.get(key);
   if (!promise) {
-    promise = fetchRookieEligibility(league).catch((err: unknown) => {
-      rookieFilePromises.delete(league);
+    promise = fetchRookieEligibility(league, kind).catch((err: unknown) => {
+      rookieFilePromises.delete(key);
       throw err;
     });
-    rookieFilePromises.set(league, promise);
+    rookieFilePromises.set(key, promise);
   }
   return promise;
 }
@@ -96,10 +101,17 @@ export function useIsRookie(): IsRookie {
 }
 
 export const RookieContext = createContext<IsRookie>(NEVER_ROOKIE);
+/** ユース育成特別枠の印用（RookieContext と同じ形） */
+export const YouthContext = createContext<IsRookie>(NEVER_ROOKIE);
+
+/** (選手ID, シーズン) がユース育成特別枠か（個人詳細の印） */
+export function useIsYouth(): IsRookie {
+  return useContext(YouthContext);
+}
 
 /** 読み込んだ導出データから、判定の関数を作る（RookieProvider用） */
-export function useRookieLookup(league: League = "premier"): IsRookie {
-  const { data } = useJsonData(() => loadRookieFile(league).catch(() => null), [league]);
+export function useRookieLookup(league: League = "premier", kind: RookieKind = "rookie"): IsRookie {
+  const { data } = useJsonData(() => loadRookieFile(league, kind).catch(() => null), [league, kind]);
   return useMemo<IsRookie>(() => {
     if (!data) return NEVER_ROOKIE;
     const sets = new Map(Object.entries(data.seasons).map(([season, ids]) => [season, new Set(ids)]));

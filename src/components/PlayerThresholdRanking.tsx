@@ -1,13 +1,13 @@
 import { useLeague } from "../lib/league";
 import { useEffect, useMemo, useRef } from "react";
 import type { TeamColors } from "../../shared/types";
-import { isRookieFilter, splitSeasonsOnly, withRookie, SPLIT_CLASSIFICATION_FIRST_SEASON, SPLIT_CLASSIFICATION_UNAVAILABLE_REASON, splitClassificationBlocked } from "../lib/classificationFilter";
+import { isRookieFilter, rookieKindOf, splitSeasonsOnly, withRookie, SPLIT_CLASSIFICATION_FIRST_SEASON, SPLIT_CLASSIFICATION_UNAVAILABLE_REASON, splitClassificationBlocked } from "../lib/classificationFilter";
 import { ClassificationNotes } from "./ClassificationNotes";
 import { ACTIVE_LABEL, ACTIVE_PARAM, activeAxis, activeNote, useActivePlayerIds } from "../lib/activePlayers";
 import { useCurrentPlayerNames } from "../lib/currentPlayerNames";
 import { buildExportFilename, classTitleLabel, classificationConditionLabels, classificationLabels, composeLabels, gameTypeLabels, multiSelectLabels } from "../lib/conditionLabels";
 import { selectedPositionLabels } from "../lib/classificationFilter";
-import { classificationAxis, rookieAxis, gameTypeAxis, multiSelectAxis, simpleSelectAxis, type FilterAxis } from "../lib/filterAxes";
+import { classificationAxis, rookieAxis, youthAxis, gameTypeAxis, multiSelectAxis, simpleSelectAxis, type FilterAxis } from "../lib/filterAxes";
 import { currentSeason } from "../lib/season";
 import { seasonGameTypeLabels } from "../../shared/gameType";
 import { DEFAULT_GAME_RECORD_CONDITIONS, cleanGameConditionsForSeason, gameRecordConditionLabels, gameRecordConditionsParam } from "../lib/gameRecordConditions";
@@ -82,7 +82,7 @@ export function PlayerThresholdRanking({ season, teamColors }: { season: string;
     fromSeason: splitSeasonsOnly(group) ? SPLIT_CLASSIFICATION_FIRST_SEASON : null,
     league,
   });
-  const rookies = useRookieFile(ready && isRookieFilter(group), league);
+  const rookies = useRookieFile(ready && isRookieFilter(group), league, rookieKindOf(group) ?? "rookie");
   // 今季の名簿は、現役の絞り込みと、連続記録の「継続中」の判定に使う
   const active = useActivePlayerIds(activeOn || (ready && unit === "streak"));
   // 連続記録が名簿外のシーズンをはさんで途切れる判定は、B.PREMIER の登録季の一覧を使う。B.ONE はそのシーズンの中だけを数えるので、一覧は要らない
@@ -170,6 +170,7 @@ export function PlayerThresholdRanking({ season, teamColors }: { season: string;
       season: allTime ? null : season,
     }),
     rookieAxis(group, setGroup, { disabledReason: !allTime && !rookieSupportedSeason(season) ? ROOKIE_UNSUPPORTED_REASON : undefined }),
+    youthAxis(group, setGroup, { disabledReason: !allTime && !rookieSupportedSeason(season) ? ROOKIE_UNSUPPORTED_REASON : undefined }),
     ...(allTime ? [activeAxis(activeParamValue, setActive)] : []),
     unit === "streak"
       ? simpleSelectAxis({
@@ -378,7 +379,7 @@ export function PlayerThresholdRanking({ season, teamColors }: { season: string;
             )}
             {activeOn && <p className="rule-change-footnote">※ {activeNote()}</p>}
             <ClassificationNotes filter={group} scope={allTime ? "allTime" : "season"} />
-            {isRookieFilter(group) && <p className="rule-change-footnote">※ {rookieNote(league)}{allTime ? "2016-17は、ルーキーを判定できないため、含めていません。" : ""}</p>}
+            {rookieKindOf(group) === "rookie" && <p className="rule-change-footnote">※ {rookieNote(league)}{allTime ? "2016-17は、ルーキーを判定できないため、含めていません。" : ""}</p>}
           </ExportTarget>
         </>
       )}

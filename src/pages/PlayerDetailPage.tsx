@@ -91,9 +91,9 @@ import {
 import { PlayerPhoto } from "../components/PlayerPhoto";
 import { ResponsiveTeamName } from "../components/ResponsiveTeamName";
 import { TeamChip } from "../components/TeamChip";
-import { RookieBadge } from "../components/RookieBadge";
+import { RookieBadge, YouthBadge } from "../components/RookieBadge";
 import { StickyHeaderScroll } from "../components/StickyHeaderScroll";
-import { useIsRookie } from "../lib/rookieFilter";
+import { useIsRookie, useIsYouth } from "../lib/rookieFilter";
 import { useMediaQuery } from "../lib/useMediaQuery";
 import { buildSurnameMap } from "../lib/playerSurname";
 import { ExternalLinkIcon } from "../components/ExternalLinkIcon";
@@ -755,6 +755,7 @@ const EMPTY_TEAM_LOGS = new Map<string, TeamGameLog[]>();
 export function PlayerDetailPage({ season }: { season: string }) {
   const league = useLeague();
   const isRookie = useIsRookie();
+  const isYouth = useIsYouth();
   const { playerId } = useParams<{ playerId: string }>();
   const {
     data: players,
@@ -2501,6 +2502,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
         <h1>
           {player.name}
           {isRookie(player.playerId, season) && <RookieBadge />}
+          {isYouth(player.playerId, season) && <YouthBadge />}
           <ExternalLinkIcon href={bleaguePlayerUrl(player.playerId)} title="Bリーグ公式サイトで見る（新しいタブで開く）" />
         </h1>
         <p className="page-subtitle">
@@ -3524,6 +3526,7 @@ function SeasonBreakdownTable({
   careerShotsLoading: boolean;
 }) {
   const isRookie = useIsRookie();
+  const isYouth = useIsYouth();
   const [internalTab, setInternalTab] = useState<SeasonBoxTabKey | "shooting" | "scoringComposition" | "onoff" | "tts">("traditional");
   const tab = controlledActiveTab ?? internalTab;
   const setTab = onTabChange ?? setInternalTab;
@@ -3872,6 +3875,7 @@ function SeasonBreakdownTable({
                 <td className="align-left">
                   {r.season}
                   {isRookie(playerId, r.season) && <RookieBadge />}
+                  {isYouth(playerId, r.season) && <YouthBadge />}
                 </td>
                 <td className="align-left">
                   {r.teamId ? (

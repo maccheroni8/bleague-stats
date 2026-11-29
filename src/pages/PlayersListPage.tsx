@@ -48,6 +48,7 @@ import { FilterBar } from "../components/FilterBar";
 import {
   classificationAxis,
   rookieAxis,
+  youthAxis,
   displayModeAxis,
   gameTypeAxis,
   leagueVenueAxis,
@@ -113,6 +114,7 @@ import {
 import {
   type PlayerGroupFilter,
   isRookieFilter,
+  rookieKindOf,
   withRookie,
   matchesPositionFilter,
   positionFilterOptions,
@@ -775,7 +777,7 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
   const rookieSupported = rookieSupportedSeason(season);
   const classificationFilter: PlayerGroupFilter = isRookieFilter(groupFilter) && !rookieSupported ? withRookie(groupFilter, false) : groupFilter;
   const rookieActive = isRookieFilter(classificationFilter);
-  const rookies = useSeasonRookies(season, rookieActive, league);
+  const rookies = useSeasonRookies(season, rookieActive, league, rookieKindOf(classificationFilter) ?? "rookie");
   useRookieFilterCleanup(season, groupFilter, () => setGroupFilter(withRookie(groupFilter, false)));
   // 2025-26 以前で外国籍・帰化・アジア特別枠を選んでいるときは、表の代わりに理由を出す（DESIGN.md 298章）
   const classBlocked = splitClassificationBlocked(classificationFilter, season);
@@ -1303,6 +1305,7 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
   const filterAxes: FilterAxis[] = [
     classificationAxis(groupFilter, setGroupFilter, { season }),
     rookieAxis(groupFilter, setGroupFilter, { disabledReason: rookieSupported ? undefined : ROOKIE_UNSUPPORTED_REASON }),
+    youthAxis(groupFilter, setGroupFilter, { disabledReason: rookieSupported ? undefined : ROOKIE_UNSUPPORTED_REASON }),
     multiSelectAxis({
       id: "position",
       label: "ポジション",
@@ -1487,7 +1490,7 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
                       </>
                     )}
 
-                  {rookieActive && <p className="rule-change-footnote">※ {rookieNote(league)}</p>}
+                  {rookieKindOf(classificationFilter) === "rookie" && <p className="rule-change-footnote">※ {rookieNote(league)}</p>}
                   <ClassificationNotes filter={classificationFilter} scope="season" />
                 </>
               )}
@@ -1537,7 +1540,7 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
           {periodActive && period !== "clutch" && gameType !== "regular" && hasShortGameSeason([season]) && <p className="rule-change-footnote">※ {SHORT_GAMES_PERIOD_NOTE}</p>}
           {periodActive && period !== "clutch" && gameType !== "playoff" && hasManualBoxscoreSeason([season]) && <p className="rule-change-footnote">※ {MANUAL_BOXSCORE_PERIOD_NOTE}</p>}
           {periodActive && <p className="rule-change-footnote">※ G と平均の分母は、{subsetPeriod ? "その区間に出た試合" : "出場した試合"}の数です。DD2・TD3・PTS10 は試合全体でしか判定できないので「-」です。</p>}
-          {rookieActive && <p className="rule-change-footnote">※ {rookieNote(league)}</p>}
+          {rookieKindOf(classificationFilter) === "rookie" && <p className="rule-change-footnote">※ {rookieNote(league)}</p>}
           <ClassificationNotes filter={classificationFilter} scope="season" />
         </>
       )}

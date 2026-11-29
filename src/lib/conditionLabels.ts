@@ -26,7 +26,7 @@ import {
   type SeasonGameTypeFilter,
 } from "./playerSeasonBoxscore";
 import { TEAM_PERSPECTIVE_LABELS, type TeamPerspective } from "./teamStatsColumns";
-import { classificationFilterLabel, classPartOf, isRookieFilter, type PlayerGroupFilter } from "./classificationFilter";
+import { classificationFilterLabel, classPartOf, isRookieFilter, rookieKindOf, type PlayerGroupFilter } from "./classificationFilter";
 import { CATEGORY_LABELS } from "./categoryLabels";
 import { DIVISION_LABELS, summarizeClubSelection } from "./divisionGroups";
 
@@ -162,7 +162,7 @@ export function teamClassLabels(filter: PlayerGroupFilter, perspective: TeamPers
 export function classificationLabels(filter: PlayerGroupFilter): string[] {
   if (filter === "all") return ["全選手"];
   const labels = classPartOf(filter) === "all" ? [] : [`登録区分: ${classificationFilterLabel(filter)}`];
-  if (isRookieFilter(filter)) labels.push("ルーキー");
+  if (isRookieFilter(filter)) labels.push(rookieKindOf(filter) === "youth" ? "ユース育成特別枠" : "ルーキー");
   return labels;
 }
 

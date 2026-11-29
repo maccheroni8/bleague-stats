@@ -46,6 +46,7 @@ import { FilterBar } from "../components/FilterBar";
 import {
   classificationAxis,
   rookieAxis,
+  youthAxis,
   displayModeAxis,
   gameTypeAxis,
   multiSelectAxis,
@@ -66,6 +67,7 @@ import {
   isSplitClassificationGroup,
   includesSplitClassification,
   isRookieFilter,
+  rookieKindOf,
   withRookie,
   classPartOf,
   classificationFilterLabel,
@@ -863,7 +865,7 @@ function PlayerRankingSection({ season, league, teamColors }: { season: string; 
   const selectedClassification: PlayerGroupFilter = isRookieFilter(selectedGroup) && !rookieSupported ? withRookie(selectedGroup, false) : selectedGroup;
   const rookieActive = isRookieFilter(selectedClassification);
   // そのシーズンのルーキー（登録区分でルーキーを選んだときの絞り込み用）
-  const rookies = useSeasonRookies(season, rookieActive, league);
+  const rookies = useSeasonRookies(season, rookieActive, league, rookieKindOf(selectedClassification) ?? "rookie");
   useRookieFilterCleanup(season, selectedGroup, () => setSelectedGroup(withRookie(selectedGroup, false)));
   // ポジション（複数選択、未選択＝全ポジション）。登録どおり（PG・PG/SG 等の完全一致）で、どれかに当てはまる選手（DESIGN.md 171章）
   const [positions, setPositions] = useUrlState(POSITION_PARAM, EMPTY_POSITIONS);
@@ -1176,6 +1178,7 @@ function PlayerRankingSection({ season, league, teamColors }: { season: string; 
   const playerFilterAxes: FilterAxis[] = [
     classificationAxis(selectedGroup, setSelectedGroup, { season }),
     rookieAxis(selectedGroup, setSelectedGroup, { disabledReason: rookieSupported ? undefined : ROOKIE_UNSUPPORTED_REASON }),
+    youthAxis(selectedGroup, setSelectedGroup, { disabledReason: rookieSupported ? undefined : ROOKIE_UNSUPPORTED_REASON }),
     multiSelectAxis({
       id: "position",
       label: "ポジション",
@@ -1393,7 +1396,7 @@ function PlayerRankingSection({ season, league, teamColors }: { season: string; 
             )}
             {category === "career" && <p className="rule-change-footnote">※ {CAREER_NOTE}</p>}
             {category === "misc" && isRuleChangeStatKey(selectedItem.key) && <RuleChangeFootnote seasons={[season]} />}
-            {rookieActive && <p className="rule-change-footnote">※ {rookieNote(league)}</p>}
+            {rookieKindOf(selectedClassification) === "rookie" && <p className="rule-change-footnote">※ {rookieNote(league)}</p>}
             <ClassificationNotes filter={selectedClassification} scope="season" />
             {overtimeActive && period === "ot" && <p className="rule-change-footnote">※ {OVERTIME_GAMES_NOTE}</p>}
             {effPeriodActive && period !== "clutch" && gameType !== "regular" && hasShortGameSeason(compareActive && prevSeason ? [season, prevSeason] : [season]) && (

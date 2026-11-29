@@ -23,7 +23,7 @@ import {
   ROOKIE_OVERSEAS_EXCEPTIONS,
 } from "../shared/rookieOverseasExceptions.ts";
 import type { PlayerAwardsFile } from "../shared/types.ts";
-import { ROOKIE_LEDGER, ROOKIE_LEDGER_FIRST_SEASON } from "../shared/rookieLedger.ts";
+import { ROOKIE_LEDGER, ROOKIE_LEDGER_FIRST_SEASON, YOUTH_LEDGER } from "../shared/rookieLedger.ts";
 import { gunzipSync } from "node:zlib";
 import { readFileSync } from "node:fs";
 
@@ -129,7 +129,7 @@ async function main(): Promise<void> {
   // 台帳（shared/rookieLedger.ts）: 2026-27 以降だけ・そのシーズンのリーグの名簿にいる・同じ行が重ならない・書き出したファイルに入っている
   const roster = JSON.parse(gunzipSync(readFileSync(path.join(DATA_DIR, "current-roster.json.gz"))).toString()) as { players: { playerId: string; league: string }[] };
   const leagueOf = new Map(roster.players.map((p) => [p.playerId, p.league]));
-  const written = JSON.parse(readFileSync(path.join(DATA_DIR, "rookie-eligibility.json.gz")).length ? gunzipSync(readFileSync(path.join(DATA_DIR, "rookie-eligibility.json.gz"))).toString() : "{}") as { seasons: Record<string, string[]>; one?: Record<string, string[]> };
+  const written = JSON.parse(readFileSync(path.join(DATA_DIR, "rookie-eligibility.json.gz")).length ? gunzipSync(readFileSync(path.join(DATA_DIR, "rookie-eligibility.json.gz"))).toString() : "{}") as { seasons: Record<string, string[]>; one?: Record<string, string[]>; youth?: Record<string, string[]>; oneYouth?: Record<string, string[]> };
   console.log(`\nルーキーの台帳（shared/rookieLedger.ts）: ${ROOKIE_LEDGER.length}名`);
   const seen = new Set<string>();
   let ledgerErrors = 0;
@@ -141,6 +141,21 @@ async function main(): Promise<void> {
     if (e.season === ROOKIE_LEDGER_FIRST_SEASON && leagueOf.get(e.playerId) !== e.league) problems.push(`今の名簿のリーグが違う（${leagueOf.get(e.playerId) ?? "名簿に無い"}）`);
     const ids = (e.league === "premier" ? written.seasons : written.one ?? {})[e.season] ?? [];
     if (!ids.includes(e.playerId)) problems.push("書き出したファイルに入っていない");
+    if (problems.length > 0) {
+      ledgerErrors += 1;
+      console.log(`  ✗ ${e.season} ${e.league} ${e.name}（${e.playerId}）: ${problems.join("・")}`);
+    }
+  }
+  console.log(`\nユース育成特別枠の台帳: ${YOUTH_LEDGER.length}名`);
+  for (const e of YOUTH_LEDGER) {
+    const problems: string[] = [];
+    if (e.season < ROOKIE_LEDGER_FIRST_SEASON) problems.push("2025-26 以前は足せない");
+    if (e.season === ROOKIE_LEDGER_FIRST_SEASON && leagueOf.get(e.playerId) !== e.league) problems.push(`今の名簿のリーグが違う（${leagueOf.get(e.playerId) ?? "名簿に無い"}）`);
+    const youthIds = (e.league === "premier" ? written.youth : written.oneYouth)?.[e.season] ?? [];
+    const rookieIds = (e.league === "premier" ? written.seasons : written.one ?? {})[e.season] ?? [];
+    if (!youthIds.includes(e.playerId)) problems.push("書き出したファイルに入っていない");
+    if (rookieIds.includes(e.playerId)) problems.push("ルーキーと重なっている");
+    if (ROOKIE_LEDGER.some((r) => r.league === e.league && r.season === e.season && r.playerId === e.playerId)) problems.push("ルーキーの台帳にもいる");
     if (problems.length > 0) {
       ledgerErrors += 1;
       console.log(`  ✗ ${e.season} ${e.league} ${e.name}（${e.playerId}）: ${problems.join("・")}`);

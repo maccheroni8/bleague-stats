@@ -63,6 +63,7 @@ import type { ScheduleFileExtended } from "../../shared/resultOnlyGames";
 import { setOpponentRun } from "./gameFlowTotals";
 import { legibleAccentColor, MONO_FALLBACK_COLOR } from "./color";
 import { fillUnnamedPlayers } from "./unknownPlayer";
+import { applyAliasesToGame, canonicalPlayerId, sourcePlayerIds } from "./playerIdAlias";
 import { TEAM_COLOR_OVERRIDES, TEAM_SUB_COLORS } from "./teamColorOverrides";
 import type { LeagueCompareFile } from "./leagueAverage";
 import { playerRecordPartPath, teamRecordPartPath, type PlayerRecordPartGroup, type TeamRecordPartTable } from "./leagueRecordParts";
@@ -120,7 +121,10 @@ export function fetchTeams(season: string, league: League = "premier"): Promise<
 }
 
 export function fetchPlayers(season: string, league: League = "premier"): Promise<PlayerSummary[]> {
-  return fetchJson<PlayerSummary[]>(`${categoryBase(season, league)}/players.json`);
+  return fetchJson<PlayerSummary[]>(`${categoryBase(season, league)}/players.json`).then((list) =>
+    // 同じ人に公式の選手IDが2つある選手は、新しいIDの行として出す（playerIdAlias.ts）
+    list.some((p) => canonicalPlayerId(p.playerId) !== p.playerId) ? list.map((p) => (canonicalPlayerId(p.playerId) === p.playerId ? p : { ...p, playerId: canonicalPlayerId(p.playerId) })) : list,
+  );
 }
 
 /**
@@ -165,12 +169,19 @@ export async function fetchSeasonRegistrations(season: string, league: League = 
 }
 
 export function fetchPlayerGameLogs(season: string, playerId: string, league: League = "premier"): Promise<PlayerGameLog[]> {
-  return fetchJson<PlayerGameLog[]>(`${categoryBase(season, league)}/player-games/${playerId}.json`);
+  const ids = sourcePlayerIds(playerId);
+  if (ids.length === 1) return fetchJson<PlayerGameLog[]>(`${categoryBase(season, league)}/player-games/${playerId}.json`);
+  // 公式の選手IDが2つある選手: どのIDのファイルにも試合ログがあるシーズンは足す。無い（404）IDは空として扱い、すべて無いときは今までどおりエラー
+  return Promise.allSettled(ids.map((id) => fetchJson<PlayerGameLog[]>(`${categoryBase(season, league)}/player-games/${id}.json`))).then((results) => {
+    const ok = results.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
+    if (ok.length === 0) throw (results[0] as PromiseRejectedResult).reason;
+    return ok.flat().sort((a, b) => a.date.localeCompare(b.date) || Number(a.scheduleKey) - Number(b.scheduleKey));
+  });
 }
 
 /** 試合の生データ。PBPは時系列に並べ直して返す（メモリ上だけ。2020-21以降の延長戦は公式の配列が時系列にならない。shared/pbpOrder.ts・DESIGN.md 212章） */
 export function fetchGame(season: string, scheduleKey: string, league: League = "premier"): Promise<StoredGame> {
-  return fetchJson<StoredGame>(`${categoryBase(season, league)}/games/${scheduleKey}.json`).then(fillUnnamedPlayers).then(withChronologicalPlayByPlays);
+  return fetchJson<StoredGame>(`${categoryBase(season, league)}/games/${scheduleKey}.json`).then(fillUnnamedPlayers).then(applyAliasesToGame).then(withChronologicalPlayByPlays);
 }
 
 /** 選手の On-Court Foreign の人数別の材料（data/{season}/player-foreign.json。全シーズン〈372章〉。無いシーズン・読めないときは null。DESIGN.md 304章） */
@@ -184,7 +195,7 @@ export async function fetchPlayerForeign(season: string, league: League = "premi
 
 /** 試合の生データをそのまま読む（PBPの並べ替え・名前の補いをしない軽い版。ベンチ入りの選手の一覧など、ボックススコアだけが要るとき用） */
 export function fetchGameAsStored(season: string, scheduleKey: string, league: League = "premier"): Promise<StoredGame> {
-  return fetchJson<StoredGame>(`${categoryBase(season, league)}/games/${scheduleKey}.json`);
+  return fetchJson<StoredGame>(`${categoryBase(season, league)}/games/${scheduleKey}.json`).then(applyAliasesToGame);
 }
 
 /**
@@ -470,11 +481,13 @@ export function fetchPlayerCareers(): Promise<PlayerCareersFile> {
 }
 
 /** ルーキー（新人賞の対象要件に準じた推定）のシーズンごとの選手ID（導出データ。scripts/aggregate-rookie-eligibility.ts。DESIGN.md 215・217章） */
-export function fetchRookieEligibility(rookieLeague: League = "premier"): Promise<RookieEligibilityFile> {
-  return fetchJson<RookieEligibilityFile & { one?: Record<string, string[]> }>(`${dataBase}/rookie-eligibility.json`).then((file) =>
-    // B.ONE は、同じファイルの one（台帳の選手）をシーズンごとの一覧として読む。古いファイルに one が無いときは誰もいない
-    rookieLeague === "one" ? { ...file, seasons: file.one ?? {} } : file,
-  );
+export function fetchRookieEligibility(rookieLeague: League = "premier", kind: "rookie" | "youth" = "rookie"): Promise<RookieEligibilityFile> {
+  type Ext = RookieEligibilityFile & { one?: Record<string, string[]>; youth?: Record<string, string[]>; oneYouth?: Record<string, string[]> };
+  // ルーキー: B.PREMIER は seasons、B.ONE は one（台帳の選手）。ユース育成特別枠: youth・oneYouth。古いファイルに無いときは誰もいない
+  return fetchJson<Ext>(`${dataBase}/rookie-eligibility.json`).then((file) => ({
+    ...file,
+    seasons: (kind === "youth" ? (rookieLeague === "one" ? file.oneYouth : file.youth) : rookieLeague === "one" ? file.one : file.seasons) ?? {},
+  }));
 }
 
 /** 選手プロフィール共通マスタ（シーズン非依存、DESIGN.md 5章・11章・51章参照）。B.ONE

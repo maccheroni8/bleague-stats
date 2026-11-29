@@ -6,6 +6,8 @@ import {
   isRookieFilter,
   joinClassTokens,
   ROOKIE_TOKEN,
+  YOUTH_TOKEN,
+  rookieKindOf,
   type ClassificationGroup,
   type ClassificationGroupFilter,
   type PlayerGroupFilter,
@@ -26,13 +28,13 @@ function classificationCodec<T extends string>(withRookie: boolean): UrlCodec<T>
       if (raw === null) return undefined;
       const parts = raw.split(",").map((x) => fromUrl.get(x) ?? x);
       const tokens = parts.filter((x) => CLASSIFICATION_GROUP_OPTIONS.includes(x as ClassificationGroup));
-      const rookie = withRookie && parts.includes(ROOKIE_TOKEN);
+      const rookie = withRookie ? (parts.includes(ROOKIE_TOKEN) ? "rookie" : parts.includes(YOUTH_TOKEN) ? "youth" : false) : false;
       if (tokens.length === 0 && !rookie) return raw === "all" ? ("all" as T) : undefined;
       return composeGroupFilter(joinClassTokens(tokens), rookie) as T;
     },
     write: (p, v) => {
       if (v === "all") return;
-      const names = [...classTokens(v).map((t) => CLASSIFICATION_URL_ALIASES[t]), ...(withRookie && isRookieFilter(v) ? [ROOKIE_TOKEN] : [])];
+      const names = [...classTokens(v).map((t) => CLASSIFICATION_URL_ALIASES[t]), ...(withRookie && isRookieFilter(v) ? [rookieKindOf(v) === "youth" ? YOUTH_TOKEN : ROOKIE_TOKEN] : [])];
       if (names.length > 0) p.set("cls", names.join(","));
     },
   };
