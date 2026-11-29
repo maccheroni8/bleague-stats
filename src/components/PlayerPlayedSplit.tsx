@@ -1,6 +1,7 @@
 import { useMemo, useRef, type ReactNode } from "react";
 import { ConditionTitle } from "./ConditionTitle";
 import { ExportTarget } from "./ExportTarget";
+import { TeamChip } from "./TeamChip";
 import { FilterBar } from "./FilterBar";
 import { RuleChangeFootnote } from "./RuleChangeFootnote";
 import { SortableTable, type Column } from "./SortableTable";
@@ -131,6 +132,8 @@ export function PlayerPlayedSplit({
     const baseDate = { kind: "season" as const, season, gameType };
     body = (
       <>
+        {/* 保存ボタンは窓に統合した。以前の（空の）ボタンの行と同じ余白を残す */}
+        <div className="export-controls" aria-hidden="true" />
         <ExportTarget ref={exportRef} className="export-target-ps" baseDate={baseDate}>
           <span hidden data-save-game-type={gameType} />
           <ConditionTitle title={heading} conditions={conditions} exportScope={`${season}シーズン`} />
@@ -195,7 +198,11 @@ function PlayedSplitTable({
   );
   return (
     <div className="played-split-block">
-      {showTeam && <h3 className="played-split-team">{block.teamName}</h3>}
+      {showTeam && (
+        <h3 className="played-split-team">
+          <TeamChip teamId={block.teamId}>{block.teamName}</TeamChip>
+        </h3>
+      )}
       <div className="table-scroll played-split-table">
         <SortableTable
           columns={columns}

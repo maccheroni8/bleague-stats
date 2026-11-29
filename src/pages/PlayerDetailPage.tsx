@@ -843,6 +843,8 @@ export function PlayerDetailPage({ season }: { season: string }) {
   const quarterSaveRef = useRef<HTMLDivElement>(null);
   const highsSaveRef = useRef<HTMLDivElement>(null);
   const saveOriginalRef = useRef<{ tab: DetailTab; scrollY: number } | null>(null);
+  // シチュエーション別成績の保存画像に載せない項目（区分の見出しの key。空なら全部載せる）
+  const [situationalSaveOff, setSituationalSaveOff] = useState<string[]>([]);
   const [periodRawGames, setPeriodRawGames] = useState<Map<string, StoredGame>>(new Map());
   const [periodRawGamesLoading, setPeriodRawGamesLoading] = useState(false);
   // 1回やり直しても読めなかった試合は、取得済みにせず失敗として持つ（二度と読まれず、表が「読み込み中」のまま止まるのを防ぐ。再読み込みで取り直す。DESIGN.md 218-8）
@@ -2368,6 +2370,10 @@ export function PlayerDetailPage({ season }: { season: string }) {
   const situationalStatsSortAria = (key: string) =>
     situationalStatsSortKey === key ? (situationalStatsSortDir === "asc" ? "ascending" : "descending") : undefined;
 
+  // 保存画像の「チーム」の列は、複数のチームの成績が並ぶときだけ出す（1チームだけなら隠す。画面は変えない）
+  const situationalMultiTeam = situationalStatsRawGroups.some(
+    (g) => g.rows.some((r) => r.isCombined) || new Set(g.rows.map((r) => r.teamId ?? r.teamLabel)).size > 1,
+  );
   const situationalStatsGroups: SituationalStatsGroup[] = situationalStatsRawGroups.map((group) => ({
     ...group,
     rows: sortSituationalStatsRows(group.rows),
@@ -2571,7 +2577,12 @@ export function PlayerDetailPage({ season }: { season: string }) {
       targetRef: situationalSaveRef,
       filename: buildExportFilename([...saveName, "シチュエーション別成績", ...situationalStatsConditions]),
       baseDate: { kind: "season", season: situationalStatsSeason, gameType: situationalStatsGameType },
-      activate: () => showForSave("stats", situationalSaveRef, "situational"),
+      activate: async () => {
+        if (situationalStatsGroups.length > 0 && situationalStatsGroups.every((g) => situationalSaveOff.includes(g.key))) {
+          throw new Error("シチュエーション別成績に載せる項目を1つ以上選んでください");
+        }
+        await showForSave("stats", situationalSaveRef, "situational");
+      },
     },
     {
       key: "assist",
@@ -2660,14 +2671,6 @@ export function PlayerDetailPage({ season }: { season: string }) {
         </Link>
         <AiPlayerExportButton season={season} playerId={player.playerId} league={league} />
         <SaveMenu />
-        <ExportImageButton
-          multi
-          choicesLabel="保存する内容"
-          choices={playerSaveChoices}
-          defaultChoiceKey="header"
-          defaultChoiceKeys={playerSaveDefaultKeys.filter((k) => !playerSaveChoices.find((c) => c.key === k)?.disabledReason)}
-          restoreAfterSave={restorePlayerSave}
-        />
       </div>
       <div ref={headerSaveRef} className="player-save-target" data-save-key="header">
       <ExportScopeLine scope={`${season}シーズン`} />
@@ -2943,7 +2946,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
             <p className="empty-message">このシーズンのデータには対応していません</p>
           ) : (
             <StickyHeaderScroll className="player-sticky-2 player-sticky-situation">
-              <table className="stats-table">
+              <table className={`stats-table${situationalMultiTeam ? "" : " save-hide-team"}`}>
                 <thead>
                   <tr>
                     <th
@@ -2993,7 +2996,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
                 <tbody>
                   {situationalStatsGroups.map((group) => (
                     <Fragment key={group.key}>
-                      <tr className="situational-group-heading">
+                      <tr className={`situational-group-heading${situationalSaveOff.includes(group.key) ? " export-hide" : ""}`}>
                         <td
                           colSpan={
                             (situationalStatsTab === "shooting" ? situationalStatsShotColumns : seasonBoxColumnsWithFtrPpp(situationalStatsTab, situationalFoulSplit))
@@ -3005,7 +3008,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
                         </td>
                       </tr>
                       {group.rows.map((row) => (
-                        <tr key={row.key} className={row.isCombined ? "season-team-total-row" : undefined}>
+                        <tr key={row.key} className={[row.isCombined ? "season-team-total-row" : "", situationalSaveOff.includes(group.key) ? "export-hide" : ""].filter(Boolean).join(" ") || undefined}>
                           <td className="align-left">{row.label}</td>
                           <td className="align-left">
                             {row.teamId ? (
@@ -3736,6 +3739,42 @@ export function PlayerDetailPage({ season }: { season: string }) {
           )}
         </div>
       )}
+      {/* 保存の窓（9つの内容）。右端の行（戻る・md・保存）には置かない（行の並びが崩れる） */}
+      <div className="player-save-launcher">
+        <ExportImageButton
+          multi
+          choicesLabel="保存する内容"
+          choices={playerSaveChoices}
+          defaultChoiceKey="header"
+          defaultChoiceKeys={playerSaveDefaultKeys.filter((k) => !playerSaveChoices.find((c) => c.key === k)?.disabledReason)}
+          restoreAfterSave={restorePlayerSave}
+          choiceOptions={{
+            situational: (
+              <span className="export-option-group export-multi-group" role="group" aria-label="シチュエーション別成績に載せる項目">
+                <span className="export-option-label">シチュエーション別成績に載せる項目</span>
+                <label className="export-multi-item export-multi-all">
+                  <input
+                    type="checkbox"
+                    checked={situationalSaveOff.length === 0}
+                    onChange={(e) => setSituationalSaveOff(e.target.checked ? [] : situationalStatsGroups.map((g) => g.key))}
+                  />
+                  すべて選ぶ
+                </label>
+                {situationalStatsGroups.map((g) => (
+                  <label key={g.key} className="export-multi-item">
+                    <input
+                      type="checkbox"
+                      checked={!situationalSaveOff.includes(g.key)}
+                      onChange={(e) => setSituationalSaveOff((prev) => (e.target.checked ? prev.filter((k) => k !== g.key) : [...prev, g.key]))}
+                    />
+                    {g.label}
+                  </label>
+                ))}
+              </span>
+            ),
+          }}
+        />
+      </div>
     </div>
   );
 }

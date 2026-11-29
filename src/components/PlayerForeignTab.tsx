@@ -179,6 +179,8 @@ export function PlayerForeignTab({
     exportShown = true;
     body = (
       <>
+        {/* 保存ボタンは窓に統合した。以前の（空の）ボタンの行と同じ余白を残す */}
+        <div className="export-controls" aria-hidden="true" />
         <ExportTarget ref={exportRef} className="export-target-oc" baseDate={{ kind: "season", season, gameType }}>
           <span hidden data-save-game-type={gameType} />
           <ConditionTitle title={heading} conditions={conditions} exportScope={`${season}シーズン`} />

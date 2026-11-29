@@ -1,5 +1,5 @@
 // 使い方:
-//   node scripts/export-player-save.mjs <サイトのURL（末尾 /）> <出力フォルダ> <選手ID> <シーズン> [width（既定1280）] [keys（カンマ区切り。既定は全部）]
+//   node scripts/export-player-save.mjs <サイトのURL（末尾 /）> <出力フォルダ> <選手ID> <シーズン> [width（既定1280）] [keys（カンマ区切り。既定は全部）] [シチュエーション別に載せる項目（カンマ区切り。既定は全部）]
 //   例: node scripts/export-player-save.mjs http://localhost:5197/bleague-stats/ ../out 1034 2026-27 375
 
 import { createRequire } from "node:module";
@@ -40,7 +40,7 @@ function pngSize(file) {
 
 
 
-const [base, outDir, playerId, season, widthArg = "1280", keysArg = ""] = process.argv.slice(2);
+const [base, outDir, playerId, season, widthArg = "1280", keysArg = "", groupsArg = ""] = process.argv.slice(2);
 if (!base || !outDir || !playerId || !season) {
   console.error("使い方: node scripts/export-player-save.mjs <サイトのURL> <出力フォルダ> <選手ID> <シーズン> [width] [keys]");
   process.exit(2);
@@ -79,19 +79,27 @@ if (await imageItem.count()) await imageItem.click();
 const dialog = page.getByRole("dialog");
 console.log("窓の中:", (await dialog.innerText()).replace(/\n+/g, " / "));
 // いったん全部のチェックを外し、選ぶものだけ入れる
-const items = dialog.locator(".export-multi-item:not(.export-multi-all) input");
+const main = dialog.locator('[role="group"][aria-label="保存する内容"]');
+const items = main.locator(".export-multi-item:not(.export-multi-all) input");
 const n = await items.count();
 for (let i = 0; i < n; i += 1) if (await items.nth(i).isChecked()) await items.nth(i).uncheck();
 for (const k of keys) {
-  const box = dialog.locator(".export-multi-item").filter({ hasText: LABELS[k] }).first().locator("input");
+  const box = main.locator(".export-multi-item").filter({ hasText: LABELS[k] }).first().locator("input");
   if (await box.isEnabled()) await box.check();
   else console.log("選べない:", LABELS[k]);
+}
+// シチュエーション別成績に載せる項目を絞る（窓の中のチェック）
+if (groupsArg && keys.includes("situational")) {
+  const opt = dialog.getByRole("group", { name: "シチュエーション別成績に載せる項目" });
+  await opt.getByLabel(groupsArg.split(",")[0], { exact: true }).waitFor({ timeout: 90000 });
+  await opt.getByLabel("すべて選ぶ").uncheck();
+  for (const g of groupsArg.split(",")) await opt.getByLabel(g, { exact: true }).check();
 }
 mkdirSync(resolve(outDir), { recursive: true });
 const downloads = [];
 page.on("download", (d) => downloads.push(d));
 await dialog.getByRole("button", { name: "保存する" }).click();
-const expected = await page.evaluate(() => [...document.querySelectorAll(".export-multi-item:not(.export-multi-all) input")].filter((i) => i.checked).length);
+const expected = await page.evaluate(() => [...document.querySelectorAll('[role="group"][aria-label="保存する内容"] .export-multi-item:not(.export-multi-all) input')].filter((i) => i.checked).length);
 const started = Date.now();
 while (downloads.length < expected && Date.now() - started < 300000) await page.waitForTimeout(500);
 for (const d of downloads) {

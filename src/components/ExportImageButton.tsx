@@ -110,7 +110,10 @@ export function ExportImageButton({
   menuLabel,
   multi,
   defaultChoiceKeys,
+  choiceOptions,
 }: {
+  /** multi で、その対象にチェックが入っているときだけ窓の中に出す選択（対象の key ごと。例: シチュエーション別成績に載せる項目） */
+  choiceOptions?: Record<string, ReactNode>;
   targetRef?: RefObject<HTMLElement | null>;
   filename?: string;
   /** データの基準日（表に入っている試合のうち、終わった試合の最も新しい試合日）の求め方。保存のときに求める（画面の表の下の日付と同じ指定） */
@@ -372,6 +375,7 @@ export function ExportImageButton({
             </span>
           </div>
         )}
+        {multi && multiSelected && choiceOptions && multiSelected.map((k) => (choiceOptions[k] ? <div className="save-modal-options" key={`opt-${k}`}>{choiceOptions[k]}</div> : null))}
         {!multi && choices && (choices.length > 1 || !!allChoice) && (
           <div className="save-modal-options">
             <span className="export-option-group" role="group" aria-label={choicesLabel}>

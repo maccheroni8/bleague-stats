@@ -10241,7 +10241,7 @@ table.sortable-table.lineup-search-table thead th:first-child {
 /* 表の見出しを画面の上に固定する複製と、横スクロールの棒は、保存画像に写さない */
 .export-rendering.player-save-target .sticky-header-scroll-clone,
 .export-rendering.player-save-target .sticky-header-scroll-bar {
-  display: none;
+  display: none !important;
 }
 
 /* 表の左端の列（区間・区分の名前）は、長くても「…」で切らず全部出す */
@@ -10250,4 +10250,55 @@ table.sortable-table.lineup-search-table thead th:first-child {
   overflow: visible;
   text-overflow: clip;
   white-space: nowrap;
+}
+
+/* 個人詳細の保存画像のチーム名: ヘッダーは塗らず文字だけ。表（シーズン別成績・シチュエーション別成績など）はランキングの札と同じ割合（表の字の約0.85倍）の小さな札 */
+.export-rendering.player-save-target[data-save-key="header"] .team-chip[style*="--team-color"] {
+  display: inline;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  color: #1a1a1a;
+  font-weight: inherit;
+  line-height: inherit;
+}
+
+.export-rendering.player-save-target:not([data-save-key="header"]) .team-chip[style*="--team-color"] {
+  padding: 0 6px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+/* Q別: 1列目に「クラッチタイム」が入る幅にする（ほかの列の幅は変えない） */
+[data-design="v2"] .export-rendering.player-save-target[data-save-key="quarter"] .player-sticky-season :is(th, td):first-child:not([colspan]) {
+  width: 112px;
+  min-width: 112px;
+  max-width: 112px;
+}
+
+[data-design="v2"] .export-rendering.player-save-target[data-save-key="quarter"] .player-sticky-season :is(tbody td, thead tr:first-child th):nth-child(2) {
+  left: 112px;
+}
+
+/* 個人詳細の保存の窓の部品（9つの内容）は、ページの高さを増やさない（窓は別の層に出る）。包みの中の最初の見出しは、前と同じく区切り線・上余白なし */
+.player-save-launcher {
+  height: 0;
+  overflow: visible;
+}
+
+.player-save-launcher .export-controls {
+  margin-bottom: 0;
+}
+
+[data-design="v2"].player-detail-page .player-tab-panel > .player-save-target:first-child > .condition-title-section:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+/* 保存画像の表の「チーム」の列（2列目）は、複数のチームの成績が並ぶときだけ出す。1チームだけの表は隠す（表に save-hide-team を付けてある） */
+.export-rendering.player-save-target .save-hide-team :is(th, td):nth-child(2) {
+  display: none;
 }

@@ -1,5 +1,6 @@
 import { useMemo, type ReactNode } from "react";
 import { SeasonLink as RouterLink } from "./SeasonLink";
+import { TeamChip } from "./TeamChip";
 import { ConditionTitle } from "./ConditionTitle";
 import { FilterBar } from "./FilterBar";
 import { OnCourtShareNote } from "./OnCourtShareNote";
@@ -115,7 +116,7 @@ export function PlayerQuarterTab({
   } else {
     body = (
       <div className="table-scroll player-sticky-2 player-sticky-season">
-        <table className="stats-table">
+        <table className={`stats-table${rows.some((r) => r.isCombined) || new Set(rows.map((r) => r.teamId ?? r.teamLabel)).size > 1 ? "" : " save-hide-team"}`}>
           <thead>
             <tr>
               <th className="align-left">区間</th>
@@ -135,7 +136,7 @@ export function PlayerQuarterTab({
                   <td className="align-left">
                     {l.row.teamId ? (
                       <RouterLink to={`/teams/${l.row.teamId}?season=${season}&league=${league}`} className="cell-link">
-                        {l.row.teamLabel}
+                        <TeamChip teamId={l.row.teamId}>{l.row.teamLabel}</TeamChip>
                       </RouterLink>
                     ) : (
                       l.row.teamLabel
