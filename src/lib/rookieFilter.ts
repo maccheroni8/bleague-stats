@@ -1,6 +1,6 @@
 import { createContext, useContext, useMemo } from "react";
 import { FIRST_LEAGUE_SEASON, OPENING_REGISTRATION_MAX_GAME } from "../../shared/rookieEligibility";
-import { fetchRookieEligibility } from "./data";
+import { fetchRookieEligibility, type League } from "./data";
 import { useJsonData } from "./useJsonData";
 
 /**
@@ -32,6 +32,15 @@ export const ROOKIE_NOTE =
   "判定できない選手（所属履歴や生年月日が不明など）も含みません。" +
   "最優秀新人賞の受賞者が含まれない場合があります（新人賞の対象要件は、規程の新人選手の定義とは別の基準です）。";
 
+/** B.ONE のルーキーの注記（B.PREMIER と判定が違う） */
+export const ROOKIE_NOTE_ONE =
+  "B.ONE のルーキーは、2026-27 のB.LEAGUE ドラフト関係の選手（ドラフト候補・指名）を、Bリーグ（特別指定選手などを含む）の過去の出場記録にかかわらずルーキーとしています（プロ契約の適用が今季からのため）。" +
+  "それ以外の選手は、まだルーキーに含めていません。";
+
+export function rookieNote(league: League): string {
+  return league === "one" ? ROOKIE_NOTE_ONE : ROOKIE_NOTE;
+}
+
 export interface SeasonRookies {
   /** そのシーズンのルーキーの選手ID。読み込み前・読み込めなかったときは null。選べないシーズンは空 */
   ids: ReadonlySet<string> | null;
@@ -45,10 +54,10 @@ const NO_ROOKIES: ReadonlySet<string> = new Set();
  * そのシーズンのルーキーの選手ID。enabled のときだけ導出データ（約6KB）を読む。
  * ランキングの個人は、ルーキーの選手の名前の下の行に「Rookie」を出すので、登録区分の選択によらず読む
  */
-export function useSeasonRookies(season: string, enabled: boolean): SeasonRookies {
+export function useSeasonRookies(season: string, enabled: boolean, league: League = "premier"): SeasonRookies {
   const supported = rookieSupportedSeason(season);
   const fetching = enabled && supported;
-  const { data, error } = useJsonData(() => (fetching ? fetchRookieEligibility() : Promise.resolve(null)), [fetching]);
+  const { data, error } = useJsonData(() => (fetching ? fetchRookieEligibility(league) : Promise.resolve(null)), [fetching, league]);
   const ids = useMemo<ReadonlySet<string> | null>(() => {
     if (!supported) return NO_ROOKIES;
     return data ? new Set(data.seasons[season] ?? []) : null;
@@ -58,15 +67,19 @@ export function useSeasonRookies(season: string, enabled: boolean): SeasonRookie
 
 // ---- サイト全体の「Rookie」表示（DESIGN.md 217-3章） ----
 
-let rookieFilePromise: ReturnType<typeof fetchRookieEligibility> | null = null;
+const rookieFilePromises = new Map<League, ReturnType<typeof fetchRookieEligibility>>();
 
-/** 全シーズン分の導出データ。画面をまたいで1回だけ読む（失敗したときは次の呼び出しでやり直す） */
-function loadRookieFile(): ReturnType<typeof fetchRookieEligibility> {
-  rookieFilePromise ??= fetchRookieEligibility().catch((err: unknown) => {
-    rookieFilePromise = null;
-    throw err;
-  });
-  return rookieFilePromise;
+/** リーグごとの全シーズン分の導出データ。画面をまたいで1回だけ読む（失敗したときは次の呼び出しでやり直す） */
+function loadRookieFile(league: League): ReturnType<typeof fetchRookieEligibility> {
+  let promise = rookieFilePromises.get(league);
+  if (!promise) {
+    promise = fetchRookieEligibility(league).catch((err: unknown) => {
+      rookieFilePromises.delete(league);
+      throw err;
+    });
+    rookieFilePromises.set(league, promise);
+  }
+  return promise;
 }
 
 /** (選手ID, シーズン) がルーキーか。読み込み中・読み込めなかったときは常に false（バッジを出さないだけで、画面は止めない） */
@@ -85,8 +98,8 @@ export function useIsRookie(): IsRookie {
 export const RookieContext = createContext<IsRookie>(NEVER_ROOKIE);
 
 /** 読み込んだ導出データから、判定の関数を作る（RookieProvider用） */
-export function useRookieLookup(): IsRookie {
-  const { data } = useJsonData(() => loadRookieFile().catch(() => null), []);
+export function useRookieLookup(league: League = "premier"): IsRookie {
+  const { data } = useJsonData(() => loadRookieFile(league).catch(() => null), [league]);
   return useMemo<IsRookie>(() => {
     if (!data) return NEVER_ROOKIE;
     const sets = new Map(Object.entries(data.seasons).map(([season, ids]) => [season, new Set(ids)]));

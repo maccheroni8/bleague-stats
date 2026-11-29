@@ -74,7 +74,6 @@ export const ONE_PLAYERS_TAB_REASONS: Partial<Record<string, string>> = {
   records: "個人の記録は、B.ONE ではまだ見られません（今後対応します）。",
   awards: "歴代アワードは、B.ONE ではまだ見られません（今後対応します）。",
 };
-export const ONE_ROOKIE_REASON = "ルーキーは、B.PREMIER の規程に準じた判定のため、B.ONE ではまだ選べません。";
 /** B.ONE の選手詳細で選べないタブ */
 export const ONE_PLAYER_DETAIL_TAB_REASONS: Partial<Record<string, string>> = {
 };

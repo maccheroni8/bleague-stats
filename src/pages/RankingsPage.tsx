@@ -25,7 +25,6 @@ import {
   ONE_RANKING_FORCED_TOV_REASON,
   ONE_RANKING_KIND_REASONS,
   ONE_RANKING_SHOOTING_REASON,
-  ONE_ROOKIE_REASON,
 } from "../lib/leagueAvailability";
 import { useAchievableSupport } from "../lib/achievableSupport";
 import { ACHIEVABLE_PARAM } from "../lib/achievableGames";
@@ -123,7 +122,7 @@ import { PlayerLineupRanking } from "../components/PlayerLineupRanking";
 import { LINEUP_UNITS, LINEUP_UNIT_LABELS } from "../lib/lineupRanking";
 import { LINEUP_RANGE_PARAM, LINEUP_UNIT_PARAM } from "../lib/lineupParams";
 import { AssistPairRanking } from "../components/AssistPairRanking";
-import { ROOKIE_NOTE, ROOKIE_UNSUPPORTED_REASON, rookieSupportedSeason, useSeasonRookies } from "../lib/rookieFilter";
+import { rookieNote, ROOKIE_UNSUPPORTED_REASON, rookieSupportedSeason, useSeasonRookies } from "../lib/rookieFilter";
 import {
   FORCED_TURNOVER_ITEMS,
   TURNOVER_DIRECTION_LABELS,
@@ -860,16 +859,12 @@ function PlayerRankingSection({ season, league, teamColors }: { season: string; 
   const critInitial = useMemo(() => seedConditions(critSeed), [critSeed]);
   // 登録区分（全選手・日本人・外国籍/帰化/アジア）と、4つ目の「ルーキー」（cls=rookie。DESIGN.md 217章）。ルーキーを選べないシーズン（2016-17）では「全選手」として扱う
   const [selectedGroup, setSelectedGroup] = useUrlState(PLAYER_GROUP_PARAM, "all");
-  const rookieSupported = league === "premier" && rookieSupportedSeason(season);
+  const rookieSupported = rookieSupportedSeason(season);
   const selectedClassification: PlayerGroupFilter = isRookieFilter(selectedGroup) && !rookieSupported ? withRookie(selectedGroup, false) : selectedGroup;
   const rookieActive = isRookieFilter(selectedClassification);
   // そのシーズンのルーキー（登録区分でルーキーを選んだときの絞り込み用）
-  const rookies = useSeasonRookies(season, rookieActive);
+  const rookies = useSeasonRookies(season, rookieActive, league);
   useRookieFilterCleanup(season, selectedGroup, () => setSelectedGroup(withRookie(selectedGroup, false)));
-  // B.ONE はルーキーを選べない（URL に書いてあれば外す）
-  useEffect(() => {
-    if (league === "one" && isRookieFilter(selectedGroup)) setSelectedGroup(withRookie(selectedGroup, false));
-  }, [league, selectedGroup, setSelectedGroup]);
   // ポジション（複数選択、未選択＝全ポジション）。登録どおり（PG・PG/SG 等の完全一致）で、どれかに当てはまる選手（DESIGN.md 171章）
   const [positions, setPositions] = useUrlState(POSITION_PARAM, EMPTY_POSITIONS);
   const [filter, setFilter] = useUrlState(situationalParam, DEFAULT_RANKING_FILTER);
@@ -1180,7 +1175,7 @@ function PlayerRankingSection({ season, league, teamColors }: { season: string; 
   };
   const playerFilterAxes: FilterAxis[] = [
     classificationAxis(selectedGroup, setSelectedGroup, { season }),
-    rookieAxis(selectedGroup, setSelectedGroup, { disabledReason: league === "one" ? ONE_ROOKIE_REASON : rookieSupported ? undefined : ROOKIE_UNSUPPORTED_REASON }),
+    rookieAxis(selectedGroup, setSelectedGroup, { disabledReason: rookieSupported ? undefined : ROOKIE_UNSUPPORTED_REASON }),
     multiSelectAxis({
       id: "position",
       label: "ポジション",
@@ -1398,7 +1393,7 @@ function PlayerRankingSection({ season, league, teamColors }: { season: string; 
             )}
             {category === "career" && <p className="rule-change-footnote">※ {CAREER_NOTE}</p>}
             {category === "misc" && isRuleChangeStatKey(selectedItem.key) && <RuleChangeFootnote seasons={[season]} />}
-            {rookieActive && <p className="rule-change-footnote">※ {ROOKIE_NOTE}</p>}
+            {rookieActive && <p className="rule-change-footnote">※ {rookieNote(league)}</p>}
             <ClassificationNotes filter={selectedClassification} scope="season" />
             {overtimeActive && period === "ot" && <p className="rule-change-footnote">※ {OVERTIME_GAMES_NOTE}</p>}
             {effPeriodActive && period !== "clutch" && gameType !== "regular" && hasShortGameSeason(compareActive && prevSeason ? [season, prevSeason] : [season]) && (

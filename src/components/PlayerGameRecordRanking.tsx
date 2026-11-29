@@ -10,7 +10,6 @@ import { teamShortName } from "../../shared/teamNames";
 import { fetchLeaguePlayerGameRecordTable, fetchPlayerGameRecords } from "../lib/data";
 import type { PlayerRecordPartGroup } from "../lib/leagueRecordParts";
 import { useLeague } from "../lib/league";
-import { ONE_ROOKIE_REASON } from "../lib/leagueAvailability";
 import { ROLE_PARAM, roleAxis, roleLabels } from "../lib/appearanceRole";
 import { classificationAxis, rookieAxis, gameTypeAxis, multiSelectAxis, periodAxis, simpleSelectAxis, statItemAxis, type FilterAxis } from "../lib/filterAxes";
 import { isRookieFilter, positionFilterOptions, selectedPositionLabels, splitSeasonsOnly, withRookie, SPLIT_CLASSIFICATION_FIRST_SEASON, SPLIT_CLASSIFICATION_UNAVAILABLE_REASON, splitClassificationBlocked, topFileClassKey } from "../lib/classificationFilter";
@@ -193,7 +192,7 @@ export function PlayerGameRecordRanking({ season, teamColors }: { season: string
   const fileLoading = allTime ? allTimeTableLoading : seasonFileLoading;
   const index = useGameIndexViews("player", scope, season, useIndex, { fromSeason: topKey === null && splitSeasonsOnly(group) ? SPLIT_CLASSIFICATION_FIRST_SEASON : null, league });
   const periodIndex = usePlayerPeriodViews(index.views, useIndex && !!period, league);
-  const rookies = useRookieFile(useIndex && isRookieFilter(group));
+  const rookies = useRookieFile(useIndex && isRookieFilter(group), league);
   const active = useActivePlayerIds(activeOn);
   // 歴代で索引から作る表は、選手名を今の登録名にそろえる（上位20位のファイルは、作る側でそろえてある）
   const current = useCurrentPlayerNames(allTime && useIndex);
@@ -230,7 +229,7 @@ export function PlayerGameRecordRanking({ season, teamColors }: { season: string
   // シーズンを変えたとき（とページを開いたとき）に、そのシーズンに無い対戦相手・地区・ルーキーを外す
   useEffect(() => {
     if (allTime) return;
-    if (isRookieFilter(group) && (league === "one" || !rookieSupportedSeason(season))) setGroup(withRookie(group, false));
+    if (isRookieFilter(group) && !rookieSupportedSeason(season)) setGroup(withRookie(group, false));
     if (!options.ready) return;
     const next = cleanGameConditionsForSeason(conditions, options.teams.map((t) => t.value), options.divisions);
     if (next) setConditions(next);
@@ -290,7 +289,7 @@ export function PlayerGameRecordRanking({ season, teamColors }: { season: string
     classificationAxis(group, setGroup, {
       season: allTime ? null : season,
     }),
-    rookieAxis(group, setGroup, { disabledReason: league === "one" ? ONE_ROOKIE_REASON : !allTime && !rookieSupportedSeason(season) ? ROOKIE_UNSUPPORTED_REASON : undefined }),
+    rookieAxis(group, setGroup, { disabledReason: !allTime && !rookieSupportedSeason(season) ? ROOKIE_UNSUPPORTED_REASON : undefined }),
     ...(allTime ? [activeAxis(activeParam, setActive)] : []),
     gameTypeAxis(gameType, setGameType, seasonForTitle),
     periodAxis(periodParam, setPeriod, GAME_RECORD_PERIOD_OPTIONS, {}),

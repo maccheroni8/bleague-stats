@@ -235,6 +235,8 @@ B.LEAGUE（B.PREMIER優先）の個人用スタッツサイト。設計と各機
 - 482章: **ラインナップ検索の人数ごとの行**（N人選ぶと「N人出場」〜「0人出場（全員ベンチ）」の N+1 行・人数の行を押すと組み合わせの行・対象は選んだ誰かが出場した試合・差は全員出場−全員ベンチ。`searchLineupSplit`）と **Traditional／Advanced のタブ**（出場区間で数えられる項目だけ。STL・BLK・F・FD は数え上げが無く、足すと保存キーが変わる。`src/lib/lineupSearchStats.ts`）、**対戦相手別タブの勝敗に不戦勝など結果だけの試合**（勝敗にだけ足して「※」・G・スタッツには入れない。`withResultOnlyRecords`）。検証は `npm run validate:lineup-split`。**画面だけの変更でキー不変**
 - 483章: **チーム詳細のラインナップタブの画像保存**（オンザコート別・よく使われるラインナップ・ラインナップ検索の検索結果をチェックで選ぶ。保存の間だけ画面外の枠 `.lineup-save-target` に描く・ラインナップ検索は組み合わせをすべて開く・選手を選んでいないと選べない〔`ExportChoice.disabledReason`〕）。書き出しの確認は `scripts/export-team-lineups-image.mjs`。**画面だけの変更でキー不変**
 - 485章: **比較のリーグ平均は、枠の条件で絞った全チームの集計から全チームスタッツと同じ部品（`src/lib/leagueRow.ts` の `leagueRowOf`）で出す**（比較ページ・チーム詳細の比較タブ。`league-compare.json` は比較では読まない）。**画面だけの変更でキー不変**
+- 486章: **ルーキーの台帳**（`shared/rookieLedger.ts`。**保存キー対象外**）。2026-27 以降のルーキーを手で足せる。B.PREMIER は判定（規程に準じた近似）に**足す**、B.ONE は**台帳の選手だけ**がルーキー（ランキング・全選手スタッツ・個人詳細の印で B.PREMIER と同じように選べる）。
+  **台帳への足し方**: `ROOKIE_LEDGER` に1行（`season`・`league`〔`premier`／`one`〕・`playerId`〔選手マスタのID。名簿の `current-roster` と `players-master` で名前から探す〕・`name`・`note`）→ `npm run build:data`（`rookie-eligibility.json` の `seasons`／`one` に入る）→ `npm run validate:rookie-eligibility`（名簿のリーグと一致・書き出しに入っているかを見る）。2025-26 以前は足せない（検証が失敗する）。足した行が `npm run build:data -- code-files` に出ないこと（出るとキーが変わる）。
 - 206章: 集計結果（導出データ）はコミットせず、デプロイのときに元データから作る（データの仕分け、`npm run build:data`、キャッシュ）
 - 155章: ペイント内外（Mid-range）は公式の区分（インサイドペイント／アウトサイドペイント）で数える
 

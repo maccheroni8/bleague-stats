@@ -10,6 +10,7 @@ import { DATA_DIR, writeJsonIfChanged } from "./lib/storage.ts";
 import { loadRookieInputs } from "./lib/rookieInputs.ts";
 import { judgeRookieForPlayer } from "../shared/rookieEligibility.ts";
 import type { RookieEligibilityFile } from "../shared/types.ts";
+import { ROOKIE_LEDGER } from "../shared/rookieLedger.ts";
 
 async function main(): Promise<void> {
   const { players } = await loadRookieInputs();
@@ -21,14 +22,25 @@ async function main(): Promise<void> {
     if (j.status !== "judged") continue;
     for (const season of j.seasons) (bySeason.get(season) ?? bySeason.set(season, []).get(season)!).push(playerId);
   }
-  const file: RookieEligibilityFile = {
+  // 台帳（shared/rookieLedger.ts）: B.PREMIER は判定に足す。B.ONE は台帳の選手だけ
+  const oneBySeason = new Map<string, string[]>();
+  for (const e of ROOKIE_LEDGER) {
+    const target = e.league === "premier" ? bySeason : oneBySeason;
+    const ids = target.get(e.season) ?? target.set(e.season, []).get(e.season)!;
+    if (!ids.includes(e.playerId)) ids.push(e.playerId);
+  }
+  for (const ids of [...bySeason.values(), ...oneBySeason.values()]) ids.sort();
+  const sortedObj = (m: Map<string, string[]>) => Object.fromEntries([...m].sort(([a], [b]) => a.localeCompare(b)));
+  const file: RookieEligibilityFile & { one: Record<string, string[]> } = {
     generatedAt: new Date().toISOString(),
-    seasons: Object.fromEntries([...bySeason].sort(([a], [b]) => a.localeCompare(b))),
+    seasons: sortedObj(bySeason),
     undeterminable,
+    one: sortedObj(oneBySeason),
   };
   await writeJsonIfChanged(path.join(DATA_DIR, "rookie-eligibility.json"), file as unknown as Record<string, unknown>);
   const counts = Object.entries(file.seasons).map(([s, ids]) => `${s}:${ids.length}`).join(" ");
-  console.log(`ルーキーの対象 ${counts}／判定不能 ${Object.keys(undeterminable).length}名`);
+  const oneCounts = Object.entries(file.one).map(([s, ids]) => `${s}:${ids.length}`).join(" ");
+  console.log(`ルーキーの対象 ${counts}／B.ONE ${oneCounts}／判定不能 ${Object.keys(undeterminable).length}名`);
 }
 
 main().catch((err) => {

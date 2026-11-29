@@ -470,8 +470,11 @@ export function fetchPlayerCareers(): Promise<PlayerCareersFile> {
 }
 
 /** ルーキー（新人賞の対象要件に準じた推定）のシーズンごとの選手ID（導出データ。scripts/aggregate-rookie-eligibility.ts。DESIGN.md 215・217章） */
-export function fetchRookieEligibility(): Promise<RookieEligibilityFile> {
-  return fetchJson<RookieEligibilityFile>(`${dataBase}/rookie-eligibility.json`);
+export function fetchRookieEligibility(rookieLeague: League = "premier"): Promise<RookieEligibilityFile> {
+  return fetchJson<RookieEligibilityFile & { one?: Record<string, string[]> }>(`${dataBase}/rookie-eligibility.json`).then((file) =>
+    // B.ONE は、同じファイルの one（台帳の選手）をシーズンごとの一覧として読む。古いファイルに one が無いときは誰もいない
+    rookieLeague === "one" ? { ...file, seasons: file.one ?? {} } : file,
+  );
 }
 
 /** 選手プロフィール共通マスタ（シーズン非依存、DESIGN.md 5章・11章・51章参照）。B.ONE

@@ -23,6 +23,9 @@ import {
   ROOKIE_OVERSEAS_EXCEPTIONS,
 } from "../shared/rookieOverseasExceptions.ts";
 import type { PlayerAwardsFile } from "../shared/types.ts";
+import { ROOKIE_LEDGER, ROOKIE_LEDGER_FIRST_SEASON } from "../shared/rookieLedger.ts";
+import { gunzipSync } from "node:zlib";
+import { readFileSync } from "node:fs";
 
 const REASON_LABEL: Record<string, string> = {
   "no-classification": "登録区分が読めない",
@@ -123,6 +126,29 @@ async function main(): Promise<void> {
   for (const c of candidates.sort((a, b) => a.season.localeCompare(b.season) || a.id.localeCompare(b.id))) {
     console.log(`  ${c.season} ${nameOf(c.id)}: ${c.age}歳・${c.club}`);
   }
+  // 台帳（shared/rookieLedger.ts）: 2026-27 以降だけ・そのシーズンのリーグの名簿にいる・同じ行が重ならない・書き出したファイルに入っている
+  const roster = JSON.parse(gunzipSync(readFileSync(path.join(DATA_DIR, "current-roster.json.gz"))).toString()) as { players: { playerId: string; league: string }[] };
+  const leagueOf = new Map(roster.players.map((p) => [p.playerId, p.league]));
+  const written = JSON.parse(readFileSync(path.join(DATA_DIR, "rookie-eligibility.json.gz")).length ? gunzipSync(readFileSync(path.join(DATA_DIR, "rookie-eligibility.json.gz"))).toString() : "{}") as { seasons: Record<string, string[]>; one?: Record<string, string[]> };
+  console.log(`\nルーキーの台帳（shared/rookieLedger.ts）: ${ROOKIE_LEDGER.length}名`);
+  const seen = new Set<string>();
+  let ledgerErrors = 0;
+  for (const e of ROOKIE_LEDGER) {
+    const problems: string[] = [];
+    if (e.season < ROOKIE_LEDGER_FIRST_SEASON) problems.push("2025-26 以前は足せない");
+    if (seen.has(`${e.league}:${e.season}:${e.playerId}`)) problems.push("同じ行が重なっている");
+    seen.add(`${e.league}:${e.season}:${e.playerId}`);
+    if (e.season === ROOKIE_LEDGER_FIRST_SEASON && leagueOf.get(e.playerId) !== e.league) problems.push(`今の名簿のリーグが違う（${leagueOf.get(e.playerId) ?? "名簿に無い"}）`);
+    const ids = (e.league === "premier" ? written.seasons : written.one ?? {})[e.season] ?? [];
+    if (!ids.includes(e.playerId)) problems.push("書き出したファイルに入っていない");
+    if (problems.length > 0) {
+      ledgerErrors += 1;
+      console.log(`  ✗ ${e.season} ${e.league} ${e.name}（${e.playerId}）: ${problems.join("・")}`);
+    }
+  }
+  console.log(ledgerErrors === 0 ? "  台帳は問題なし" : `  台帳に問題が${ledgerErrors}件`);
+  if (ledgerErrors > 0) process.exitCode = 1;
+
   console.log("  海外のプロ経験が分かった選手は shared/rookieOverseasExceptions.ts の例外へ、そうでないと確認できた選手は「確認済み」へ足す（NCAAは海外リーグに数えない）");
 }
 

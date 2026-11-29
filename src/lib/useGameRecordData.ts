@@ -203,8 +203,8 @@ export function useGameRecordOptions(scope: RecordsScope, season: string, league
 }
 
 /** ルーキーの導出データ（ルーキーで絞り込むときだけ読む） */
-export function useRookieFile(enabled: boolean): { file: RookieEligibilityFile | null; loading: boolean; error: string | null } {
-  const { data, loading, error } = useJsonData(() => (enabled ? fetchRookieEligibility() : Promise.resolve(null)), [enabled]);
+export function useRookieFile(enabled: boolean, league: League = "premier"): { file: RookieEligibilityFile | null; loading: boolean; error: string | null } {
+  const { data, loading, error } = useJsonData(() => (enabled ? fetchRookieEligibility(league) : Promise.resolve(null)), [enabled, league]);
   return { file: enabled ? data : null, loading: enabled && loading, error: enabled ? error : null };
 }
 

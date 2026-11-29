@@ -17775,3 +17775,12 @@ B.LEAGUE 公式の用語集（bleague.jp/glossary）の書き方に合わせる�
 - 今は、枠の条件で絞った全チームの集計（`useTeamSeasonRanking`）から、全チームスタッツのリーグ平均の行と同じ部品（`src/lib/leagueRow.ts` の `leagueRowOf`。全チームスタッツもこれを使う）で出す。条件がなくても同じ経路。値は全チームスタッツの列の式（`override`）。
 - チーム詳細の比較タブは `src/lib/useLeagueCompareRow.ts`。比較の Scoring の MIN・PTS はランキングの Scoring に無いので Traditional の列を足す（`leagueExtraColumns`）。
 - 前と変わる点: 列の見出しの試合数は「全チーム平均17.8試合」。+/- の視点は今までどおり「-」。全チームスタッツに列が無い項目（DEADTOV・DEAD）は「-」。`league-compare.json` は比較では読まなくなった（作る処理・md の書き出しは残してある）。
+
+## 486. 2026-27 のルーキーの台帳と B.ONE のルーキー（2026-11-29。**画面と集計スクリプトだけの変更でキー不変**）
+
+- ルーキーの判定は `shared/rookieEligibility.ts`（B.PREMIER。規程 第5条に準じた近似）のまま変えない。判定の出力 `data/rookie-eligibility.json` は、デプロイのときの全体の集計（`scripts/aggregate-rookie-eligibility.ts`）で毎回作る。ここは保存キーの対象外（`aggregate.ts` から import されない）。
+- 新しい台帳 `shared/rookieLedger.ts`（これも保存キーの対象外）。**2026-27 以降**のルーキーを手で足せる。B.PREMIER は判定に**足す**（判定で外れた選手の補い）、B.ONE は**台帳の選手だけ**がルーキー（B.ONE には規程に準じた所属履歴の判定がまだ無い）。出力ファイルに `one`（シーズン → 選手ID）を足した。
+- B.ONE の 2026-27 のルーキー: B.LEAGUE DRAFT 2026 の指名11名・候補108名のうち、2026-27 の B.ONE の名簿にいる23名。プロ契約の適用が今季からなので、過去に特別指定選手などで出場した記録があってもルーキー。一覧に無い特別指定選手などは足さない。
+- B.PREMIER: 判定は変えず、ドラフト関係の選手が全員ルーキーかを確認。外れていたのは松野 遥弥（広島）だけ（2025-26 に鹿児島〔B2〕の所属履歴があり「先にB2で登録」として外れていた）。台帳に足した。
+- 画面: B.ONE でも、ランキング（シーズン成績・1試合記録・勝負所・達成記録・On/Off）と全選手スタッツでルーキーを選べる。個人詳細の「Rookie」の印も B.ONE で出る。読み込みは `fetchRookieEligibility(league)`（B.ONE は `one` を `seasons` として返す）。注記は B.ONE 用（`rookieNote(league)`）。
+- 台帳に足す手順: CLAUDE.md の「ルーキーの台帳」。検証は `npm run validate:rookie-eligibility`（台帳の選手が名簿にいるか・書き出しに入っているか）。

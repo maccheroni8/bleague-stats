@@ -9,7 +9,7 @@ import { ACHIEVABLE_PARAM, useRemainingGames } from "../lib/achievableGames";
 import { DEFAULT_MIN_RATIO, DEFAULT_MAX_RATIO, matchesGamesPlayedRatioRange, gamesPlayedRatioPercent, formatGamesPlayedRatio } from "../lib/gamesPlayedRatio";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFoulConditionCleanup, useRookieFilterCleanup, useSeasonFilterCleanup } from "../lib/seasonFilterCleanup";
-import { ROOKIE_NOTE, ROOKIE_UNSUPPORTED_REASON, rookieSupportedSeason, useSeasonRookies } from "../lib/rookieFilter";
+import { rookieNote, ROOKIE_UNSUPPORTED_REASON, rookieSupportedSeason, useSeasonRookies } from "../lib/rookieFilter";
 import { foulColumnsSplit } from "../lib/ruleChange";
 import { teamTotalsForPlayedGames } from "../../shared/playedTeamTotals";
 import { GLOSSARY_ANCHORS } from "../lib/glossaryAnchors";
@@ -18,7 +18,7 @@ import { postseasonLabel } from "../../shared/gameType";
 import { Navigate, useLocation } from "react-router-dom";
 import { SeasonLink as Link } from "../components/SeasonLink";
 import { useLeague, type League } from "../lib/league";
-import { ONE_PLAYERS_TAB_REASONS, ONE_ROOKIE_REASON } from "../lib/leagueAvailability";
+import { ONE_PLAYERS_TAB_REASONS } from "../lib/leagueAvailability";
 import { legacyPlayerRecordsTarget } from "../lib/legacyRecordsUrl";
 import {
   fetchDivisionHistory,
@@ -772,11 +772,10 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
 
   // 登録区分（全選手・日本人・外国籍/帰化/アジア）と、4つ目の「ルーキー」（cls=rookie。DESIGN.md 217章）。ルーキーを選べないシーズン（2016-17）では「全選手」として扱う
   const [groupFilter, setGroupFilter] = useUrlState(PLAYER_GROUP_PARAM, "all");
-  // ルーキーの判定は B.PREMIER の規程に準じたもの。B.ONE では選べない
-  const rookieSupported = league === "premier" && rookieSupportedSeason(season);
+  const rookieSupported = rookieSupportedSeason(season);
   const classificationFilter: PlayerGroupFilter = isRookieFilter(groupFilter) && !rookieSupported ? withRookie(groupFilter, false) : groupFilter;
   const rookieActive = isRookieFilter(classificationFilter);
-  const rookies = useSeasonRookies(season, rookieActive);
+  const rookies = useSeasonRookies(season, rookieActive, league);
   useRookieFilterCleanup(season, groupFilter, () => setGroupFilter(withRookie(groupFilter, false)));
   // 2025-26 以前で外国籍・帰化・アジア特別枠を選んでいるときは、表の代わりに理由を出す（DESIGN.md 298章）
   const classBlocked = splitClassificationBlocked(classificationFilter, season);
@@ -1303,7 +1302,7 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
   };
   const filterAxes: FilterAxis[] = [
     classificationAxis(groupFilter, setGroupFilter, { season }),
-    rookieAxis(groupFilter, setGroupFilter, { disabledReason: league === "one" ? ONE_ROOKIE_REASON : rookieSupported ? undefined : ROOKIE_UNSUPPORTED_REASON }),
+    rookieAxis(groupFilter, setGroupFilter, { disabledReason: rookieSupported ? undefined : ROOKIE_UNSUPPORTED_REASON }),
     multiSelectAxis({
       id: "position",
       label: "ポジション",
@@ -1488,7 +1487,7 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
                       </>
                     )}
 
-                  {rookieActive && <p className="rule-change-footnote">※ {ROOKIE_NOTE}</p>}
+                  {rookieActive && <p className="rule-change-footnote">※ {rookieNote(league)}</p>}
                   <ClassificationNotes filter={classificationFilter} scope="season" />
                 </>
               )}
@@ -1538,7 +1537,7 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
           {periodActive && period !== "clutch" && gameType !== "regular" && hasShortGameSeason([season]) && <p className="rule-change-footnote">※ {SHORT_GAMES_PERIOD_NOTE}</p>}
           {periodActive && period !== "clutch" && gameType !== "playoff" && hasManualBoxscoreSeason([season]) && <p className="rule-change-footnote">※ {MANUAL_BOXSCORE_PERIOD_NOTE}</p>}
           {periodActive && <p className="rule-change-footnote">※ G と平均の分母は、{subsetPeriod ? "その区間に出た試合" : "出場した試合"}の数です。DD2・TD3・PTS10 は試合全体でしか判定できないので「-」です。</p>}
-          {rookieActive && <p className="rule-change-footnote">※ {ROOKIE_NOTE}</p>}
+          {rookieActive && <p className="rule-change-footnote">※ {rookieNote(league)}</p>}
           <ClassificationNotes filter={classificationFilter} scope="season" />
         </>
       )}

@@ -1,5 +1,6 @@
 import { PERIOD_PLUS_MINUS_NOTE } from "../lib/gameRecordPeriod";
-import { ROOKIE_NOTE } from "../lib/rookieFilter";
+import { rookieNote } from "../lib/rookieFilter";
+import { useLeague } from "../lib/league";
 
 /** 当時の値でなく補ったポジションの印（＊）の注記（ポジションで絞り込んだ1試合記録。DESIGN.md 220章） */
 const POSITION_FALLBACK_NOTE = "ポジションは当時の値です。＊は当時の値が見つからず補った値です（近いシーズンの当時の値、無ければ現在の値）。";
@@ -34,6 +35,7 @@ export function GameRecordNotes({
     noPlusMinus: number;
   };
 }) {
+  const league = useLeague();
   return (
     <>
       {excludedSpecial > 0 && (
@@ -45,7 +47,7 @@ export function GameRecordNotes({
       )}
       {rookie && (
         <p className="rule-change-footnote">
-          ※ {ROOKIE_NOTE}
+          ※ {rookieNote(league)}
           {rookie.allTime ? "2016-17は、ルーキーを判定できないため、含めていません。" : ""}
         </p>
       )}

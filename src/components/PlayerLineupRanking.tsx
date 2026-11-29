@@ -1,7 +1,6 @@
 import { useLeague } from "../lib/league";
 import { FIRST_LEAGUE_SEASON } from "../../shared/rookieEligibility";
 import { teamChipColor } from "../lib/teamChipColors";
-import { ONE_ROOKIE_REASON } from "../lib/leagueAvailability";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { TeamColors } from "../../shared/types";
 import { isRookieFilter, withRookie, splitSeasonsOnly, SPLIT_CLASSIFICATION_FIRST_SEASON, SPLIT_CLASSIFICATION_UNAVAILABLE_REASON, splitClassificationBlocked } from "../lib/classificationFilter";
@@ -39,7 +38,7 @@ import {
 import { statJa } from "../lib/statNames";
 import { LINEUP_METRIC_PARAM, LINEUP_PERIOD_PARAM, LINEUP_RANGE_PARAM, LINEUP_UNIT_PARAM, lineupShareParam } from "../lib/lineupParams";
 import { SEASON_PERIOD_OPTIONS_NO_CLUTCH } from "../lib/seasonPeriod";
-import { ROOKIE_NOTE } from "../lib/rookieFilter";
+import { rookieNote } from "../lib/rookieFilter";
 import { useNarrow } from "../lib/teamLabel";
 import { lineupCareerSeasons, useLineupData } from "../lib/useLineupData";
 import { useGameRecordOptions, useRookieFile } from "../lib/useGameRecordData";
@@ -182,7 +181,7 @@ export function PlayerLineupRanking({ season, teamColors }: { season: string; te
   );
   const lineup = useLineupData(seasons, supported && !classBlocked, league);
   const options = useGameRecordOptions(allTime ? "allTime" : "season", season, league);
-  const rookies = useRookieFile(isRookieFilter(group));
+  const rookies = useRookieFile(isRookieFilter(group), league);
   const active = useActivePlayerIds(activeOn);
   // 通算は、選手名を今の登録名にそろえる
   const current = useCurrentPlayerNames(allTime);
@@ -223,11 +222,6 @@ export function PlayerLineupRanking({ season, teamColors }: { season: string; te
   }, [buildQuery, allTime]);
   const builtRows = allTime ? (deferred && deferred.query === buildQuery ? deferred.rows : null) : syncRows;
   const result = useMemo(() => (builtRows ? applyLineupThreshold(builtRows, unit, sharePct) : null), [builtRows, unit, sharePct]);
-
-  // B.ONE はルーキーを選べない（URL に書いてあれば外す）
-  useEffect(() => {
-    if (league === "one" && isRookieFilter(group)) setGroup(withRookie(group, false));
-  }, [league, group, setGroup]);
 
   // シーズンを変えたとき（とページを開いたとき）に、そのシーズンに無い対戦相手・地区を外す
   useEffect(() => {
@@ -271,7 +265,7 @@ export function PlayerLineupRanking({ season, teamColors }: { season: string; te
   const axesInput = { conditions, onChange: setConditions, teams: options.teams, divisions: options.divisions, teamDivisions: options.teamDivisions, includeSpecial: true, includeSpecialDefault: true, league };
   const axes: FilterAxis[] = [
     classificationAxis(group, setGroup, { season: allTime ? null : season }),
-    rookieAxis(group, setGroup, { disabledReason: league === "one" ? ONE_ROOKIE_REASON : undefined }),
+    rookieAxis(group, setGroup, {}),
     ...(allTime ? [activeAxis(activeParam, setActive)] : []),
     gameTypeAxis(gameType, setGameType, seasonForTitle),
     simpleSelectAxis({
@@ -480,7 +474,7 @@ export function PlayerLineupRanking({ season, teamColors }: { season: string; te
               </p>
               {activeOn && <p className="rule-change-footnote">※ {activeNote()}</p>}
               <ClassificationNotes filter={group} scope={allTime ? "allTime" : "season"} />
-              {isRookieFilter(group) && <p className="rule-change-footnote">※ {ROOKIE_NOTE}</p>}
+              {isRookieFilter(group) && <p className="rule-change-footnote">※ {rookieNote(league)}</p>}
             </PlayerNamePool>
           </ExportTarget>
           <GlossaryNote anchor={GLOSSARY_ANCHORS.lineupRanking} label="On/Off・組み合わせ" />
