@@ -4,6 +4,17 @@ import { PLAYER_TTS_TAB_LABEL } from "../lib/playerTts";
 import { matchesOpponentStrength, opponentStrengthChoices } from "../lib/opponentStrength";
 import { useOpponentRecords } from "../lib/useOpponentRecords";
 import { SaveMenu } from "../components/SaveMenu";
+import { ExportImageButton, type ExportChoice } from "../components/ExportImageButton";
+import { ExportTarget } from "../components/ExportTarget";
+import { RankedList } from "../components/RankedList";
+import { PlayerNamePool } from "../components/PlayerNamePool";
+import { ResponsivePlayerName } from "../components/ResponsivePlayerName";
+import { PlayerGameRecordLine } from "../components/PlayerGameRecordLine";
+import type { PlayerRecordRow } from "../lib/gameRecordQuery";
+import { teamChipColor } from "../lib/teamChipColors";
+import { ExportScopeLine } from "../components/ConditionTitle";
+import { selectorRef, waitForSaveRender, waitForSaveSelector } from "../lib/saveWait";
+import { buildExportFilename } from "../lib/conditionLabels";
 import { foreignSituationalGroups } from "../lib/situationalRecords";
 import { AiPlayerExportButton } from "../components/AiPlayerExportButton";
 import { DIVISION_LABELS, opponentDivisionChoices } from "../lib/divisionGroups";
@@ -823,6 +834,15 @@ export function PlayerDetailPage({ season }: { season: string }) {
     "all",
   );
   const periodRawGamesRequestedRef = useRef<Set<string>>(new Set());
+  // 保存の窓（9つの内容）の保存の枠と、保存の間に切り替えた画面を元に戻すための記録
+  const headerSaveRef = useRef<HTMLDivElement>(null);
+  const seasonSaveRef = useRef<HTMLDivElement>(null);
+  const situationalSaveRef = useRef<HTMLDivElement>(null);
+  const assistSaveRef = useRef<HTMLDivElement>(null);
+  const onOffSaveRef = useRef<HTMLDivElement>(null);
+  const quarterSaveRef = useRef<HTMLDivElement>(null);
+  const highsSaveRef = useRef<HTMLDivElement>(null);
+  const saveOriginalRef = useRef<{ tab: DetailTab; scrollY: number } | null>(null);
   const [periodRawGames, setPeriodRawGames] = useState<Map<string, StoredGame>>(new Map());
   const [periodRawGamesLoading, setPeriodRawGamesLoading] = useState(false);
   // 1回やり直しても読めなかった試合は、取得済みにせず失敗として持つ（二度と読まれず、表が「読み込み中」のまま止まるのを防ぐ。再読み込みで取り直す。DESIGN.md 218-8）
@@ -2489,6 +2509,149 @@ export function PlayerDetailPage({ season }: { season: string }) {
     ),
   };
 
+  // ---- 保存の窓（サイト共通の「保存」から開く。9つの内容をチェックで選んで1項目1枚）----
+  // 保存の間だけ画面のタブを切り替え、描き終わるのを待ち、終わったら元のタブ・位置に戻す（チーム詳細の保存と同じ作り）
+  const showForSave = async (target: DetailTab, ref: { readonly current: HTMLElement | null } | null, key: string | null, selector?: string) => {
+    if (saveOriginalRef.current === null) saveOriginalRef.current = { tab, scrollY: window.scrollY };
+    setTab(target);
+    if (selector) {
+      await waitForSaveSelector(selector);
+      return;
+    }
+    const started = Date.now();
+    while (ref && !ref.current && Date.now() - started < 10000) await new Promise((r) => setTimeout(r, 100));
+    ref?.current?.scrollIntoView({ block: "center" });
+    if (ref && key) await waitForSaveRender(() => ref.current, key);
+  };
+  const restorePlayerSave = () => {
+    const original = saveOriginalRef.current;
+    saveOriginalRef.current = null;
+    if (!original) return;
+    setTab(original.tab);
+    window.setTimeout(() => window.scrollTo({ top: original.scrollY }), 50);
+  };
+  const withoutSeasonLabel = (labels: string[], label: string) => labels.filter((l) => l !== label);
+  const saveName = [`${season}シーズン`, player.name];
+  const gameTypeOfMark = (selector: string): "regular" | "playoff" | "both" => {
+    const v = document.querySelector<HTMLElement>(`${selector} [data-save-game-type]`)?.dataset.saveGameType;
+    return v === "playoff" || v === "both" ? v : "regular";
+  };
+  // キャリアハイ: 項目を開いたときに出るランキング（いちばん最近開いた項目）
+  const openedHighRef = (() => {
+    const keys = [...expandedTopNCareerCards].reverse();
+    for (const k of keys) {
+      const i = k.indexOf(":");
+      const kind = k.slice(0, i);
+      const key = k.slice(i + 1);
+      const h = (kind === "high" ? careerHighs : kind === "worst" ? careerWorsts : []).find((x) => x.key === key);
+      if (h && h.topEntries.length > 1) return { kind: kind as "high" | "worst", h };
+    }
+    return null;
+  })();
+  const oneBlocked = (t: DetailTab) => (league === "one" ? ONE_PLAYER_DETAIL_TAB_REASONS[t] : undefined);
+  const playerSaveChoices: ExportChoice[] = [
+    {
+      key: "header",
+      label: "ヘッダー（経歴・レーダーチャート・スタッツタイル）",
+      targetRef: headerSaveRef,
+      filename: buildExportFilename([...saveName, "ヘッダー"]),
+      baseDate: { kind: "season", season, gameType: "both" },
+    },
+    {
+      key: "season",
+      label: "シーズン別成績",
+      targetRef: seasonSaveRef,
+      filename: buildExportFilename([...saveName, "シーズン別成績", ...seasonBreakdownConditions]),
+      baseDate: { kind: "allTime", gameType: gameTypeFilter },
+      activate: () => showForSave("stats", seasonSaveRef, "season"),
+    },
+    {
+      key: "situational",
+      label: "シチュエーション別成績",
+      targetRef: situationalSaveRef,
+      filename: buildExportFilename([...saveName, "シチュエーション別成績", ...situationalStatsConditions]),
+      baseDate: { kind: "season", season: situationalStatsSeason, gameType: situationalStatsGameType },
+      activate: () => showForSave("stats", situationalSaveRef, "situational"),
+    },
+    {
+      key: "assist",
+      label: "アシストの関係性",
+      targetRef: assistSaveRef,
+      filename: buildExportFilename([...saveName, "アシストの関係性", ...assistConditions]),
+      baseDate: { kind: "season", season: situationalStatsSeason, gameType: situationalStatsGameType },
+      activate: () => showForSave("stats", assistSaveRef, "assist"),
+    },
+    {
+      key: "onoff",
+      label: "オンコート／オフコート比較",
+      targetRef: onOffSaveRef,
+      filename: buildExportFilename([...saveName, "オンコート・オフコート比較", ...onOffConditions]),
+      baseDate: { kind: "season", season: situationalStatsSeason, gameType: situationalStatsGameType },
+      activate: () => showForSave("stats", onOffSaveRef, "onoff"),
+    },
+    {
+      key: "quarter",
+      label: "Q別スタッツ",
+      targetRef: quarterSaveRef,
+      filename: buildExportFilename([...saveName, "Q別", `${CATEGORY_LABELS[quarterCategory]}タブ`]),
+      baseDate: { kind: "season", season, gameType: quarterGameType },
+      disabledReason: oneBlocked("quarter"),
+      activate: () => showForSave("quarter", quarterSaveRef, "quarter"),
+    },
+    {
+      key: "played",
+      label: "出場有無のスタッツ",
+      targetRef: selectorRef(".export-target-ps"),
+      filename: buildExportFilename([...saveName, "出場有無"]),
+      baseDate: { kind: "season", season, gameType: "regular" },
+      baseDateOf: () => ({ kind: "season", season, gameType: gameTypeOfMark(".export-target-ps") }),
+      disabledReason: oneBlocked("playedSplit"),
+      activate: () => showForSave("playedSplit", null, null, ".export-target-ps"),
+    },
+    {
+      key: "foreign",
+      label: "オンザコート割合",
+      targetRef: selectorRef(".export-target-oc"),
+      filename: buildExportFilename([...saveName, "オンザコート割合"]),
+      baseDate: { kind: "season", season, gameType: "regular" },
+      baseDateOf: () => ({ kind: "season", season, gameType: gameTypeOfMark(".export-target-oc") }),
+      disabledReason: oneBlocked("foreign"),
+      activate: () => showForSave("foreign", null, null, ".export-target-oc"),
+    },
+    {
+      key: "highs",
+      label: "キャリアハイ（開いた項目のランキング）",
+      targetRef: highsSaveRef,
+      filename: buildExportFilename([
+        player.name,
+        openedHighRef ? `キャリア${openedHighRef.kind === "high" ? "ハイ" : "ワースト"}` : "キャリアハイ",
+        openedHighRef?.h.label ?? "",
+        ...careerBaseConditions,
+      ].filter((p) => p !== "")),
+      baseDate: { kind: "allTime", gameType: careerGameTypeFilter },
+      disabledReason: oneBlocked("highs") ?? (openedHighRef ? undefined : "キャリアハイの項目を開くと保存できます。"),
+      activate: () => showForSave("highs", highsSaveRef, "highs"),
+    },
+  ];
+  const playerSaveDefaultKeys: string[] =
+    tab === "stats" ? ["season", "situational", "assist", "onoff"] : tab === "quarter" ? ["quarter"] : tab === "playedSplit" ? ["played"] : tab === "foreign" ? ["foreign"] : tab === "highs" && openedHighRef ? ["highs"] : ["header"];
+  // キャリアハイのランキングの1行（個人1試合記録のランキングと同じ部品に渡す形。当時のチームは試合ログから）
+  const highRowOf = (g: CareerHighGame): PlayerRecordRow => {
+    const own = careerTeamData?.get(g.season)?.ownTeamByScheduleKey.get(g.scheduleKey);
+    return {
+      teamId: own?.teamId ?? player.teamId,
+      teamName: own?.teamName ?? player.teamName,
+      date: g.date,
+      isHome: g.isHome,
+      opponentTeamId: g.opponentTeamId,
+      opponentTeamName: g.opponentTeamName,
+      season: g.season,
+      scheduleKey: g.scheduleKey,
+      playerId: player.playerId,
+      playerName: player.name,
+    } as unknown as PlayerRecordRow;
+  };
+
   return (
     <div className="player-detail-page" data-design="v2">
       <div className="team-detail-top-actions">
@@ -2497,13 +2660,25 @@ export function PlayerDetailPage({ season }: { season: string }) {
         </Link>
         <AiPlayerExportButton season={season} playerId={player.playerId} league={league} />
         <SaveMenu />
+        <ExportImageButton
+          multi
+          choicesLabel="保存する内容"
+          choices={playerSaveChoices}
+          defaultChoiceKey="header"
+          defaultChoiceKeys={playerSaveDefaultKeys.filter((k) => !playerSaveChoices.find((c) => c.key === k)?.disabledReason)}
+          restoreAfterSave={restorePlayerSave}
+        />
       </div>
+      <div ref={headerSaveRef} className="player-save-target" data-save-key="header">
+      <ExportScopeLine scope={`${season}シーズン`} />
       <div className="player-detail-title" style={accentColor ? { borderTopColor: accentColor } : undefined}>
         <h1>
           {player.name}
           {isRookie(player.playerId, season) && <RookieBadge />}
           {isYouth(player.playerId, season) && <YouthBadge />}
-          <ExternalLinkIcon href={bleaguePlayerUrl(player.playerId)} title="Bリーグ公式サイトで見る（新しいタブで開く）" />
+          <span className="export-hide">
+            <ExternalLinkIcon href={bleaguePlayerUrl(player.playerId)} title="Bリーグ公式サイトで見る（新しいタブで開く）" />
+          </span>
         </h1>
         <p className="page-subtitle">
           <TeamChip teamId={player.teamId}>{player.teamName}</TeamChip>・{season}シーズン・{player.gamesPlayed}試合出場
@@ -2621,6 +2796,8 @@ export function PlayerDetailPage({ season }: { season: string }) {
         ))}
       </div>
 
+      </div>
+
       <div className="tab-bar">
         {(Object.keys(TAB_LABELS) as DetailTab[]).map((t) => (
           <button
@@ -2638,7 +2815,8 @@ export function PlayerDetailPage({ season }: { season: string }) {
 
       {tab === "stats" && (
         <div className="player-tab-panel">
-          <ConditionTitle section title="シーズン別成績" conditions={seasonBreakdownConditions} />
+          <div ref={seasonSaveRef} className="player-save-target" data-save-key="season">
+          <ConditionTitle section title="シーズン別成績" exportTitle={`${player.name}　シーズン別成績`} exportScope="通算" conditions={seasonBreakdownConditions} />
           <FilterBar
             simple
             stateKey={pk("seasonBreakdownFilter")}
@@ -2692,8 +2870,17 @@ export function PlayerDetailPage({ season }: { season: string }) {
           {seasonBreakdownPeriod !== "all" && seasonBreakdownPeriod !== "clutch" && gameTypeFilter !== "playoff" && seasonBreakdownTab !== "shooting" && seasonBreakdownTab !== "scoringComposition" && hasManualBoxscoreSeason(careerSeasons) && (
             <p className="rule-change-footnote">※ {MANUAL_BOXSCORE_PERIOD_NOTE}</p>
           )}
+          </div>
 
-          <ConditionTitle section title="シチュエーション別成績" conditions={situationalStatsConditions} />
+          <div ref={situationalSaveRef} className="player-save-target" data-save-key="situational">
+          <ConditionTitle
+            section
+            title="シチュエーション別成績"
+            exportTitle={`${player.name}　シチュエーション別成績`}
+            exportScope={situationalSeasonLabel}
+            conditions={situationalStatsConditions}
+            exportConditions={withoutSeasonLabel(situationalStatsConditions, situationalSeasonLabel)}
+          />
           <FilterBar
             simple
             stateKey={pk("situationalStatsFilter")}
@@ -2916,8 +3103,17 @@ export function PlayerDetailPage({ season }: { season: string }) {
           {situationalStatsPeriod !== "all" && situationalStatsPeriod !== "clutch" && situationalStatsGameType !== "playoff" && situationalStatsTab !== "shooting" && hasManualBoxscoreSeason([situationalStatsSeason]) && (
             <p className="rule-change-footnote">※ {MANUAL_BOXSCORE_PERIOD_NOTE}</p>
           )}
+          </div>
           <div ref={assistSectionRef} aria-hidden="true" />
-          <ConditionTitle section title="アシストの関係性" conditions={assistConditions} />
+          <div ref={assistSaveRef} className="player-save-target" data-save-key="assist">
+          <ConditionTitle
+            section
+            title="アシストの関係性"
+            exportTitle={`${player.name}　アシストの関係性`}
+            exportScope={situationalSeasonLabel}
+            conditions={assistConditions}
+            exportConditions={withoutSeasonLabel(assistConditions, situationalSeasonLabel)}
+          />
           {!assistRelationships ? (
             <p className="loading">読み込み中...</p>
           ) : !assistRelationships.dataReady ? (
@@ -3043,8 +3239,17 @@ export function PlayerDetailPage({ season }: { season: string }) {
               <GlossaryNote anchor={GLOSSARY_ANCHORS.assists} label="アシストの組み合わせ" scope={`選んだシーズン・レギュラー/${postseasonLabel(situationalStatsSeason)}/合算・Q別/前後半に連動します。`} />
             </>
           )}
+          </div>
 
-          <ConditionTitle section title="オンコート/オフコート比較" conditions={onOffConditions} />
+          <div ref={onOffSaveRef} className="player-save-target" data-save-key="onoff">
+          <ConditionTitle
+            section
+            title="オンコート/オフコート比較"
+            exportTitle={`${player.name}　オンコート／オフコート比較`}
+            exportScope={situationalSeasonLabel}
+            conditions={onOffConditions}
+            exportConditions={withoutSeasonLabel(onOffConditions, situationalSeasonLabel)}
+          />
           {!onOffSplit ? (
             <p className="loading">読み込み中...</p>
           ) : !onOffSplit.dataReady ? (
@@ -3136,6 +3341,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
               );
             })()
           )}
+          </div>
 
           <h2
             className={shotChartSupported ? "collapsible-heading" : undefined}
@@ -3210,7 +3416,9 @@ export function PlayerDetailPage({ season }: { season: string }) {
         ))}
 
       {tab === "quarter" && playerId && (
+        <div ref={quarterSaveRef} className="player-save-target" data-save-key="quarter">
         <PlayerQuarterTab
+          playerName={player?.name}
           playerId={playerId}
           season={season}
           league={league}
@@ -3225,6 +3433,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
           displayMode={quarterDisplayMode}
           onDisplayModeChange={setQuarterDisplayMode}
         />
+        </div>
       )}
 
       {tab === "foreign" && playerId && (
@@ -3329,7 +3538,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
       {tab === "highs" && (
         <div className="player-tab-panel">
           <FilterBar simple stateKey={pk("careerFilter")} axes={careerFilterAxes} />
-          <ConditionTitle title="キャリアハイ・ワースト" conditions={careerBaseConditions} />
+          <ConditionTitle title="キャリアハイ・ワースト" exportScope="通算" conditions={careerBaseConditions} />
           {careerCategoryLoading ? (
             <p className="loading">読み込み中...</p>
           ) : careerCategory === "premier" && league === "premier" && careerError ? (
@@ -3396,6 +3605,59 @@ export function PlayerDetailPage({ season }: { season: string }) {
               </div>
               <RuleChangeFootnote seasons={careerCountTotalsSource.map((cd) => cd.season)} />
             </>
+          )}
+          {openedHighRef && (
+            // 保存の間だけ使う画面外の枠（ランキングの個人の保存画像と同じ形。開いた項目の上位の試合を並べる）
+            <ExportTarget
+              ref={highsSaveRef}
+              className="export-target-compact export-target-rankings-player export-target-teamcol player-save-hidden"
+              baseDate={{ kind: "allTime", gameType: careerGameTypeFilter }}
+            >
+              <div data-save-key="highs">
+                <ConditionTitle
+                  title={`通算 ${player.name} キャリア${openedHighRef.kind === "high" ? "ハイ" : "ワースト"} ${openedHighRef.h.label}ランキング`}
+                  conditions={careerBaseConditions}
+                />
+                <PlayerNamePool names={[player.name]}>
+                  <RankedList
+                    rows={openedHighRef.h.topEntries}
+                    def={{
+                      key: openedHighRef.h.key,
+                      label: openedHighRef.h.label,
+                      value: (e) => e.value,
+                      format: (e) => (openedHighRef.h.format ? openedHighRef.h.format(e.value) : String(e.value)),
+                      higherIsBetter: openedHighRef.kind === "high" ? !(openedHighRef.h.lowerIsBetter ?? false) : !!(openedHighRef.h.lowerIsBetter ?? false),
+                    }}
+                    renderValue={(e) => (
+                      <RecordValue
+                        text={openedHighRef.h.format ? openedHighRef.h.format(e.value) : String(e.value)}
+                        fraction={openedHighRef.h.fraction?.(e.game)}
+                      />
+                    )}
+                    tieKey={(e) => String(e.value)}
+                    rowKey={(e) => `${e.rank}-${e.game.scheduleKey}`}
+                    name={() => <ResponsivePlayerName name={player.name} exportLineFirst />}
+                    subLabel={(e) => <PlayerGameRecordLine e={highRowOf(e.game)} season={e.game.season} />}
+                    linkTo={(e) => `/players/${player.playerId}?season=${e.game.season}`}
+                    subLinkTo={(e) => `/games/${e.game.scheduleKey}?season=${e.game.season}`}
+                    teamColor={(e) => teamColors?.[highRowOf(e.game).teamId]?.primary}
+                    chipColor={(e) => teamChipColor(highRowOf(e.game).teamId, teamColors)}
+                    avatar={(e) => (
+                      <PlayerPhoto playerId={player.playerId} size={56} className="player-cell-photo" placeholder season={e.game.season} teamId={highRowOf(e.game).teamId} />
+                    )}
+                    exportKeepSub
+                    teamCol={{
+                      abbr: (e) => teamShortName(highRowOf(e.game).teamId, highRowOf(e.game).teamName),
+                      subWide: (e) => <PlayerGameRecordLine e={highRowOf(e.game)} season={e.game.season} withoutTeam />,
+                    }}
+                    nameLineFirst
+                    unit="試合"
+                    sortable={false}
+                    compact
+                  />
+                </PlayerNamePool>
+              </div>
+            </ExportTarget>
           )}
         </div>
       )}

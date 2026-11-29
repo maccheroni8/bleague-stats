@@ -79,6 +79,8 @@ export interface ExportChoice {
   baseDate?: BaseDateSpec;
   /** 保存の直前に呼ぶ（画面の状態をこの対象に切り替え、描き直しが終わったら終わる。比較ページのタブ切り替え。指定した対象は、保存の終わりに restoreAfterSave を呼ぶ） */
   activate?: () => Promise<void>;
+  /** activate のあとに求める基準日の指定（切り替えた画面の中の選択で決まるとき。指定したら baseDate より優先） */
+  baseDateOf?: () => BaseDateSpec | undefined;
   /** activate のあとに求めるファイル名（切り替えた画面の条件で決まる名前。指定したら filename より優先） */
   filenameOf?: () => string;
   /** 選べないときの理由（multi のチェックを薄くして選べなくする。「すべて選ぶ」・保存の対象にも入らない） */
@@ -201,7 +203,7 @@ export function ExportImageButton({
   const handleClick = async () => {
     // 保存する対象（まとめて保存のときは、続けて保存する対象すべて）
     const multiKeys = multi && choices ? (checkedKeys ?? defaultChoiceKeys ?? [defaultChoiceKey ?? choices[0]?.key ?? ""]) : null;
-    const items: { targetRef: RefObject<HTMLElement | null>; filename: string; baseDate?: BaseDateSpec; activate?: () => Promise<void>; filenameOf?: () => string }[] =
+    const items: { targetRef: RefObject<HTMLElement | null>; filename: string; baseDate?: BaseDateSpec; activate?: () => Promise<void>; filenameOf?: () => string; baseDateOf?: () => BaseDateSpec | undefined }[] =
       multiKeys && choices
         ? choices.filter((c) => multiKeys.includes(c.key) && !c.disabledReason).map((c) => ({ ...c, filename: exportFilenameWithLeague(c.filename, LEAGUE_LABELS[league]) }))
         : chosenAll && choices
@@ -237,7 +239,10 @@ export function ExportImageButton({
         const itemFilename = item.filenameOf ? exportFilenameWithLeague(item.filenameOf(), LEAGUE_LABELS[league]) : item.filename;
         const prepared = await prepareExportImage(target, itemFilename, {
           options: { plain: ranking ? plain : false, top10: ranking ? top10 : false, teamNames: ranking?.media === "ロゴ" },
-          resolveBaseDate: item.baseDate ? () => resolveBaseDate(item.baseDate!, league) : undefined,
+          resolveBaseDate: (() => {
+            const spec = item.baseDateOf ? (item.baseDateOf() ?? item.baseDate) : item.baseDate;
+            return spec ? () => resolveBaseDate(spec, league) : undefined;
+          })(),
           env,
           onPhase: setPhase,
         });

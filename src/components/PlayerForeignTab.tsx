@@ -2,12 +2,11 @@ import { useMemo, useRef, type ReactNode } from "react";
 import { seasonRuleFor } from "../../shared/seasonRules";
 import type { PlayerGameLog, TeamGameLog } from "../../shared/types";
 import { ConditionTitle } from "./ConditionTitle";
-import { ExportImageButton } from "./ExportImageButton";
 import { ExportTarget } from "./ExportTarget";
 import { FilterBar } from "./FilterBar";
 import { GlossaryNote } from "./GlossaryNote";
 import { fetchPlayerForeign, fetchSeasonRules } from "../lib/data";
-import { composeLabels, displayModeLabels, gameTypeLabels, buildExportFilename } from "../lib/conditionLabels";
+import { composeLabels, displayModeLabels, gameTypeLabels } from "../lib/conditionLabels";
 import { displayModeAxis, gameTypeAxis, simpleSelectAxis } from "../lib/filterAxes";
 import { formatMinutesFromSeconds } from "../lib/boxscoreAggregate";
 import { formatDecimal } from "../lib/format";
@@ -180,8 +179,8 @@ export function PlayerForeignTab({
     exportShown = true;
     body = (
       <>
-        <ExportImageButton targetRef={exportRef} filename={buildExportFilename([heading, ...conditions])} baseDate={{ kind: "season", season, gameType }} />
         <ExportTarget ref={exportRef} className="export-target-oc" baseDate={{ kind: "season", season, gameType }}>
+          <span hidden data-save-game-type={gameType} />
           <ConditionTitle title={heading} conditions={conditions} exportScope={`${season}シーズン`} />
           <div className="table-scroll">
             <table className="stats-table">

@@ -1,12 +1,11 @@
 import { useMemo, useRef, type ReactNode } from "react";
 import { ConditionTitle } from "./ConditionTitle";
-import { ExportImageButton } from "./ExportImageButton";
 import { ExportTarget } from "./ExportTarget";
 import { FilterBar } from "./FilterBar";
 import { RuleChangeFootnote } from "./RuleChangeFootnote";
 import { SortableTable, type Column } from "./SortableTable";
 import { CATEGORY_LABELS } from "../lib/categoryLabels";
-import { buildExportFilename, composeLabels, displayModeLabels, gameTypeLabels, perspectiveLabels } from "../lib/conditionLabels";
+import { composeLabels, displayModeLabels, gameTypeLabels, perspectiveLabels } from "../lib/conditionLabels";
 import { fetchGameSummaries, fetchTeamGameLogs } from "../lib/data";
 import { displayModeAxis, gameTypeAxis, perspectiveAxis } from "../lib/filterAxes";
 import type { League } from "../lib/league";
@@ -132,8 +131,8 @@ export function PlayerPlayedSplit({
     const baseDate = { kind: "season" as const, season, gameType };
     body = (
       <>
-        <ExportImageButton targetRef={exportRef} filename={buildExportFilename([heading, ...conditions])} baseDate={baseDate} />
         <ExportTarget ref={exportRef} className="export-target-ps" baseDate={baseDate}>
+          <span hidden data-save-game-type={gameType} />
           <ConditionTitle title={heading} conditions={conditions} exportScope={`${season}シーズン`} />
           {blocks.map((b) => (
             <PlayedSplitTable key={b.teamId} block={b} showTeam={blocks.length > 1} statColumnsBase={statColumnsBase} />

@@ -23,8 +23,11 @@ export function ShareGraphSave({
   conditions,
   baseDate,
   disabledReason,
+  menuLabel,
   children,
 }: {
+  /** 「保存」のメニューでの名前（同じページにほかの画像の保存があるとき見分ける。省略は「画像」） */
+  menuLabel?: string;
   graphs: readonly ShareGraphChoice[];
   /** 見出し（グラフ名は保存のとき後ろに足す）。例「2026-27シーズン 全選手スタッツ：Scoring %」 */
   title: string;
@@ -84,6 +87,7 @@ export function ShareGraphSave({
         defaultChoiceKeys={graphs.map((g) => g.key)}
         restoreAfterSave={() => setPart(null)}
         disabledReason={disabledReason}
+        menuLabel={menuLabel}
       />
       <ExportTarget ref={exportRef} className="export-target-share" baseDate={baseDate}>
         <ConditionTitle title={savedTitle} exportScope={exportScope} conditions={conditions} />

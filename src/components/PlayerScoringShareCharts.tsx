@@ -365,6 +365,7 @@ export function PlayerSeasonScoringChart({
       exportScope="通算"
       conditions={SEASON_TOTAL_ONLY_LABELS}
       baseDate={{ kind: "allTime", gameType: "regular" }}
+      menuLabel="画像（Scoring %）"
     >
       {(show) => (
         <>

@@ -45,7 +45,10 @@ export function PlayerQuarterTab({
   onGameTypeChange,
   displayMode,
   onDisplayModeChange,
+  playerName,
 }: {
+  /** 保存画像の見出し（「選手名　Q別」）に入れる名前 */
+  playerName?: string;
   playerId: string;
   season: string;
   league: League;
@@ -165,7 +168,12 @@ export function PlayerQuarterTab({
   const showNotes = ready && !!source && (rows.length > 0 || empty.length > 0);
   return (
     <div className="player-tab-panel">
-      <ConditionTitle section title={`${season}シーズン Q別：${categoryLabel}`} conditions={conditions} />
+      <ConditionTitle
+        section
+        title={`${season}シーズン Q別：${categoryLabel}`}
+        exportTitle={playerName ? `${season}シーズン ${playerName}　Q別：${categoryLabel}` : undefined}
+        conditions={conditions}
+      />
       <FilterBar simple stateKey={`player:${playerId}:quarterFilter`} axes={axes} />
       <div className="tab-bar">
         {PLAYER_QUARTER_CATEGORY_KEYS.map((key) => (
