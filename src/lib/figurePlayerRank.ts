@@ -22,7 +22,8 @@ export interface PlayerRankIndex {
 }
 
 export function buildPlayerRankIndex(rankBase: readonly PlayerFigurePoint[], season: string, league: "premier" | "one", careerOf?: (p: PlayerSummary) => PlayerCareerCounts | undefined): PlayerRankIndex {
-  const population = rankBase.filter((p) => passesRatio(p, Math.round(MIN_GAMES_PLAYED_RATIO_FOR_RANKING * 100), 100));
+  // 延長・クラッチタイムは、ランキングと同じく出場率ではなく区間に出た試合の数（クラッチタイムは出場率50%以上も）で母集団を決める
+  const population = rankBase.filter((p) => p.subset ? p.rankOk !== false : passesRatio(p, Math.round(MIN_GAMES_PLAYED_RATIO_FOR_RANKING * 100), 100));
   const items = buildStatConditionItems(playerVennConditionDefs(season, league, careerOf), population, "perGame");
   const byKey = new Map(items.map((i) => [i.key, i]));
   const cache = new Map<string, Map<string, number>>();

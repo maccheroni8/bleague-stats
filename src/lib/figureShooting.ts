@@ -1,8 +1,11 @@
+import { figureTeamMeetsPeriodMinimum, figureTeamTotals } from "./figurePeriod";
+import type { PeriodRangeValue } from "./periodRange";
+import type { TeamPeriodSource } from "./teamPeriodTotals";
 // 画面専用（図解「シュート% × 試投数」と「得点 × アシスト」）。値は全チームスタッツ・全選手スタッツと同じ列定義を使う。
 import type { Category, Division, DivisionHistoryFile, TeamGameLog } from '../../shared/types';
 import { filterByGameType, type SeasonGameTypeFilter } from '../../shared/gameType';
 import { filterGameLogs, type SituationalRange } from './situational';
-import { buildAdvancedColumns, buildTraditionalColumns, sumTeamGameLogs, type AllTeamsRow, type TeamPerspective } from './teamStatsColumns';
+import { buildAdvancedColumns, buildTraditionalColumns, type AllTeamsRow, type TeamPerspective } from './teamStatsColumns';
 import { averageTotals } from './leagueAverage';
 import type { SeasonDisplayMode } from './playerSeasonBoxscore';
 import type { AxisBase } from './figureAxis';
@@ -59,7 +62,7 @@ export interface ShootTeamPoint {
   /** 縦軸（%。0〜100）と横軸 */
   y: Record<ShootY, number | null>; x: Record<ShootX, number | null>;
 }
-export interface ShootTeamQuery { season: string; category: Category; range: SituationalRange; gameType: SeasonGameTypeFilter; mode: SeasonDisplayMode; perspective?: TeamPerspective }
+export interface ShootTeamQuery { season: string; category: Category; range: SituationalRange; gameType: SeasonGameTypeFilter; mode: SeasonDisplayMode; perspective?: TeamPerspective; period?: PeriodRangeValue; periodSource?: TeamPeriodSource | null }
 
 const columnCache = new Map<string, Map<string, Column<AllTeamsRow>>>();
 function columnMap(mode: SeasonDisplayMode, perspective: TeamPerspective) {
@@ -88,8 +91,10 @@ export function buildShootTeams(teams: readonly { teamId: string; teamName: stri
     const ranged = filterGameLogs(logsByTeam.get(team.teamId) ?? [], { range: q.range, includePlayoffs: true }, undefined, undefined, undefined, undefined, q.category);
     const scoped = filterByGameType(ranged, q.gameType);
     if (!scoped.length) continue;
-    const row: AllTeamsRow = { team, gamesPlayed: scoped.length, wins: scoped.filter(g => g.win).length, losses: scoped.filter(g => !g.win).length, totals: sumTeamGameLogs(scoped) };
-    points.push({ ...team, division: divisions?.[q.category]?.[q.season]?.[team.teamId], games: scoped.length, row, ...teamValues(row, q.mode, q.perspective ?? 'own') });
+    const counted = figureTeamTotals(scoped, q.period ?? 'all', q.periodSource);
+    if (!counted || !counted.games.length || !figureTeamMeetsPeriodMinimum(counted.games.length, q.period ?? 'all')) continue;
+    const row: AllTeamsRow = { team, gamesPlayed: counted.games.length, wins: counted.games.filter(g => g.win).length, losses: counted.games.filter(g => !g.win).length, totals: counted.totals };
+    points.push({ ...team, division: divisions?.[q.category]?.[q.season]?.[team.teamId], games: counted.games.length, row, ...teamValues(row, q.mode, q.perspective ?? 'own') });
   }
   // リーグ平均: ORtg × DRtg の図と同じく、各チームの合計の平均（averageTotals）から同じ列の式で出す
   const leagueRow: AllTeamsRow | null = points.length ? {

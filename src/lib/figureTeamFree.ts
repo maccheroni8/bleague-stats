@@ -1,3 +1,6 @@
+import { figureTeamMeetsPeriodMinimum, figureTeamTotals, figurePeriodActive } from "./figurePeriod";
+import type { PeriodRangeValue } from "./periodRange";
+import type { TeamPeriodSource } from "./teamPeriodTotals";
 // 画面専用（図解「散布図（チーム）」）。縦軸・横軸それぞれで「項目」と「視点」を選ぶ。
 // 項目は全チームスタッツの列（Traditional・Advanced・Misc・Scoring・Shooting・Forced TOV）。値・書式は全チームスタッツの表と同じ列の定義をそのまま使う。
 import type { Category, Division, DivisionHistoryFile, TeamForcedTurnovers, TeamGameLog, TeamSummary } from '../../shared/types';
@@ -201,6 +204,8 @@ export interface FreeQuery {
   seasonTotals: boolean;
   /** 全試合／ホーム／アウェイ（Shooting などシーズン全体の値のときは効かない） */
   venue?: FigureVenue;
+  /** 区間（省略は試合全体）と、区間を選んだときのチームのピリオド別の索引。Shooting などシーズン全体の値のときは効かない */
+  period?: PeriodRangeValue; periodSource?: TeamPeriodSource | null;
   /** 相手の強さ（シーズン全体の値。期間・会場の絞り込みは効かない）。渡さなければ相手の強さの軸は「-」 */
   strength?: { sofar: ReadonlyMap<string, OpponentStrength>; remaining: ReadonlyMap<string, OpponentStrength> | null };
 }
@@ -243,12 +248,17 @@ export function buildFreeRows(teams: readonly TeamSummary[], logsByTeam: Readonl
   for (const team of teams) {
     const scoped = scopedByTeam.get(team.teamId) ?? [];
     if (!scoped.length) continue;
-    const tov = scopedTov
+    // 区間を選んだときは、全チームスタッツと同じく区間の値がある試合だけを数える（シーズン全体の値のときは区間は効かない）
+    const period: PeriodRangeValue = q.seasonTotals ? 'all' : q.period ?? 'all';
+    const counted = figureTeamTotals(scoped, period, q.periodSource);
+    if (!counted || !counted.games.length || !figureTeamMeetsPeriodMinimum(counted.games.length, period)) continue;
+    // Forced TOV は試合全体の記録のため、区間を選んでいるときは値なし
+    const tov = figurePeriodActive(period) ? undefined : scopedTov
       ? (() => { const r = scopedTov.teams.get(team.teamId); return r ? { forced: r.forced, committed: r.committed } : undefined; })()
       : team.forcedTurnovers && team.turnoversCommitted ? { forced: team.forcedTurnovers, committed: team.turnoversCommitted } : undefined;
     rows.push({
-      teamId: team.teamId, teamName: team.teamName, division: divisions?.[q.category]?.[q.season]?.[team.teamId], games: scoped.length,
-      row: { team, gamesPlayed: scoped.length, wins: scoped.filter(g => g.win).length, losses: scoped.filter(g => !g.win).length, totals: sumTeamGameLogs(scoped) },
+      teamId: team.teamId, teamName: team.teamName, division: divisions?.[q.category]?.[q.season]?.[team.teamId], games: counted.games.length,
+      row: { team, gamesPlayed: counted.games.length, wins: counted.games.filter(g => g.win).length, losses: counted.games.filter(g => !g.win).length, totals: counted.totals },
       summary: team.shotTypes ? team : undefined, shotGames: team.shotTypeGames ?? team.gamesPlayed, tov,
       strength: q.strength ? { sofar: q.strength.sofar.get(team.teamId)?.value ?? null, remaining: q.strength.remaining?.get(team.teamId)?.value ?? null } : undefined,
     });

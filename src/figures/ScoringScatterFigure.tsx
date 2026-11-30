@@ -25,6 +25,7 @@ import { statJa } from "../lib/statNames";
 import type { FigureProps } from "./catalog";
 import { useHighlightClubs } from "./highlightClubs";
 import { highlightAxis } from './highlightAxis';
+import { FIGURE_PERIOD_PARAM, figurePeriodAxis, figurePeriodLabels, figurePeriodIsSubset, FIGURE_TEAM_SUBSET_NOTE, useFigureTeamPeriod } from "../lib/figurePeriod";
 import "./RatingsScatterFigure.css";
 import "./ScoringScatterFigure.css";
 
@@ -54,6 +55,8 @@ export default function ScoringScatterFigure({season,category}:FigureProps) {
   const [filter,setFilter]=useUrlState(rangeCodec,DEFAULT_RANGE);
   const [gameType,setGameType]=useUrlState(gameCodec,"regular");
   const [division,setDivision]=useUrlState(divisionCodec,NO_DIVISIONS);
+  const [period,setPeriod]=useUrlState(FIGURE_PERIOD_PARAM,"all");
+  const pp=useFigureTeamPeriod(season,category,period);
   const [perspective,setPerspective]=useUrlState(PERSPECTIVE_PARAM,"own");
   const [yParam,setYParam]=useUrlState(yCodec,"foreign");
   const [tooltipId,setTooltipId]=useState<string|null>(null);
@@ -72,7 +75,7 @@ export default function ScoringScatterFigure({season,category}:FigureProps) {
     const missing=entries.filter(([,logs])=>logs===null).map(([id])=>id);
     return {teams,divisions,missing,logs:new Map(entries.map(([id,logs])=>[id,logs??[]]))};
   },[season,category]);
-  const model=useMemo(()=>request.data && !request.data.missing.length ? buildScoringScatter(request.data.teams,request.data.logs,request.data.divisions,{season,category,range:filter.range,gameType}) : null,[request.data,season,category,filter,gameType]);
+  const model=useMemo(()=>request.data && !request.data.missing.length && !pp.waiting ? buildScoringScatter(request.data.teams,request.data.logs,request.data.divisions,{season,category,range:filter.range,gameType,period,periodSource:pp.source}) : null,[request.data,season,category,filter,gameType,period,pp.source,pp.waiting]);
   const present=useMemo(()=>{
     const values=new Set(model?.points.map(point=>point.division??"unknown"));
     return [...divisionOrder(category).filter(d=>values.has(d)),...(values.has("unknown")?["unknown" as const]:[])];
@@ -86,7 +89,7 @@ export default function ScoringScatterFigure({season,category}:FigureProps) {
   const tooltip=visible.find(point=>point.teamId===tooltipId)??null;
   // 軸・リーグ平均はリーグ全体が基準（地区で絞っても変えない）
   // 基本の範囲に収まる条件ではどの視点・縦軸でも同じ範囲。外に出る点があるときだけ、今の表示に限って広げる
-  const domain=useMemo(()=>scoringDomain((model?.points??[]).flatMap(p=>[scoringPerGame(p,xKey,perspective),scoringPerGame(p,yKey,perspective)]),perspective),[model,xKey,yKey,perspective]);
+  const domain=useMemo(()=>scoringDomain((model?.points??[]).flatMap(p=>[scoringPerGame(p,xKey,perspective),scoringPerGame(p,yKey,perspective)]),perspective,period!=="all"),[model,xKey,yKey,perspective]);
   const [plotWidth,setPlotWidth]=useState(700);
   useEffect(()=>{
     const el=plot.current?.querySelector(".ratings-plot");
@@ -99,12 +102,12 @@ export default function ScoringScatterFigure({season,category}:FigureProps) {
     if(axis.kind === "select") return {...axis,options:axis.options.filter(option=>["all","recent:5","recent:10","custom"].includes(option.value))};
     return {...axis,tier:"primary" as const};
   });
-  const axes:FilterAxis[]=[...rangeAxes,gameTypeAxis(gameType,setGameType,season),perspectiveAxis(perspective,setPerspective),{
+  const axes:FilterAxis[]=[...rangeAxes,gameTypeAxis(gameType,setGameType,season),figurePeriodAxis(period,setPeriod),perspectiveAxis(perspective,setPerspective),{
     kind:"select",id:"scoringY",label:"縦軸",tier:"primary",value:yMode,defaultValue:modes[0]!,
     options:modes.map(m=>({value:m,label:SCORING_Y_LABELS[m]})),onChange:value=>setYParam(value as ScoringYMode),
     ...(modes.length<2?{disabledReason:"このシーズンは外国籍だけを分けて見られません。外国籍・帰化・アジアの合計で表示します。"}:{}),
   },divisionMultiAxis<"unknown">({id:"scoringDivision",divisions:present.filter((d):d is Division=>d!=="unknown"),extra:present.includes("unknown")?[{value:"unknown",label:"地区不明"}]:[],selected:activeDivision,onChange:setDivision}),highlightAxis(hl.axis)];
-  const conditions=[season,seasonGameTypeLabels(season)[gameType],...(filter.range.kind === "all"?[]:situationalFilterLabels(filter)),...(activeDivision.length === 0?[]:[activeDivision.map(divisionLabel).join("・")]),...hl.labels];
+  const conditions=[season,seasonGameTypeLabels(season)[gameType],...(filter.range.kind === "all"?[]:situationalFilterLabels(filter)),...figurePeriodLabels(period),...(activeDivision.length === 0?[]:[activeDivision.map(divisionLabel).join("・")]),...hl.labels];
   const xName=statName(xKey,perspective), yName=statName(yKey,perspective);
   const cellNum=(value:number)=>perGameText(value,perspective).replace(/点$/,"");
   const cellShare=(value:number|null)=>shareText(value,perspective).replace(/ポイント$/,"");
@@ -124,9 +127,9 @@ export default function ScoringScatterFigure({season,category}:FigureProps) {
     <span>{xName} {perGameText(xOf(p),perspective)}（割合 {shareText(scoringShare(p,xKey,perspective),perspective)}）</span>
     <span>{yName} {perGameText(yOf(p),perspective)}（割合 {shareText(scoringShare(p,yKey,perspective),perspective)}）</span>
   </>;
-  return <section aria-label="日本人と外国籍の得点の散布図">
-    <FilterBar axes={axes} stateKey="figures:scoring" onClearAll={()=>{setFilter(DEFAULT_RANGE);setGameType("regular");setDivision(NO_DIVISIONS);hl.setIds([]);setPerspective("own");setYParam("foreign");}} />
-    {request.loading?<p role="status">読み込み中…</p>:request.error || request.data?.missing.length?<p role="alert">チームの試合データを読み込めませんでした。ページを読み直してください。</p>:!league || !visible.length?<p className="empty-message">この条件で表示できるチームがありません。</p>:<>
+  return <section aria-label="日本人と外国籍の得点の散布図" className="scoring-one-row">
+    <FilterBar axes={axes} stateKey="figures:scoring" onClearAll={()=>{setFilter(DEFAULT_RANGE);setGameType("regular");setPeriod("all");setDivision(NO_DIVISIONS);hl.setIds([]);setPerspective("own");setYParam("foreign");}} />
+    {request.loading||pp.loading?<p role="status">読み込み中…</p>:pp.failed?<p role="alert">Q別の記録を読み込めませんでした。ページを読み直してください。</p>:request.error || request.data?.missing.length?<p role="alert">チームの試合データを読み込めませんでした。ページを読み直してください。</p>:!league || !visible.length?<p className="empty-message">この条件で表示できるチームがありません。</p>:<>
       <FigureExportButton targetRef={target} filename={`${xName}_${yName}_${conditions.join("_")}`} baseDate={baseDate}/>
       <ExportTarget ref={target} className="ratings-export scoring-export" baseDate={baseDate}>
         <ConditionTitle title={`${xName} × ${yName}`} exportScope={`${season}シーズン`} conditions={conditions} />
@@ -137,8 +140,8 @@ export default function ScoringScatterFigure({season,category}:FigureProps) {
             <div className="ratings-plot-wrap">
               <span className="ratings-y-label">↑ {yName}（1試合平均）</span>
               <div className="ratings-plot">
-                {domain.ticks.map(tick=><span key={`v${tick}`} className={`ratings-grid-v scoring-grid ${isMajorTick(tick)?"is-major":"is-minor"}`} style={{left:`${x(tick)}%`}}/>)}
-                {domain.ticks.map(tick=><span key={`h${tick}`} className={`ratings-grid-h scoring-grid ${isMajorTick(tick)?"is-major":"is-minor"}`} style={{top:`${y(tick)}%`}}/>)}
+                {domain.ticks.map(tick=><span key={`v${tick}`} className={`ratings-grid-v scoring-grid ${isMajorTick(tick,domain.major)?"is-major":"is-minor"}`} style={{left:`${x(tick)}%`}}/>)}
+                {domain.ticks.map(tick=><span key={`h${tick}`} className={`ratings-grid-h scoring-grid ${isMajorTick(tick,domain.major)?"is-major":"is-minor"}`} style={{top:`${y(tick)}%`}}/>)}
                 <span className="ratings-average-v" style={{left:`${x(xOf(league))}%`}}/><span className="ratings-average-h" style={{top:`${y(yOf(league))}%`}}/>
                 {perspective==="diff"&&<><span className="scoring-zero-v" style={{left:`${x(0)}%`}}/><span className="scoring-zero-h" style={{top:`${y(0)}%`}}/></>}
                 {visible.map(point=><ScoringLogo key={point.teamId} point={point} label={teamLabel(point.teamId,point.teamName)} selected={selected?.teamId===point.teamId} emphasized={hl.has([point.teamId])} expanded={tooltip?.teamId===point.teamId} left={x(xOf(point))} top={y(yOf(point))}
@@ -149,8 +152,8 @@ export default function ScoringScatterFigure({season,category}:FigureProps) {
                   <span>{tooltip.games}試合（{tooltip.firstDate}〜{tooltip.lastDate}）</span>
                 </div>}
               </div>
-              {domain.ticks.filter(tick=>isMajorTick(tick)&&tick%labelStep===0).map(tick=><span key={`x${tick}`} className="ratings-tick-x" style={{left:`${x(tick)}%`}}>{tick}</span>)}
-              {domain.ticks.filter(tick=>isMajorTick(tick)&&tick%labelStep===0).map(tick=><span key={`y${tick}`} className="ratings-tick-y" style={{top:`${y(tick)}%`}}>{tick}</span>)}
+              {domain.ticks.filter(tick=>isMajorTick(tick,domain.major)&&tick%labelStep===0).map(tick=><span key={`x${tick}`} className="ratings-tick-x" style={{left:`${x(tick)}%`}}>{tick}</span>)}
+              {domain.ticks.filter(tick=>isMajorTick(tick,domain.major)&&tick%labelStep===0).map(tick=><span key={`y${tick}`} className="ratings-tick-y" style={{top:`${y(tick)}%`}}>{tick}</span>)}
               <span className="ratings-x-label">{xName}（1試合平均） →</span>
             </div>
           </div>
@@ -161,7 +164,7 @@ export default function ScoringScatterFigure({season,category}:FigureProps) {
         <p>{selected.games}試合（{selected.firstDate}〜{selected.lastDate}）</p>
         <p>{detail(selected)}</p>
       </>:<p>ロゴに触れるか押すと、チームの1試合平均と得点の割合を表示します。</p>}</div>
-      {(model!.omitted.length>0||!request.data?.divisions)&&<div className="figure-notes export-hide">{model!.omitted.length>0&&<p>対象試合がない、または値を確認できない{model!.omitted.length}チームは表示していません。</p>}{!request.data?.divisions&&<p>地区の情報を読み込めないため、色分けは地区不明として表示しています。</p>}</div>}
+      {(model!.omitted.length>0||!request.data?.divisions)&&<div className="figure-notes export-hide">{figurePeriodIsSubset(period)&&<p>{FIGURE_TEAM_SUBSET_NOTE}</p>}{model!.omitted.length>0&&<p>対象試合がない、または値を確認できない{model!.omitted.length}チームは表示していません。</p>}{!request.data?.divisions&&<p>地区の情報を読み込めないため、色分けは地区不明として表示しています。</p>}</div>}
       <div className="table-scroll" tabIndex={0} role="region" aria-label="散布図のチーム一覧">
         <SortableTable columns={columns} rows={visible} rowKey={p=>p.teamId} defaultSortKey="y" statScope="team"
           rowHighlightColor={p=>selected?.teamId===p.teamId||hl.has([p.teamId])?"var(--accent)":undefined} rowHighlightStrength={()=>"half"}/>

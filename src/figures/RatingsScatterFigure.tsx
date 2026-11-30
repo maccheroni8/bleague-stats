@@ -23,6 +23,7 @@ import { statDescription } from "../lib/statDescriptions";
 import type { FigureProps } from "./catalog";
 import { useHighlightClubs } from "./highlightClubs";
 import { highlightAxis } from './highlightAxis';
+import { FIGURE_PERIOD_PARAM, figurePeriodAxis, figurePeriodLabels, figurePeriodIsSubset, FIGURE_TEAM_SUBSET_NOTE, useFigureTeamPeriod } from "../lib/figurePeriod";
 import "./RatingsScatterFigure.css";
 
 const DEFAULT_RANGE: SituationalFilter = {range:{kind:"all"}};
@@ -43,6 +44,8 @@ export default function RatingsScatterFigure({season,category}:FigureProps) {
   const [filter,setFilter]=useUrlState(rangeCodec,DEFAULT_RANGE);
   const [gameType,setGameType]=useUrlState(gameCodec,"regular");
   const [division,setDivision]=useUrlState(divisionCodec,NO_DIVISIONS);
+  const [period,setPeriod]=useUrlState(FIGURE_PERIOD_PARAM,"all");
+  const pp=useFigureTeamPeriod(season,category,period);
   const [tooltipId,setTooltipId]=useState<string|null>(null);
   const [selectedId,setSelectedId]=useState<string|null>(null);
   const target=useRef<HTMLDivElement>(null);
@@ -57,7 +60,7 @@ export default function RatingsScatterFigure({season,category}:FigureProps) {
     const missing=entries.filter(([,logs])=>logs===null).map(([id])=>id);
     return {teams,divisions,standings:standings?.at(-1)??null,missing,logs:new Map(entries.map(([id,logs])=>[id,logs??[]]))};
   },[season,category]);
-  const model=useMemo(()=>request.data && !request.data.missing.length ? buildRatingScatter(request.data.teams,request.data.logs,request.data.divisions,{season,category,range:filter.range,gameType}) : null,[request.data,season,category,filter,gameType]);
+  const model=useMemo(()=>request.data && !request.data.missing.length && !pp.waiting ? buildRatingScatter(request.data.teams,request.data.logs,request.data.divisions,{season,category,range:filter.range,gameType,period,periodSource:pp.source}) : null,[request.data,season,category,filter,gameType,period,pp.source,pp.waiting]);
   const present=useMemo(()=>{
     const values=new Set(model?.points.map(point=>point.division??"unknown"));
     return [...divisionOrder(category).filter(d=>values.has(d)),...(values.has("unknown")?["unknown" as const]:[])];
@@ -71,8 +74,8 @@ export default function RatingsScatterFigure({season,category}:FigureProps) {
     if(axis.kind === "select") return {...axis,options:axis.options.filter(option=>["all","recent:5","recent:10","custom"].includes(option.value))};
     return {...axis,tier:"primary" as const};
   });
-  const axes:FilterAxis[]=[...rangeAxes,gameTypeAxis(gameType,setGameType,season),divisionMultiAxis<"unknown">({id:"ratingsDivision",divisions:present.filter((d):d is Division=>d!=="unknown"),extra:present.includes("unknown")?[{value:"unknown",label:"地区不明"}]:[],selected:activeDivision,onChange:setDivision}),highlightAxis(hl.axis)];
-  const conditions=[season,seasonGameTypeLabels(season)[gameType],...(filter.range.kind === "all"?[]:situationalFilterLabels(filter)),...(activeDivision.length === 0?[]:[activeDivision.map(divisionLabel).join("・")]),...hl.labels];
+  const axes:FilterAxis[]=[...rangeAxes,gameTypeAxis(gameType,setGameType,season),figurePeriodAxis(period,setPeriod),divisionMultiAxis<"unknown">({id:"ratingsDivision",divisions:present.filter((d):d is Division=>d!=="unknown"),extra:present.includes("unknown")?[{value:"unknown",label:"地区不明"}]:[],selected:activeDivision,onChange:setDivision}),highlightAxis(hl.axis)];
+  const conditions=[season,seasonGameTypeLabels(season)[gameType],...(filter.range.kind === "all"?[]:situationalFilterLabels(filter)),...figurePeriodLabels(period),...(activeDivision.length === 0?[]:[activeDivision.map(divisionLabel).join("・")]),...hl.labels];
   const standingById=new Map(request.data?.standings?.teams.map(team=>[team.teamId,team]));
   const standingText=(p:RatingPoint)=>{const st=standingById.get(p.teamId);return st?.division&&st.divisionRank?`${DIVISION_LABELS[st.division][0]}${st.divisionRank}`:"—";};
   // 小さいほど上位（地区順位）。他ページの表と同じく、最初に押したときは上位が先頭に来るよう符号を逆にする
@@ -85,8 +88,8 @@ export default function RatingsScatterFigure({season,category}:FigureProps) {
   const baseDate={kind:"season" as const,season,gameType};
   const choose=(id:string,scroll=false)=>{setSelectedId(id);setTooltipId(scroll?null:id);if(scroll)plot.current?.scrollIntoView({block:"center",behavior:"smooth"});};
   return <section aria-label="ORtg・DRtgの散布図">
-    <FilterBar axes={axes} stateKey="figures:ratings" onClearAll={()=>{setFilter(DEFAULT_RANGE);setGameType("regular");setDivision(NO_DIVISIONS);hl.setIds([]);}} />
-    {request.loading?<p role="status">読み込み中…</p>:request.error || request.data?.missing.length?<p role="alert">チームの試合データを読み込めませんでした。ページを読み直してください。</p>:!model?.league || !visible.length?<p className="empty-message">この条件で表示できるチームがありません。</p>:<>
+    <FilterBar axes={axes} stateKey="figures:ratings" onClearAll={()=>{setFilter(DEFAULT_RANGE);setGameType("regular");setPeriod("all");setDivision(NO_DIVISIONS);hl.setIds([]);}} />
+    {request.loading||pp.loading?<p role="status">読み込み中…</p>:pp.failed?<p role="alert">Q別の記録を読み込めませんでした。ページを読み直してください。</p>:request.error || request.data?.missing.length?<p role="alert">チームの試合データを読み込めませんでした。ページを読み直してください。</p>:!model?.league || !visible.length?<p className="empty-message">この条件で表示できるチームがありません。</p>:<>
       <FigureExportButton targetRef={target} filename={`ORtg_DRtg_${conditions.join("_")}`} baseDate={baseDate}/>
       <ExportTarget ref={target} className="ratings-export" baseDate={baseDate}>
         {/* 見出しと条件の行はほかのページと同じ部品（半角スペースでだけ折り返す・区切りは「／」・初期値は書かない。DESIGN.md 239章・296章） */}
@@ -97,9 +100,9 @@ export default function RatingsScatterFigure({season,category}:FigureProps) {
           <RatingChart points={visible} all={model.points} league={model.league} selectedId={selected?.teamId??null} emphasized={hl.has} tooltip={tooltip} teamLabel={teamLabel} onSelect={id=>choose(id)} onDismiss={()=>setTooltipId(null)}/>
           <RatingChart exportOnly points={visible} all={model.points} league={model.league} selectedId={null} emphasized={hl.has} tooltip={null} teamLabel={teamLabel} onSelect={()=>{}} onDismiss={()=>{}}/>
         </div>
-        <p className="figure-notes">破線の十字：選択した期間・試合区分のリーグ平均</p>
+        <p className="figure-notes">破線の十字：選択した期間・試合区分{figurePeriodLabels(period).length?"・区間":""}のリーグ平均</p>
       </ExportTarget>
-      {(model.omitted.length>0||!request.data?.divisions)&&<div className="figure-notes export-hide">{model.omitted.length>0&&<p>対象試合がない、または値を確認できない{model.omitted.length}チームは表示していません。</p>}{!request.data?.divisions&&<p>地区の情報を読み込めないため、色分けは地区不明として表示しています。</p>}</div>}
+      {(model.omitted.length>0||!request.data?.divisions)&&<div className="figure-notes export-hide">{figurePeriodIsSubset(period)&&<p>{FIGURE_TEAM_SUBSET_NOTE}</p>}{model.omitted.length>0&&<p>対象試合がない、または値を確認できない{model.omitted.length}チームは表示していません。</p>}{!request.data?.divisions&&<p>地区の情報を読み込めないため、色分けは地区不明として表示しています。</p>}</div>}
       <div id="ratings-team-detail" className="ratings-team-detail" aria-live="polite">{selected?<>
         <h3><ResponsiveTeamName teamId={selected.teamId} name={selected.teamName}/></h3>
         <p>{selected.games}試合（{selected.firstDate}〜{selected.lastDate}）</p>

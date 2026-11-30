@@ -133,7 +133,11 @@ export function resolvePlayerFreeItem(id: string | undefined, season: string, fa
 }
 
 /** 項目ごとの選べない理由（B.ONE・データの無いシーズン）。選べる項目は undefined */
-export function playerFreeItemBlock(item: PlayerFreeItem, players: readonly PlayerSummary[] | null, league: "premier" | "one", reasons: { shooting: string; onCourt: (label: string) => string; none: string }, season: string): string | undefined {
+/** 区間（Q別・前後半・延長・クラッチタイム）を選んでいるとき、試合全体の記録でしか出せない項目（Shooting・PER・DD2・TD3・PTS10）。ランキング・全選手スタッツで区間を選べない・「-」になる項目と同じ */
+export const isPlayerFreeAllGameOnly = (item: Pick<PlayerFreeItem, "category" | "key">) => isPlayerFreeSeasonTotal(item) || (item.category === "traditional" && PLAYER_DOUBLE_ITEMS.some((d) => d.key === item.key));
+
+export function playerFreeItemBlock(item: PlayerFreeItem, players: readonly PlayerSummary[] | null, league: "premier" | "one", reasons: { shooting: string; onCourt: (label: string) => string; none: string; /** 区間を選んでいるときの理由 */ allGameOnly?: (label: string) => string }, season: string, periodActive = false): string | undefined {
+  if (periodActive && reasons.allGameOnly && isPlayerFreeAllGameOnly(item)) return reasons.allGameOnly(item.label);
   if (item.category === "shooting") {
     if (league === "one") return reasons.shooting;
     if (players && !players.some((p) => p.shotTypes)) return reasons.none;

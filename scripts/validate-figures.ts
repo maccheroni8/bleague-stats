@@ -303,7 +303,11 @@ if(source){
   assert.deepEqual(scoringDomain([],"own"),od,"値が無くても同じ範囲");
   assert.deepEqual(scoringDomain([10,60],"opp"),od,"境界の値は広げない");
   assert.deepEqual(od.ticks,[10,15,20,25,30,35,40,45,50,55,60]);assert.equal(od.step,SCORING_GRID_STEP);
-  assert.deepEqual(od.ticks.filter(isMajorTick),[10,20,30,40,50,60],"10の倍数は実線・ほかは点線");
+  assert.deepEqual(od.ticks.filter(t=>isMajorTick(t)),[10,20,30,40,50,60],"10の倍数は実線・ほかは点線");
+  // 区間（Q別・前後半など）を選んだときは、値に合わせた範囲（線は1・2・5刻み）。値が小さくても点が隅に固まらない
+  const fit=scoringDomain([7.2,12.4,8.8,9.9],"own",true);assert.ok(fit.max-fit.min<=12&&fit.min<=7.2&&fit.max>=12.4,"区間では値に合わせる");assert.equal(fit.step,1);assert.equal(fit.major,5);
+  const fitDiff=scoringDomain([-3,2],"diff",true);assert.equal(fitDiff.min,-fitDiff.max,"+/-は0を中心にする");
+  assert.deepEqual(scoringDomain([22.3,48.6],"own",false),od,"区間なしは今までの範囲");
   assert.deepEqual(scoringDomain([30,31],"own"),scoringDomain([12,59.9],"opp"),"範囲内なら値によらず同じ範囲");
   // 範囲の外に出る値があるときだけ、5の倍数で広げる（点を捨てない。条件が戻れば基本の範囲に戻る）
   const up=scoringDomain([20,60.1],"own");assert.deepEqual([up.min,up.max],[10,65]);

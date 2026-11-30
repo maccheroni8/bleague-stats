@@ -2,9 +2,12 @@
 import type { Category, Division, DivisionHistoryFile, TeamGameLog } from "../../shared/types";
 import { filterByGameType, type SeasonGameTypeFilter } from "../../shared/gameType";
 import { filterGameLogs, type SituationalRange } from "./situational";
-import { buildAdvancedColumns, sumTeamGameLogs, type AllTeamsRow } from "./teamStatsColumns";
+import { buildAdvancedColumns, type AllTeamsRow } from "./teamStatsColumns";
 import { averageTotals } from "./leagueAverage";
 import { rankPositions } from "./seasonCompare";
+import { figureTeamMeetsPeriodMinimum, figureTeamTotals } from "./figurePeriod";
+import type { PeriodRangeValue } from "./periodRange";
+import type { TeamPeriodSource } from "./teamPeriodTotals";
 
 export const RATING_KEYS = ["ortg", "drtg", "netrtg"] as const;
 export type RatingKey = typeof RATING_KEYS[number];
@@ -19,7 +22,7 @@ export interface RatingPoint extends RatingTeam {
   ranks: Record<RatingKey, number>;
   row: AllTeamsRow;
 }
-export interface RatingQuery { season: string; category: Category; range: SituationalRange; gameType: SeasonGameTypeFilter }
+export interface RatingQuery { season: string; category: Category; range: SituationalRange; gameType: SeasonGameTypeFilter; /** 区間（省略は試合全体）と、区間を選んだときのチームのピリオド別の索引 */ period?: PeriodRangeValue; periodSource?: TeamPeriodSource | null }
 export function ratingMetrics(row: AllTeamsRow) {
   return Object.fromEntries(RATING_KEYS.map(key => [key, Number(ratingColumn(key).sortValue(row))])) as Record<RatingKey, number>;
 }
@@ -30,11 +33,15 @@ export function buildRatingScatter(teams: readonly RatingTeam[], logsByTeam: Rea
     // 全チームスタッツと同じ順序: 期間を選び、その後に試合区分を適用する。
     const ranged = filterGameLogs(logsByTeam.get(team.teamId) ?? [], {range:query.range, includePlayoffs:true}, undefined, undefined, undefined, undefined, query.category);
     const scoped = filterByGameType(ranged, query.gameType);
-    const row: AllTeamsRow = { team, gamesPlayed:scoped.length, wins:scoped.filter(g=>g.win).length, losses:scoped.filter(g=>!g.win).length, totals:sumTeamGameLogs(scoped) };
+    // 区間を選んだときは、全チームスタッツと同じく区間の値がある試合だけを数える
+    const counted = figureTeamTotals(scoped, query.period ?? "all", query.periodSource);
+    if (!counted || !figureTeamMeetsPeriodMinimum(counted.games.length, query.period ?? "all")) { omitted.push(team.teamId); continue; }
+    const games = counted.games;
+    const row: AllTeamsRow = { team, gamesPlayed:games.length, wins:games.filter(g=>g.win).length, losses:games.filter(g=>!g.win).length, totals:counted.totals };
     const metrics = ratingMetrics(row);
     if (!row.gamesPlayed || !(row.totals.poss > 0) || !RATING_KEYS.every(key=>Number.isFinite(metrics[key]))) { omitted.push(team.teamId); continue; }
-    points.push({...team, ...metrics, division:divisions?.[query.category]?.[query.season]?.[team.teamId], games:scoped.length,
-      firstDate:scoped[0]!.date, lastDate:scoped.at(-1)!.date, ranks:{ortg:0,drtg:0,netrtg:0}, row});
+    points.push({...team, ...metrics, division:divisions?.[query.category]?.[query.season]?.[team.teamId], games:games.length,
+      firstDate:games[0]!.date, lastDate:games.at(-1)!.date, ranks:{ortg:0,drtg:0,netrtg:0}, row});
   }
   // 順位は地区で絞る前のリーグ全体。同じ表示値は同順位、次を飛ばす（ランキングと共通）。
   for (const key of RATING_KEYS) {

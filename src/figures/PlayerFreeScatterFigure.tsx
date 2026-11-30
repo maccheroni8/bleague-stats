@@ -38,6 +38,7 @@ import { ratioEligibilityAxis, ratioMaxParam } from './eligibilityAxis';
 import { useFigureAchievable } from './useFigureAchievable';
 import { eligibilityLabels } from '../lib/conditionLabels';
 
+import { FIGURE_PERIOD_PARAM, FIGURE_PLAYER_ALL_GAME_ONLY_REASON, figurePeriodAxis, figurePeriodLabels, figurePlayerEligibilityLabels, useFigurePlayerPeriod, withSubsetRatioReason } from '../lib/figurePeriod';
 import { ScorerPhoto } from './TopScorersFigure';
 import { AxisScatter } from './AxisScatter';
 import { usePlayerFigureData } from './usePlayerFigureData';
@@ -83,6 +84,8 @@ export default function PlayerFreeScatterFigure({ season, category }: FigureProp
   const [xId, setXId] = useUrlState(xCodec, DEFAULT_PLAYER_FREE_X);
   const [mode, setMode] = useUrlState(modeCodec, 'perGame');
   const [venue, setVenue] = useUrlState(venueCodec, 'all');
+  const [period, setPeriod] = useUrlState(FIGURE_PERIOD_PARAM, 'all');
+  const pp = useFigurePlayerPeriod(season, category, period);
   const [invX, setInvX] = useUrlState(invXCodec, false);
   const [invY, setInvY] = useUrlState(invYCodec, false);
   const [rangeX, setRangeX] = useUrlState(rangeXCodec, NO_AXIS_RANGE);
@@ -96,14 +99,14 @@ export default function PlayerFreeScatterFigure({ season, category }: FigureProp
   const target = useRef<HTMLDivElement>(null), teamLabel = useTeamLabel();
   const request = usePlayerFigureData(season, category);
   const players = request.data?.players ?? null;
-  const reasons = { shooting: ONE_RANKING_SHOOTING_REASON, onCourt: (label: string) => PLAYER_FREE_ON_COURT_REASON(statJa(label)), none: 'このシーズンのデータには対応していません' };
-  const blocked = (id: string) => { const item = playerFreeItems(season).find(i => i.id === id); return item ? playerFreeItemBlock(item, players, category, reasons, season) : undefined; };
+  const reasons = { shooting: ONE_RANKING_SHOOTING_REASON, onCourt: (label: string) => PLAYER_FREE_ON_COURT_REASON(statJa(label)), none: 'このシーズンのデータには対応していません', allGameOnly: FIGURE_PLAYER_ALL_GAME_ONLY_REASON };
+  const blocked = (id: string) => { const item = playerFreeItems(season).find(i => i.id === id); return item ? playerFreeItemBlock(item, players, category, reasons, season, period !== 'all') : undefined; };
   // URL の項目が選べない（古い・B.ONE で出せない）ときは、初期の項目で描く
   const xItem = resolvePlayerFreeItem(blocked(xId) ? undefined : xId, season, DEFAULT_PLAYER_FREE_X), yItem = resolvePlayerFreeItem(blocked(yId) ? undefined : yId, season, DEFAULT_PLAYER_FREE_Y);
   const seasonTotals = isPlayerFreeSeasonTotal(xItem) || isPlayerFreeSeasonTotal(yItem);
   const m = mode as 'perGame' | 'total';
-  const base = useMemo(() => request.data ? buildPlayerFigurePoints(request.data, { season, category, range: seasonTotals ? { kind: 'all' } : filter.range, gameType: seasonTotals ? 'regular' : gameType, classification, venue: seasonTotals ? 'all' : venue }) : [],
-    [request.data, season, category, filter, gameType, classification, seasonTotals, venue]);
+  const base = useMemo(() => request.data && !pp.waiting ? buildPlayerFigurePoints(request.data, { season, category, range: seasonTotals ? { kind: 'all' } : filter.range, gameType: seasonTotals ? 'regular' : gameType, classification, venue: seasonTotals ? 'all' : venue, period, periodSource: pp.source }) : [],
+    [request.data, season, category, filter, gameType, classification, seasonTotals, venue, period, pp.source, pp.waiting]);
   const teams = request.data?.teams ?? [];
   const divisionOf = (id: string) => request.data?.divisions?.[category]?.[season]?.[id];
   const ach = useFigureAchievable(season, category, { range: filter.range, gameType: seasonTotals ? 'regular' : gameType, venue: seasonTotals ? 'all' : venue });
@@ -143,10 +146,10 @@ export default function PlayerFreeScatterFigure({ season, category }: FigureProp
   const pickItem = (id: string, setId: (v: string) => void, setInv: (v: boolean) => void, setRange: (v: typeof NO_AXIS_RANGE) => void) => { const item = playerFreeItems(season).find(i => i.id === id); setId(id); setInv(!!item && defaultInvert(item.key)); setRange(NO_AXIS_RANGE); };
   const itemAxis = (id: string, label: string, value: string, defaultValue: string, onChange: (v: string) => void): FilterAxis => ({
     kind: 'select', id, label, tier: 'primary', value, defaultValue,
-    options: playerFreeItems(season).map(i => { const reason = playerFreeItemBlock(i, players, category, reasons, season); return { value: i.id, label: i.label, group: i.categoryLabel, disabled: !!reason, disabledReason: reason }; }),
+    options: playerFreeItems(season).map(i => { const reason = playerFreeItemBlock(i, players, category, reasons, season, period !== 'all'); return { value: i.id, label: i.label, group: i.categoryLabel, disabled: !!reason, disabledReason: reason }; }),
     onChange,
   });
-  const axes: FilterAxis[] = inSecondRow([...rangeAxes, gameTypeAxis(gameType, setGameType, season, { disabledReason: rangeReason }),
+  const axes: FilterAxis[] = inSecondRow([...rangeAxes, gameTypeAxis(gameType, setGameType, season, { disabledReason: rangeReason }), figurePeriodAxis(period, setPeriod, rangeReason),
     itemAxis('pfreeY', '縦軸', yItem.id, DEFAULT_PLAYER_FREE_Y, v => pickItem(v, setYId, setInvY, setRangeY)),
     invertAxis({ id: 'pfreeYInvert', label: '縦軸の反転', checked: invY, onChange: setInvY }),
     axisRangeAxis({ id: 'pfreeYRange', label: '縦軸の目盛り', value: rangeY, onChange: setRangeY, kind: yKind, applied: yApplied, hiddenCount }),
@@ -158,10 +161,10 @@ export default function PlayerFreeScatterFigure({ season, category }: FigureProp
     classificationAxis(classification, setClassification, { season }),
     pf.clubAxis, pf.positionAxis, highlightAxis(hl.axis, ph, { value: photoSize, onChange: setPhotoSize }),
     overlapOrderAxis({ slots: overlap, onChange: setOverlap, options: playerFreeItems(season).map(i => { const reason = blocked(i.id); return { value: i.id, label: i.label, group: i.categoryLabel, disabled: !!reason, reason }; }) }),
-    ratioEligibilityAxis({ id: 'pfreeRatio', value: minRatio, max: maxRatio, defaultValue: DEFAULT_RATIO, onChange: (a, b) => { setMinRatio(a); setMaxRatio(b); }, achievable: ach.axis })], ['pfreeY', 'pfreeYInvert', 'pfreeYRange'], ['pfreeX', 'pfreeXInvert', 'pfreeXRange']);
+    withSubsetRatioReason(ratioEligibilityAxis({ id: 'pfreeRatio', value: minRatio, max: maxRatio, defaultValue: DEFAULT_RATIO, onChange: (a, b) => { setMinRatio(a); setMaxRatio(b); }, achievable: ach.axis }), period)], ['pfreeY', 'pfreeYInvert', 'pfreeYRange'], ['pfreeX', 'pfreeXInvert', 'pfreeXRange']);
   const [periodLabel] = situationalFilterLabels(seasonTotals ? { range: { kind: 'all' } } : filter);
-  const conditions = [`${season} ${periodLabel}`, seasonGameTypeLabels(season)[seasonTotals ? 'regular' : gameType], ...(seasonTotals ? [] : venueConditionLabel(venue)), mode === 'total' ? '合計' : '1試合平均',
-    ...pf.labels, ...eligibilityLabels({ gamesRatio: minRatio / 100, gamesRatioMax: maxRatio / 100, achievable: ach.achievable })].filter(Boolean);
+  const conditions = [`${season} ${periodLabel}`, seasonGameTypeLabels(season)[seasonTotals ? 'regular' : gameType], ...(seasonTotals ? [] : [...figurePeriodLabels(period), ...venueConditionLabel(venue)]), mode === 'total' ? '合計' : '1試合平均',
+    ...pf.labels, ...figurePlayerEligibilityLabels(period, eligibilityLabels({ gamesRatio: minRatio / 100, gamesRatioMax: maxRatio / 100, achievable: ach.achievable }))].filter(Boolean);
   const classTitle = figureClassTitle(classification);
   const baseDate = { kind: 'season' as const, season, gameType: seasonTotals ? 'regular' as const : gameType };
   const pick = (p: PlayerFigurePoint) => setHover(p.id);
@@ -174,8 +177,8 @@ export default function PlayerFreeScatterFigure({ season, category }: FigureProp
     { key: 'x', label: xBase, sortValue: s => s.x, render: s => xCol.text(s.p) },
   ];
   return <section aria-label={`${yBase} × ${xBase}`}>
-    <FilterBar axes={axes} stateKey="figures:player-free-scatter" advancedExtra={pf.advancedExtra} onClearAll={() => { setFilter(DEFAULT); setGameType('regular'); setClassification('all'); setVenue('all'); setInvX(false); setInvY(false); setRangeX(NO_AXIS_RANGE); setRangeY(NO_AXIS_RANGE); setOverlap(NO_OVERLAP); setYId(DEFAULT_PLAYER_FREE_Y); setXId(DEFAULT_PLAYER_FREE_X); setMode('perGame'); pf.reset(); setPhotoSize('m'); setMinRatio(DEFAULT_RATIO); setMaxRatio(100); ach.reset(); hl.setIds([]); ph.reset(); setHover(null); }} />
-    {splitClassificationBlocked(figureClassGroup(classification), season) ? <p>{SPLIT_CLASSIFICATION_UNAVAILABLE_REASON}</p> : request.loading ? <p role="status">選手の試合データを読み込み中…</p> : request.error ? <p role="alert">データを読み込めませんでした。ページを読み直してください。</p> : !items.length ? <p>この条件に該当する選手はいません。</p> : <>
+    <FilterBar axes={axes} stateKey="figures:player-free-scatter" advancedExtra={pf.advancedExtra} onClearAll={() => { setFilter(DEFAULT); setGameType('regular'); setPeriod('all'); setClassification('all'); setVenue('all'); setInvX(false); setInvY(false); setRangeX(NO_AXIS_RANGE); setRangeY(NO_AXIS_RANGE); setOverlap(NO_OVERLAP); setYId(DEFAULT_PLAYER_FREE_Y); setXId(DEFAULT_PLAYER_FREE_X); setMode('perGame'); pf.reset(); setPhotoSize('m'); setMinRatio(DEFAULT_RATIO); setMaxRatio(100); ach.reset(); hl.setIds([]); ph.reset(); setHover(null); }} />
+    {splitClassificationBlocked(figureClassGroup(classification), season) ? <p>{SPLIT_CLASSIFICATION_UNAVAILABLE_REASON}</p> : request.loading || pp.loading ? <p role="status">選手の試合データを読み込み中…</p> : pp.failed ? <p role="alert">Q別の記録を読み込めませんでした。ページを読み直してください。</p> : request.error ? <p role="alert">データを読み込めませんでした。ページを読み直してください。</p> : !items.length ? <p>この条件に該当する選手はいません。</p> : <>
       <p className="figure-count">{inView.length}人を表示{hiddenCount ? `（範囲外${hiddenCount}人）` : ''}</p>
       <FigureExportButton targetRef={target} filename={`選手_${yBase}_${xBase}_${[classTitle, ...conditions].filter(Boolean).join('_')}`} baseDate={baseDate} />
       <ExportTarget ref={target} className={`ratings-export scorers-export scorers-size-${photoSize} axis-scatter-export`} baseDate={baseDate}>

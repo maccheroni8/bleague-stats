@@ -15,3 +15,15 @@
 .scoring-grid.ratings-grid-h.is-major { border-top:1px solid var(--border); }
 .scoring-grid.ratings-grid-v.is-minor { border-left:1px dotted var(--border); }
 .scoring-grid.ratings-grid-h.is-minor { border-top:1px dotted var(--border); }
+
+/* 日本人・外国籍の得点: 上の選択欄はPC幅で1行に並べる（欄の高さ・幅・名前1行は図解のほかの欄と同じ。入りきらない幅では図解共通の「行ごとにそろえて折り返す」並びのまま） */
+@media (min-width: 1120px) {
+  .figures-page .scoring-one-row .filter-bar-primary {
+    grid-template-columns: repeat(var(--filter-cols, 7), minmax(0, 176px));
+    column-gap: 6px;
+  }
+  .figures-page .scoring-one-row .filter-bar-primary .filter-field select,
+  .figures-page .scoring-one-row .filter-bar-primary .filter-popover-button {
+    padding: 0 4px 0 6px;
+  }
+}

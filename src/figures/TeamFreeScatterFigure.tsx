@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { fetchTeams, fetchTeamGameLogs, fetchDivisionHistory, teamLogoUrl } from '../lib/data';
 import { useJsonData } from '../lib/useJsonData';
 import { enumParam, situationalParam, useUrlState, type UrlCodec } from '../lib/urlState';
+import { FIGURE_PERIOD_PARAM, figurePeriodActive, figurePeriodAxis, figurePeriodIsSubset, figurePeriodLabels, FIGURE_TEAM_SUBSET_NOTE, useFigureTeamPeriod } from '../lib/figurePeriod';
 import { gameTypeAxis, inSecondRow, situationalAxes, type FilterAxis } from '../lib/filterAxes';
 import { GAME_TYPE_PARAM } from '../lib/urlFilterParams';
 import type { SituationalFilter } from '../lib/situational';
@@ -112,6 +113,7 @@ export default function TeamFreeScatterFigure({ season, category }: FigureProps)
   const [condY, setCondY] = useUrlState(condYCodec, DEFAULT_COND);
   const [minGames, setMinGames] = useUrlState(minGamesCodec, 0);
   const [venue, setVenue] = useUrlState(venueCodec, 'all');
+  const [periodParam, setPeriod] = useUrlState(FIGURE_PERIOD_PARAM, 'all');
   const [invX, setInvX] = useUrlState(invXCodec, false);
   const [invY, setInvY] = useUrlState(invYCodec, false);
   const [rangeX, setRangeX] = useUrlState(rangeXCodec, NO_AXIS_RANGE);
@@ -128,10 +130,17 @@ export default function TeamFreeScatterFigure({ season, category }: FigureProps)
     return { teams, divisions, missing: entries.filter(([, l]) => l === null).length, logs: new Map(entries.map(([id, l]) => [id, l ?? []])) };
   }, [season, category]);
   const reasons = { shooting: ONE_RANKING_SHOOTING_REASON, forcedTurnovers: ONE_RANKING_FORCED_TOV_REASON, none: 'このシーズンのデータには対応していません' };
-  const blocked = (id: string) => { const item = freeItems(season).find(i => i.id === id); return item ? freeCategoryBlock(item.category, request.data?.teams ?? null, category, reasons) : undefined; };
+  // 区間（Q別・前後半・延長・クラッチタイム）を選んでいるとき、試合全体の記録でしか出せない項目（Forced TOV・勝率）は選べない
+  const periodBlock = (item: FreeItem) => figurePeriodActive(periodParam) && (item.category === 'forcedTurnovers' || isWinPctItem(item))
+    ? (item.category === 'forcedTurnovers' ? 'Forced TOV は試合全体の記録のため、区間（Q別・前後半・延長・クラッチタイム）は選べません。' : '勝率は試合全体の勝敗で数えるため、区間（Q別・前後半・延長・クラッチタイム）は選べません。') : undefined;
+  const itemBlock = (item: FreeItem) => freeCategoryBlock(item.category, request.data?.teams ?? null, category, reasons) ?? periodBlock(item);
+  const blocked = (id: string) => { const item = freeItems(season).find(i => i.id === id); return item ? itemBlock(item) : undefined; };
   // URL の項目が選べない（古い・B.ONE で出せない）ときは、初期の項目で描く
   const xItem = resolveFreeItem(blocked(xId) ? undefined : xId, season, DEFAULT_FREE_X), yItem = resolveFreeItem(blocked(yId) ? undefined : yId, season, DEFAULT_FREE_Y);
   const seasonTotals = xItem.category === 'shooting' || yItem.category === 'shooting';
+  // Shooting はシーズン全体の値のため区間は効かない
+  const period = seasonTotals ? 'all' as const : periodParam;
+  const pp = useFigureTeamPeriod(season, category, period);
   // 相手の強さは、順位表と同じ材料を読んで同じ関数で出す（シーズン全体の値。期間・会場の絞り込みは効かない）
   const usesStrength = isOpponentStrengthItem(xItem) || isOpponentStrengthItem(yItem);
   const strengths = useOpponentStrengths(season, category, usesStrength);
@@ -147,8 +156,8 @@ export default function TeamFreeScatterFigure({ season, category }: FigureProps)
   const recX = useMemo(() => recordsFor(xItem, cx), [env, teamIds, scope, xItem.id, condSpecToText(cx)]);
   const recY = useMemo(() => recordsFor(yItem, cy), [env, teamIds, scope, yItem.id, condSpecToText(cy)]);
   const winName = (item: FreeItem, spec: CondSpec, e: CondEnv | null) => (item.id === WINPCT_COND_ITEM_ID && e ? condWinLabel(e, spec) : item.label);
-  const model = useMemo(() => request.data && !request.data.missing ? buildFreeRows(request.data.teams, request.data.logs, request.data.divisions, { season, category, range: filter.range, gameType, seasonTotals, venue, strength: strengths.data ? { sofar: strengths.data.sofar, remaining: strengths.data.remaining } : undefined }) : null,
-    [request.data, season, category, filter, gameType, seasonTotals, venue, strengths.data]);
+  const model = useMemo(() => request.data && !request.data.missing && !pp.waiting ? buildFreeRows(request.data.teams, request.data.logs, request.data.divisions, { season, category, range: filter.range, gameType, seasonTotals, venue, period, periodSource: pp.source, strength: strengths.data ? { sofar: strengths.data.sofar, remaining: strengths.data.remaining } : undefined }) : null,
+    [request.data, season, category, filter, gameType, seasonTotals, venue, strengths.data, period, pp.source, pp.waiting]);
   const hl = useHighlightClubs({ season, category, teams: request.data?.teams ?? [], divisionOf: id => request.data?.divisions?.[category]?.[season]?.[id] });
   const fm = mode as 'perGame' | 'total';
   const xWin = isWinPctItem(xItem), yWin = isWinPctItem(yItem);
@@ -179,7 +188,7 @@ export default function TeamFreeScatterFigure({ season, category }: FigureProps)
   // 手で決めた範囲の外のチームは図に出さない（一覧には残す）。重なり順は、あとに描くほど上に出る（重なり順の項目は自チームの値）
   const inView = points.filter(p => inAxisDomain(p.x, xDomain) && inAxisDomain(p.y, yDomain));
   const hiddenCount = points.length - inView.length;
-  const overlapItem = (id: string) => freeItems(season).find(i => i.id === id && !freeCategoryBlock(i.category, request.data?.teams ?? null, category, reasons));
+  const overlapItem = (id: string) => freeItems(season).find(i => i.id === id && !itemBlock(i));
   const overlapRules = effectiveOverlap(overlap, id => !!overlapItem(id));
   const overlapRecords = useMemo(() => {
     const out = new Map<string, ReadonlyMap<string, CondRecord> | null>();
@@ -207,7 +216,7 @@ export default function TeamFreeScatterFigure({ season, category }: FigureProps)
   const pickItem = (id: string, persp: Persp, setId: (v: string) => void, setInv: (v: boolean) => void, setRange: (v: typeof NO_AXIS_RANGE) => void) => { const item = freeItems(season).find(i => i.id === id); setId(id); setRange(NO_AXIS_RANGE); setInv(!!item && !isFixedItem(item) && defaultInvert(item.key, persp === 'opp' ? 'opp' : 'own')); };
   const itemAxis = (id: string, label: string, value: string, defaultValue: string, onChange: (v: string) => void): FilterAxis => ({
     kind: 'select', id, label, tier: 'primary', value, defaultValue,
-    options: freeItems(season).map(i => { const reason = freeCategoryBlock(i.category, request.data?.teams ?? null, category, reasons); return { value: i.id, label: i.label, group: i.categoryLabel, disabled: !!reason, disabledReason: reason }; }),
+    options: freeItems(season).map(i => { const reason = itemBlock(i); return { value: i.id, label: i.label, group: i.categoryLabel, disabled: !!reason, disabledReason: reason }; }),
     onChange,
   });
   const perspAxis = (id: string, label: string, value: Persp, onChange: (v: Persp) => void): FilterAxis => ({
@@ -218,7 +227,7 @@ export default function TeamFreeScatterFigure({ season, category }: FigureProps)
     summary: minGames > 0 ? `${minGames}試合以上` : '指定なし', chipValue: `${minGames}試合以上`,
     content: <EligibilitySlider label="条件の試合数" value={minGames} min={0} max={MIN_GAMES_MAX} step={1} format={v => `${v}試合`} onChange={setMinGames} />,
   };
-  const axes: FilterAxis[] = inSecondRow([...rangeAxes, gameTypeAxis(gameType, setGameType, season, { disabledReason: rangeReason }),
+  const axes: FilterAxis[] = inSecondRow([...rangeAxes, gameTypeAxis(gameType, setGameType, season, { disabledReason: rangeReason }), figurePeriodAxis(periodParam, setPeriod, rangeReason),
     itemAxis('freeY', '縦軸', yItem.id, DEFAULT_FREE_Y, v => pickItem(v, persp.y, setYId, setInvY, setRangeY)), ...(yFixed ? [] : [perspAxis('freeYPersp', '縦軸の視点', persp.y, v => { setPersp(p => ({ ...p, y: v })); setRangeY(NO_AXIS_RANGE); setInvY(defaultInvert(yItem.key, v === 'opp' ? 'opp' : 'own')); })]),
     invertAxis({ id: 'freeYInvert', label: '縦軸の反転', checked: invY, onChange: setInvY }),
     axisRangeAxis({ id: 'freeYRange', label: '縦軸の目盛り', value: rangeY, onChange: setRangeY, kind: yKind, applied: yApplied, hiddenCount }),
@@ -229,10 +238,10 @@ export default function TeamFreeScatterFigure({ season, category }: FigureProps)
     ...(usesCond ? [minGamesAxis] : []),
     { kind: 'select', id: 'freeMode', label: '平均／合計', tier: 'primary', value: mode, defaultValue: 'perGame', options: [{ value: 'perGame', label: '1試合平均' }, { value: 'total', label: '合計' }], onChange: v => { setMode(v as 'perGame' | 'total'); setRangeX(NO_AXIS_RANGE); setRangeY(NO_AXIS_RANGE); } },
     highlightAxis(hl.axis),
-    overlapOrderAxis({ id: 'freeOverlap', slots: overlap, onChange: setOverlap, options: freeItems(season).map(i => { const reason = freeCategoryBlock(i.category, request.data?.teams ?? null, category, reasons); return { value: i.id, label: i.label, group: i.categoryLabel, disabled: !!reason, reason }; }) })],
+    overlapOrderAxis({ id: 'freeOverlap', slots: overlap, onChange: setOverlap, options: freeItems(season).map(i => { const reason = itemBlock(i); return { value: i.id, label: i.label, group: i.categoryLabel, disabled: !!reason, reason }; }) })],
     ['freeY', 'freeYPersp', 'freeYInvert', 'freeYRange'], ['freeX', 'freeXPersp', 'freeXInvert', 'freeXRange', 'freeMinGames']);
   const [periodLabel] = situationalFilterLabels(seasonTotals ? { range: { kind: 'all' } } : filter);
-  const conditions = [`${season} ${periodLabel}`, seasonGameTypeLabels(season)[seasonTotals ? 'regular' : gameType], ...(xFixed && yFixed ? [] : [mode === 'total' ? '合計' : '1試合平均']), ...(seasonTotals ? [] : venueConditionLabel(venue)), ...(usesStrength ? ['相手の強さはシーズン全体の値'] : []), ...(usesCond && minGames > 0 ? [`条件の試合数 ${minGames}試合以上`] : []), ...hl.labels];
+  const conditions = [`${season} ${periodLabel}`, seasonGameTypeLabels(season)[seasonTotals ? 'regular' : gameType], ...(xFixed && yFixed ? [] : [mode === 'total' ? '合計' : '1試合平均']), ...figurePeriodLabels(period), ...(seasonTotals ? [] : venueConditionLabel(venue)), ...(usesStrength ? ['相手の強さはシーズン全体の値'] : []), ...(usesCond && minGames > 0 ? [`条件の試合数 ${minGames}試合以上`] : []), ...hl.labels];
   const baseDate = { kind: 'season' as const, season, gameType: seasonTotals ? 'regular' as const : gameType };
   const columns: Column<FreeRow>[] = [
     { key: 'team', label: 'チーム', align: 'left', sortValue: p => p.teamName, render: p => <button className="ratings-team-button" onClick={() => setHover(p.teamId)}><TeamLogo teamId={p.teamId} size={20} /><ResponsiveTeamName teamId={p.teamId} name={p.teamName} /></button> },
@@ -242,12 +251,12 @@ export default function TeamFreeScatterFigure({ season, category }: FigureProps)
   ];
   const pointRows = points.map(p => p.team);
   return <section aria-label={`${yBase} × ${xBase}`}>
-    <FilterBar axes={axes} stateKey="figures:team-free-scatter" onClearAll={() => { setFilter(DEFAULT); setGameType('regular'); setYId(DEFAULT_FREE_Y); setXId(DEFAULT_FREE_X); setPersp(DEFAULT_PERSP); setVenue('all'); setInvX(false); setInvY(false); setRangeX(NO_AXIS_RANGE); setRangeY(NO_AXIS_RANGE); setOverlap(NO_OVERLAP); setMode('perGame'); setCondX(DEFAULT_COND); setCondY(DEFAULT_COND); setMinGames(0); hl.setIds([]); setHover(null); }} />
+    <FilterBar axes={axes} stateKey="figures:team-free-scatter" onClearAll={() => { setFilter(DEFAULT); setGameType('regular'); setPeriod('all'); setYId(DEFAULT_FREE_Y); setXId(DEFAULT_FREE_X); setPersp(DEFAULT_PERSP); setVenue('all'); setInvX(false); setInvY(false); setRangeX(NO_AXIS_RANGE); setRangeY(NO_AXIS_RANGE); setOverlap(NO_OVERLAP); setMode('perGame'); setCondX(DEFAULT_COND); setCondY(DEFAULT_COND); setMinGames(0); hl.setIds([]); setHover(null); }} />
     {env && usesCond && <div className="cond-pickers">
       {yItem.id === WINPCT_COND_ITEM_ID && <CondPicker env={env} spec={cy} label="縦軸" onChange={setCondY} />}
       {xItem.id === WINPCT_COND_ITEM_ID && <CondPicker env={env} spec={cx} label="横軸" onChange={setCondX} />}
     </div>}
-    {request.loading || (usesStrength && strengths.loading) || (usesWin && envLoading && !request.error) ? <p role="status">読み込み中…</p> : request.error || request.data?.missing ? <p role="alert">チームの試合データを読み込めませんでした。ページを読み直してください。</p> : !points.length || !model?.league ? <p className="empty-message">この条件で表示できるチームがありません。</p> : <>
+    {request.loading || pp.loading || (usesStrength && strengths.loading) || (usesWin && envLoading && !request.error) ? <p role="status">読み込み中…</p> : pp.failed ? <p role="alert">Q別の記録を読み込めませんでした。ページを読み直してください。</p> : request.error || request.data?.missing ? <p role="alert">チームの試合データを読み込めませんでした。ページを読み直してください。</p> : !points.length || !model?.league ? <p className="empty-message">この条件で表示できるチームがありません。</p> : <>
       <FigureExportButton targetRef={target} filename={`${yBase}_${xBase}_${conditions.join('_')}`} baseDate={baseDate} />
       <ExportTarget ref={target} className="ratings-export axis-scatter-export" baseDate={baseDate}>
         <ConditionTitle title={`${yBase} × ${xBase}`} exportScope={`${season}シーズン`} conditions={conditions} />
@@ -259,6 +268,7 @@ export default function TeamFreeScatterFigure({ season, category }: FigureProps)
             expanded={hover === p.id} left={left} top={top} onSelect={() => setHover(p.id)} onDismiss={() => setHover(null)} />}
           tooltip={tip ? { point: tip, node: <><strong>{teamLabel(tip.team.teamId, tip.team.teamName)}</strong><span>{yBase} {detailOf(yCol, tip.team)} / {xBase} {detailOf(xCol, tip.team)}</span>{!usesWin && <span>{tip.team.games}試合</span>}</> } : null} />
       </ExportTarget>
+      {figurePeriodIsSubset(period) && <p className="figure-notes export-hide">{FIGURE_TEAM_SUBSET_NOTE}</p>}
       <div className="table-scroll" tabIndex={0} role="region" aria-label="チーム一覧"><SortableTable columns={columns} rows={pointRows} rowKey={p => p.teamId} defaultSortKey="y" statScope="team"
         rowHighlightColor={p => hover === p.teamId || hl.has([p.teamId]) ? 'var(--accent)' : undefined} rowHighlightStrength={() => 'half'} /></div>
     </>}
