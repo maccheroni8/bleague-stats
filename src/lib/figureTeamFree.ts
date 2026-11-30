@@ -301,6 +301,8 @@ export function inferFreeAxis<R = FreeRow>(column: FreeColumn<R>, rows: readonly
 
 const TIME_STEPS = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1200, 1800, 3600];
 const round6 = (v: number) => Number(v.toFixed(6));
+/** 範囲（span）に合う目盛りの幅（手で範囲を決めたとき、刻みを空欄にした軸の幅を決める） */
+export const autoStepFor = (span: number, kind: FreeAxisKind) => (kind.unit === 'time' ? TIME_STEPS.find(s => s >= span / 6) ?? 3600 : niceStep(span, 6));
 /** 点・平均線が収まる範囲を、きりのよい目盛りで作る（率は 0〜100、個数・時間は 0 を下回らない範囲に収める。0 をまたぐ視点は 0 を含める） */
 export function freeAxisDomain(values: readonly (number | null | undefined)[], kind: FreeAxisKind, includeZero: boolean): AxisDomain {
   const valid = values.filter((v): v is number => v !== null && v !== undefined && Number.isFinite(v));

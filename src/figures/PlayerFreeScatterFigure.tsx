@@ -7,6 +7,11 @@ import { enumParam, numberParam, situationalParam, useUrlState, type UrlCodec } 
 import { venueAxis, venueCodec, venueConditionLabel } from '../lib/figureVenue';
 import { defaultInvert, invertCodec, invertedName } from '../lib/figureInvert';
 import { invertAxis } from './axisInvert';
+import { applyAxisRange, axisRangeCodec, inAxisDomain, MAX_AXIS_TICKS, NO_AXIS_RANGE } from '../lib/figureAxisRange';
+import { effectiveOverlap, NO_OVERLAP, orderByOverlap, OVERLAP_HIGHLIGHT, overlapCodec } from '../lib/figureOverlap';
+import { useMediaQuery } from '../lib/useMediaQuery';
+import { axisRangeAxis } from './axisRangeAxis';
+import { overlapOrderAxis } from './overlapOrderAxis';
 import { classificationAxis, gameTypeAxis, inSecondRow, situationalAxes, type FilterAxis } from '../lib/filterAxes';
 import type { SituationalFilter } from '../lib/situational';
 import { figureClassGroup } from '../lib/figureAge';
@@ -60,6 +65,7 @@ const itemCodec = (key: string, fallback: string): UrlCodec<string> => ({
 const yCodec = itemCodec('py', DEFAULT_PLAYER_FREE_Y);
 const xCodec = itemCodec('px', DEFAULT_PLAYER_FREE_X);
 const invXCodec = invertCodec('pxi'), invYCodec = invertCodec('pyi');
+const rangeXCodec = axisRangeCodec('pxr'), rangeYCodec = axisRangeCodec('pyr'), overlapOrderCodec = overlapCodec('por');
 /** 写真の大きさ。s＝小（これまでの大きさ）、m＝中（これまでの強調の大きさ。初期） */
 const sizeCodec = enumParam<'s' | 'm'>('psz', ['s', 'm'], 'm');
 const modeCodec = enumParam<'perGame' | 'total'>('pam', ['perGame', 'total'], 'perGame', { total: 'tot' });
@@ -79,6 +85,10 @@ export default function PlayerFreeScatterFigure({ season, category }: FigureProp
   const [venue, setVenue] = useUrlState(venueCodec, 'all');
   const [invX, setInvX] = useUrlState(invXCodec, false);
   const [invY, setInvY] = useUrlState(invYCodec, false);
+  const [rangeX, setRangeX] = useUrlState(rangeXCodec, NO_AXIS_RANGE);
+  const [rangeY, setRangeY] = useUrlState(rangeYCodec, NO_AXIS_RANGE);
+  const [overlap, setOverlap] = useUrlState(overlapOrderCodec, NO_OVERLAP);
+  const narrow = useMediaQuery('(max-width: 560px)');
   const [minRatio, setMinRatio] = useUrlState(ratioCodec, DEFAULT_RATIO);
   const [maxRatio, setMaxRatio] = useUrlState(ratioMaxCodec, 100);
   const [photoSize, setPhotoSize] = useUrlState(sizeCodec, 'm');
@@ -106,12 +116,20 @@ export default function PlayerFreeScatterFigure({ season, category }: FigureProp
   const items = points.map(s => ({ ...s, x: s.x * xKind.scale, y: s.y * yKind.scale }));
   const mean = (values: number[]) => values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
   const avgX = mean(items.map(i => i.x)), avgY = mean(items.map(i => i.y));
-  const xDomain = freeAxisDomain([...items.map(i => i.x), avgX], xKind, false), yDomain = freeAxisDomain([...items.map(i => i.y), avgY], yKind, false);
-  const countLines = playerCountLines(items.map(i => i.p.playerId), players ?? [], request.data?.registrations, classification);
+  const maxTicks = narrow ? MAX_AXIS_TICKS.narrow : MAX_AXIS_TICKS.wide;
+  const xApplied = applyAxisRange(freeAxisDomain([...items.map(i => i.x), avgX], xKind, false), rangeX, xKind, maxTicks), yApplied = applyAxisRange(freeAxisDomain([...items.map(i => i.y), avgY], yKind, false), rangeY, yKind, maxTicks);
+  const xDomain = xApplied.domain, yDomain = yApplied.domain;
+  // 手で決めた範囲の外の選手は図に出さない（一覧には残す）。重なり順は、あとに描くほど上に出る
+  const inView = items.filter(i => inAxisDomain(i.x, xDomain) && inAxisDomain(i.y, yDomain));
+  const hiddenCount = items.length - inView.length;
+  const overlapColumn = (id: string) => { const item = playerFreeItems(season).find(i => i.id === id); return item && !blocked(item.id) ? playerFreeColumn(item, m, season) : undefined; };
+  const overlapRules = effectiveOverlap(overlap, id => !!overlapColumn(id));
+  const countLines = [...playerCountLines(inView.map(i => i.p.playerId), players ?? [], request.data?.registrations, classification), ...(hiddenCount ? [`範囲外${hiddenCount}人`] : [])];
   const playerLabel = usePlayerLabel(eligible.map(p => p.name));
-  const tip = items.find(i => i.id === hover);
+  const tip = inView.find(i => i.id === hover);
   const hl = useHighlightClubs({ season, category, teams, divisionOf });
   const ph = usePlayerHighlight({ clubHas: hl.has, rankIndex: pf.rankIndex, points: pf.eligible, teams });
+  const plotted = orderByOverlap(inView, overlapRules, (r, i) => r.item === OVERLAP_HIGHLIGHT ? (ph.has(i.p.teamIds, i.p.playerId) ? 1 : 0) : overlapColumn(r.item)?.value(i.p) ?? null);
   const abbrOf = (id: string, p?: PlayerFigurePoint) => teamShortName(id, teams.find(t => t.teamId === id)?.teamName ?? p?.teamName ?? '');
   const abbr = (p: PlayerFigurePoint) => p.teamIds.map(id => teamShortName(id, teams.find(t => t.teamId === id)?.teamName ?? p.teamName)).join('・');
   const names = (p: PlayerFigurePoint) => p.teamIds.map(id => teamLabel(id, teams.find(t => t.teamId === id)?.teamName ?? p.teamName)).join('・');
@@ -122,23 +140,25 @@ export default function PlayerFreeScatterFigure({ season, category }: FigureProp
   const rangeAxes = situationalAxes(filter, v => setFilter({ range: v.range })).filter(a => a.id === 's.range' || (filter.range.kind === 'dateRange' && (a.id === 's.dateStart' || a.id === 's.dateEnd')))
     .map(a => a.kind === 'select' ? { ...a, options: a.options.filter(o => ['all', 'recent:5', 'recent:10', 'custom'].includes(o.value)), disabledReason: rangeReason } : { ...a, tier: 'primary' as const, disabledReason: rangeReason });
   // 項目を選んだら、小さいほど良い項目なら反転のチェックを自動で入れる（そうでなければ外す。あとから手で変えられる）
-  const pickItem = (id: string, setId: (v: string) => void, setInv: (v: boolean) => void) => { const item = playerFreeItems(season).find(i => i.id === id); setId(id); setInv(!!item && defaultInvert(item.key)); };
+  const pickItem = (id: string, setId: (v: string) => void, setInv: (v: boolean) => void, setRange: (v: typeof NO_AXIS_RANGE) => void) => { const item = playerFreeItems(season).find(i => i.id === id); setId(id); setInv(!!item && defaultInvert(item.key)); setRange(NO_AXIS_RANGE); };
   const itemAxis = (id: string, label: string, value: string, defaultValue: string, onChange: (v: string) => void): FilterAxis => ({
     kind: 'select', id, label, tier: 'primary', value, defaultValue,
     options: playerFreeItems(season).map(i => { const reason = playerFreeItemBlock(i, players, category, reasons, season); return { value: i.id, label: i.label, group: i.categoryLabel, disabled: !!reason, disabledReason: reason }; }),
     onChange,
   });
   const axes: FilterAxis[] = inSecondRow([...rangeAxes, gameTypeAxis(gameType, setGameType, season, { disabledReason: rangeReason }),
-    itemAxis('pfreeY', '縦軸', yItem.id, DEFAULT_PLAYER_FREE_Y, v => pickItem(v, setYId, setInvY)),
+    itemAxis('pfreeY', '縦軸', yItem.id, DEFAULT_PLAYER_FREE_Y, v => pickItem(v, setYId, setInvY, setRangeY)),
     invertAxis({ id: 'pfreeYInvert', label: '縦軸の反転', checked: invY, onChange: setInvY }),
-    itemAxis('pfreeX', '横軸', xItem.id, DEFAULT_PLAYER_FREE_X, v => pickItem(v, setXId, setInvX)),
+    axisRangeAxis({ id: 'pfreeYRange', label: '縦軸の目盛り', value: rangeY, onChange: setRangeY, kind: yKind, applied: yApplied, hiddenCount }),
+    itemAxis('pfreeX', '横軸', xItem.id, DEFAULT_PLAYER_FREE_X, v => pickItem(v, setXId, setInvX, setRangeX)),
     invertAxis({ id: 'pfreeXInvert', label: '横軸の反転', checked: invX, onChange: setInvX }),
+    axisRangeAxis({ id: 'pfreeXRange', label: '横軸の目盛り', value: rangeX, onChange: setRangeX, kind: xKind, applied: xApplied, hiddenCount }),
     venueAxis(venue, setVenue, rangeReason),
-    { kind: 'select', id: 'pfreeMode', label: '平均／合計', tier: 'primary', value: mode, defaultValue: 'perGame', options: [{ value: 'perGame', label: '1試合平均' }, { value: 'total', label: '合計' }], onChange: v => setMode(v as 'perGame' | 'total') },
+    { kind: 'select', id: 'pfreeMode', label: '平均／合計', tier: 'primary', value: mode, defaultValue: 'perGame', options: [{ value: 'perGame', label: '1試合平均' }, { value: 'total', label: '合計' }], onChange: v => { setMode(v as 'perGame' | 'total'); setRangeX(NO_AXIS_RANGE); setRangeY(NO_AXIS_RANGE); } },
     classificationAxis(classification, setClassification, { season }),
-    pf.clubAxis, pf.positionAxis, highlightAxis(hl.axis, ph),
-    { kind: 'select', id: 'pfreeSize', label: '写真の大きさ', tier: 'primary', value: photoSize, defaultValue: 'm', options: [{ value: 's', label: '小' }, { value: 'm', label: '中' }], onChange: v => setPhotoSize(v === 's' ? 's' : 'm') },
-    ratioEligibilityAxis({ id: 'pfreeRatio', value: minRatio, max: maxRatio, defaultValue: DEFAULT_RATIO, onChange: (a, b) => { setMinRatio(a); setMaxRatio(b); }, achievable: ach.axis })], ['pfreeY', 'pfreeYInvert', 'pfreeX', 'pfreeXInvert']);
+    pf.clubAxis, pf.positionAxis, highlightAxis(hl.axis, ph, { value: photoSize, onChange: setPhotoSize }),
+    overlapOrderAxis({ slots: overlap, onChange: setOverlap, options: playerFreeItems(season).map(i => { const reason = blocked(i.id); return { value: i.id, label: i.label, group: i.categoryLabel, disabled: !!reason, reason }; }) }),
+    ratioEligibilityAxis({ id: 'pfreeRatio', value: minRatio, max: maxRatio, defaultValue: DEFAULT_RATIO, onChange: (a, b) => { setMinRatio(a); setMaxRatio(b); }, achievable: ach.axis })], ['pfreeY', 'pfreeYInvert', 'pfreeYRange'], ['pfreeX', 'pfreeXInvert', 'pfreeXRange']);
   const [periodLabel] = situationalFilterLabels(seasonTotals ? { range: { kind: 'all' } } : filter);
   const conditions = [`${season} ${periodLabel}`, seasonGameTypeLabels(season)[seasonTotals ? 'regular' : gameType], ...(seasonTotals ? [] : venueConditionLabel(venue)), mode === 'total' ? '合計' : '1試合平均',
     ...pf.labels, ...eligibilityLabels({ gamesRatio: minRatio / 100, gamesRatioMax: maxRatio / 100, achievable: ach.achievable })].filter(Boolean);
@@ -154,13 +174,13 @@ export default function PlayerFreeScatterFigure({ season, category }: FigureProp
     { key: 'x', label: xBase, sortValue: s => s.x, render: s => xCol.text(s.p) },
   ];
   return <section aria-label={`${yBase} × ${xBase}`}>
-    <FilterBar axes={axes} stateKey="figures:player-free-scatter" advancedExtra={pf.advancedExtra} onClearAll={() => { setFilter(DEFAULT); setGameType('regular'); setClassification('all'); setVenue('all'); setInvX(false); setInvY(false); setYId(DEFAULT_PLAYER_FREE_Y); setXId(DEFAULT_PLAYER_FREE_X); setMode('perGame'); pf.reset(); setPhotoSize('m'); setMinRatio(DEFAULT_RATIO); setMaxRatio(100); ach.reset(); hl.setIds([]); ph.reset(); setHover(null); }} />
+    <FilterBar axes={axes} stateKey="figures:player-free-scatter" advancedExtra={pf.advancedExtra} onClearAll={() => { setFilter(DEFAULT); setGameType('regular'); setClassification('all'); setVenue('all'); setInvX(false); setInvY(false); setRangeX(NO_AXIS_RANGE); setRangeY(NO_AXIS_RANGE); setOverlap(NO_OVERLAP); setYId(DEFAULT_PLAYER_FREE_Y); setXId(DEFAULT_PLAYER_FREE_X); setMode('perGame'); pf.reset(); setPhotoSize('m'); setMinRatio(DEFAULT_RATIO); setMaxRatio(100); ach.reset(); hl.setIds([]); ph.reset(); setHover(null); }} />
     {splitClassificationBlocked(figureClassGroup(classification), season) ? <p>{SPLIT_CLASSIFICATION_UNAVAILABLE_REASON}</p> : request.loading ? <p role="status">選手の試合データを読み込み中…</p> : request.error ? <p role="alert">データを読み込めませんでした。ページを読み直してください。</p> : !items.length ? <p>この条件に該当する選手はいません。</p> : <>
-      <p className="figure-count">{items.length}人を表示</p>
+      <p className="figure-count">{inView.length}人を表示{hiddenCount ? `（範囲外${hiddenCount}人）` : ''}</p>
       <FigureExportButton targetRef={target} filename={`選手_${yBase}_${xBase}_${[classTitle, ...conditions].filter(Boolean).join('_')}`} baseDate={baseDate} />
       <ExportTarget ref={target} className={`ratings-export scorers-export scorers-size-${photoSize} axis-scatter-export`} baseDate={baseDate}>
         <ConditionTitle title={`${yBase} × ${xBase}`} classLabel={classTitle} exportScope={`${season}シーズン`} conditions={conditions} />
-        <AxisScatter points={items} xDomain={xDomain} yDomain={yDomain} xLabel={xName} yLabel={yName}
+        <AxisScatter points={plotted} overlapOrdered={overlapRules.length > 0} xDomain={xDomain} yDomain={yDomain} xLabel={xName} yLabel={yName}
           xTick={v => freeTickText(v, xKind, xDomain)} yTick={v => freeTickText(v, yKind, yDomain)}
           xReversed={invX} yReversed={invY} avgX={avgX} avgY={avgY} avgXText={avgX === null ? '' : avgText(avgX, xKind)} avgYText={avgY === null ? '' : avgText(avgY, yKind)}
           countLines={countLines} onDismiss={() => setHover(null)}

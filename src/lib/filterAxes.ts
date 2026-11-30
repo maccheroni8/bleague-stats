@@ -69,7 +69,7 @@ interface FilterAxisBase {
   /** primary=常時表示、advanced=「詳細フィルタ」内 */
   tier: "primary" | "advanced";
   /** 常時表示（primary）の軸を2段目の行に出す（図解の散布図で、軸を指定する項目を2段目にまとめる。DESIGN.md 475章）。指定しなければ1段目 */
-  row?: 2;
+  row?: 2 | 3;
   value: string;
   /** 既定値。value !== defaultValue の軸だけがチップとして出る */
   defaultValue: string;
@@ -779,6 +779,6 @@ export function situationalAxes(
 }
 
 /** 指定した id の軸を2段目の行に移す（FilterBar。常時表示の軸のうち、軸を指定する項目だけを2段目にまとめる） */
-export function inSecondRow(axes: FilterAxis[], ids: readonly string[]): FilterAxis[] {
-  return axes.map((a) => (ids.includes(a.id) ? { ...a, row: 2 as const } : a));
+export function inSecondRow(axes: FilterAxis[], ids: readonly string[], thirdIds: readonly string[] = []): FilterAxis[] {
+  return axes.map((a) => (ids.includes(a.id) ? { ...a, row: 2 as const } : thirdIds.includes(a.id) ? { ...a, row: 3 as const } : a));
 }

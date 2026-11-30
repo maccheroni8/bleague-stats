@@ -226,8 +226,9 @@ export function FilterBar({ axes, stateKey, onClearAll, simple = false, compact 
   const [advancedOpen, setAdvancedOpen] = usePageState<boolean>(`${stateKey}:advancedOpen`, false);
   const panelId = useId();
   const primaryAll = axes.filter((a) => a.tier === "primary");
-  const primary = primaryAll.filter((a) => a.row !== 2);
+  const primary = primaryAll.filter((a) => a.row !== 2 && a.row !== 3);
   const primaryRow2 = primaryAll.filter((a) => a.row === 2);
+  const primaryRow3 = primaryAll.filter((a) => a.row === 3);
   const advanced = simple ? [] : axes.filter((a) => a.tier === "advanced");
   const chips = simple ? [] : axes.filter(isAxisChipped);
   const extra = simple ? undefined : advancedExtra;
@@ -264,6 +265,16 @@ export function FilterBar({ axes, stateKey, onClearAll, simple = false, compact 
           style={{ "--filter-cols": primaryRow2.length } as React.CSSProperties}
         >
           {primaryRow2.map((a) => (
+            <FilterField key={a.id} axis={a} />
+          ))}
+        </div>
+      )}
+      {primaryRow3.length > 0 && (
+        <div
+          className="filter-bar-grid filter-bar-primary filter-bar-row2"
+          style={{ "--filter-cols": primaryRow3.length } as React.CSSProperties}
+        >
+          {primaryRow3.map((a) => (
             <FilterField key={a.id} axis={a} />
           ))}
         </div>

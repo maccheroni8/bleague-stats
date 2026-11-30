@@ -17,3 +17,25 @@
 .axis-zero-v, .axis-zero-h { position:absolute; pointer-events:none; z-index:1; background:color-mix(in srgb, var(--fg) 55%, transparent); }
 .axis-zero-v { top:0; width:2px; height:100%; transform:translateX(-1px); }
 .axis-zero-h { left:0; height:2px; width:100%; transform:translateY(-1px); }
+/* 目盛りの入力欄・重なり順の窓（図解の散布図） */
+.axis-range-panel, .overlap-panel { display:flex; flex-direction:column; gap:8px; min-width:0; max-width:100%; }
+.axis-range-note, .overlap-note, .axis-range-warn { margin:0; font-size:12px; color:var(--muted); line-height:1.5; }
+.axis-range-warn { color:var(--fg); }
+.axis-range-field { display:flex; align-items:center; gap:8px; font-size:13px; }
+.axis-range-field > span:first-child { width:3em; flex:none; }
+.axis-range-field input { flex:1 1 auto; min-width:0; width:6em; height:32px; box-sizing:border-box; padding:0 8px; border:1px solid var(--border); border-radius:6px; background:var(--bg); color:var(--fg); font-size:16px; font-family:inherit; }
+.axis-range-sign, .axis-range-reset { height:32px; padding:0 10px; border:1px solid var(--border); border-radius:6px; background:var(--bg); color:var(--fg); font-size:13px; font-family:inherit; cursor:pointer; }
+.axis-range-reset { align-self:flex-start; }
+.axis-range-reset:disabled { opacity:.5; cursor:default; }
+.overlap-row { display:grid; grid-template-columns:4.5em minmax(0,1fr) minmax(0,9.5em); gap:6px; align-items:center; font-size:13px; }
+.overlap-row select { min-width:0; width:100%; height:32px; box-sizing:border-box; border:1px solid var(--border); border-radius:6px; background:var(--bg); color:var(--fg); font-size:13px; font-family:inherit; }
+@media(max-width:560px) {
+  .overlap-row { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+  .overlap-name { grid-column:1 / -1; font-weight:700; }
+}
+/* 重なり順を決めたとき: 強調・選択中も並びの順で重なる（ふだんは強調が最前面）。マウスを乗せた点だけ最前面 */
+.axis-scatter.has-overlap-order .ratings-point.is-emphasized, .axis-scatter.has-overlap-order .ratings-point.is-selected { z-index:2; }
+.axis-scatter.has-overlap-order .ratings-point.is-expanded { z-index:4; }
+.export-rendering .axis-scatter.has-overlap-order .ratings-point.is-emphasized, .export-rendering .axis-scatter.has-overlap-order .ratings-point.is-selected, .export-rendering .axis-scatter.has-overlap-order .ratings-point.is-emphasized.is-expanded { z-index:2; }
+.highlight-size { display:flex; align-items:center; gap:8px; margin-top:8px; font-size:13px; }
+.highlight-size select { height:32px; padding:0 8px; border:1px solid var(--border); border-radius:6px; background:var(--bg); color:var(--fg); font-size:13px; font-family:inherit; }

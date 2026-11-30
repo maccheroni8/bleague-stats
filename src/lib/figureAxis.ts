@@ -1,6 +1,8 @@
 // 画面専用（図解の散布図）。軸の範囲は「固定の基本範囲」を基本にして、点がはみ出すときだけ広げる。
 export interface AxisBase { lo: number; hi: number; step: number }
-export interface AxisDomain { min: number; max: number; step: number; ticks: number[] }
+export interface AxisDomain { min: number; max: number; step: number; ticks: number[];
+  /** 手で目盛りを決めたとき: すべての目盛りに数字と補助線を出す（自動のときは1つおき） */
+  labelAll?: boolean }
 
 /** きりのよい目盛り幅（1・2・5 × 10のべき乗）。約 target 本の目盛りになる幅 */
 export function niceStep(span: number, target = 6): number {
