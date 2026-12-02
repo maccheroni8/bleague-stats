@@ -13,7 +13,7 @@ import { seasonGameTypeLabels } from "../../shared/gameType";
 import { DEFAULT_GAME_RECORD_CONDITIONS, cleanGameConditionsForSeason, gameRecordConditionLabels, gameRecordConditionsParam } from "../lib/gameRecordConditions";
 import { gameRecordAdvancedAxes, gameRecordPrimaryAxes } from "../lib/gameRecordAxes";
 import { rookieNote, ROOKIE_UNSUPPORTED_REASON, rookieSupportedSeason } from "../lib/rookieFilter";
-import { activeStatConditions, statConditionsSummary } from "../lib/statConditions";
+import { activeStatConditions, mergedStatConditionLabels, statConditionJoiner, statConditionsSummary } from "../lib/statConditions";
 import { useNarrow } from "../lib/teamLabel";
 import {
   DEFAULT_THRESHOLD,
@@ -131,7 +131,9 @@ export function PlayerThresholdRanking({ season, teamColors }: { season: string;
     const t = options.teams.find((o) => o.value === id);
     return t ? (narrow ? t.label : t.name) : id;
   };
-  const thresholdText = statConditionsSummary(threshold, THRESHOLD_ITEMS);
+  // 同じ項目に下限と上限を入れたときは、ランキングのほかのタブと同じく1つにまとめる（「3PM 3以上」「3PM 5以下」「3PM 3〜5」）。
+  // 「どれか」のときにまとめると意味が変わる（3以上 または 5以下 は範囲ではない）ので、「すべて」のときだけまとめる
+  const thresholdText = threshold.match === "all" ? mergedStatConditionLabels(threshold, THRESHOLD_ITEMS).join(statConditionJoiner("all")) : statConditionsSummary(threshold, THRESHOLD_ITEMS);
   const positionLabels = positions.length > 0 ? multiSelectLabels("ポジション", selectedPositionLabels(POSITION_OPTIONS, positions), "全ポジション") : [];
   // 条件の行: 画面は「登録区分: 日本人」を書き、保存画像はタイトルの頭に区分名を付けるので書かない（DESIGN.md 472章）
   const conditionLabelsFor = (classLabels: string[]) =>

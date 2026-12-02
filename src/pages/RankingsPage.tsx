@@ -1462,7 +1462,7 @@ export function RankingsPage({ season }: { season: string }) {
     (kind === "lineup" && lineupRange === "career");
 
   return (
-    <div data-design="v2">
+    <div data-design="v2" className="rankings-page">
       <PageTitleRow subtitle={allTimeRecords ? "歴代" : `${season}シーズン`}>ランキング</PageTitleRow>
 
       <div className="mode-toggle">

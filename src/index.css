@@ -10338,3 +10338,39 @@ table.sortable-table.lineup-search-table thead th:first-child {
 .starting-games-popover li {
   padding: 2px 0;
 }
+
+/* ランキングの上の条件の欄: 図解と同じ形（欄の名前は1行、すべての欄を同じ高さ・同じ幅にそろえ、中の文字が読める幅で、入りきらないときは行ごとにそろえて折り返す）。
+   1つの欄だけのバー（スタッツ項目。.wide）は今までどおり */
+.rankings-page .filter-bar:not(.wide) .filter-bar-primary {
+  grid-template-columns: repeat(auto-fill, minmax(136px, 176px));
+  gap: 10px 12px;
+  align-items: end;
+}
+
+.rankings-page .filter-bar:not(.wide) .filter-bar-primary .filter-field label {
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rankings-page .filter-bar:not(.wide) .filter-bar-primary .filter-field select,
+.rankings-page .filter-bar:not(.wide) .filter-bar-primary .filter-popover-button {
+  height: 36px;
+  padding: 0 8px;
+  font-size: 13px;
+  box-sizing: border-box;
+}
+
+.rankings-page .filter-bar:not(.wide) .filter-bar-primary .filter-popover-button > span:first-child {
+  font-size: 13px;
+  line-height: 1.2;
+}
+
+@media (max-width: 560px) {
+  .rankings-page .filter-bar:not(.wide) .filter-bar-primary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 10px;
+  }
+}
