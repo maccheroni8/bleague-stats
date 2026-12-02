@@ -10350,6 +10350,7 @@ table.sortable-table.lineup-search-table thead th:first-child {
 .players-save-target.export-target-share.players-saving:not(.export-rendering) {
   width: 1116px;
   max-width: none;
+}
 
 /* ランキングの上の条件の欄: 図解と同じ形（欄の名前は1行、すべての欄を同じ高さ・同じ幅にそろえ、中の文字が読める幅で、入りきらないときは行ごとにそろえて折り返す）。
    1つの欄だけのバー（スタッツ項目。.wide）は今までどおり */
