@@ -307,6 +307,10 @@ export interface MergedLabelOptions {
   showDefaultCriterion?: boolean;
   /** 1試合平均などの小数の項目（rate）は、整数の値も「1.0」と書く（図解。上限の 1.49 は丸めない） */
   decimalRate?: boolean;
+  /** decimalRate で、平均／合計で値が変わる項目（count）は「1.0」にしない（合計の表示。「PTS 100以上」のまま）。全選手・全チームスタッツ */
+  integerCounts?: boolean;
+  /** 同じ項目のまとめを、名前ではなく項目のキーで決める（掲載基準の行が無いページ。名前が同じ別の項目〔区切りの違う「FG%」など〕をまとめない） */
+  mergeByKey?: boolean;
 }
 
 /**
@@ -319,6 +323,7 @@ export function mergedStatConditionParts<R>(state: StatConditionsState, items: r
   const critItem = items.find((i) => i.key === CRITERION_KEY);
   const critLabel = critItem ? (critItem.shortLabel ?? shortStatLabel(critItem.label)) : null;
   interface Group {
+    id: string;
     label: string;
     item: StatConditionItem<R>;
     lower: number | null;
@@ -334,9 +339,10 @@ export function mergedStatConditionParts<R>(state: StatConditionsState, items: r
       rankLabels.push(`${label} ${threshold}位以上`);
       continue;
     }
-    let g = groups.find((x) => x.label === label);
+    const id = opts.mergeByKey ? `key:${item.key}` : label;
+    let g = groups.find((x) => x.id === id);
     if (!g) {
-      g = { label, item, lower: null, upper: null, shown: false };
+      g = { id, label, item, lower: null, upper: null, shown: false };
       groups.push(g);
     }
     const isCriterion = condition.key === CRITERION_KEY;
@@ -353,7 +359,7 @@ export function mergedStatConditionParts<R>(state: StatConditionsState, items: r
     if (isCriterion) g.item = item;
   }
   const text = (g: Group, v: number) =>
-    g.item.thresholdText ? g.item.thresholdText(v) : g.item.kind === "minutes" ? formatMinutesColon(v) : opts.decimalRate && (g.item.kind === "rate" || g.item.kind === "count") && Number.isInteger(v) ? v.toFixed(1) : formatThreshold(v);
+    g.item.thresholdText ? g.item.thresholdText(v) : g.item.kind === "minutes" ? formatMinutesColon(v) : opts.decimalRate && (g.item.kind === "rate" || (g.item.kind === "count" && !opts.integerCounts)) && Number.isInteger(v) ? v.toFixed(1) : formatThreshold(v);
   const unit = (g: Group) => (g.item.kind === "minutes" || g.item.thresholdText ? "" : g.item.suffix);
   const criterion: string[] = [];
   const others: string[] = [];

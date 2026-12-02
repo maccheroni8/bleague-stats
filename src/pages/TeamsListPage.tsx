@@ -19,7 +19,8 @@ import {
   DEFAULT_STAT_CONDITIONS,
   filterByStatConditions,
   hasActiveStatConditions,
-  statConditionsTitle,
+  mergedStatConditionParts,
+  mergedStatConditionsTitle,
 } from "../lib/statConditions";
 import { buildTeamConditionDefs } from "../lib/teamConditionItems";
 import { postseasonLabel } from "../../shared/gameType";
@@ -1231,6 +1232,9 @@ function AllTeamsStatsTab({ season, league }: { season: string; league: League }
               : composeLabels(gameTypeLabels(gameType, season), situationalFilterLabels(filter), periodLabels(periodOption)),
   };
 
+  // スタッツの条件の書き方はランキングと同じ（同じ項目の下限と上限は「3PM 1.0〜1.49」。平均の項目は整数でも「1.0」）
+  const statLabelOpts = { decimalRate: true, integerCounts: displayMode === "total", mergeByKey: true };
+  const statConditionSummary = mergedStatConditionParts(statConditions, conditionItems, statLabelOpts).others.join(statConditions.match === "any" ? " または " : "／");
   const savedConditions = [...statsTitle.conditions, ...(sortInfo.tab === boxTab && sortInfo.text ? [sortInfo.text] : [])];
   // Scoring % のグラフの出し分け（保存の間だけ1つに絞る。画面は8つとも出す。設計書451章）
   const sharePart = boxTab === "scoringComposition" ? shareGraphOf(ocSavePart) : undefined;
@@ -1295,6 +1299,7 @@ function AllTeamsStatsTab({ season, league }: { season: string; league: League }
         onClearAll={clearAllFilters}
         advancedExtra={statConditionsBarExtra(statConditions, setStatConditions, conditionItems, {
           defaultKey: "pts",
+          summary: statConditionSummary,
           disabledReason: conditionTab
             ? undefined
             : boxTab === "periods"
@@ -1392,7 +1397,7 @@ function AllTeamsStatsTab({ season, league }: { season: string; league: League }
           title={statsTitle.title}
           exportScope={`${season}シーズン`}
           conditions={savedConditions}
-          statConditions={conditionTab ? statConditionsTitle(statConditions, conditionItems) : undefined}
+          statConditions={conditionTab ? mergedStatConditionsTitle(statConditions, conditionItems, statLabelOpts) : undefined}
         />
       )}
 
