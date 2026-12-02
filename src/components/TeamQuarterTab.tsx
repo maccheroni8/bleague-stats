@@ -8,7 +8,9 @@ import { RuleChangeFootnote } from "./RuleChangeFootnote";
 import { StatHeaderLabel } from "./StatHeaderLabel";
 import { BOXSCORE_TABS, type BoxscoreTabKey } from "./BoxscoreTable";
 import { buildExportFilename, composeLabels, displayModeLabels, gameTypeLabels } from "../lib/conditionLabels";
-import { displayModeAxis, gameTypeAxis } from "../lib/filterAxes";
+import { displayModeAxis, gameTypeAxis, perspectiveAxis } from "../lib/filterAxes";
+import { perspectiveFilePart, perspectiveTitleSuffix } from "../lib/titlePerspective";
+import type { TeamPerspective } from "../lib/teamStatsColumns";
 import { formatWinPct } from "../lib/format";
 import type { SeasonDisplayMode } from "../lib/playerSeasonBoxscore";
 import { foulColumnsSplit } from "../lib/ruleChange";
@@ -52,6 +54,8 @@ export function TeamQuarterTab({
   onDisplayModeChange,
   category,
   onCategoryChange,
+  perspective,
+  onPerspectiveChange,
   columns,
   enabled,
 }: {
@@ -67,6 +71,9 @@ export function TeamQuarterTab({
   onDisplayModeChange: (v: SeasonDisplayMode) => void;
   category: BoxscoreTabKey;
   onCategoryChange: (c: BoxscoreTabKey) => void;
+  /** 下の表（スタッツ）の視点。自チーム／opp（相手）／+/-（自チーム−相手）。上の「Q別得失点」には効かない */
+  perspective: TeamPerspective;
+  onPerspectiveChange: (v: TeamPerspective) => void;
   /** 下の表の列（チームスタッツタブのシーズン別成績と同じ列定義） */
   columns: { key: string; label: string }[];
   /** このタブが開いているときだけ索引を読む */
@@ -76,7 +83,7 @@ export function TeamQuarterTab({
   const scopedLogs = useMemo(() => filterByGameType(logs ?? [], gameType), [logs, gameType]);
   const rows = useMemo(() => buildQuarterRows(season, source, sourceLoading, scopedLogs), [season, source, sourceLoading, scopedLogs]);
   const foulSplit = foulColumnsSplit([season]);
-  const formatters = useMemo(() => seasonPeriodFormatters(displayMode, "own", foulSplit), [displayMode, foulSplit]);
+  const formatters = useMemo(() => seasonPeriodFormatters(displayMode, perspective, foulSplit, true), [displayMode, perspective, foulSplit]);
 
   const conditions = composeLabels(gameTypeLabels(gameType, season), displayModeLabels(displayMode));
   const axes = [gameTypeAxis(gameType, onGameTypeChange, season), displayModeAxis(displayMode, onDisplayModeChange)];
@@ -89,7 +96,8 @@ export function TeamQuarterTab({
   const statsRef = useRef<HTMLDivElement>(null);
   const originalCategory = useRef<BoxscoreTabKey | null>(null);
   const scoreTitle = `${season}シーズン ${teamName}　Q別得失点`;
-  const statsTitle = `${season}シーズン ${teamName}　Q別スタッツ：${categoryLabel}`;
+  const statsTitle = `${season}シーズン ${teamName}　Q別スタッツ：${categoryLabel}${perspectiveTitleSuffix(perspective)}`;
+  const perspectiveFile = perspectiveFilePart(perspective);
   const baseDate = { kind: "season", season, gameType } as const;
   const saveChoices: ExportChoice[] = [
     {
@@ -104,7 +112,7 @@ export function TeamQuarterTab({
         key: `stats:${t.key}`,
         label: `スタッツ：${t.label}`,
         targetRef: statsRef,
-        filename: buildExportFilename([`${season}シーズン`, teamName, "Q別スタッツ", `${t.label}タブ`, ...conditions]),
+        filename: buildExportFilename([`${season}シーズン`, teamName, "Q別スタッツ", `${t.label}タブ`, ...(perspectiveFile ? [perspectiveFile] : []), ...conditions]),
         baseDate,
         activate: async () => {
           if (originalCategory.current === null) originalCategory.current = category;
@@ -199,6 +207,7 @@ export function TeamQuarterTab({
           </div>
         </ExportTarget>
 
+        <FilterBar simple stateKey={`team:${teamId}:quarterStatsFilter`} axes={[perspectiveAxis(perspective, onPerspectiveChange)]} />
         <div className="tab-bar-with-toggle compare-category-bar">
           <div className="tab-bar">
             {BOXSCORE_TABS.filter((t) => QUARTER_TAB_KEYS.includes(t.key)).map((t) => (
@@ -232,7 +241,7 @@ export function TeamQuarterTab({
                   {rows.map((r) => {
                     const ready = r.status === "ready";
                     return (
-                      <TeamRankScope key={r.value} season={season} league={league} teamId={teamId} categories={category === "scoring" ? ["scoring", "misc"] : [category]} mode={displayMode} perspective="own" period={r.value} gameType={gameType} enabled={showRank && ready}>
+                      <TeamRankScope key={r.value} season={season} league={league} teamId={teamId} categories={category === "scoring" ? ["scoring", "misc"] : [category]} mode={displayMode} perspective={perspective} period={r.value} gameType={gameType} enabled={showRank && ready}>
                         {(rankOf) => (
                           <tr>
                             <td className="align-left">{r.label}</td>

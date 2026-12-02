@@ -3111,6 +3111,8 @@ export function TeamDetailPage({ season }: { season: string }) {
   const [quarterGameType, setQuarterGameType] = usePageState<SeasonGameTypeFilter>(pk("quarterGameType"), "regular");
   const [quarterDisplayMode, setQuarterDisplayMode] = usePageState<SeasonDisplayMode>(pk("quarterDisplayMode"), "perGame");
   const [quarterCategory, setQuarterCategory] = usePageState<BoxscoreTabKey>(pk("quarterCategory"), "traditional");
+  // Q別タブのスタッツの視点（自チーム／opp／+/-）。「Q別得失点」には効かない
+  const [quarterPerspective, setQuarterPerspective] = usePageState<TeamPerspective>(pk("quarterPerspective"), "own");
   const [opponentSplitCategory, setOpponentSplitCategory] = usePageState<OpponentSplitCategory>(pk("opponentSplitCategory"), "traditional");
   const [opponentSplitGameType, setOpponentSplitGameType] = usePageState<SeasonGameTypeFilter>(pk("opponentSplitGameType"), "regular");
   const [opponentSplitPerspective, setOpponentSplitPerspective] = usePageState<TeamPerspective>(pk("opponentSplitPerspective"), "own");
@@ -5942,6 +5944,8 @@ export function TeamDetailPage({ season }: { season: string }) {
           onDisplayModeChange={setQuarterDisplayMode}
           category={quarterCategory}
           onCategoryChange={setQuarterCategory}
+          perspective={quarterPerspective}
+          onPerspectiveChange={setQuarterPerspective}
           columns={teamSeasonBoxColumns(
             quarterCategory === "advanced" || quarterCategory === "misc" || quarterCategory === "scoring" ? quarterCategory : "traditional",
             foulColumnsSplit([season]),
