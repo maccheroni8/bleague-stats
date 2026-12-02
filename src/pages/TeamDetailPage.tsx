@@ -114,6 +114,8 @@ import { resultOnlyCompareNote, resultOnlyLogsForTeam, resultOnlyReasonLabel } f
 import { MIN_LINEUP_AVG_SECONDS, MIN_LINEUP_GAME_SHARE } from "../lib/tableThresholds";
 import { ESTIMATED_RATING_NOTE, lineupRatingsOf, lineupsHaveRealPossessions } from "../lib/lineupRatings";
 import { LineupSearch } from "../components/LineupSearch";
+import { StartingLineupsTable } from "../components/StartingLineupsTable";
+import { buildStartingLineups } from "../lib/startingLineups";
 import { highlightStrength } from "../components/GameLineupTable";
 import { TeamLineupOnCourtSummary } from "../components/TeamLineupOnCourtSummary";
 import { lineupBucket, lineupForeignCount, lineupSeasonTotals, seasonOnCourtSummary, seasonOnCourtSummaryFromDetail } from "../lib/teamLineupOnCourt";
@@ -2453,7 +2455,7 @@ export function TeamDetailPage({ season }: { season: string }) {
   // オンザコート別の合計の条件（試合区分・区間・合計／1試合平均。DESIGN.md 256章の段階3）。初期値は今までと同じ「合算・試合全体・合計」
   const [lineupOcGameType, setLineupOcGameType] = usePageState<SeasonGameTypeFilter>(pk("lineupOcGameType"), "both");
   const [lineupOcPeriod, setLineupOcPeriod] = usePageState<PeriodRangeValue>(pk("lineupOcPeriod"), "all");
-  const [lineupOcDisplay, setLineupOcDisplay] = usePageState<SeasonDisplayMode>(pk("lineupOcDisplay"), "total");
+  const [lineupOcDisplay, setLineupOcDisplay] = usePageState<SeasonDisplayMode>(pk("lineupOcDisplay"), "perGame");
   const { source: lineupPeriodSource, loading: lineupPeriodLoading } = useTeamPeriodSource(season, tab === "lineups", league);
   // 5人組ごとの数字を条件別に出す材料（出場区間ごとの数え上げ。全シーズン。372章で 2016-17〜2019-20 も）。ラインナップ検索と共有する
   const lineupStintsSupported = pbpSupported;
@@ -3110,7 +3112,7 @@ export function TeamDetailPage({ season }: { season: string }) {
   const overviewLeadWasOpen = useRef<boolean | null>(null);
   // ラインナップタブの保存（オンザコート別・よく使われるラインナップ・ラインナップ検索。保存の間だけ画面外の枠に描く。DESIGN.md 483章）
   const lineupSaveRef = useRef<HTMLDivElement>(null);
-  const [lineupSaveKey, setLineupSaveKey] = useState<"oc" | "common" | "search" | null>(null);
+  const [lineupSaveKey, setLineupSaveKey] = useState<"oc" | "common" | "starting" | "search" | null>(null);
   const [lineupSearchInfo, setLineupSearchInfo] = useState<{ selected: number; gameType: SeasonGameTypeFilter }>({ selected: 0, gameType: "regular" });
   // 「シチュエーション別勝敗」（概要タブ）「シチュエーション別成績」（チームスタッツタブ）の
   // 各グループの説明文。個人詳細ページの同名セクションと同じ「デフォルト非表示・▶説明ボタンで
@@ -3831,6 +3833,31 @@ export function TeamDetailPage({ season }: { season: string }) {
   const lineupTableDefaultCondition = lineupTableGameType === "both" && lineupTablePeriod === "all";
   // 列の見出しは略称のまま（平均か合計かは、表のタイトルの下の行に書く）。合計／平均は、条件を選べない表（古いシーズン）でも選べる
   const lineupTableColumns: "total" | "perGame" = lineupCondActive && lineupOcDisplay === "perGame" ? "perGame" : "total";
+  // スタメンの全パターン（試合種別・区間・表示は上の条件に連動。計算はラインナップ検索と同じ出場区間の材料）
+  const startingLineupRows =
+    lineupStints && gameLogs
+      ? buildStartingLineups(lineupStints, {
+          includeGame: (key) => {
+            const t = lineupGameTypeByKey.get(key);
+            return lineupTableGameType === "both" || (t !== undefined && t === lineupTableGameType);
+          },
+          periodValue: lineupTablePeriod,
+          periods: seasonPeriodOption(lineupTablePeriod).periods,
+        })
+      : null;
+  // スタメン平均の見出しの「◯通り」: レギュラーシーズンの試合開始の5人の種類の数。出場区間が読めればそこから（試合開始の5人は公式の先発の印と同じ）、
+  // 読めなければ選手スタッツタブで読んだ選手の試合ログから
+  const starterComboCount =
+    lineupStints && gameLogs
+      ? buildStartingLineups(lineupStints, {
+          includeGame: (key) => lineupGameTypeByKey.get(key) === "regular",
+          periodValue: "all",
+          periods: null,
+        }).length
+      : startingLineupComboCount;
+  const startingGameInfo = new Map(
+    (gameLogs ?? []).map((g) => [g.scheduleKey, { date: g.date, opponentTeamId: g.opponentTeamId, opponentShortName: teamShortName(g.opponentTeamId, g.opponentTeamName), isHome: g.isHome }] as const),
+  );
   // OC で絞ったときは、見出しのパターン数・「全パターンを表示」の数も、その人数の組だけで数える
   const ocAllLineups = ocFilteredLineups(tableLineups);
   const ocEligibleLineups = ocFilteredLineups(tableEligibleLineups);
@@ -4207,6 +4234,12 @@ export function TeamDetailPage({ season }: { season: string }) {
       },
       { key: "common", label: "よく使われるラインナップ", gameType: lineupTableGameType, disabledReason: undefined },
       {
+        key: "starting",
+        label: "スタメンの全パターン",
+        gameType: lineupTableGameType,
+        disabledReason: startingLineupRows && startingLineupRows.length > 0 ? undefined : "スタメンの全パターンの表がありません。",
+      },
+      {
         key: "search",
         label: "ラインナップ検索の検索結果",
         gameType: lineupSearchInfo.gameType,
@@ -4291,6 +4324,60 @@ export function TeamDetailPage({ season }: { season: string }) {
                   )}
                 </>
   );
+  // ラインナップタブの「スタメンの全パターン」。画面と保存画像で同じ中身
+  const renderStartingLineups = (exporting: boolean) => {
+    const conditions = composeLabels(
+      displayModeLabels(lineupTableColumns),
+      gameTypeLabels(lineupTableGameType, season),
+      periodLabels(seasonPeriodOption(lineupTablePeriod)),
+    );
+    const patterns = startingLineupRows ? `${startingLineupRows.length}パターン` : null;
+    const sectionStart =
+      lineupTablePeriod === "all" ? "試合開始" : lineupTablePeriod === "ot" ? "それぞれの延長の開始" : `${seasonPeriodOption(lineupTablePeriod).label}の開始`;
+    return (
+      <>
+        {exporting ? (
+          <ConditionTitle
+            title={`${season}シーズン ${team.teamName}　スタメンの全パターン`}
+            exportScope={`${season}シーズン`}
+            conditions={[...(patterns ? [patterns] : []), ...conditions]}
+          />
+        ) : (
+          <>
+            <h4 className="lineup-oc-heading lineup-frequent-heading">{`スタメンの全パターン${patterns ? ` ${patterns}` : ""}`}</h4>
+            <ConditionLine conditions={conditions} />
+          </>
+        )}
+        {lineupStintsLoading && !startingLineupRows ? (
+          <p className="loading">読み込み中...</p>
+        ) : !startingLineupRows ? (
+          <p className="empty-message">{lineupStintsError ? "出場区間のデータを読み込めませんでした" : "このシーズンのデータには対応していません"}</p>
+        ) : startingLineupRows.length === 0 ? (
+          <p className="empty-message">この条件に当てはまる試合はありません</p>
+        ) : (
+          <>
+            <StartingLineupsTable
+              rows={startingLineupRows}
+              mode={lineupTableColumns}
+              overtime={lineupTablePeriod === "ot"}
+              gameInfo={startingGameInfo}
+              playerName={(id) => (exporting ? (playerNameById.get(id) ?? id) : playerLabel(playerNameById.get(id) ?? id))}
+              foreignCount={(ids) => lineupForeignCount({ playerIds: ids }, classifyLineupPlayer)}
+              maxForeign={lineupMaxForeign}
+              accentColor={accentColor}
+              exporting={exporting}
+            />
+            <p className="rule-change-footnote">
+              {`※ スタメンは${sectionStart}にコートにいた5人で、数字は最初に誰かが代わるまでの成績です。リード・同点・ビハインドは、最初に誰かが代わった瞬間の試合の点差で数えます。交代なしは、区間の終わりまで誰も代わらなかった回数で、その回は区間の終わりの点差で数えています。`}
+            </p>
+            {lineupTablePeriod === "ot" && <p className="rule-change-footnote">※ 延長は、延長ごとに1回と数えます。</p>}
+            {lineupTableColumns === "perGame" && <p className="rule-change-footnote">※ 平均は、そのスタメンを使った試合で割った平均です。</p>}
+          </>
+        )}
+      </>
+    );
+  };
+
   const renderLineupCommon = (exporting: boolean) => (
     <>
               {exporting ? (
@@ -6043,22 +6130,6 @@ export function TeamDetailPage({ season }: { season: string }) {
             </>
           )}
 
-          {(avgHeightCm != null || avgWeightKg != null || avgAge != null) && (
-            <>
-              <h2>
-                スタメン平均（先発出場経験のある選手
-                {startingLineupComboCount != null && `・今シーズン${startingLineupComboCount}通りの組み合わせを起用`}）
-              </h2>
-              <div className="stat-grid">
-                <StatTile label="平均身長" value={avgHeightCm != null ? `${formatDecimal(avgHeightCm)}cm` : "-"} />
-                <StatTile label="平均体重" value={avgWeightKg != null ? `${formatDecimal(avgWeightKg)}kg` : "-"} />
-                <StatTile label="平均年齢" value={avgAge != null ? `${formatDecimal(avgAge)}歳` : "-"} />
-              </div>
-              {(avgHeightCm != null || avgWeightKg != null) && <HeightWeightNote players={players} />}
-              {avgAge != null && <p className="rule-change-footnote">※ {AGE_BASE_NOTE}</p>}
-            </>
-          )}
-
           <ConditionTitle
             section
             title="アシスト経由の得点パターン"
@@ -6164,7 +6235,7 @@ export function TeamDetailPage({ season }: { season: string }) {
                     periodAxis(lineupOcFromIndex ? lineupOcPeriod : "all", setLineupOcPeriod, SEASON_PERIOD_OPTIONS_NO_CLUTCH, {
                       disabledReason: lineupOcFromIndex ? undefined : LINEUP_OC_CONDITION_UNAVAILABLE,
                     }),
-                    { ...displayModeAxis(lineupOcFromIndex ? lineupOcDisplay : "total", setLineupOcDisplay, { disabledReason: lineupOcFromIndex ? undefined : LINEUP_OC_CONDITION_UNAVAILABLE }), defaultValue: "total" },
+                    { ...displayModeAxis(lineupOcFromIndex ? lineupOcDisplay : "total", setLineupOcDisplay, { disabledReason: lineupOcFromIndex ? undefined : LINEUP_OC_CONDITION_UNAVAILABLE }), defaultValue: "perGame" },
                   ]}
                 />
               )}
@@ -6173,6 +6244,25 @@ export function TeamDetailPage({ season }: { season: string }) {
               <GlossaryNote anchor={GLOSSARY_ANCHORS.teamLineups} label="よく使われるラインナップ" />
             </>
           )}
+
+          {(avgHeightCm != null || avgWeightKg != null || avgAge != null) && (
+            <>
+              <h2>
+                スタメン平均（先発出場経験のある選手
+                {starterComboCount != null && `・今シーズン${starterComboCount}通りの組み合わせを起用`}）
+              </h2>
+              <div className="stat-grid">
+                <StatTile label="平均身長" value={avgHeightCm != null ? `${formatDecimal(avgHeightCm)}cm` : "-"} />
+                <StatTile label="平均体重" value={avgWeightKg != null ? `${formatDecimal(avgWeightKg)}kg` : "-"} />
+                <StatTile label="平均年齢" value={avgAge != null ? `${formatDecimal(avgAge)}歳` : "-"} />
+              </div>
+              {(avgHeightCm != null || avgWeightKg != null) && <HeightWeightNote players={players} />}
+              {avgAge != null && <p className="rule-change-footnote">※ {AGE_BASE_NOTE}</p>}
+            </>
+          )}
+
+          {pbpSupported && allLineups.length > 0 && renderStartingLineups(false)}
+
 
           <LineupSearch
             season={season}
@@ -6192,6 +6282,7 @@ export function TeamDetailPage({ season }: { season: string }) {
               <div data-save-key={lineupSaveKey}>
                 {lineupSaveKey === "oc" && lineupOcSummary && renderLineupOc(true, lineupOcSummary)}
                 {lineupSaveKey === "common" && renderLineupCommon(true)}
+                {lineupSaveKey === "starting" && renderStartingLineups(true)}
                 {lineupSaveKey === "search" && (
                   <LineupSearch
                     season={season}

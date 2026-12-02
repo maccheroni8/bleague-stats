@@ -10302,3 +10302,39 @@ table.sortable-table.lineup-search-table thead th:first-child {
 .export-rendering.player-save-target .save-hide-team :is(th, td):nth-child(2) {
   display: none;
 }
+
+/* チーム詳細 > ラインナップ「スタメンの全パターン」: 試合数のマスに載せる（押す）と使った試合の一覧 */
+.starting-games-trigger {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: help;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+.starting-games-popover {
+  position: fixed;
+  z-index: 50;
+  width: 220px;
+  max-height: 260px;
+  overflow-y: auto;
+  background: var(--bg);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+  padding: 6px 10px;
+  font-size: 13px;
+  text-align: left;
+  white-space: nowrap;
+}
+.starting-games-popover ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.starting-games-popover li {
+  padding: 2px 0;
+}
