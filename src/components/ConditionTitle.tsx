@@ -65,6 +65,7 @@ export function ConditionTitle({
   conditions,
   section = false,
   statConditions,
+  statConditionsScreenOnly,
   exportScope,
   exportNameHidden = false,
   exportScopeHidden = false,
@@ -95,6 +96,8 @@ export function ConditionTitle({
    * 条件の行の下に別の行で出す。joiner は「／」（すべて満たす）か「 または 」（どれかを満たす）
    */
   statConditions?: { labels: string[]; joiner: string };
+  /** スタッツの条件の行を画面だけに出す（保存画像では exportConditions の1行に入れてあるとき。全選手スタッツ） */
+  statConditionsScreenOnly?: boolean;
 }) {
   // 初期値のままの項目・カテゴリ名・登録区分は書かない（DESIGN.md 170章）
   const shown = visibleConditionLabels(conditions);
@@ -133,7 +136,7 @@ export function ConditionTitle({
           renderConditions(shown, "condition-title-conditions")
         ))}
       {statConditions && statConditions.labels.length > 0 && (
-        <p className="condition-title-conditions condition-title-stat">
+        <p className={`condition-title-conditions condition-title-stat${statConditionsScreenOnly ? " export-hide" : ""}`}>
           {statConditions.labels.map((label, i) => (
             <Fragment key={`${i}:${label}`}>
               {i > 0 && statConditions.joiner}

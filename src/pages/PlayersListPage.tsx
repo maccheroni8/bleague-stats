@@ -61,7 +61,9 @@ import {
 import { teamDivisionForSeason } from "../../scripts/lib/divisions";
 import { divisionPresets, opponentDivisionChoices } from "../lib/divisionGroups";
 import { ConditionTitle } from "../components/ConditionTitle";
-import { ShareGraphSave } from "../components/ShareGraphSave";
+import { ExportImageButton, type ExportChoice } from "../components/ExportImageButton";
+import { sortOrderLabel } from "../components/SortMark";
+import { waitForSaveRender } from "../lib/saveWait";
 import { RuleChangeFootnote } from "../components/RuleChangeFootnote";
 import { OnCourtShareNote } from "../components/OnCourtShareNote";
 import { OnOffNote } from "../components/OnOffNote";
@@ -79,6 +81,9 @@ import {
   situationalFilterLabels,
   eligibilityLabels,
   periodLabels,
+  buildExportFilename,
+  classTitleLabel,
+  classificationConditionLabels,
 } from "../lib/conditionLabels";
 import {
   MANUAL_BOXSCORE_PERIOD_NOTE,
@@ -156,7 +161,8 @@ import {
   DEFAULT_STAT_CONDITIONS,
   filterByStatConditions,
   hasActiveStatConditions,
-  statConditionsTitle,
+  mergedStatConditionParts,
+  mergedStatConditionsTitle,
   type StatConditionItemDef,
 } from "../lib/statConditions";
 import {
@@ -771,6 +777,18 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
   const achievable = urlAchievable && achievableSupported;
   const { remainingByTeam } = useRemainingGames(season, league, achievable);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  // ---- 保存の窓（全チームスタッツと同じ形。タブをチェックで選んで1タブ1枚。Scoring % はグラフ1つで1枚）----
+  // 保存の間だけ画面のタブ（と Scoring % のグラフ）を切り替え、描き終わったら保存し、終わったら元のタブ・位置に戻す
+  const saveRef = useRef<HTMLDivElement>(null);
+  const [savePart, setSavePart] = useState<string | null>(null);
+  /** 保存画像に載せる人数（null＝画面と同じ）。画面の表は変わらない */
+  const [saveRows, setSaveRows] = useState<number | null>(null);
+  const saveOriginalRef = useRef<{ tab: PlayersPageTab; scrollY: number } | null>(null);
+  /** 保存の途中か（Scoring % のグラフは画面の枠の幅を測って描くので、保存の間だけ枠を画像と同じ幅にして、スマホ幅からでも PC 幅と同じ画像にする） */
+  const [saving, setSaving] = useState(false);
+  // 表の並び順（保存画像のサブタイトルに出す。どのタブの並びかも持ち、タブを替えたら古い並びは出さない）
+  const [sortInfo, setSortInfo] = useState<{ tab: string; text: string }>({ tab: "", text: "" });
+  const saveFilenameRef = useRef("");
 
   // 登録区分（全選手・日本人・外国籍/帰化/アジア）と、4つ目の「ルーキー」（cls=rookie。DESIGN.md 217章）。ルーキーを選べないシーズン（2016-17）では「全選手」として扱う
   const [groupFilter, setGroupFilter] = useUrlState(PLAYER_GROUP_PARAM, "all");
@@ -1236,27 +1254,26 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
   // 主表の見出し。絞り込みの軸（登録区分・ポジション・クラブ・出場試合率）は全タブ共通。
   // シチュエーション別フィルタとG（レギュラー/プレーオフ）はシューティングタブでは対象外
   // （シーズン通算値のみ）
-  const filterAxisLabels = composeLabels(
-    classificationLabels(classificationFilter),
-    multiSelectLabels("ポジション", selectedPositionLabels(positionOptions, positionList), "全ポジション"),
-    clubFilterLabels,
-    // 延長・クラッチタイムは、出場率の代わりに「その区間に出た試合が3試合以上」（ランキングと同じ書き方）
-    subsetPeriod ? (subsetEligibilityLabel(period) ?? []) : gamesPlayedRatioRangeLabels(minRatio, maxRatio, achievable),
-  );
-  const statsTitle = {
-    title: `${season}シーズン 全選手スタッツ：${TAB_LABELS.find((t) => t.key === tab)?.label ?? tab}`,
-    conditions:
-      tab === "scoringComposition"
-        ? composeLabels(
-            classificationLabels(classificationFilter),
-            multiSelectLabels("ポジション", selectedPositionLabels(positionOptions, positionList), "全ポジション"),
-            clubFilterLabels,
-            eligibilityLabels({ gamesRatio: 0.85 }),
-            `平均${SCORING_SHARE_MIN_MPG}分以上`,
-            `合計${SCORING_SHARE_MIN_TOTAL_MIN}分以上`,
-            SEASON_TOTAL_ONLY_LABELS,
-          )
-        : tab === "shooting"
+  // 条件の行。画面は「登録区分: 日本人」を書き、保存画像はタイトルの頭に区分名を付けるので書かない（ランキングの個人と同じ。DESIGN.md 472章）
+  const conditionsFor = (classLabels: string[]) => {
+    const filterAxisLabels = composeLabels(
+      classLabels,
+      multiSelectLabels("ポジション", selectedPositionLabels(positionOptions, positionList), "全ポジション"),
+      clubFilterLabels,
+      // 延長・クラッチタイムは、出場率の代わりに「その区間に出た試合が3試合以上」（ランキングと同じ書き方）
+      subsetPeriod ? (subsetEligibilityLabel(period) ?? []) : gamesPlayedRatioRangeLabels(minRatio, maxRatio, achievable),
+    );
+    return tab === "scoringComposition"
+      ? composeLabels(
+          classLabels,
+          multiSelectLabels("ポジション", selectedPositionLabels(positionOptions, positionList), "全ポジション"),
+          clubFilterLabels,
+          eligibilityLabels({ gamesRatio: 0.85 }),
+          `平均${SCORING_SHARE_MIN_MPG}分以上`,
+          `合計${SCORING_SHARE_MIN_TOTAL_MIN}分以上`,
+          SEASON_TOTAL_ONLY_LABELS,
+        )
+      : tab === "shooting"
         ? composeLabels(displayModeLabels(displayMode), filterAxisLabels, SEASON_TOTAL_ONLY_LABELS)
         : composeLabels(
             displayModeLabels(displayMode),
@@ -1264,8 +1281,74 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
             gameTypeLabels(gameType, season),
             situationalFilterLabels(situationalFilter),
             periodActive ? periodLabels(periodOption) : [],
-          ),
+          );
   };
+  const tabLabel = TAB_LABELS.find((t) => t.key === tab)?.label ?? tab;
+  const statsTitle = {
+    title: `${season}シーズン 全選手スタッツ：${tabLabel}`,
+    conditions: conditionsFor(classificationLabels(classificationFilter)),
+  };
+  // スタッツの条件の書き方はランキングと同じ（同じ項目の下限と上限は「3PM 1.0〜1.49」。平均の項目は整数でも「1.0」・上限は丸めない）
+  const statLabelOpts = { decimalRate: true, integerCounts: displayMode === "total", mergeByKey: true };
+  const statConditionsShown = tab === "scoringComposition" ? undefined : mergedStatConditionsTitle(statConditions, conditionItems, statLabelOpts);
+  const statConditionSummary = mergedStatConditionParts(statConditions, conditionItems, statLabelOpts).others.join(statConditions.match === "any" ? " または " : "／");
+
+  // 保存画像の見出し（ランキングの個人の保存画像と同じ形: 登録区分はタイトルの頭・サブタイトルは1行〔スタッツの条件・並び順も同じ行〕）
+  const saveGraph = tab === "scoringComposition" ? PLAYER_SHARE_GRAPHS.find((g) => g.key === savePart) : undefined;
+  const classTitle = classTitleLabel(classificationFilter);
+  const exportTitle = `${season}シーズン ${classTitle ? `${classTitle} ` : ""}全選手スタッツ：${tabLabel}${saveGraph ? `　${saveGraph.name}` : ""}`;
+  const sortText = tab !== "scoringComposition" && sortInfo.tab === tab ? sortInfo.text : "";
+  const exportConditions = [
+    ...conditionsFor(classificationConditionLabels(classificationFilter)),
+    ...(statConditionsShown && statConditionSummary ? [statConditionSummary] : []),
+    ...(sortText ? [sortText] : []),
+  ];
+  const saveFilename = buildExportFilename([
+    `${season}シーズン`,
+    "全選手スタッツ",
+    `${tabLabel}タブ`,
+    ...(saveGraph ? [saveGraph.name] : []),
+    ...(classTitle ? [classTitle] : []),
+    ...exportConditions,
+  ]);
+  saveFilenameRef.current = saveFilename;
+  const saveKey = `${tab}:${saveGraph?.key ?? ""}`;
+  const showGraph = (key: string) => !saveGraph || saveGraph.key === key;
+  const showForSave = async (target: PlayersPageTab, part: string | null) => {
+    if (saveOriginalRef.current === null) saveOriginalRef.current = { tab, scrollY: window.scrollY };
+    setSaving(true);
+    setSavePart(part);
+    setTab(target);
+    await waitForSaveRender(() => saveRef.current, `${target}:${part ?? ""}`);
+  };
+  const restoreSave = () => {
+    const original = saveOriginalRef.current;
+    saveOriginalRef.current = null;
+    setSavePart(null);
+    setSaving(false);
+    if (!original) return;
+    setTab(original.tab);
+    window.setTimeout(() => window.scrollTo({ top: original.scrollY }), 50);
+  };
+  const shootingUnavailable = !yahooPbpSupported ? (league === "one" ? "B.ONE では、まだ見られません。" : "このシーズンのデータには対応していません。") : undefined;
+  const saveChoices: ExportChoice[] = TAB_LABELS.flatMap((t) => {
+    const make = (key: string, label: string, part: string | null): ExportChoice => ({
+      key,
+      label,
+      targetRef: saveRef,
+      filename: "",
+      baseDate: { kind: "season", season, gameType: t.key === "scoringComposition" ? "regular" : gameType },
+      filenameOf: () => saveFilenameRef.current,
+      activate: () => showForSave(t.key, part),
+      disabledReason: t.key === "shooting" ? shootingUnavailable : undefined,
+    });
+    // Scoring % は3つのグラフを1つずつ選べる（1グラフ1枚）
+    if (t.key === "scoringComposition") return PLAYER_SHARE_GRAPHS.map((g) => make(`${t.key}:${g.key}`, `${t.label}：${g.name}`, g.key));
+    return [make(t.key, t.label, null)];
+  });
+  const saveDefaultKeys = tab === "scoringComposition" ? PLAYER_SHARE_GRAPHS.map((g) => `scoringComposition:${g.key}`) : [tab];
+  // 載せる人数の選択肢（画面に出している人数より少ないものだけ）
+  const saveRowChoices = [10, 20, 30].filter((n) => n < visibleCount);
 
   // フィルタバー（DESIGN.md 105章）。シューティングタブは表示（平均/合計）と選手の絞り込み
   // （登録区分・ポジション・クラブ・出場試合率）だけが有効で、試合種別・S軸は対象外（シーズン通算値のみ）
@@ -1368,6 +1451,7 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
         onClearAll={clearAllFilters}
         advancedExtra={statConditionsBarExtra(statConditions, setStatConditions, conditionItems, {
           defaultKey: "min",
+          summary: statConditionSummary,
           disabledReason:
             tab === "scoringComposition" ? `${CATEGORY_LABELS.scoringComposition}はグラフのため、スタッツの条件は表のタブでだけ効きます。` : undefined,
         })}
@@ -1384,12 +1468,45 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
         ))}
       </div>
 
-      {/* Scoring % は、見出しを保存の範囲（ShareGraphSave）の中に置く（読み込み中・使えないときだけここに出す） */}
+      {/* 保存（全チームスタッツと同じ形）: 保存の窓でタブ（Scoring % はグラフ）をチェックで選んで、1つ1枚で保存する */}
+      <ExportImageButton
+        multi
+        choicesLabel="保存するタブ"
+        choices={saveChoices}
+        defaultChoiceKey={saveDefaultKeys[0]}
+        defaultChoiceKeys={saveDefaultKeys}
+        restoreAfterSave={restoreSave}
+        options={
+          saveRowChoices.length > 0 ? (
+            <span className="export-option-group" role="group" aria-label="載せる行">
+              <span className="export-option-label">載せる行</span>
+              <button type="button" className={saveRows === null ? "active" : ""} onClick={() => setSaveRows(null)}>
+                画面と同じ（上位{visibleCount}人）
+              </button>
+              {saveRowChoices.map((n) => (
+                <button key={n} type="button" className={saveRows === n ? "active" : ""} onClick={() => setSaveRows(n)}>
+                  上位{n}人
+                </button>
+              ))}
+            </span>
+          ) : undefined
+        }
+        disabledReason={playersLoading || !players ? "データを読み込み中です。表が出てから保存してください。" : undefined}
+      />
+      {/* 選んだ人数より下の行は保存画像の中でだけ隠す（画面の表は変わらない） */}
+      {saveRows !== null && saveRows < visibleCount && (
+        <style>{`.export-rendering.players-save-target .players-save-table tbody tr:nth-child(n+${saveRows + 1}){display:none}`}</style>
+      )}
+      <div ref={saveRef} className={`player-save-target players-save-target${tab === "scoringComposition" ? " export-target-share" : ""}${saving ? " players-saving" : ""}`} data-save-key={saveKey}>
+      {/* Scoring % は、見出しをグラフの並び順の選択の下に置く（読み込み中・使えないときだけここに出す） */}
       {(tab !== "scoringComposition" || classBlocked || rookies.error || gameDataLoading || rookies.loading || classScope.loading) && (
         <ConditionTitle
           title={statsTitle.title}
           conditions={statsTitle.conditions}
-          statConditions={tab === "scoringComposition" ? undefined : statConditionsTitle(statConditions, conditionItems)}
+          exportTitle={exportTitle}
+          exportConditions={exportConditions}
+          statConditions={statConditionsShown}
+          statConditionsScreenOnly
         />
       )}
 
@@ -1443,14 +1560,8 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
                 }),
               ]}
             />
-            <ShareGraphSave
-              graphs={PLAYER_SHARE_GRAPHS}
-              title={statsTitle.title}
-              exportScope={`${season}シーズン`}
-              conditions={statsTitle.conditions}
-              baseDate={{ kind: "season", season, gameType: "regular" }}
-            >
-              {(show) => (
+            <ConditionTitle title={saveGraph ? `${statsTitle.title}　${saveGraph.name}` : statsTitle.title} conditions={statsTitle.conditions} exportTitle={exportTitle} exportConditions={exportConditions} />
+            {((show: (key: string) => boolean) => (
                 <>
                     {show("score") && (
                       <>
@@ -1493,8 +1604,7 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
                   {rookieKindOf(classificationFilter) === "rookie" && <p className="rule-change-footnote">※ {rookieNote(league)}</p>}
                   <ClassificationNotes filter={classificationFilter} scope="season" />
                 </>
-              )}
-            </ShareGraphSave>
+              ))(showGraph)}
           </>
         )
       ) : tab === "shooting" && !yahooPbpSupported ? (
@@ -1508,7 +1618,7 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
       ) : (
         <>
           <PlayerNamePool names={tableRows.map((r) => r.player.name)}>
-          <div className="table-scroll">
+          <div className="table-scroll players-save-table">
             <SortableTable
               rowNumbers
               key={`${tab}|${tab === "traditional" || tab === "advanced" ? recompute : false}`}
@@ -1519,6 +1629,10 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
               defaultSortDir={defaultSort.dir}
               linkTo={(r) => `/players/${r.player.playerId}`}
               limit={visibleCount}
+              onSortChange={(sv) => setSortInfo((prev) => {
+                const text = sortOrderLabel(sv.label, sv.dir === "desc");
+                return prev.tab === tab && prev.text === text ? prev : { tab, text };
+              })}
             />
           </div>
           </PlayerNamePool>
@@ -1544,6 +1658,7 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
           <ClassificationNotes filter={classificationFilter} scope="season" />
         </>
       )}
+      </div>
     </div>
   );
 }

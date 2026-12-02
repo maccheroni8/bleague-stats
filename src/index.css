@@ -10338,3 +10338,16 @@ table.sortable-table.lineup-search-table thead th:first-child {
 .starting-games-popover li {
   padding: 2px 0;
 }
+
+/* --- 全選手スタッツの保存画像（保存の窓でタブを選んで1枚ずつ。画面の見た目は変えず、保存画像のときだけ型を足す）--- */
+/* Scoring % のグラフは全チームスタッツと同じ幅に固定する */
+.export-rendering.players-save-target.export-target-share {
+  width: 1180px;
+  min-width: 0;
+}
+
+/* 保存の間だけ（画面の側）: グラフの枠を画像の中身と同じ幅（1180px − 左右の余白32px×2）にして、グラフを測り直させる */
+.players-save-target.export-target-share.players-saving:not(.export-rendering) {
+  width: 1116px;
+  max-width: none;
+}
