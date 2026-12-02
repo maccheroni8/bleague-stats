@@ -23,7 +23,6 @@ import {
   type TeamPerspective,
   type TeamTotals,
 } from "./teamStatsColumns";
-import { teamPeriodEffTotal } from "./teamSituationalPeriod";
 import { loadTeamPeriodSource, sumTeamPeriodTotals, type TeamPeriodSource, type TeamPeriodValue } from "./teamPeriodTotals";
 
 /** 1シーズンの区間の読み込みの状態 */
@@ -107,8 +106,8 @@ function allTeamsRowOf(row: SeasonPeriodRow, teamId: string, teamName: string): 
 /** 列の値の出し方。seasonStartYear は EFF の式（年度で違う）に使う */
 export type PeriodFormatter = (row: AllTeamsRow, seasonStartYear: number) => string;
 
-/** 全チームスタッツの列に無い列（シーズン別成績にはある）。BSR は相手のBLK、EFF は自チームの値で固定（今のシーズン別成績と同じ） */
-function extraFormatters(mode: SeasonDisplayMode, perspective: TeamPerspective, effByPerspective: boolean): Map<string, PeriodFormatter> {
+/** 全チームスタッツの列に無い列（シーズン別成績にはある）。BSR は相手のBLK、EFF は視点どおり（opp＝相手のEFF・+/-＝差） */
+function extraFormatters(mode: SeasonDisplayMode, perspective: TeamPerspective): Map<string, PeriodFormatter> {
   const m = new Map<string, PeriodFormatter>();
   m.set("G", (r) => String(r.gamesPlayed));
   m.set("BSR", (r) => {
@@ -121,13 +120,9 @@ function extraFormatters(mode: SeasonDisplayMode, perspective: TeamPerspective, 
     return perspective === "diff" ? formatSigned(v, d) : formatDecimal(v, d);
   });
   m.set("EFF", (r, seasonStartYear) => {
-    // Q別タブ（effByPerspective）だけ、視点（opp＝相手のEFF・+/-＝差）どおりに出す。順位が視点どおりの値で付くので、値もそろえる
-    if (effByPerspective) {
-      const col = buildEffColumn(mode, perspective, seasonStartYear);
-      return col.format?.(r) ?? String(col.sortValue(r));
-    }
-    const total = teamPeriodEffTotal(r.totals, false, seasonStartYear);
-    return mode === "total" ? formatDecimal(total, 0) : formatDecimal(r.gamesPlayed > 0 ? total / r.gamesPlayed : 0, 2);
+    // 視点（opp＝相手のEFF・+/-＝差）どおりに出す。順位が視点どおりの値で付くので、値もそろえる
+    const col = buildEffColumn(mode, perspective, seasonStartYear);
+    return col.format?.(r) ?? String(col.sortValue(r));
   });
   return m;
 }
@@ -140,8 +135,6 @@ export function seasonPeriodFormatters(
   mode: SeasonDisplayMode,
   perspective: TeamPerspective,
   foulSplit: boolean,
-  /** true なら EFF も視点どおりに出す（既定は自チームの値で固定。今のシーズン別成績と同じ） */
-  effByPerspective = false,
 ): Map<string, PeriodFormatter> {
   const m = new Map<string, PeriodFormatter>();
   const groups: Record<BoxscoreTabKey, ReturnType<typeof buildTraditionalColumns>> = {
@@ -154,7 +147,7 @@ export function seasonPeriodFormatters(
   for (const cols of [...Object.values(groups), buildPointsShareColumns(perspective)]) {
     for (const c of cols) if (!m.has(c.label)) m.set(c.label, (r) => c.format?.(r) ?? String(c.sortValue(r)));
   }
-  for (const [k, v] of extraFormatters(mode, perspective, effByPerspective)) m.set(k, v);
+  for (const [k, v] of extraFormatters(mode, perspective)) m.set(k, v);
   return m;
 }
 

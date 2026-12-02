@@ -53,6 +53,8 @@ export function buildSeasonClassRow(
 /** 区分の行で出せない列の名前（全チームスタッツの列のキー→見出し。BSR は相手のBLKなので区分では意味が変わるため同じく出さない） */
 function unavailableLabels(mode: SeasonDisplayMode, perspective: TeamPerspective, foulSplit: boolean): Set<string> {
   const labels = new Set<string>(["BSR"]);
+  // EFF は、相手の区分の選手の合計から式に入れる値がそろわないので、opp の視点では出さない（自チームの値を opp として出さないため）
+  if (perspective === "opp") labels.add("EFF");
   for (const cols of [
     buildTraditionalColumns(mode, perspective),
     buildAdvancedColumns(mode, perspective),

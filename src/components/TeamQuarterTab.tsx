@@ -83,7 +83,7 @@ export function TeamQuarterTab({
   const scopedLogs = useMemo(() => filterByGameType(logs ?? [], gameType), [logs, gameType]);
   const rows = useMemo(() => buildQuarterRows(season, source, sourceLoading, scopedLogs), [season, source, sourceLoading, scopedLogs]);
   const foulSplit = foulColumnsSplit([season]);
-  const formatters = useMemo(() => seasonPeriodFormatters(displayMode, perspective, foulSplit, true), [displayMode, perspective, foulSplit]);
+  const formatters = useMemo(() => seasonPeriodFormatters(displayMode, perspective, foulSplit), [displayMode, perspective, foulSplit]);
 
   const conditions = composeLabels(gameTypeLabels(gameType, season), displayModeLabels(displayMode));
   const axes = [gameTypeAxis(gameType, onGameTypeChange, season), displayModeAxis(displayMode, onDisplayModeChange)];

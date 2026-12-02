@@ -1,4 +1,5 @@
 import { seasonBoxColumnsWithFtrPpp } from "../lib/pppColumn";
+import { eff as effFormulaOf } from "../../shared/formulas";
 import { SaveMenu } from "../components/SaveMenu";
 import { AiExportButton } from "../components/AiExportButton";
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
@@ -1206,10 +1207,33 @@ const TEAM_SEASON_TRADITIONAL_COLUMNS: TeamSeasonBoxColumn[] = [
   {
     key: "eff",
     label: "EFF",
-    format: (r, _m, mode) =>
-      formatDecimal(
-        mode === "total" ? r.team.advanced.eff * r.team.gamesPlayed : r.team.advanced.eff,
-        mode === "total" ? 0 : 2,
+    // opp＝相手のEFF（同じ式に相手の値を入れる。BSR・TFは相手側の値）、+/-＝自チーム−相手。順位は視点どおりの値で付くので、値もそろえる
+    format: (r, m, mode, p) =>
+      formatTeamSeasonCountPerspective(
+        r.team.advanced.eff * r.team.gamesPlayed,
+        effFormulaOf(
+          Number(r.season.split("-")[0]),
+          {
+            pts: m.oppPts,
+            ast: m.oppAst,
+            blk: m.oppBlk,
+            stl: m.oppStl,
+            reb: m.oppOreb + m.oppDreb,
+            tov: m.oppTov,
+            pf: m.oppPf,
+            fgm: m.oppFgm,
+            fga: m.oppFga,
+            ftm: m.oppFtm,
+            fta: m.oppFta,
+            foulsDrawn: m.oppFoulsDrawn,
+            blockedAgainst: r.team.totals.blk,
+            technicalFouls: m.oppTechnicalFouls,
+          },
+          1,
+        ),
+        r.team.gamesPlayed,
+        mode,
+        p,
       ),
   },
   {
