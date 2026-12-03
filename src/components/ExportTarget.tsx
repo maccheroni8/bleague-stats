@@ -40,13 +40,19 @@ function ExportFooter({ baseDate }: { baseDate: BaseDateSpec }) {
  * （上端の帯・アカウント名・白い背景・注記の要点化）は保存のときに複製側へ足す `.export-rendering` の側で切り替える。
  * PC幅では `.export-wide`（保存画像と同じ文字の大きさ・列の幅。スマホ幅は従来のスマホ向けの表示）。
  */
-export const ExportTarget = forwardRef<HTMLDivElement, { className?: string; baseDate?: BaseDateSpec; children: ReactNode }>(function ExportTarget(
-  { className, baseDate, children },
-  ref,
-) {
+export const ExportTarget = forwardRef<
+  HTMLDivElement,
+  {
+    className?: string;
+    baseDate?: BaseDateSpec;
+    /** 保存画像だけ、データの基準日の右に書く短い注記（表に `.rank-row-current` の行が写るときだけ。画面には出さない。DESIGN.md 495章） */
+    footerNote?: string;
+    children: ReactNode;
+  }
+>(function ExportTarget({ className, baseDate, footerNote, children }, ref) {
   const wide = useMediaQuery(EXPORT_WIDE_QUERY);
   return (
-    <div ref={ref} className={`export-target${wide ? " export-wide" : ""}${className ? ` ${className}` : ""}`}>
+    <div ref={ref} className={`export-target${wide ? " export-wide" : ""}${className ? ` ${className}` : ""}`} data-footer-note={footerNote}>
       {children}
       {baseDate && <ExportFooter baseDate={baseDate} />}
     </div>

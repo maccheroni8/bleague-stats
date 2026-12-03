@@ -353,6 +353,16 @@ function prepareClone(doc: Document, clonedEl: HTMLElement, options: ExportOptio
     footer.prepend(date);
   }
   date.textContent = baseDateFooterText(options.baseDate);
+  // 基準日の右の注記（歴代の今季の行の塗りの説明など。DESIGN.md 495章）。塗った行が画像に写るときだけ
+  const note = clonedEl.dataset.footerNote;
+  const top10 = clonedEl.classList.contains("export-top10");
+  const markedShown = Array.from(clonedEl.querySelectorAll(".rank-row-current")).some((tr) => !(top10 && tr.classList.contains("rank-row-beyond10")));
+  if (note && markedShown && !footer.querySelector(".export-footer-note")) {
+    const span = doc.createElement("span");
+    span.className = "export-footer-note";
+    span.textContent = note;
+    date.after(span);
+  }
   // クラッチタイムの条件のときだけ、フッターの1行目に定義を書く（設計書387章）
   if (clonedEl.querySelector("[data-clutch-time]") && !footer.querySelector(".export-footer-definition")) {
     const def = doc.createElement("span");

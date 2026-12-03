@@ -39,19 +39,15 @@ export function useAllTimeSeasons(league: League): string[] | null {
   return useMemo(() => (seasons ? leagueSeasonEntries(league, seasons).filter((s) => s.hasCompletedGames).map((s) => s.season) : null), [seasons, league]);
 }
 
-/** シーズンの書き方。今季（シーズン途中）は「（途中）」を付ける */
-export function allTimeSeasonText(season: string): string {
-  return isPastSeason(season) ? season : `${season}（途中）`;
-}
+/** 今季（シーズン途中）の行は「（途中）」と書かず、行を薄い色で塗る（画面・保存画像。DESIGN.md 495章） */
+const currentRowClass = (r: { season: string }): string | undefined => (isPastSeason(r.season) ? undefined : "rank-row-current");
 
-/** 表のシーズンの列。年度は折り返さず、狭い画面では「（途中）」の前で折り返す */
+/** 保存画像の左下（データの基準日の行）に書く注記。今季の行が画像に入るときだけ lib/exportImage.ts が足す */
+export const ALLTIME_CURRENT_ROW_NOTE = "薄い色の行は今季（シーズン途中）";
+
+/** 表のシーズンの列（年度は折り返さない） */
 function AllTimeSeasonCell({ season }: { season: string }) {
-  return (
-    <>
-      <span className="rank-season-year">{season}</span>
-      {!isPastSeason(season) && <span className="rank-season-year">（途中）</span>}
-    </>
-  );
+  return <span className="rank-season-year">{season}</span>;
 }
 
 /** 1つの季の集めた結果 */
@@ -205,6 +201,7 @@ export function PlayerAllTimeRanking({
           <ExportTarget
             ref={exportRef}
             baseDate={{ kind: "allTime", gameType: "regular" }}
+            footerNote={ALLTIME_CURRENT_ROW_NOTE}
             className={`export-target-compact export-target-rankings-player export-target-teamcol export-target-seasoncol${relatedLabels ? " export-target-related" : ""}${relatedLabels && relatedLabels.length >= 3 ? " export-target-related3" : ""}`}
           >
             <ConditionTitle title={title} conditions={conditions} exportTitle={exportTitle} exportConditions={exportConditions} statConditions={statConditions} />
@@ -233,6 +230,7 @@ export function PlayerAllTimeRanking({
               avatar={(r) => <PlayerPhoto playerId={r.playerId} size={56} className="player-cell-photo" placeholder season={r.season} teamId={r.teamId} />}
               teamCol={{ abbr: (r) => teamShortName(r.teamId, r.teamName) }}
               seasonCol={(r) => <AllTimeSeasonCell season={r.season} />}
+              rowClass={currentRowClass}
               nameLineFirst
               limit={ALLTIME_TOP_N}
               compact
@@ -334,7 +332,7 @@ export function TeamAllTimeRanking({
       ) : (
         <>
           <ExportImageButton targetRef={exportRef} filename={filename} baseDate={{ kind: "allTime", gameType: "regular" }} ranking={{ media: "ロゴ", unit: "チーム", top: ALLTIME_TOP_N }} />
-          <ExportTarget ref={exportRef} baseDate={{ kind: "allTime", gameType: "regular" }} className="export-target-compact export-target-rankings-team export-target-seasoncol">
+          <ExportTarget ref={exportRef} baseDate={{ kind: "allTime", gameType: "regular" }} footerNote={ALLTIME_CURRENT_ROW_NOTE} className="export-target-compact export-target-rankings-team export-target-seasoncol">
             <ConditionTitle title={title} conditions={conditions} statConditions={statConditions} />
             <RankedList
               statScope="team"
@@ -349,6 +347,7 @@ export function TeamAllTimeRanking({
               chipColor={(r) => teamChipColor(r.teamId, teamColors)}
               avatar={(r) => <TeamLogo teamId={r.teamId} size={48} />}
               seasonCol={(r) => <AllTimeSeasonCell season={r.season} />}
+              rowClass={currentRowClass}
               limit={ALLTIME_TOP_N}
               compact
             />

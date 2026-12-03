@@ -10412,7 +10412,8 @@ table.sortable-table.lineup-search-table thead th:first-child {
   --export-rank-width: 800px;
 }
 .export-wide.export-target-rankings-team.export-target-seasoncol {
-  --export-rank-width: 680px;
+  /* ロゴなしの画像で、長いクラブ名（名古屋ダイヤモンドドルフィンズ）と試合数・勝敗が1行に収まる幅（DESIGN.md 495章） */
+  --export-rank-width: 720px;
 }
 .export-rendering.export-target-seasoncol .rankings-table th.rank-season-head {
   width: 150px;
@@ -10435,4 +10436,32 @@ table.sortable-table.lineup-search-table thead th:first-child {
 .export-target.export-target-share.teams-saving:not(.export-rendering) {
   width: 1116px;
   max-width: none;
+}
+
+/* 歴代シーズン最高（DESIGN.md 495章）: 今季（シーズン途中）の行を薄い青で塗る。上位3緑・下位3赤（--tier-*）と、チームカラーの札に
+ * まぎれない色相にし、文字の色はそのまま読める薄さにする。ライト・ダーク・保存画像（白い背景）で1色ずつ持つ（color-mix は使わない） */
+:root {
+  --current-season-row-bg: #e6effa;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --current-season-row-bg: #1e2a3a;
+  }
+}
+:root[data-theme="dark"] {
+  --current-season-row-bg: #1e2a3a;
+}
+.export-rendering {
+  --current-season-row-bg: #e3edf9;
+}
+table.rankings-table tbody tr.rank-row-current > td {
+  background-color: var(--current-season-row-bg);
+}
+/* 保存画像の左下: データの基準日の右に注記（lib/exportImage.ts が足す）。アカウント名は右端のまま */
+.export-rendering .export-footer-note {
+  margin-right: auto;
+  color: #1a1a1a;
+  background: var(--current-season-row-bg);
+  padding: 1px 8px;
+  border-radius: 4px;
 }

@@ -110,6 +110,8 @@ export interface RankedListProps<T> {
   teamCol?: { abbr: (row: T) => string | undefined; subWide?: (row: T) => ReactNode };
   /** 指定時、名前（とチームの列）の右に「シーズン」の列を出す（歴代のシーズン成績。1行＝1シーズン。DESIGN.md 494章） */
   seasonCol?: (row: T) => ReactNode;
+  /** 行に付けるクラス（歴代の今季の行を薄い色で塗る `rank-row-current` など。DESIGN.md 495章） */
+  rowClass?: (row: T) => string | undefined;
   /** 保存画像だけ、表の名前を1行にする（長い名前は字を小さくする。画面は変えない。DESIGN.md 419・472章） */
   nameLineFirst?: boolean;
   /** 前シーズン比較で「差」で並べているとき、その向き（"desc"＝大きい順・"asc"＝小さい順）を親に知らせる（差で並べていなければ null）。保存画像のサブタイトルに書くため */
@@ -151,6 +153,7 @@ export function RankedList<T>({
   related,
   teamCol,
   seasonCol,
+  rowClass,
   nameLineFirst,
   onDiffSort,
 }: RankedListProps<T>) {
@@ -319,7 +322,7 @@ export function RankedList<T>({
                 </span>
               ) : null;
             return (
-              <tr key={rowKey(row)} className={i >= cut10.shown ? "rank-row-beyond10" : undefined}>
+              <tr key={rowKey(row)} className={[i >= cut10.shown ? "rank-row-beyond10" : "", rowClass?.(row) ?? ""].filter(Boolean).join(" ") || undefined}>
                 <td
                   className={`align-right rank-cell${accent ? " row-accent-cell" : ""}`}
                   style={accent ? ({ "--team-color": accent } as CSSProperties) : undefined}
