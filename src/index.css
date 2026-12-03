@@ -10430,3 +10430,9 @@ table.sortable-table.lineup-search-table thead th:first-child {
 .export-rendering.export-target-rankings-player.export-target-teamcol.export-target-seasoncol .rankings-table td.rank-season-cell {
   font-size: 22px;
 }
+
+/* 全チームスタッツの Scoring % も同じ: 保存の間だけ（画面の側）グラフの枠を画像の中身と同じ 1116px にして測り直させる */
+.export-target.export-target-share.teams-saving:not(.export-rendering) {
+  width: 1116px;
+  max-width: none;
+}
