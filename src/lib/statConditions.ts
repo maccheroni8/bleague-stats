@@ -315,7 +315,7 @@ export interface MergedLabelOptions {
 
 /**
  * ランキングのタイトルに書く条件。同じ項目（略語で同じ名前）の条件は1つにまとめる:
- * 下限だけ「3PM 1.0以上」・下限と上限「3PM 1.0〜1.49」・上限だけ「3PM 1.49以下」。掲載基準の下限を外していて、同じ項目の条件がほかに無いときは「掲載基準なし」。
+ * 下限だけ「3PM 1.0以上」・下限と上限「3PM 1.0〜1.49」・上限だけ「3PM 1.49以下」（条件の合わせ方が「どれか」のときはまとめず1つずつ）。掲載基準の下限を外していて、同じ項目の条件がほかに無いときは「掲載基準なし」。
  * criterion＝掲載基準の項目の分（出場率と並べて書く）、others＝ほかのスタッツの条件
  */
 export function mergedStatConditionParts<R>(state: StatConditionsState, items: readonly StatConditionItem<R>[], opts: MergedLabelOptions = {}): { criterion: string[]; others: string[] } {
@@ -339,7 +339,8 @@ export function mergedStatConditionParts<R>(state: StatConditionsState, items: r
       rankLabels.push(`${label} ${threshold}位以上`);
       continue;
     }
-    const id = opts.mergeByKey ? `key:${item.key}` : label;
+    // 「どれか」（match=any）のときは、同じ項目の下限と上限をまとめると意味が変わる（3以上 または 5以下 は範囲ではない）ので、条件ごとに1つずつ書く
+    const id = state.match === "any" ? `any:${groups.length}` : opts.mergeByKey ? `key:${item.key}` : label;
     let g = groups.find((x) => x.id === id);
     if (!g) {
       g = { id, label, item, lower: null, upper: null, shown: false };

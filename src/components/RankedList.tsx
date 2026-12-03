@@ -108,6 +108,8 @@ export interface RankedListProps<T> {
    * セル全体をチームの色で塗る。名前の下には subWide（ポジション・試合数・継続／移籍）を小さく出す。スマホ幅は今までどおり subLabel（チーム・ポジション・試合数）
    */
   teamCol?: { abbr: (row: T) => string | undefined; subWide?: (row: T) => ReactNode };
+  /** 指定時、名前（とチームの列）の右に「シーズン」の列を出す（歴代のシーズン成績。1行＝1シーズン。DESIGN.md 494章） */
+  seasonCol?: (row: T) => ReactNode;
   /** 保存画像だけ、表の名前を1行にする（長い名前は字を小さくする。画面は変えない。DESIGN.md 419・472章） */
   nameLineFirst?: boolean;
   /** 前シーズン比較で「差」で並べているとき、その向き（"desc"＝大きい順・"asc"＝小さい順）を親に知らせる（差で並べていなければ null）。保存画像のサブタイトルに書くため */
@@ -148,6 +150,7 @@ export function RankedList<T>({
   tieExpandMax,
   related,
   teamCol,
+  seasonCol,
   nameLineFirst,
   onDiffSort,
 }: RankedListProps<T>) {
@@ -253,6 +256,7 @@ export function RankedList<T>({
             <th className="align-right">#</th>
             <th className="align-left">名前</th>
             {teamCol && <th className="rank-team-col rank-team-head">チーム</th>}
+            {seasonCol && <th className="align-left rank-season-col rank-season-head">シーズン</th>}
             {related && <th className="align-right rank-related-col rank-related-head">
                 <span className="rank-rel-screen">{related.labels.join("／")}</span>
                 <span className="rank-rel-export">{related.labels.join(" / ")}</span>
@@ -406,6 +410,7 @@ export function RankedList<T>({
                     </span>
                   </td>
                 )}
+                {seasonCol && <td className="align-left rank-season-col rank-season-cell">{seasonCol(row)}</td>}
                 {related && (
                   <td className="align-right rank-related-col rank-related">
                     <span className="rank-rel-screen">{relatedValues ? relatedValues.join("／") : "-"}</span>

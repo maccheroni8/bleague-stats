@@ -10387,3 +10387,46 @@ table.sortable-table.lineup-search-table thead th:first-child {
     gap: 10px 10px;
   }
 }
+
+/* 歴代シーズン最高（DESIGN.md 494章）のシーズンの列。スマホ幅は「（途中）」の前で折り返してよい（年度は折り返さない）。
+ * PC幅の画面と保存画像は1行に収め、列の分だけ表の幅を広げる（名前の列の幅は通常のランキングと同じ） */
+.rankings-table th.rank-season-head {
+  width: 70px;
+}
+.rankings-table .rank-season-year {
+  white-space: nowrap;
+}
+.rankings-table td.rank-season-cell {
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--muted);
+}
+.export-wide .rankings-table th.rank-season-head {
+  width: 124px;
+}
+.export-wide .rankings-table td.rank-season-cell {
+  font-size: var(--export-rank-sub);
+  white-space: nowrap;
+}
+.export-wide.export-target-rankings-player.export-target-seasoncol {
+  --export-rank-width: 800px;
+}
+.export-wide.export-target-rankings-team.export-target-seasoncol {
+  --export-rank-width: 680px;
+}
+.export-rendering.export-target-seasoncol .rankings-table th.rank-season-head {
+  width: 150px;
+}
+.export-rendering.export-target-seasoncol .rankings-table td.rank-season-cell {
+  font-size: 17px;
+  color: #333;
+}
+.export-rendering.export-target-rankings-player.export-target-teamcol.export-target-seasoncol {
+  --export-rank-width: 1030px;
+}
+.export-rendering.export-target-rankings-player.export-target-teamcol.export-target-seasoncol .rankings-table th.rank-season-head {
+  width: 190px;
+}
+.export-rendering.export-target-rankings-player.export-target-teamcol.export-target-seasoncol .rankings-table td.rank-season-cell {
+  font-size: 22px;
+}
