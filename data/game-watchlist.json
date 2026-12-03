@@ -9,7 +9,7 @@
       "reason": "3Q残り0:01、宇都宮の交代の間にフリースローが挟まる（比江島のOUTがフリースローのあとに記録されている）",
       "foundAt": "2026-10-04",
       "watchUntil": "2026-12-03",
-      "status": "watching",
+      "status": "changed",
       "check": "orderRepairs",
       "diagnosisAtFound": {
         "warnings": 3,
@@ -30,7 +30,8 @@
             "plusMinusMismatches": 0
           }
         }
-      ]
+      ],
+      "closedAt": "2026-12-04"
     },
     {
       "scheduleKey": "506406",
@@ -39,14 +40,15 @@
       "reason": "OT2の交代が0:00で記録されている（実際は残り0.9秒で富樫がIN）",
       "foundAt": "2026-10-04",
       "watchUntil": "2026-12-03",
-      "status": "watching",
+      "status": "no-change",
       "diagnosisAtFound": {
         "warnings": 0,
         "orderRepairs": 0,
         "unreconstructedSeconds": 0,
         "plusMinusMismatches": 0
       },
-      "history": []
+      "history": [],
+      "closedAt": "2026-12-04"
     },
     {
       "scheduleKey": "506427",
@@ -87,7 +89,7 @@
       "reason": "2Q残り3:10、千葉Jの交代の間にフリースローが挟まる",
       "foundAt": "2026-10-04",
       "watchUntil": "2026-12-03",
-      "status": "watching",
+      "status": "no-change",
       "check": "orderRepairs",
       "diagnosisAtFound": {
         "warnings": 0,
@@ -95,7 +97,8 @@
         "unreconstructedSeconds": 0,
         "plusMinusMismatches": 0
       },
-      "history": []
+      "history": [],
+      "closedAt": "2026-12-04"
     },
     {
       "scheduleKey": "505524",
@@ -104,7 +107,7 @@
       "reason": "4Q残り1:31、横浜Eの交代の間にフリースローが挟まる",
       "foundAt": "2026-10-04",
       "watchUntil": "2026-12-03",
-      "status": "watching",
+      "status": "no-change",
       "check": "orderRepairs",
       "diagnosisAtFound": {
         "warnings": 0,
@@ -112,7 +115,8 @@
         "unreconstructedSeconds": 0,
         "plusMinusMismatches": 0
       },
-      "history": []
+      "history": [],
+      "closedAt": "2026-12-04"
     },
     {
       "scheduleKey": "506417",
