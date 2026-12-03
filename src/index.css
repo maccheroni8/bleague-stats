@@ -10415,21 +10415,47 @@ table.sortable-table.lineup-search-table thead th:first-child {
   /* ロゴなしの画像で、長いクラブ名（名古屋ダイヤモンドドルフィンズ）と試合数・勝敗が1行に収まる幅（DESIGN.md 495章） */
   --export-rank-width: 720px;
 }
-.export-rendering.export-target-seasoncol .rankings-table th.rank-season-head {
-  width: 150px;
+/* 歴代の保存画像（DESIGN.md 496章）。画面は変えず、.export-rendering の中だけ。シーズンの文字は4種類とも22px。
+ * シーズンの列は左寄せで、左の余白（--season-pad）と列の幅（--season-w）を「左の列の端→シーズン」と「シーズン→値」の間隔が同じになるように決める
+ * （シーズン「2026-27」22px は約80px、値の文字の左端は値の列の左端から offV。列の幅 = 2×間隔 − offV + 80 ＋ 札の内側の余白） */
+.export-rendering.export-target-seasoncol .rankings-table th.rank-season-head,
+.export-rendering.export-target-seasoncol .rankings-table td.rank-season-cell {
+  width: var(--season-w, 150px);
+  padding-left: var(--season-pad, 12px);
+  padding-right: 0;
+  text-align: left;
 }
 .export-rendering.export-target-seasoncol .rankings-table td.rank-season-cell {
-  font-size: 17px;
+  font-size: 22px;
   color: #333;
 }
+/* 個人・写真あり: 札→シーズン・シーズン→値をどちらも約60px（値の列150px・値30pxの文字の左端は列から約36px） */
 .export-rendering.export-target-rankings-player.export-target-teamcol.export-target-seasoncol {
-  --export-rank-width: 1030px;
+  --export-rank-width: 1000px;
+  --season-w: 157px;
+  --season-pad: 53px;
 }
-.export-rendering.export-target-rankings-player.export-target-teamcol.export-target-seasoncol .rankings-table th.rank-season-head {
-  width: 190px;
+/* 個人・写真なし: 名前の列を詰める（最も長い名前〔20px〕のあとに写真ありと同じくらいの余白）。間隔は約44px */
+.export-rendering.export-plain.export-target-rankings-player.export-target-teamcol.export-target-seasoncol {
+  --export-rank-width: 700px;
+  --season-w: 129px;
+  --season-pad: 37px;
 }
-.export-rendering.export-target-rankings-player.export-target-teamcol.export-target-seasoncol .rankings-table td.rank-season-cell {
-  font-size: 22px;
+/* チーム: チーム名・値を22px（試合数・勝敗13pxとの差をはっきり）。名前の列の端→シーズン・シーズン→値をどちらも約51px（チームの表のシーズンは約86px） */
+.export-rendering.export-target-rankings-team.export-target-seasoncol {
+  --export-rank-name: 22px;
+  --export-rank-sub: 13px;
+  --export-rank-value: 22px;
+  --export-rank-width: 760px;
+  --season-w: 130px;
+  --season-pad: 39px;
+}
+/* チーム・ロゴなし: 札（チームカラーの塗り）の上下を広げ、長いクラブ名でも試合数・勝敗と1行に収まる幅 */
+.export-rendering.export-plain.export-target-rankings-team.export-target-seasoncol {
+  --export-rank-width: 840px;
+}
+.export-rendering.export-plain.export-plain-team.export-target-seasoncol .rank-name[style*="--team-color"] {
+  padding: 8px 14px;
 }
 
 /* 全チームスタッツの Scoring % も同じ: 保存の間だけ（画面の側）グラフの枠を画像の中身と同じ 1116px にして測り直させる */
