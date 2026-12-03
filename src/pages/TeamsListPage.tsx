@@ -644,10 +644,13 @@ function AllTeamsStatsTab({ season, league }: { season: string; league: League }
   });
   const originalSaveTab = useRef<TeamsBoxTab | null>(null);
   const saveFilenameRef = useRef("");
+  /** 保存の途中か（Scoring % のグラフは画面の枠の幅を測って描くので、保存の間だけ枠を画像と同じ幅にして、スマホ幅からでも PC 幅と同じ画像にする。全選手スタッツと同じ） */
+  const [saving, setSaving] = useState(false);
   const restoreSaveTab = useCallback(() => {
     if (originalSaveTab.current) setBoxTab(originalSaveTab.current);
     originalSaveTab.current = null;
     setOcSavePart(null);
+    setSaving(false);
   }, [setBoxTab]);
 
   // 選んだ条件（シチュエーション別のフィルタ・試合区分）に当てはまる、チームごとの試合ログ。表の集計と Periods の区間別の得点が同じ試合を使う
@@ -1276,6 +1279,7 @@ function AllTeamsStatsTab({ season, league }: { season: string; league: League }
       filenameOf: () => saveFilenameRef.current,
       activate: async () => {
         if (originalSaveTab.current === null) originalSaveTab.current = boxTabRef.current;
+        setSaving(true);
         setOcSavePart(part);
         if (boxTabRef.current !== t.key) setBoxTab(t.key);
         await waitForSaveTab(t.key, part);
@@ -1391,7 +1395,7 @@ function AllTeamsStatsTab({ season, league }: { season: string; league: League }
         restoreAfterSave={restoreSaveTab}
         disabledReason={gameLogsLoading || !gameLogsByTeam ? "データを読み込み中です。表が出てから保存してください。" : undefined}
       />
-      <StatsExportTarget enabled={boxTab !== "foreignPlayers"} className={boxTab === "scoringComposition" ? "export-target-share" : "export-target-standings"} exportRef={exportRef} baseDate={{ kind: "season", season, gameType }}>
+      <StatsExportTarget enabled={boxTab !== "foreignPlayers"} className={boxTab === "scoringComposition" ? `export-target-share${saving ? " teams-saving" : ""}` : "export-target-standings"} exportRef={exportRef} baseDate={{ kind: "season", season, gameType }}>
       {!(boxTab === "foreignPlayers" && foreignRows) && (
         <ConditionTitle
           title={statsTitle.title}

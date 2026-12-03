@@ -10387,3 +10387,9 @@ table.sortable-table.lineup-search-table thead th:first-child {
     gap: 10px 10px;
   }
 }
+
+/* 全チームスタッツの Scoring % も同じ: 保存の間だけ（画面の側）グラフの枠を画像の中身と同じ 1116px にして測り直させる */
+.export-target.export-target-share.teams-saving:not(.export-rendering) {
+  width: 1116px;
+  max-width: none;
+}
