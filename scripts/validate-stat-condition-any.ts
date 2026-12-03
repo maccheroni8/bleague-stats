@@ -1,6 +1,6 @@
 // スタッツの条件の書き方（DESIGN.md 494章）: 合わせ方が「すべて」のときは同じ項目の以上・以下を「3PM 3〜5」の範囲にまとめ、
 // 「どれか」のときはまとめずに「3PM 3以上 または 3PM 5以下」と1つずつ書く（1試合記録・シーズン成績・達成記録で同じ）
-import { mergedStatConditionLabels, statConditionJoiner, type StatConditionItem, type StatConditionsState } from "../src/lib/statConditions";
+import { mergedStatConditionLabels, statConditionJoiner, type StatConditionItem, type StatConditionsState } from "../src/lib/statConditions.ts";
 
 type Row = { tpm: number; pts: number };
 const item = (key: keyof Row, label: string): StatConditionItem<Row> => ({
@@ -10,7 +10,7 @@ const item = (key: keyof Row, label: string): StatConditionItem<Row> => ({
   kind: "count",
   unit: "",
   suffix: "",
-  display: (r) => String(r[key]),
+  display: (r: Row) => String(r[key]),
 });
 const ITEMS = [item("tpm", "3PM"), item("pts", "PTS")];
 
