@@ -492,8 +492,14 @@ console.log("9. ランキング（B.ONE のシーズン成績・1試合記録）
   }
   // 集計の呼び出しにリーグが渡っている（今季も前季の比較も）
   const hookCalls = text.match(/use(Player|Team)SeasonRanking\(/g)?.length ?? 0;
-  const hookWithLeague = text.match(/\}, \{ league(?:, foulIndex)? \}\);|league(?:, foulIndex)? \},\n  \);/g)?.length ?? 0;
+  // 条件をまとめた変数（teamParams など。歴代と同じ条件を渡すため。494章）を渡す形も数える
+  const hookWithLeague = text.match(/(?:\}|Params), \{ league(?:, foulIndex)? \}\);|league(?:, foulIndex)? \},\n  \);/g)?.length ?? 0;
   check(hookCalls === 4 && hookWithLeague >= 4, `集計フックの呼び出し ${hookCalls}か所のうち、リーグを渡しているのは ${hookWithLeague}か所`);
+  // 歴代シーズン最高（494章）の季ごとの集計にもリーグが渡っている
+  const allTimeText = sources.get("src/components/AllTimeSeasonRanking.tsx")?.getFullText() ?? "";
+  const allTimeCalls = allTimeText.match(/use(Player|Team)SeasonRanking\(/g)?.length ?? 0;
+  const allTimeWithLeague = allTimeText.match(/use(?:Player|Team)SeasonRanking\([^;]*\{ league(?:, foulIndex)? \}\)/g)?.length ?? 0;
+  check(allTimeCalls === 2 && allTimeWithLeague === 2, `歴代: 集計フックの呼び出し ${allTimeCalls}か所のうち、リーグを渡しているのは ${allTimeWithLeague}か所`);
   // 段階2-A: 勝負所・アシストペア・達成記録・On/Off も、範囲は B.ONE ではシーズンだけ（通算・歴代・1試合〔歴代〕は選べない）。区画はリーグで作り直す
   for (const comp of ["PlayerClutchRanking", "AssistPairRanking", "PlayerThresholdRanking", "PlayerLineupRanking"]) {
     check(new RegExp(`<${comp}\\s+key=\\{`).test(text), `${comp} にリーグの鍵（key）が渡っていない`);
