@@ -37,6 +37,16 @@ export const TEAM_COLOR_OVERRIDES: Record<string, { primary?: string; secondary?
   // 名古屋ダイヤモンドドルフィンズ: 公式のメインはドルフィンズレッド。ユーザー指定で #CD1B2F（自動抽出は橙 #f0a000 が主。DESIGN.md 369章）。
   // 保存画像の塗り（teamChipColors.ts の TEAM_CHIP_OVERRIDES）と同じ値。副の色は自動抽出（赤 #e00010）のまま
   "729": { primary: "#CD1B2F" },
+  // 2026-12-05 ユーザー指定: B.ONE（旧B2）の8クラブ。自動抽出の色が公式の色と違う・ほかのクラブと同じ色になっていたため。
+  // 黒の2クラブと山形は見えやすさの確認（輝度35未満は不可）に通らないので、確認済みの公式色として通さずに使う
+  "708": { primary: "#004097" }, // 青森ワッツ
+  "710": { primary: "#5C068C", skipLegibilityCheck: true }, // 山形ワイヴァンズ（札の文字は白。teamChipColors.ts。暗めで確認に通らないので通さない）
+  "711": { primary: "#B84C97" }, // 福島ファイヤーボンズ
+  "719": { primary: "#A01E23" }, // バンビシャス奈良
+  "725": { primary: "#000000", skipLegibilityCheck: true }, // 鹿児島レブナイズ（黒）
+  "1363": { primary: "#000000", skipLegibilityCheck: true }, // 岐阜スゥープス（黒）
+  "1639": { primary: "#00479D" }, // トライフープ岡山（札の文字は白）
+  "2727": { primary: "#0D3F98" }, // 立川ダイス（札の文字は白）
 };
 
 /**

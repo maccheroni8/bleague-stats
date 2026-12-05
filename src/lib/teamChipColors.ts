@@ -22,6 +22,10 @@ export const TEAM_CHIP_OVERRIDES: Record<string, { bg?: string; ink?: "#ffffff" 
   "721": { ink: "#ffffff" }, // 広島ドラゴンフライズ
   "699": { ink: "#ffffff" }, // 京都ハンナリーズ（背景はロゴの色のまま、文字を白）
   "1638": { ink: "#ffffff" }, // 佐賀バルーナーズ
+  "710": { ink: "#ffffff" }, // 山形ワイヴァンズ（2026-12-05 ユーザー指定）
+  "1639": { ink: "#ffffff" }, // トライフープ岡山（同）
+  "2727": { ink: "#ffffff" }, // 立川ダイス（同）
+  "750": { ink: "#ffffff" }, // 金沢サムライズ（同。明るい金色に白で差は小さいが、ユーザーの判断）
 };
 
 /**
