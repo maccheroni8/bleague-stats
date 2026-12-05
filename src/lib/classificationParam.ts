@@ -3,10 +3,8 @@ import {
   CLASSIFICATION_URL_ALIASES,
   classTokens,
   composeGroupFilter,
-  isRookieFilter,
   joinClassTokens,
   ROOKIE_TOKEN,
-  YOUTH_TOKEN,
   rookieKindOf,
   type ClassificationGroup,
   type ClassificationGroupFilter,
@@ -28,13 +26,14 @@ function classificationCodec<T extends string>(withRookie: boolean): UrlCodec<T>
       if (raw === null) return undefined;
       const parts = raw.split(",").map((x) => fromUrl.get(x) ?? x);
       const tokens = parts.filter((x) => CLASSIFICATION_GROUP_OPTIONS.includes(x as ClassificationGroup));
-      const rookie = withRookie ? (parts.includes(ROOKIE_TOKEN) ? "rookie" : parts.includes(YOUTH_TOKEN) ? "youth" : false) : false;
+      // ユース育成特別枠の絞り込みは選べなくした（設計書 502章）。古いリンク・保存した検索条件の youth は外して読む
+      const rookie = withRookie && parts.includes(ROOKIE_TOKEN) ? "rookie" : false;
       if (tokens.length === 0 && !rookie) return raw === "all" ? ("all" as T) : undefined;
       return composeGroupFilter(joinClassTokens(tokens), rookie) as T;
     },
     write: (p, v) => {
       if (v === "all") return;
-      const names = [...classTokens(v).map((t) => CLASSIFICATION_URL_ALIASES[t]), ...(withRookie && isRookieFilter(v) ? [rookieKindOf(v) === "youth" ? YOUTH_TOKEN : ROOKIE_TOKEN] : [])];
+      const names = [...classTokens(v).map((t) => CLASSIFICATION_URL_ALIASES[t]), ...(withRookie && rookieKindOf(v) === "rookie" ? [ROOKIE_TOKEN] : [])];
       if (names.length > 0) p.set("cls", names.join(","));
     },
   };

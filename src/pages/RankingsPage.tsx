@@ -48,7 +48,7 @@ import { FilterBar } from "../components/FilterBar";
 import {
   classificationAxis,
   rookieAxis,
-  youthAxis,
+ 
   displayModeAxis,
   gameTypeAxis,
   multiSelectAxis,
@@ -1299,7 +1299,6 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
   const playerFilterAxes: FilterAxis[] = [
     classificationAxis(selectedGroup, setSelectedGroup, { season }),
     rookieAxis(selectedGroup, setSelectedGroup, { disabledReason: rookieSupported ? undefined : ROOKIE_UNSUPPORTED_REASON }),
-    youthAxis(selectedGroup, setSelectedGroup, { disabledReason: rookieSupported ? undefined : ROOKIE_UNSUPPORTED_REASON }),
     multiSelectAxis({
       id: "position",
       label: "ポジション",

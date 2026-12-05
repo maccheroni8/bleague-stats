@@ -241,7 +241,7 @@ B.LEAGUE（B.PREMIER優先）の個人用スタッツサイト。設計と各機
 - 485章: **比較のリーグ平均は、枠の条件で絞った全チームの集計から全チームスタッツと同じ部品（`src/lib/leagueRow.ts` の `leagueRowOf`）で出す**（比較ページ・チーム詳細の比較タブ。`league-compare.json` は比較では読まない）。**画面だけの変更でキー不変**
 - 486章: **ルーキーの台帳**（`shared/rookieLedger.ts`。**保存キー対象外**）。2026-27 以降のルーキーを手で足せる。B.PREMIER は判定（規程に準じた近似）に**足す**、B.ONE は**台帳の選手だけ**がルーキー（ランキング・全選手スタッツ・個人詳細の印で B.PREMIER と同じように選べる）。
   **台帳への足し方**: `ROOKIE_LEDGER` に1行（`season`・`league`〔`premier`／`one`〕・`playerId`〔選手マスタのID。名簿の `current-roster` と `players-master` で名前から探す〕・`name`・`note`）→ `npm run build:data`（`rookie-eligibility.json` の `seasons`／`one` に入る）→ `npm run validate:rookie-eligibility`（名簿のリーグと一致・書き出しに入っているかを見る）。2025-26 以前は足せない（検証が失敗する）。足した行が `npm run build:data -- code-files` に出ないこと（出るとキーが変わる）。
-  487章: **ユース育成特別枠**（18歳以下。ルーキーとは別の区分・重ならない）は同じファイルの `YOUTH_LEDGER` に足す（足し方はルーキーと同じ。ルーキーの台帳・判定にいても、ユース育成特別枠にいればルーキーから外れる）。画面は「ユース育成特別枠のみ」（`cls=youth`）・個人詳細の印。**同じ人に公式の選手IDが2つある選手**は `src/lib/playerIdAlias.ts` の `PLAYER_ID_ALIASES` に足すと、画面で1人にまとまる（島﨑 輝 34423＝51000595）。
+  487章: **ユース育成特別枠**（18歳以下。ルーキーとは別の区分・重ならない）は同じファイルの `YOUTH_LEDGER` に足す（足し方はルーキーと同じ。ルーキーの台帳・判定にいても、ユース育成特別枠にいればルーキーから外れる）。画面は個人詳細の印だけ（「ユース育成特別枠のみ」の絞り込みは502章で消した。古い `cls=youth` は外して読む）。**同じ人に公式の選手IDが2つある選手**は `src/lib/playerIdAlias.ts` の `PLAYER_ID_ALIASES` に足すと、画面で1人にまとまる（島﨑 輝 34423＝51000595）。
 - 488章: **個人詳細の保存の窓（9つの内容をチェックで選ぶ。ヘッダー・シーズン別成績・シチュエーション別成績・アシストの関係性・オン/オフ・Q別・出場有無・オンザコート割合・キャリアハイのランキング）**。保存の枠は `.player-save-target`（画面の見た目は変えない）、切り替えと待ちは `showForSave`・`saveWait.ts`。確認は `scripts/export-player-save.mjs`（手で実行）。**画面だけの変更でキー不変**
 - 493章: **ランキングの条件の欄は図解と同じ並び方**（欄の名前1行・同じ高さと幅・入りきらないときは行ごとに折り返す。`.rankings-page .filter-bar:not(.wide) .filter-bar-primary`）と、達成記録のしきい値の書き方をほかのタブと同じ「3PM 3〜5」に（「すべて」のときだけまとめる）。**画面だけの変更でキー不変**
 - 494章: **ランキングのシーズン成績に「シーズン／歴代」**（`span=all`。各季のランキングの部品を季ごとに回して合わせる＝値はその季と同じ。`AllTimeSeasonRanking.tsx`）。重い項目・条件は「歴代では選べません（読み込みが重いため）」。スタッツの条件が「どれか」のときは範囲にまとめず1つずつ書く。**画面だけの変更でキー不変**
@@ -250,6 +250,7 @@ B.LEAGUE（B.PREMIER優先）の個人用スタッツサイト。設計と各機
 - 497章: 歴代の保存画像のシーズンの文字（個人は値より少し小さく〔26px・19px〕、チームはチーム名・値・シーズンを24px）と、ふつうのチームの保存画像（ロゴありはチーム名・値28px・試合数・勝敗15px、ロゴなしは24px・13px、前シーズン比較の前季・差は値−4px、長いクラブ名が1行に収まる幅）。`.export-rendering` の中だけ。**画面だけの変更でキー不変**
 - 498章: **シーズンで変わるチームカラー**（台帳 `teamColorOverrides.ts` の `TEAM_SEASON_COLOR_OVERRIDES`・差し替えは `src/lib/teamSeasonColors.ts`。1つのシーズンの画面は `teamColorsForSeason`、シーズンが混ざる表は行ごとに `teamColorOf`／`teamChipColor(…, season)`／`RankedList` の `colorSeason`。保存画像の札は表示中のシーズン〔`TeamColorSeasonContext`〕か行のシーズン。**色を読む新しい場所は必ずシーズンを通す**。**画面だけの変更でキー不変**）
 - 499章: **シーズンで変わるチームロゴ**（台帳 `data/logos/seasons/ledger.json`・画像 `data/logos/seasons/{teamId}_{through}.png`・選ぶ処理 `src/lib/teamSeasonLogos.ts`。`TeamLogo`/`TeamListLogo` は画面・行のシーズン〔`TeamColorSeasonContext`〕、URL を直接使う場所は `useTeamLogoUrl()`。**チーム詳細の見出しは今のロゴ（`season={null}`）**。データ更新は今のロゴだけ上書きし、変わったら前のロゴを台帳に自動で残す。**画面とデータ更新の変更でキー不変**）
+- 502章: 「ユース育成特別枠のみ」の絞り込みを消した（古いリンクの `cls=youth` は外して読む）・日程を開いたときはカレンダーで今日のマスへ・カレンダーの札（EASL・天皇杯）は枠の上の真ん中。**画面だけの変更でキー不変**
 - 500章: ホームのシーズンスタッツリーダーの写真もその季の写真（`PlayerPhoto` に `season`・`teamId` を渡していなかった）。`PublicMediaImage` の選手の写真も対応表に無いときは374章の台帳の季の写真。**選手の写真を出す新しい場所は必ず季を渡す**（通算・季をまたぐ一覧だけ今の写真）。**画面だけの変更でキー不変**
 - 206章: 集計結果（導出データ）はコミットせず、デプロイのときに元データから作る（データの仕分け、`npm run build:data`、キャッシュ）
 - 155章: ペイント内外（Mid-range）は公式の区分（インサイドペイント／アウトサイドペイント）で数える

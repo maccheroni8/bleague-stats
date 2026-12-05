@@ -328,7 +328,8 @@ export function SchedulePage({ season }: { season: string }) {
   // 表示切り替え・クラブ絞り込み・カレンダーの月・ステータス絞り込みは、試合詳細などへ移動してブラウザバックで戻ったときに
   // 直前の状態を復元する（usePageState。個人詳細・チーム詳細・ランキングと同じ仕組み。キーはシーズンごと）
   const pk = (field: string) => `schedule:${season}:${field}`;
-  const [view, setView] = usePageState<ScheduleView>(pk("view"), "list");
+  // 開いたときはカレンダー（502章）。リストを選んだあとは、ブラウザバックで戻ったときもリストのまま（usePageState）
+  const [view, setView] = usePageState<ScheduleView>(pk("view"), "calendar");
   // null = 全チーム選択（絞り込みなし）。個別に外したチームだけをSetで管理する
   const [selectedTeamIds, setSelectedTeamIds] = usePageState<Set<string> | null>(pk("selectedTeamIds"), null);
   const [calendarMonth, setCalendarMonth] = usePageState<string | null>(pk("calendarMonth"), null);
@@ -459,7 +460,11 @@ export function SchedulePage({ season }: { season: string }) {
   }, [saveTooLong, view, filteredRows, listRows, savePeriod.from, savePeriod.to]);
 
   const jumpToToday = (targetView: ScheduleView) => {
-    const target = todayJumpTarget(targetView === "list" ? listRows : filteredRows);
+    // カレンダーは、今日がシーズンの日程の範囲にあれば今日のマス（試合が無い日でも今日の月を開く。502章）
+    const today = todayJst();
+    const { first, last } = gameDateRange;
+    const inSeason = first !== undefined && last !== undefined && today >= first && today <= last;
+    const target = targetView === "calendar" && inSeason ? today : todayJumpTarget(targetView === "list" ? listRows : filteredRows);
     if (!target) return;
     if (targetView === "list") {
       setJumpDate(target);

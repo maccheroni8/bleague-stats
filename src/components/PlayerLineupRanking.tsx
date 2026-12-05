@@ -10,7 +10,7 @@ import { ACTIVE_LABEL, ACTIVE_PARAM, activeAxis, activeNote, useActivePlayerIds 
 import { selectedPositionLabels } from "../lib/classificationFilter";
 import { buildExportFilename, classTitleLabel, classificationConditionLabels, classificationLabels, composeLabels, gameTypeLabels, multiSelectLabels, periodLabels } from "../lib/conditionLabels";
 import { useCurrentPlayerNames } from "../lib/currentPlayerNames";
-import { classificationAxis, rookieAxis, youthAxis, gameTypeAxis, multiSelectAxis, simpleSelectAxis, type FilterAxis } from "../lib/filterAxes";
+import { classificationAxis, rookieAxis, gameTypeAxis, multiSelectAxis, simpleSelectAxis, type FilterAxis } from "../lib/filterAxes";
 import { formatDecimal, formatInteger, formatSigned } from "../lib/format";
 import { formatMinutesColon } from "../lib/minutesFormat";
 import { DEFAULT_GAME_RECORD_CONDITIONS, cleanGameConditionsForSeason, gameRecordConditionLabels, gameRecordConditionsParam } from "../lib/gameRecordConditions";
@@ -267,7 +267,6 @@ export function PlayerLineupRanking({ season, teamColors }: { season: string; te
   const axes: FilterAxis[] = [
     classificationAxis(group, setGroup, { season: allTime ? null : season }),
     rookieAxis(group, setGroup, {}),
-    youthAxis(group, setGroup, {}),
     ...(allTime ? [activeAxis(activeParam, setActive)] : []),
     gameTypeAxis(gameType, setGameType, seasonForTitle),
     simpleSelectAxis({

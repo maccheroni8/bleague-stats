@@ -9199,7 +9199,8 @@ table.sortable-table.tts-table th {
 .calendar-game-chip-easl .easl-badge-tag {
   position: absolute;
   top: -6px;
-  right: 0;
+  left: 50%;
+  transform: translateX(-50%);
   margin: 0;
   padding: 0 3px;
   font-size: 8px;
@@ -9219,6 +9220,18 @@ table.sortable-table.tts-table th {
   margin: 2px auto 0;
 }
 
+/* カレンダーのマスの札（EASL・天皇杯）は、日付・スコアの上の真ん中に置く（502章）。札が1つ上の試合の時刻・スコアにかからないよう、
+   札の付いた試合だけ上を空ける（スマホ幅は札の下にロゴが来るので、中の上の余白も足す） */
+.calendar-game-chip-easl,
+.calendar-game-chip-cup {
+  margin-top: 4px;
+}
+@media (max-width: 560px) {
+  [data-design="v2"] .calendar-game-chip.calendar-game-chip-easl,
+  [data-design="v2"] .calendar-game-chip.calendar-game-chip-cup {
+    padding-top: 7px;
+  }
+}
 /* --- 天皇杯の試合（日程タブ・年間スケジュール）。左端の線と「天皇杯」の札。B.LEAGUE 以外のチームはチーム名の札、
        まだ決まっていない相手は「?」の札。勝ち上がった場合の予定（.cup-projected）は薄く表示する --- */
 .cup-badge {
@@ -9290,7 +9303,8 @@ table.sortable-table.tts-table th {
 .calendar-game-chip-cup .cup-badge-tag {
   position: absolute;
   top: -6px;
-  right: 0;
+  left: 50%;
+  transform: translateX(-50%);
   margin: 0;
   padding: 0 3px;
   font-size: 8px;
