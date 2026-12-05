@@ -33,9 +33,10 @@ export function teamChipColor(
   colors: Record<string, TeamColors> | null | undefined,
   season?: string | null,
 ): string | undefined {
-  // シーズンで変わる色（teamSeasonColors.ts）があればそれが先（札の手動上書きより優先）
+  // シーズンで変わる色（teamSeasonColors.ts）があれば、背景はそれが先（札の背景の手動上書きより優先）。文字の色の上書きはそのまま使う
   const seasonPrimary = seasonPrimaryOverride(teamId, season);
-  const o = seasonPrimary ? undefined : TEAM_CHIP_OVERRIDES[teamId];
+  const chipOverride = TEAM_CHIP_OVERRIDES[teamId];
+  const o = seasonPrimary ? (chipOverride?.ink ? { ink: chipOverride.ink } : undefined) : chipOverride;
   const primary = seasonPrimary ?? colors?.[teamId]?.primary;
   const bg = o?.bg ?? (primary && /^#[0-9a-fA-F]{6}$/.test(primary) ? primary : undefined);
   if (!bg) return undefined;

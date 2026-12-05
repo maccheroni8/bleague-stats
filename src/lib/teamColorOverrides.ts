@@ -50,6 +50,13 @@ export const TEAM_SEASON_COLOR_OVERRIDES: Record<string, { through: string; prim
   "726": [{ through: "2025-26", primary: "#FEF200", note: "サンロッカーズ渋谷の時代の黄色" }],
   // 信州ブレイブウォリアーズ（2026-27 にロゴが新しくなった）
   "716": [{ through: "2025-26", primary: "#FEFF00", note: "2025-26 までの黄色" }],
+  // 以下 2026-12-05 ユーザー指定（2回目）
+  "720": [{ through: "2025-26", primary: "#0F6FB9", note: "島根スサノオマジック 2025-26 までの青" }],
+  "692": [{ through: "2024-25", primary: "#FFD400", note: "仙台89ERS 2024-25 までの黄色" }],
+  "717": [{ through: "2022-23", primary: "#0A408D", note: "ファイティングイーグルス名古屋 2022-23 までの青" }],
+  "698": [{ through: "2021-22", primary: "#18519D", note: "滋賀レイクスターズ・滋賀レイクス 2021-22 までの青" }],
+  "713": [{ through: "2020-21", primary: "#FFD602", note: "群馬クレインサンダーズ 2020-21 までの黄色" }],
+  "699": [{ through: "2022-23", primary: "#33A6B8", note: "京都ハンナリーズ 2022-23 までの青緑" }],
 };
 
 /**
