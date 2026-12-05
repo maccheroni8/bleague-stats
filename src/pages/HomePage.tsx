@@ -255,7 +255,8 @@ export function HomePage({ season }: { season: string }) {
                   <div key={key} className="leader-card">
                     <div className="leader-stat-label">{leaderStatLabel(def)}</div>
                     <Link to={`/players/${leader.playerId}`} className="leader-top1">
-                      <PlayerPhoto playerId={leader.playerId} size={56} className="leader-photo" />
+                      {/* 表示中のシーズンの写真（374章の台帳。無ければ今の写真。DESIGN.md 500章） */}
+                      <PlayerPhoto playerId={leader.playerId} season={season} teamId={leader.teamId} size={56} className="leader-photo" />
                       <div className="leader-info">
                         <div className="leader-value">{def.format(leader)}</div>
                         <div className="leader-name"><ResponsivePlayerName name={leader.name} among={top.map((x) => x.name)} /></div>

@@ -39,7 +39,8 @@ function PublicMediaImage({ request, affiliations, ...appearance }: Appearance &
 }
 function CurrentImage({ request, ...appearance }: Appearance & { request: PlayerRequest | TeamRequest }) {
   return request.kind === "player"
-    ? <PlayerPhoto playerId={request.playerId} {...appearance} />
+    // 対応表に無いときは、季ごとの写真の台帳（374章）のその季の写真、それも無ければ今の写真（DESIGN.md 500章）
+    ? <PlayerPhoto playerId={request.playerId} season={request.season ?? null} teamId={request.teamId ?? null} {...appearance} />
     : <TeamLogo teamId={request.teamId} {...appearance} season={null} />;
 }
 function CatalogImage({ selected, request, size, className, placeholder }: Appearance & {

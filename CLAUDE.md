@@ -250,6 +250,7 @@ B.LEAGUE（B.PREMIER優先）の個人用スタッツサイト。設計と各機
 - 497章: 歴代の保存画像のシーズンの文字（個人は値より少し小さく〔26px・19px〕、チームはチーム名・値・シーズンを24px）と、ふつうのチームの保存画像（ロゴありはチーム名・値28px・試合数・勝敗15px、ロゴなしは24px・13px、前シーズン比較の前季・差は値−4px、長いクラブ名が1行に収まる幅）。`.export-rendering` の中だけ。**画面だけの変更でキー不変**
 - 498章: **シーズンで変わるチームカラー**（台帳 `teamColorOverrides.ts` の `TEAM_SEASON_COLOR_OVERRIDES`・差し替えは `src/lib/teamSeasonColors.ts`。1つのシーズンの画面は `teamColorsForSeason`、シーズンが混ざる表は行ごとに `teamColorOf`／`teamChipColor(…, season)`／`RankedList` の `colorSeason`。保存画像の札は表示中のシーズン〔`TeamColorSeasonContext`〕か行のシーズン。**色を読む新しい場所は必ずシーズンを通す**。**画面だけの変更でキー不変**）
 - 499章: **シーズンで変わるチームロゴ**（台帳 `data/logos/seasons/ledger.json`・画像 `data/logos/seasons/{teamId}_{through}.png`・選ぶ処理 `src/lib/teamSeasonLogos.ts`。`TeamLogo`/`TeamListLogo` は画面・行のシーズン〔`TeamColorSeasonContext`〕、URL を直接使う場所は `useTeamLogoUrl()`。**チーム詳細の見出しは今のロゴ（`season={null}`）**。データ更新は今のロゴだけ上書きし、変わったら前のロゴを台帳に自動で残す。**画面とデータ更新の変更でキー不変**）
+- 500章: ホームのシーズンスタッツリーダーの写真もその季の写真（`PlayerPhoto` に `season`・`teamId` を渡していなかった）。`PublicMediaImage` の選手の写真も対応表に無いときは374章の台帳の季の写真。**選手の写真を出す新しい場所は必ず季を渡す**（通算・季をまたぐ一覧だけ今の写真）。**画面だけの変更でキー不変**
 - 206章: 集計結果（導出データ）はコミットせず、デプロイのときに元データから作る（データの仕分け、`npm run build:data`、キャッシュ）
 - 155章: ペイント内外（Mid-range）は公式の区分（インサイドペイント／アウトサイドペイント）で数える
 
