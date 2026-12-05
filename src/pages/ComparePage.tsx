@@ -641,7 +641,7 @@ function TeamCompareView({
           linkTo={(r) => (r.isLeague ? undefined : `/teams/${r.teamId}`)}
           teamColor={(r) => slotColorByKey.get(r.key)}
           subLabel={(r) => r.subLabel}
-          avatar={(r) => (r.isLeague ? <LeagueLogo season={r.season} size={64} /> : <TeamLogo teamId={r.teamId} size={64} />)}
+          avatar={(r) => (r.isLeague ? <LeagueLogo season={r.season} size={64} /> : <TeamLogo teamId={r.teamId} season={r.season} size={64} />)}
           jaNames
           rankOf={teamRankOfDef}
           emptyMessage={anyBusy ? "データ取得中..." : "比較するチームを選んでください"}

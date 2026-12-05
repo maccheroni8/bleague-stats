@@ -6,10 +6,10 @@ export const GAME_IMAGE_WIDTH = 2160;
 export const GAME_IMAGE_HEIGHT = 2700;
 export const GAME_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 
-/** ロゴを画像の中に埋め込める形（data URL）で読む。読めなければ undefined（ロゴなしで描く） */
-export async function loadLogoDataUrl(teamId: string): Promise<string | undefined> {
+/** ロゴを画像の中に埋め込める形（data URL）で読む。読めなければ undefined（ロゴなしで描く）。season を渡すとその季のロゴ（DESIGN.md 499章） */
+export async function loadLogoDataUrl(teamId: string, season?: string | null): Promise<string | undefined> {
   try {
-    const res = await fetch(teamLogoUrl(teamId));
+    const res = await fetch(teamLogoUrl(teamId, season));
     if (!res.ok) return undefined;
     const blob = await res.blob();
     return await new Promise<string | undefined>((resolve) => {

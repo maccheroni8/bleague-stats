@@ -1,11 +1,12 @@
 import { useMemo, useRef, useState } from "react";
+import { useTeamLogoUrl } from "../lib/useTeamLogoUrl";
 import type { Division } from "../../shared/types";
 import { teamShortName } from "../../shared/teamNames";
 import { ExportTarget } from "../components/ExportTarget";
 import { ConditionTitle } from "../components/ConditionTitle";
 import { FigureExportButton } from "./FigureExport";
 import { ResponsiveTeamName } from "../components/ResponsiveTeamName";
-import { teamLogoUrl, fetchDivisionHistory, fetchGameSummaries, fetchSchedule, fetchStandingsHistory, fetchTeams } from "../lib/data";
+import { fetchDivisionHistory, fetchGameSummaries, fetchSchedule, fetchStandingsHistory, fetchTeams } from "../lib/data";
 import { useJsonData } from "../lib/useJsonData";
 import { divisionListParam, stringParam, useUrlState } from "../lib/urlState";
 import { FilterBar } from "../components/FilterBar";
@@ -24,9 +25,10 @@ const clubCodec = stringParam("club", "all");
 
 // 図の下端まで一度に保存するため、画面外のロゴも遅延せず読む。取得できないときは名前の短縮形を出す。
 function Logo({ team, size }: { team: MatchupTeam; size: number }) {
+  const logoUrl = useTeamLogoUrl();
   const [failed, setFailed] = useState(false);
   if (failed) return <span className="dmatch-logo-fallback" style={{ minWidth: size }} title={team.teamName}>{teamShortName(team.teamId, team.teamName)}</span>;
-  return <img src={teamLogoUrl(team.teamId)} alt={team.teamName} title={team.teamName} width={size} height={size}
+  return <img src={logoUrl(team.teamId)} alt={team.teamName} title={team.teamName} width={size} height={size}
     className="team-logo" loading="eager" onError={() => setFailed(true)} />;
 }
 

@@ -65,6 +65,7 @@ import { legibleAccentColor, MONO_FALLBACK_COLOR } from "./color";
 import { fillUnnamedPlayers } from "./unknownPlayer";
 import { applyAliasesToGame, canonicalPlayerId, sourcePlayerIds } from "./playerIdAlias";
 import { TEAM_COLOR_OVERRIDES, TEAM_SUB_COLORS } from "./teamColorOverrides";
+import { seasonLogoPath } from "./teamSeasonLogos";
 import type { LeagueCompareFile } from "./leagueAverage";
 import { playerRecordPartPath, teamRecordPartPath, type PlayerRecordPartGroup, type TeamRecordPartTable } from "./leagueRecordParts";
 
@@ -563,10 +564,13 @@ export function fetchGameSummaries(season: string, league: League = "premier"): 
   return fetchJson<GameSummary[]>(`${categoryBase(season, league)}/games-summary.json`);
 }
 
-// チームロゴ・選手写真は自前保存の生画像（gzip非対応・シーズン非依存）なので、
-// fetchJsonを介さずURLを直接組み立てるだけでよい。存在しない場合は呼び出し側の<img onError>で処理する
-export function teamLogoUrl(teamId: string): string {
-  return `${dataBase}/logos/${teamId}.png`;
+// チームロゴ・選手写真は自前保存の生画像（gzip非対応）なので、
+// fetchJsonを介さずURLを直接組み立てるだけでよい。存在しない場合は呼び出し側の<img onError>で処理する。
+// season を渡すと、その季のロゴ（台帳 data/logos/seasons/ledger.json。DESIGN.md 499章）。渡さなければ今のロゴ。
+// 画面の中では useTeamLogoUrl（TeamLogo.tsx）で、画面・行のシーズンを読んで渡す
+export function teamLogoUrl(teamId: string, season?: string | null): string {
+  const seasonal = seasonLogoPath(teamId, season);
+  return seasonal ? `${dataBase}/logos/${seasonal}` : `${dataBase}/logos/${teamId}.png`;
 }
 
 export function playerPhotoUrl(playerId: string): string {

@@ -104,7 +104,7 @@ export function TrendVideoSaver({
     setProgress(0);
     try {
       const [logos, baseDate] = await Promise.all([
-        loadLogoImages(chart.teams.map((t) => t.teamId)),
+        loadLogoImages(chart.teams.map((t) => t.teamId), season),
         resolveBaseDate({ kind: "season", season, gameType: "regular" }, league),
       ]);
       const heading = exportHeadingLines(chart.title, LEAGUE_LABELS[league], seasonLabel, leagueScopeLabel(league, true));

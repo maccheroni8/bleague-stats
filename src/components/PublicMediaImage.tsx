@@ -40,7 +40,7 @@ function PublicMediaImage({ request, affiliations, ...appearance }: Appearance &
 function CurrentImage({ request, ...appearance }: Appearance & { request: PlayerRequest | TeamRequest }) {
   return request.kind === "player"
     ? <PlayerPhoto playerId={request.playerId} {...appearance} />
-    : <TeamLogo teamId={request.teamId} {...appearance} />;
+    : <TeamLogo teamId={request.teamId} {...appearance} season={null} />;
 }
 function CatalogImage({ selected, request, size, className, placeholder }: Appearance & {
   selected: Extract<PublicMediaSelection, { source: "catalog" }>;

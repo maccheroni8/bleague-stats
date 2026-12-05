@@ -15,11 +15,12 @@
 //
 // なお`v=xxxxx/`のバージョンプレフィックスは省略可能（実機確認済み。省略時も200で同じ画像が返る）。
 
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
 import { DATA_DIR, fileExists, writeBinaryFile } from "./storage.ts";
 import { TEAM_LOGO_CODES } from "./teamLogoCodes.ts";
+import { keepReplacedLogo } from "./seasonLogoLedger.ts";
 
 const IMG_HOST = "https://bleague.bl.kuroco-img.app";
 const LOGOS_DIR = path.join(DATA_DIR, "logos");
@@ -69,12 +70,21 @@ export async function downloadTeamLogos(
   for (const [teamId, code] of targets) {
     const preferredUrl = `${IMG_HOST}/files/user/common/img/logo/${year + 1}/m/${code}.png`;
     const fallbackUrl = `${IMG_HOST}/files/user/common/img/logo/${year}/m/${code}.png`;
-    const buf = (await fetchBinary(throttledFetch, preferredUrl)) ?? (await fetchBinary(throttledFetch, fallbackUrl));
+    const preferred = await fetchBinary(throttledFetch, preferredUrl);
+    const buf = preferred ?? (await fetchBinary(throttledFetch, fallbackUrl));
     if (!buf) {
       console.warn(`[logo] teamId=${teamId} (${code}) 取得失敗: ${preferredUrl} / ${fallbackUrl}`);
       continue;
     }
-    await writeBinaryFile(path.join(LOGOS_DIR, `${teamId}.png`), buf);
+    // 上書きするのは今の季のロゴ（data/logos/{teamId}.png）だけ。ロゴが変わっていたら、前のロゴを過去の季のロゴとして
+    // data/logos/seasons/ に残し、台帳（ledger.json）に足す（DESIGN.md 499章）。過去の季の画像は消さない
+    const currentPath = path.join(LOGOS_DIR, `${teamId}.png`);
+    const oldBuf = existsSync(currentPath) ? readFileSync(currentPath) : null;
+    const newSeason = `${preferred ? year + 1 : year}-${String((preferred ? year + 1 : year) + 1).slice(-2)}`;
+    if (await keepReplacedLogo(LOGOS_DIR, teamId, oldBuf, buf, newSeason, new Date().toISOString().slice(0, 10))) {
+      console.log(`[logo] teamId=${teamId} (${code}) ロゴが変わったので、前のロゴを ${newSeason} より前の季のロゴとして残した`);
+    }
+    await writeBinaryFile(currentPath, buf);
     savedCount += 1;
   }
   console.log(`[logo] ${savedCount}/${targets.length}クラブ分保存`);

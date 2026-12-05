@@ -1,0 +1,173 @@
+{
+  "description": "季ごとのチームロゴの台帳（DESIGN.md 499章）。teamId ごとに、through のシーズンまで（そのシーズンを含む）file のロゴを出す。古い順。データ更新（scripts/lib/mediaAssets.ts）がロゴの変更を見つけると、前のロゴをここへ自動で足す",
+  "teams": {
+    "692": [
+      {
+        "through": "2024-25",
+        "file": "692_2024-25.png",
+        "note": "仙台89ERS 2025 の刷新より前のロゴ",
+        "source": "B.LEAGUE 公式（files/user/common/img/logo/2024/m/se.png）"
+      },
+      {
+        "through": "2025-26",
+        "file": "692_2025-26.png",
+        "note": "仙台89ERS 2025-26 のロゴ（2026-27 に色が変わった）",
+        "source": "B.LEAGUE 公式（files/user/common/img/logo/2025/m/se.png）"
+      }
+    ],
+    "694": [
+      {
+        "through": "2020-21",
+        "file": "694_2020-21.png",
+        "note": "横浜ビー・コルセアーズ「YOKOHAMA」の文字が金色のロゴ",
+        "source": "B.LEAGUE 公式（files/user/common/img/logo/2020/m/yb.png）"
+      },
+      {
+        "through": "2025-26",
+        "file": "694_2025-26.png",
+        "note": "横浜ビー・コルセアーズ 2026-27 の描き直しより前のロゴ（見た目はほぼ同じ）",
+        "source": "B.LEAGUE 公式（files/user/common/img/logo/2025/m/yb.png）"
+      }
+    ],
+    "696": [
+      {
+        "through": "2018-19",
+        "file": "696_2018-19.png",
+        "note": "富山グラウジーズ 2019-07 の刷新より前のロゴ",
+        "source": "B.LEAGUE 公式（files/user/common/img/logo/2018/m/tg.png）"
+      }
+    ],
+    "697": [
+      {
+        "through": "2025-26",
+        "file": "697_2025-26.png",
+        "note": "三遠ネオフェニックス 2026-27 の描き直しより前のロゴ（見た目はほぼ同じ）",
+        "source": "B.LEAGUE 公式（files/user/common/img/logo/2025/m/sn.png）"
+      }
+    ],
+    "698": [
+      {
+        "through": "2021-22",
+        "file": "698_2021-22.png",
+        "note": "滋賀レイクスターズのロゴ（2022-23 から滋賀レイクス）",
+        "source": "B.LEAGUE 公式（files/user/common/img/logo/2021/m/ls.png）"
+      }
+    ],
+    "699": [
+      {
+        "through": "2016-17",
+        "file": "699_2016-17.png",
+        "note": "京都ハンナリーズ 2017-07 の刷新より前のロゴ",
+        "source": "Wayback Machine（www.bleague.jp/common/img/logo/m/kh.png、2015-10〜2016-05 の保存）"
+      }
+    ],
+    "702": [
+      {
+        "through": "2025-26",
+        "file": "702_2025-26.png",
+        "note": "レバンガ北海道 2026-27 の刷新より前のロゴ",
+        "source": "B.LEAGUE 公式（files/user/common/img/logo/2025/m/lh.png）"
+      }
+    ],
+    "703": [
+      {
+        "through": "2018-19",
+        "file": "703_2018-19.png",
+        "note": "栃木ブレックス（2019-07 に宇都宮ブレックスへ改称）",
+        "source": "Wayback Machine（www.bleague.jp/common/img/logo/m/rt.png、2015-10〜2018-02 の保存）"
+      }
+    ],
+    "704": [
+      {
+        "through": "2020-21",
+        "file": "704_2020-21.png",
+        "note": "千葉ジェッツ 2021 の刷新より前のロゴ",
+        "source": "B.LEAGUE 公式（files/user/common/img/logo/2020/m/cj.png）"
+      }
+    ],
+    "713": [
+      {
+        "through": "2020-21",
+        "file": "713_2020-21.png",
+        "note": "群馬クレインサンダーズ 2021 の刷新より前のロゴ（B2 の季）",
+        "source": "B.LEAGUE 公式（files/user/common/img/logo/2020/m/gc.png）"
+      }
+    ],
+    "716": [
+      {
+        "through": "2025-26",
+        "file": "716_2025-26.png",
+        "note": "信州ブレイブウォリアーズ 2026-27 の刷新より前のロゴ",
+        "source": "B.LEAGUE 公式（files/user/common/img/logo/2025/m/bw.png）"
+      }
+    ],
+    "717": [
+      {
+        "through": "2022-23",
+        "file": "717_2022-23.png",
+        "note": "ファイティングイーグルス名古屋 2023 の刷新より前のロゴ",
+        "source": "B.LEAGUE 公式（files/user/common/img/logo/2022/m/fe.png）"
+      }
+    ],
+    "718": [
+      {
+        "through": "2022-23",
+        "file": "718_2022-23.png",
+        "note": "西宮ストークスのロゴ（2023-24 から神戸ストークス）",
+        "source": "B.LEAGUE 公式（files/user/common/img/logo/2022/m/ns.png）"
+      }
+    ],
+    "720": [
+      {
+        "through": "2025-26",
+        "file": "720_2025-26.png",
+        "note": "島根スサノオマジック 2026-27 の刷新より前のロゴ",
+        "source": "B.LEAGUE 公式（files/user/common/img/logo/2025/m/ss.png）"
+      }
+    ],
+    "721": [
+      {
+        "through": "2016-17",
+        "file": "721_2016-17.png",
+        "note": "広島ドラゴンフライズ「D.FLIES」表記（2016-17。B2 の季）",
+        "source": "Wayback Machine（www.bleague.jp/common/img/logo/m/hd.png、2016-09 の保存）"
+      },
+      {
+        "through": "2021-22",
+        "file": "721_2021-22.png",
+        "note": "広島ドラゴンフライズ 2022 の刷新より前のロゴ",
+        "source": "B.LEAGUE 公式（files/user/common/img/logo/2021/m/hd.png）"
+      }
+    ],
+    "726": [
+      {
+        "through": "2017-18",
+        "file": "726_2017-18.png",
+        "note": "サンロッカーズ渋谷「SHIBUYA」の文字が無いロゴ",
+        "source": "Wayback Machine（www.bleague.jp/common/img/logo/m/ht.png、2015-10〜2018-02 の保存）"
+      },
+      {
+        "through": "2025-26",
+        "file": "726_2025-26.png",
+        "note": "サンロッカーズ渋谷（2026-27 から東京サンロッカーズ）",
+        "source": "B.LEAGUE 公式（files/user/common/img/logo/2025/m/sr.png）"
+      }
+    ],
+    "727": [
+      {
+        "through": "2017-18",
+        "file": "727_2017-18.png",
+        "note": "川崎ブレイブサンダース 東芝の時代のロゴ（2018-07 に稲妻のロゴへ）",
+        "source": "Wayback Machine（www.bleague.jp/common/img/logo/m/tk.png、2017-08〜2018-02 の保存）"
+      }
+    ],
+    "745": [
+      {
+        "through": "2023-24",
+        "file": "745_2023-24.png",
+        "note": "越谷アルファーズ 2024 の刷新より前のロゴ（B2 の季）",
+        "source": "B.LEAGUE 公式（files/user/common/img/logo/2023/m/ka.png）"
+      }
+    ]
+  }
+}

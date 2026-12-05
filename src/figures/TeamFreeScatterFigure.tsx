@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
-import { fetchTeams, fetchTeamGameLogs, fetchDivisionHistory, teamLogoUrl } from '../lib/data';
+import { useTeamLogoUrl } from "../lib/useTeamLogoUrl";
+import { fetchTeams, fetchTeamGameLogs, fetchDivisionHistory } from '../lib/data';
 import { useJsonData } from '../lib/useJsonData';
 import { enumParam, situationalParam, useUrlState, type UrlCodec } from '../lib/urlState';
 import { FIGURE_PERIOD_PARAM, figurePeriodActive, figurePeriodAxis, figurePeriodIsSubset, figurePeriodLabels, FIGURE_TEAM_SUBSET_NOTE, useFigureTeamPeriod } from '../lib/figurePeriod';
@@ -96,9 +97,10 @@ export function TeamLogoPoint({ teamId, teamName, division, label, emphasized = 
   teamId: string; teamName: string; division?: string; label: string; emphasized?: boolean; expanded: boolean; left: number; top: number; onSelect: () => void; onDismiss: () => void;
 }) {
   const [failed, setFailed] = useState(false);
+  const logoUrl = useTeamLogoUrl();
   return <button className={`ratings-point team-logo-point${emphasized ? ' is-emphasized' : ''}${expanded ? ' is-expanded' : ''}`} style={{ left: `${left}%`, top: `${top}%`, borderColor: DIVISION_RATING_COLORS[(division ?? 'unknown') as keyof typeof DIVISION_RATING_COLORS] }}
     aria-label={label} onPointerEnter={e => { if (e.pointerType === 'mouse') onSelect(); }} onPointerLeave={e => { if (e.pointerType === 'mouse') onDismiss(); }} onFocus={onSelect} onBlur={onDismiss} onClick={onSelect}>
-    {failed ? <span className="ratings-fallback">{teamShortName(teamId, teamName)}</span> : <img src={teamLogoUrl(teamId)} alt="" loading="eager" onError={() => setFailed(true)} />}
+    {failed ? <span className="ratings-fallback">{teamShortName(teamId, teamName)}</span> : <img src={logoUrl(teamId)} alt="" loading="eager" onError={() => setFailed(true)} />}
   </button>;
 }
 

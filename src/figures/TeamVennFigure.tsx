@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { fetchTeams, fetchTeamGameLogs, fetchDivisionHistory, teamLogoUrl } from '../lib/data';
+import { useTeamLogoUrl } from "../lib/useTeamLogoUrl";
+import { fetchTeams, fetchTeamGameLogs, fetchDivisionHistory } from '../lib/data';
 import { useJsonData } from '../lib/useJsonData';
 import { enumParam, situationalParam, useUrlState, type UrlCodec } from '../lib/urlState';
 import { venueAxis, venueCodec, venueConditionLabel } from '../lib/figureVenue';
@@ -285,7 +286,8 @@ function VennChart({ model, labels, circleNames, circleLines, counts, emphasized
 }
 
 function VennLogo({ teamId, name, size }: { teamId: string; name: string; size: number }) {
+  const logoUrl = useTeamLogoUrl();
   const [failed, setFailed] = useState(false);
   return failed ? <span className="ratings-fallback venn-fallback" style={{ width: size, height: size }}>{teamShortName(teamId, name)}</span>
-    : <img src={teamLogoUrl(teamId)} alt="" width={size} height={size} loading="eager" onError={() => setFailed(true)} />;
+    : <img src={logoUrl(teamId)} alt="" width={size} height={size} loading="eager" onError={() => setFailed(true)} />;
 }

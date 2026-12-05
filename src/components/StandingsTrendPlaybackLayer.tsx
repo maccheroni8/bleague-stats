@@ -1,5 +1,5 @@
 import { useId, useLayoutEffect, useMemo, useRef } from "react";
-import { teamLogoUrl } from "../lib/data";
+import { useTeamLogoUrl } from "../lib/useTeamLogoUrl";
 import type { TrendPlayback } from "../lib/trendPlayback";
 import { buildTeamTrack, tieStagesByIndex, trackTipAt, xAtProgress } from "../lib/trendPlaybackGeometry";
 
@@ -45,6 +45,7 @@ export function StandingsTrendPlaybackLayer({
   formattedGraphicalItems,
   height = 0,
 }: StandingsTrendPlaybackLayerProps) {
+  const logoUrl = useTeamLogoUrl();
   const clipId = `trend-playback-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const clipRectRef = useRef<SVGRectElement | null>(null);
   const logoRefs = useRef(new Map<string, SVGGElement>());
@@ -128,7 +129,7 @@ export function StandingsTrendPlaybackLayer({
               <circle cx={0} cy={0} r={4} fill={color} />
             ) : (
               <image
-                href={teamLogoUrl(t.teamId)}
+                href={logoUrl(t.teamId)}
                 x={-logoSize / 2}
                 y={-logoSize / 2}
                 width={logoSize}

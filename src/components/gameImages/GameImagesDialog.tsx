@@ -29,15 +29,17 @@ export default function GameImagesDialog({ input, onClose }: { input: GameImageI
 
   const homeId = model.home.id;
   const awayId = model.away.id;
+  const gameSeason = model.season;
   useEffect(() => {
     let alive = true;
-    void Promise.all([loadLogoDataUrl(homeId), loadLogoDataUrl(awayId)]).then(([h, a]) => {
+    // 試合のシーズンのロゴ（DESIGN.md 499章）
+    void Promise.all([loadLogoDataUrl(homeId, gameSeason), loadLogoDataUrl(awayId, gameSeason)]).then(([h, a]) => {
       if (alive) setLogos({ [homeId]: h, [awayId]: a });
     });
     return () => {
       alive = false;
     };
-  }, [homeId, awayId]);
+  }, [homeId, awayId, gameSeason]);
 
   const save = async (indexes: number[]) => {
     if (busy || indexes.length === 0) return;

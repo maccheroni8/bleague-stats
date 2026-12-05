@@ -1,4 +1,5 @@
 import { FilterBar } from "../components/FilterBar";
+import { useTeamLogoUrl } from "../lib/useTeamLogoUrl";
 import { classificationAxis, gameTypeAxis, type FilterAxis } from "../lib/filterAxes";
 import { ratioEligibilityAxis } from "./eligibilityAxis";
 import { useFigureAchievable } from "./useFigureAchievable";
@@ -8,7 +9,7 @@ import { gamesPlayedRatioRangeLabels } from "../lib/conditionLabels";
 import { useMemo, useRef, useState } from "react";
 import type { StandingsTeamSnapshot, TeamColors } from "../../shared/types";
 import { seasonGameTypeLabels, type SeasonGameTypeFilter } from "../../shared/gameType";
-import { fetchPlayoffRace, fetchStandingsHistory, fetchTeamColors, fetchPlayers, fetchTeams, teamLogoUrl } from "../lib/data";
+import { fetchPlayoffRace, fetchStandingsHistory, fetchTeamColors, fetchPlayers, fetchTeams } from "../lib/data";
 import { loadPlayerGameIndex } from "../lib/gameIndexLoad";
 import { useJsonData } from "../lib/useJsonData";
 import { choiceNumberParam, enumParam, rangeParam, useUrlState } from "../lib/urlState";
@@ -103,8 +104,9 @@ export default function AgeFigure({ season, category: league }: FigureProps) {
 
 // 図の下端まで一度に保存するため、画面外のロゴも遅延せず読む。失敗時は名前だけ残す。
 function FigureTeamLogo({ teamId }: { teamId: string }) {
+  const logoUrl = useTeamLogoUrl();
   const [failed, setFailed] = useState(false);
-  return failed ? null : <img src={teamLogoUrl(teamId)} alt="" width={24} height={24}
+  return failed ? null : <img src={logoUrl(teamId)} alt="" width={24} height={24}
     className="team-logo" loading="eager" onError={() => setFailed(true)} />;
 }
 

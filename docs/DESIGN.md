@@ -17921,3 +17921,23 @@ B.LEAGUE 公式の用語集（bleague.jp/glossary）の書き方に合わせる�
 - 札の文字の色の手動上書き（`TEAM_CHIP_OVERRIDES` の `ink`。京都の白など）は、シーズンの色のときも使う（背景の上書きだけをシーズンの色に替える）。
 - サブカラー（比較で近い色のときの2つ目の色）は変えていない。SR渋谷のサブはイエロー `#ffd000` で、2025-26 以前はメインと近い。
 - 色を足すときは `TEAM_SEASON_COLOR_OVERRIDES` に1行足すだけ。色を読む新しい場所を作るときは、表示中のシーズンか行のシーズンを通す（`fetchTeamColors()` の結果をそのまま使わない）。
+
+## 499. シーズンで変わるチームロゴ（2026-12-05。**画面とデータ更新の変更でキー不変**。`data/logos/` は保存キーの材料に入らない）
+
+- これまでロゴはクラブごとに1つ（`data/logos/{teamId}.png`。データ更新〔scrape-roster〕が毎回、公式の今の季のロゴで上書き）で、過去のシーズンの画面にも今のロゴが出ていた。
+- 台帳 `data/logos/seasons/ledger.json`（クラブごとに `through`〔そのシーズンを含む〕・画像 `file`・説明・取り先。古い順）と画像 `data/logos/seasons/{teamId}_{through}.png`（400×400 の透過 PNG）。台帳に無い季は今のロゴ。
+  選ぶ処理は `src/lib/teamSeasonLogos.ts` の `seasonLogoPath`、URL は `teamLogoUrl(teamId, season)`（`src/lib/data.ts`）。
+- 画面のロゴの季は色（498章）と同じく、表示中のシーズン（`App.tsx` の `TeamColorSeasonContext`）→ 行のシーズン（`RankedList` の `colorSeason`）。部品は `TeamLogo`・`TeamListLogo` の `season`（省くと画面・行のシーズン、`null` で今のロゴ）、
+  URL を直接使う場所は `useTeamLogoUrl()`（図解の散布図・ベン図・地区間の対戦・年齢分布・順位推移の再生）。グラフの保存画像の埋め込み（`logoDataUrl.ts`）と動画（`TrendVideoSaver`）は画面のシーズン、試合の保存画像（`gameImages`）は試合のシーズン。比較ページのアバターは行のシーズン。
+- **今のチームを表す場所は今のロゴ**: チーム詳細の見出し（`TeamDetailPublicLogo`・`PublicMediaImage` の今の画像は `season={null}`）。通算の表（`CareerRecordRanking`）も今のロゴ。
+- 画像の取り先（2026-12-05 調べ）:
+  - 公式の年ごとの置き場所 `files/user/common/img/logo/{年}/m/{コード}.png`（年 Y のフォルダが Y-(Y+1) シーズン）。2016・2017 年のフォルダは無く、2018 年は16クラブ分が無い。
+  - それより前は Wayback Machine の `www.bleague.jp/common/img/logo/m/{旧コード}.png` の保存（2015-10〜2018-02）。当時のクラブコードは今と違う（`rt`＝栃木、`tk`＝川崎〔東芝〕、`ht`＝SR渋谷〔日立〕、`kh`＝京都、`hd`＝広島 など）。
+    Wayback の `logo/2016/`・`logo/2017/` は 2018-01・2018-08 に入れ直されたもので、2016-17 当時のロゴとは限らない（千葉J・広島は 2016 と 2017 が同じ画像）ので使わない。
+  - 季ごとの区切り（22枚）: 京都 ≤2016-17（刷新前）、広島 ≤2016-17（D.FLIES）・≤2021-22、川崎 ≤2017-18（東芝）、SR渋谷 ≤2017-18（SHIBUYA なし）・≤2025-26、栃木 ≤2018-19、富山 ≤2018-19、千葉J・群馬・横浜BC ≤2020-21、滋賀 ≤2021-22、西宮 ≤2022-23、FE名古屋 ≤2022-23、越谷 ≤2023-24、仙台 ≤2024-25・≤2025-26、
+    北海道・信州・島根・三遠・横浜BC ≤2025-26。三遠・横浜BC の 2026-27 は描き直し程度（見た目はほぼ同じ）だが、公式の年ごとの画像に合わせて分けた。
+  - 千葉J の 2017 年の変更（Codex の調べ）は、B.LEAGUE のロゴの画像では 2015-10〜2021 年まで同じ画像なので、分けていない。
+- データ更新: `downloadTeamLogos`（`scripts/lib/mediaAssets.ts`）は今のロゴ（`data/logos/{teamId}.png`）だけを上書きする。取ったロゴが今のロゴと違えば、上書きの前に前のロゴを `seasons/` に残し、
+  台帳に「新しいロゴを取ったフォルダの季の1つ前まで」の区切りを自動で足す（`scripts/lib/seasonLogoLedger.ts` の `keepReplacedLogo`。同じ季までの区切りがすでにあれば足さない）。過去の季の画像は消さない・書き換えない。
+- 検証は `npm run validate:season-logos`（台帳の画像がそろっているか、シーズンから選ぶ処理、前のロゴを残す処理）。
+- B.ONE・旧B2 の季には台帳の区切りが掛からない（2025-26 までの区切りを持つクラブは、どれも 2025-26 は B1）。

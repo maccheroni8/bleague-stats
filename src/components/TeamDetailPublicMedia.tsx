@@ -18,7 +18,8 @@ export function TeamDetailPublicMediaScope({ season, pageTeamId, children }: {
 export function TeamDetailPublicLogo({ season, pageTeamId, ...props }: ComponentProps<typeof TeamLogo> & {
   season: string; pageTeamId: string;
 }) {
-  if (pageTeamId !== TARGET_TEAM || props.teamId !== pageTeamId) return <TeamLogo {...props} />;
+  // 見出しは「今のチーム」を表すので、過去のシーズンの画面でも今のロゴ（season={null}。DESIGN.md 499章）
+  if (pageTeamId !== TARGET_TEAM || props.teamId !== pageTeamId) return <TeamLogo {...props} season={null} />;
   const { teamId: _teamId, ...appearance } = props;
   return <PublicTeamLogo request={{ kind: "team", context: "team", season, teamId: pageTeamId }} {...appearance} />;
 }
