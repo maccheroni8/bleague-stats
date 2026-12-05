@@ -25,6 +25,7 @@ import { formatMinutesColon } from "../lib/minutesFormat";
 import { usePlayerLabel } from "../lib/playerLabel";
 import { statJa } from "../lib/statNames";
 import type { FigureProps } from "./catalog";
+import { teamColorOf } from "../lib/teamSeasonColors";
 
 
 const AGE_TITLE = "出場選手の年齢分布";
@@ -151,7 +152,7 @@ function AgeDistrict({ divisionLabel, teams, model, colors, season, min, classif
                   <div className="figure-age-plot" style={{height:layout.height}} role="img" aria-label={`${dots.length}人、平均${oneDecimal(stats.mean)}歳、中央値${oneDecimal(stats.median)}歳`}>
                     {Array.from({length: upper - lower + 1}, (_,j) => j + lower).filter(a => a % 2 === 0).map(a => <span key={a} style={{left:`${x(a)/6}%`}} className="figure-gridline" />)}
                     {references.map(ref => ref.value !== null && <span key={ref.key} style={{left:`${x(ref.value)/6}%`}} className={`figure-reference figure-reference-${ref.key}`} />)}
-                    {layout.dots.map(d => { const id = `${t.teamId}:${d.playerId}`; return <button type="button" className="figure-age-dot" key={d.playerId} style={{left:`${x(d.age)/6}%`, top:d.centerY, color:colors[t.teamId]?.primary ?? "var(--fg)"}}
+                    {layout.dots.map(d => { const id = `${t.teamId}:${d.playerId}`; return <button type="button" className="figure-age-dot" key={d.playerId} style={{left:`${x(d.age)/6}%`, top:d.centerY, color:teamColorOf(colors, t.teamId, season)?.primary ?? "var(--fg)"}}
                       aria-label={`${playerLabel(d.name)}・${d.age}歳・平均${formatMinutesColon(d.averageMinutes)}`}
                       onPointerEnter={e => { if (e.pointerType === "mouse") showTip(id, e.currentTarget); }} onPointerLeave={e => { if (e.pointerType === "mouse") setTip(null); }}
                       onFocus={e => showTip(id, e.currentTarget)} onBlur={() => setTip(null)} onClick={e => showTip(id, e.currentTarget)}><span className={`figure-marker figure-marker-${figureMarkerShape(d.registration)}`} /></button>; })}

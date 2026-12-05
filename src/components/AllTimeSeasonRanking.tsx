@@ -19,6 +19,7 @@ import { usePlayerLabel } from "../lib/playerLabel";
 import { useTeamLabel } from "../lib/teamLabel";
 import { teamShortName } from "../../shared/teamNames";
 import { teamChipColor } from "../lib/teamChipColors";
+import { teamColorOf } from "../lib/teamSeasonColors";
 import type { TeamColors } from "../../shared/types";
 
 /**
@@ -218,15 +219,16 @@ export function PlayerAllTimeRanking({
                 const rest = [r.position, r.games === undefined ? undefined : `${r.games}試合`].filter(Boolean).join("・");
                 return (
                   <>
-                    {team && <TeamChip teamId={r.teamId}>{team}</TeamChip>}
+                    {team && <TeamChip teamId={r.teamId} season={r.season}>{team}</TeamChip>}
                     {team && rest ? "・" : ""}
                     {rest}
                   </>
                 );
               }}
               linkTo={(r) => `/players/${r.playerId}?season=${r.season}`}
-              teamColor={(r) => teamColors?.[r.teamId]?.primary}
-              chipColor={(r) => teamChipColor(r.teamId, teamColors)}
+              teamColor={(r) => teamColorOf(teamColors, r.teamId, r.season)?.primary}
+              chipColor={(r) => teamChipColor(r.teamId, teamColors, r.season)}
+              colorSeason={(r) => r.season}
               avatar={(r) => <PlayerPhoto playerId={r.playerId} size={56} className="player-cell-photo" placeholder season={r.season} teamId={r.teamId} />}
               teamCol={{ abbr: (r) => teamShortName(r.teamId, r.teamName) }}
               seasonCol={(r) => <AllTimeSeasonCell season={r.season} />}
@@ -343,8 +345,9 @@ export function TeamAllTimeRanking({
               recordTextOf={(r) => r.recordText}
               name={(r) => teamLabel(r.teamId, r.teamName)}
               linkTo={(r) => `/teams/${r.teamId}?season=${r.season}`}
-              teamColor={(r) => teamColors?.[r.teamId]?.primary}
-              chipColor={(r) => teamChipColor(r.teamId, teamColors)}
+              teamColor={(r) => teamColorOf(teamColors, r.teamId, r.season)?.primary}
+              chipColor={(r) => teamChipColor(r.teamId, teamColors, r.season)}
+              colorSeason={(r) => r.season}
               avatar={(r) => <TeamLogo teamId={r.teamId} size={48} />}
               seasonCol={(r) => <AllTimeSeasonCell season={r.season} />}
               rowClass={currentRowClass}

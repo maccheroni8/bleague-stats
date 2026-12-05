@@ -9,6 +9,7 @@ import {
   fetchStandingsHistory,
   fetchTeamColors,
 } from "../lib/data";
+import { teamColorsForSeason } from "../lib/teamSeasonColors";
 import { useJsonData } from "../lib/useJsonData";
 import { useLeague, type League } from "../lib/league";
 import { ONE_STANDINGS_TAB_REASONS } from "../lib/leagueAvailability";
@@ -839,7 +840,9 @@ export function StandingsPage({ season }: { season: string }) {
     loading: h2hLoading,
     error: h2hError,
   } = useJsonData(() => fetchHeadToHead(season, league), [season, league]);
-  const { data: teamColors } = useJsonData(() => fetchTeamColors(), []);
+  const { data: currentTeamColors } = useJsonData(() => fetchTeamColors(), []);
+  // そのシーズンのチームカラー（シーズンで変わる色を重ねる。teamSeasonColors.ts）
+  const teamColors = teamColorsForSeason(currentTeamColors, season);
   const { data: schedule } = useJsonData(() => fetchSchedule(season, league), [season, league]);
   // ワイルドカードグラフの表示開始基準（2月のバイウィーク明け）算出用
   const { data: gameSummaries } = useJsonData(() => fetchGameSummaries(season, league), [season, league]);

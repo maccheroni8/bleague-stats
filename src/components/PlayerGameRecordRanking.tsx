@@ -1,6 +1,7 @@
 import { rerankByMade, tieKeyWithMade } from "../lib/recordTieBreak";
 import { useEffect, useMemo, useRef } from "react";
 import { teamChipColor } from "../lib/teamChipColors";
+import { teamColorOf } from "../lib/teamSeasonColors";
 import type { PlayerGameRecordDef } from "../../shared/playerGameRecords";
 import type { TeamColors } from "../../shared/types";
 import { ACTIVE_LABEL, ACTIVE_PARAM, activeAxis, activeNote, useActivePlayerIds } from "../lib/activePlayers";
@@ -402,8 +403,9 @@ export function PlayerGameRecordRanking({ season, teamColors }: { season: string
                 subLabel={(e) => <PlayerGameRecordLine e={e} season={seasonOf(e)} showPosition={positions.length > 0} />}
                 linkTo={(e) => `/players/${e.playerId}?season=${seasonOf(e)}`}
                 subLinkTo={(e) => `/games/${e.scheduleKey}?season=${seasonOf(e)}`}
-                teamColor={(e) => teamColors?.[e.teamId]?.primary}
-                chipColor={(e) => teamChipColor(e.teamId, teamColors)}
+                teamColor={(e) => teamColorOf(teamColors, e.teamId, seasonOf(e))?.primary}
+                chipColor={(e) => teamChipColor(e.teamId, teamColors, seasonOf(e))}
+                colorSeason={(e) => seasonOf(e)}
                 avatar={(e) => <PlayerPhoto playerId={e.playerId} size={56} className="player-cell-photo" placeholder season={seasonOf(e)} teamId={e.teamId} />}
                 exportKeepSub
                 teamCol={{

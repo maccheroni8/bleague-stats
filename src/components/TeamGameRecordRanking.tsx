@@ -1,6 +1,7 @@
 import { rerankByMade, tieKeyWithMade } from "../lib/recordTieBreak";
 import { useEffect, useMemo, useRef } from "react";
 import { teamChipColor } from "../lib/teamChipColors";
+import { teamColorOf } from "../lib/teamSeasonColors";
 import type { TeamColors } from "../../shared/types";
 import { buildExportFilename, composeLabels, gameTypeLabels } from "../lib/conditionLabels";
 import { fetchLeagueTeamRecordTable, fetchTeamHistory, fetchTeams } from "../lib/data";
@@ -351,8 +352,9 @@ export function TeamGameRecordRanking({ season, teamColors }: { season: string; 
               subLabel={(r) => <TeamGameRecordLine r={r} />}
               linkTo={(r) => `/teams/${r.teamId}?season=${r.season}`}
               subLinkTo={(r) => `/games/${r.scheduleKey}?season=${r.season}`}
-              teamColor={(r) => teamColors?.[r.teamId]?.primary}
-              chipColor={(r) => teamChipColor(r.teamId, teamColors)}
+              teamColor={(r) => teamColorOf(teamColors, r.teamId, r.season)?.primary}
+              chipColor={(r) => teamChipColor(r.teamId, teamColors, r.season)}
+              colorSeason={(r) => r.season}
               avatar={(r) => <TeamLogo teamId={r.teamId} size={48} placeholder />}
               exportKeepSub
               limit={TEAM_RECORD_TOP_N}

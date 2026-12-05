@@ -5,6 +5,7 @@
 import { readableInkOn } from "./color";
 import { fetchTeamColors } from "./data";
 import { useJsonData } from "./useJsonData";
+import { seasonPrimaryOverride } from "./teamSeasonColors";
 import type { TeamColors } from "../../shared/types";
 import type { CSSProperties } from "react";
 
@@ -27,9 +28,15 @@ export const TEAM_CHIP_OVERRIDES: Record<string, { bg?: string; ink?: "#ffffff" 
  * 塗る色。"#rrggbb"（背景だけ）か、文字の色を決めたチームは "#rrggbb|#ffffff"（背景|文字）。
  * 決まらないチームは undefined（塗らない）。teamChipStyle に渡すと CSS の変数になる
  */
-export function teamChipColor(teamId: string, colors: Record<string, TeamColors> | null | undefined): string | undefined {
-  const o = TEAM_CHIP_OVERRIDES[teamId];
-  const primary = colors?.[teamId]?.primary;
+export function teamChipColor(
+  teamId: string,
+  colors: Record<string, TeamColors> | null | undefined,
+  season?: string | null,
+): string | undefined {
+  // シーズンで変わる色（teamSeasonColors.ts）があればそれが先（札の手動上書きより優先）
+  const seasonPrimary = seasonPrimaryOverride(teamId, season);
+  const o = seasonPrimary ? undefined : TEAM_CHIP_OVERRIDES[teamId];
+  const primary = seasonPrimary ?? colors?.[teamId]?.primary;
   const bg = o?.bg ?? (primary && /^#[0-9a-fA-F]{6}$/.test(primary) ? primary : undefined);
   if (!bg) return undefined;
   return o?.ink ? `${bg}|${o.ink}` : bg;

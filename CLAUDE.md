@@ -248,6 +248,7 @@ B.LEAGUE（B.PREMIER優先）の個人用スタッツサイト。設計と各機
 - 495章: 歴代シーズン最高の**今季の行は「（途中）」と書かず薄い青で塗る**（`rank-row-current`・`--current-season-row-bg`。ライト・ダーク・保存画像で1色ずつ）。保存画像は左下に「薄い色の行は今季（シーズン途中）」（`ExportTarget` の `footerNote`）。**画面だけの変更でキー不変**
 - 496章: 歴代の保存画像の見た目（シーズン22px・列の間隔を `--season-pad`・`--season-w` でそろえる・個人の写真なしは幅700px・チーム名と値22px・ロゴなしの札の上下を広げる）。`.export-rendering` かつ `.export-target-seasoncol` の中だけで、ふつうのランキング画像はバイト単位で不変。**画面だけの変更でキー不変**
 - 497章: 歴代の保存画像のシーズンの文字（個人は値より少し小さく〔26px・19px〕、チームはチーム名・値・シーズンを24px）と、ふつうのチームの保存画像（ロゴありはチーム名・値28px・試合数・勝敗15px、ロゴなしは24px・13px、前シーズン比較の前季・差は値−4px、長いクラブ名が1行に収まる幅）。`.export-rendering` の中だけ。**画面だけの変更でキー不変**
+- 498章: **シーズンで変わるチームカラー**（台帳 `teamColorOverrides.ts` の `TEAM_SEASON_COLOR_OVERRIDES`・差し替えは `src/lib/teamSeasonColors.ts`。1つのシーズンの画面は `teamColorsForSeason`、シーズンが混ざる表は行ごとに `teamColorOf`／`teamChipColor(…, season)`／`RankedList` の `colorSeason`。保存画像の札は表示中のシーズン〔`TeamColorSeasonContext`〕か行のシーズン。**色を読む新しい場所は必ずシーズンを通す**。**画面だけの変更でキー不変**）
 - 206章: 集計結果（導出データ）はコミットせず、デプロイのときに元データから作る（データの仕分け、`npm run build:data`、キャッシュ）
 - 155章: ペイント内外（Mid-range）は公式の区分（インサイドペイント／アウトサイドペイント）で数える
 

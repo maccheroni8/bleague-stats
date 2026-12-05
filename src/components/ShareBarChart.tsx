@@ -4,6 +4,7 @@ import { useMediaQuery } from "../lib/useMediaQuery";
 import { fetchTeamColors } from "../lib/data";
 import { useJsonData } from "../lib/useJsonData";
 import type { TeamColors } from "../../shared/types";
+import { teamColorsForSeason, useTeamColorSeason } from "../lib/teamSeasonColors";
 
 /**
  * 割合の100%積み上げ棒グラフ（1行＝1本の横棒）の共通部品（DESIGN.md 141章）。On-Court Foreign・得点構成・得点構成（登録区分）を、
@@ -69,7 +70,8 @@ export function ShareBarChart({
 }) {
   const narrow = useMediaQuery("(max-width: 560px)");
   // 行の見出しのチーム名に、薄めのチームカラーで蛍光ペンの線を引く（行の key がチームIDのグラフだけ。DESIGN.md 169章）
-  const { data: teamColors } = useJsonData(() => fetchTeamColors().catch(() => ({})), []);
+  const { data: currentTeamColors } = useJsonData(() => fetchTeamColors().catch(() => ({})), []);
+  const teamColors = teamColorsForSeason(currentTeamColors, useTeamColorSeason());
   if (rows.length === 0) return <p className="empty-message">{emptyMessage}</p>;
 
   const twoLines = rows.some((r) => r.labelLines.length > 1);

@@ -146,7 +146,7 @@ export function ComparisonTable<T>({
                   {caption?.(item) && (
                     <span className="compare-caption">
                       {captionTeamId?.(item) ? (
-                        <TeamChip teamId={captionTeamId(item)!}>
+                        <TeamChip teamId={captionTeamId(item)!} season={season}>
                           <NameText name={caption(item)!} kind="team" />
                         </TeamChip>
                       ) : (

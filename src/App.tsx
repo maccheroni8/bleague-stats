@@ -12,6 +12,7 @@ import { useJsonData } from "./lib/useJsonData";
 import { LEAGUES, LEAGUE_LABELS, isLeagueSeason, latestLeagueSeason, leagueFromParams, leagueSeasonEntries, leagueSwitchUrl, writeLeagueParam, type League } from "./lib/league";
 import { LeagueGate } from "./components/LeagueGate";
 import { lazyPage } from "./lib/lazyPage";
+import { TeamColorSeasonContext } from "./lib/teamSeasonColors";
 
 // ページのプログラムは、そのページを開いたときに読む（全ページ分を最初にまとめて読まない。DESIGN.md 356章）。
 // 図解の各図（figures/catalog.ts）と同じ作り。読み込み中は Suspense の「読み込み中...」、失敗は PageErrorBoundary が受ける
@@ -180,6 +181,8 @@ function AppShell() {
         <PageErrorBoundary resetKey={location.pathname + location.search}>
           {/* リーグを切り替えたらページを作り直す（前のリーグの状態・読み込みを持ち越さない） */}
           <Suspense fallback={<p className="loading">読み込み中...</p>}>
+          {/* 保存画像の札・グラフのチームカラーは、表示中のシーズンの色（シーズンが混ざる表は行ごとに渡す。teamSeasonColors.ts） */}
+          <TeamColorSeasonContext.Provider value={season}>
           <Routes key={league}>
             <Route path="/" element={<LeagueGate page="home"><HomePage season={season} /></LeagueGate>} />
             <Route path="/teams" element={<LeagueGate page="teams"><TeamsListPage season={season} /></LeagueGate>} />
@@ -195,6 +198,7 @@ function AppShell() {
             <Route path="/figures" element={<LeagueGate page="figures"><FiguresPage season={season} /></LeagueGate>} />
             <Route path="/glossary" element={<LeagueGate page="glossary"><GlossaryPage /></LeagueGate>} />
           </Routes>
+          </TeamColorSeasonContext.Provider>
           </Suspense>
         </PageErrorBoundary>
       </main>

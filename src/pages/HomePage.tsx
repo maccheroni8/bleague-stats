@@ -2,6 +2,7 @@ import { useState } from "react";
 import { postseasonLabel } from "../../shared/gameType";
 import { SeasonLink as Link } from "../components/SeasonLink";
 import { fetchGameSummaries, fetchPlayers, fetchStandingsHistory, fetchTeamColors, fetchTeams } from "../lib/data";
+import { teamColorsForSeason } from "../lib/teamSeasonColors";
 import { useJsonData } from "../lib/useJsonData";
 import { LEAGUE_LABELS, useLeague } from "../lib/league";
 import { pageAvailability } from "../lib/leagueAvailability";
@@ -136,7 +137,9 @@ export function HomePage({ season }: { season: string }) {
     loading: standingsLoading,
     error: standingsError,
   } = useJsonData(() => fetchStandingsHistory(season, league), [season, league]);
-  const { data: teamColors } = useJsonData(() => fetchTeamColors(), []);
+  const { data: currentTeamColors } = useJsonData(() => fetchTeamColors(), []);
+  // そのシーズンのチームカラー（シーズンで変わる色を重ねる。teamSeasonColors.ts）
+  const teamColors = teamColorsForSeason(currentTeamColors, season);
 
   const recentGames = games ? recentFinishedGames(games) : [];
   const latestSnapshot = history && history.length > 0 ? history[history.length - 1]! : null;

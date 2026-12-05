@@ -10,6 +10,7 @@ import { ResponsiveTeamName } from "../components/ResponsiveTeamName";
 import { useMediaQuery } from "../lib/useMediaQuery";
 import { surnameOf } from "../lib/playerSurname";
 import { distinctTeamColors } from "../lib/teamColorPairs";
+import { teamColorOf } from "../lib/teamSeasonColors";
 import { useSearchParams } from "react-router-dom";
 import { isLeagueSeason, useLeague, type League } from "../lib/league";
 import { fetchDivisionHistory, fetchPlayers, fetchSchedule, fetchSeasons, fetchTeamColors, fetchTeams } from "../lib/data";
@@ -580,7 +581,7 @@ function TeamCompareView({
 
   // 並んだチームの色が近いときは、2つ目以降をサブカラーにする（同じチームの別シーズンも。src/lib/teamColorPairs.ts。DESIGN.md 156章）
   const slotColors = distinctTeamColors(
-    rows.map((r) => (r.item.isLeague ? { primary: LEAGUE_COLOR } : (teamColors?.[r.item.teamId] ?? {}))),
+    rows.map((r) => (r.item.isLeague ? { primary: LEAGUE_COLOR } : (teamColorOf(teamColors, r.item.teamId, r.season) ?? {}))),
   );
   const slotColorByKey = new Map(rows.map((r, i) => [r.item.key, slotColors[i]]));
 
@@ -759,7 +760,7 @@ function PlayerCompareView({
   const filterIgnoredNote = tabIgnoresFilters(cat) && cat !== "profile" && cat !== "career" && slotFiltered.some((f, i) => f && valid[i]);
 
   // 選手の所属チームの色が近いとき（同じチームを含む）は、2つ目以降をサブカラーにする（DESIGN.md 156章）
-  const slotColors = distinctTeamColors(rows.map((r) => (r.item.teamId ? (teamColors?.[r.item.teamId] ?? {}) : {})));
+  const slotColors = distinctTeamColors(rows.map((r) => (r.item.teamId ? (teamColorOf(teamColors, r.item.teamId, r.season) ?? {}) : {})));
   const slotColorByKey = new Map(rows.map((r, i) => [r.item.key, slotColors[i]]));
 
   return (

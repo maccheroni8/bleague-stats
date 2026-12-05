@@ -1,5 +1,6 @@
 import { useLeague } from "../lib/league";
 import { teamChipColor } from "../lib/teamChipColors";
+import { teamColorOf } from "../lib/teamSeasonColors";
 import { useEffect, useMemo, useRef } from "react";
 import type { TeamColors } from "../../shared/types";
 import { isRookieFilter, rookieKindOf, splitSeasonsOnly, withRookie, SPLIT_CLASSIFICATION_FIRST_SEASON, SPLIT_CLASSIFICATION_UNAVAILABLE_REASON, splitClassificationBlocked } from "../lib/classificationFilter";
@@ -208,8 +209,9 @@ export function PlayerClutchRanking({ season, teamColors }: { season: string; te
                 name={(e) => <ResponsivePlayerName name={e.playerName} exportLineFirst />}
                 subLabel={(e) => <ClutchLine r={e} allTime={allTime} last={isLast(e.lastSeason, [e.playerId])} />}
                 linkTo={(e) => `/players/${e.playerId}?season=${e.lastSeason}`}
-                teamColor={(e) => teamColors?.[e.teamId]?.primary}
-                chipColor={(e) => teamChipColor(e.teamId, teamColors)}
+                teamColor={(e) => teamColorOf(teamColors, e.teamId, allTime ? undefined : e.lastSeason)?.primary}
+                chipColor={(e) => teamChipColor(e.teamId, teamColors, allTime ? undefined : e.lastSeason)}
+                colorSeason={(e) => allTime ? undefined : e.lastSeason}
                 avatar={(e) => <PlayerPhoto playerId={e.playerId} size={56} className="player-cell-photo" placeholder season={allTime ? null : e.lastSeason} teamId={e.teamId} />}
                 exportKeepSub
                 teamCol={{

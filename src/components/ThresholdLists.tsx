@@ -1,5 +1,6 @@
 import type { TeamColors } from "../../shared/types";
 import { teamChipColor } from "../lib/teamChipColors";
+import { teamColorOf } from "../lib/teamSeasonColors";
 import { formatAgeOnDate } from "../../shared/gameAge";
 import { formatPct } from "../lib/format";
 import { GAME_RECORD_TIE_EXPAND_MAX } from "../lib/gameRecordQuery";
@@ -67,8 +68,9 @@ export function ThresholdCountList({
         name={(e) => <ResponsivePlayerName name={e.playerName} exportLineFirst />}
         subLabel={(e) => <CountLine r={e} sort={sort} allTime={allTime} last={isLast(e.lastSeason, [e.playerId])} />}
         linkTo={(e) => `/players/${e.playerId}?season=${e.lastSeason}`}
-        teamColor={(e) => teamColors?.[e.teamId]?.primary}
-        chipColor={(e) => teamChipColor(e.teamId, teamColors)}
+        teamColor={(e) => teamColorOf(teamColors, e.teamId, allTime ? undefined : e.lastSeason)?.primary}
+        chipColor={(e) => teamChipColor(e.teamId, teamColors, allTime ? undefined : e.lastSeason)}
+        colorSeason={(e) => allTime ? undefined : e.lastSeason}
         avatar={(e) => <PlayerPhoto playerId={e.playerId} size={56} className="player-cell-photo" placeholder season={allTime ? null : e.lastSeason} teamId={e.teamId} />}
         exportKeepSub
         teamCol={{
@@ -120,8 +122,9 @@ export function ThresholdStreakList({ rows, ongoingOnly, teamColors }: { rows: T
           </>
         )}
         linkTo={(e) => `/players/${e.playerId}?season=${e.end.season}`}
-        teamColor={(e) => teamColors?.[e.teamId]?.primary}
-        chipColor={(e) => teamChipColor(e.teamId, teamColors)}
+        teamColor={(e) => teamColorOf(teamColors, e.teamId, e.end.season)?.primary}
+        chipColor={(e) => teamChipColor(e.teamId, teamColors, e.end.season)}
+        colorSeason={(e) => e.end.season}
         avatar={(e) => <PlayerPhoto playerId={e.playerId} size={56} className="player-cell-photo" placeholder season={e.end.season} teamId={e.teamId} />}
         exportKeepSub
         teamCol={{
@@ -176,8 +179,9 @@ export function ThresholdAgeList({ rows, which, teamColors }: { rows: ThresholdA
         )}
         linkTo={(e) => `/players/${e.playerId}?season=${e.season}`}
         subLinkTo={(e) => `/games/${e.scheduleKey}?season=${e.season}`}
-        teamColor={(e) => teamColors?.[e.teamId]?.primary}
-        chipColor={(e) => teamChipColor(e.teamId, teamColors)}
+        teamColor={(e) => teamColorOf(teamColors, e.teamId, e.season)?.primary}
+        chipColor={(e) => teamChipColor(e.teamId, teamColors, e.season)}
+        colorSeason={(e) => e.season}
         avatar={(e) => <PlayerPhoto playerId={e.playerId} size={56} className="player-cell-photo" placeholder season={e.season} teamId={e.teamId} />}
         exportKeepSub
         teamCol={{

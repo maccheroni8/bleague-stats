@@ -25,6 +25,7 @@ import {
 } from "../lib/schedulePeriod";
 import { divisionPresets } from "../lib/divisionGroups";
 import { fetchDivisionHistory, fetchGameSummaries, fetchSchedule, fetchTeamColors, fetchTeamHistory, fetchTeams } from "../lib/data";
+import { teamColorsForSeason } from "../lib/teamSeasonColors";
 import { teamDivisionForSeason } from "../../scripts/lib/divisions";
 import { useJsonData } from "../lib/useJsonData";
 import { useLeague } from "../lib/league";
@@ -315,7 +316,9 @@ export function SchedulePage({ season }: { season: string }) {
   // schedule.jsonの取得に失敗しても開催予定が出ないだけで日程ページ自体は表示できるようにする
   const { data: schedule, loading: scheduleLoading } = useJsonData(() => fetchSchedule(season, league), [season, league]);
   const { data: teams } = useJsonData(() => fetchTeams(season, league), [season, league]);
-  const { data: teamColors } = useJsonData(() => fetchTeamColors(), []);
+  const { data: currentTeamColors } = useJsonData(() => fetchTeamColors(), []);
+  // そのシーズンのチームカラー（シーズンで変わる色を重ねる。teamSeasonColors.ts）
+  const teamColors = teamColorsForSeason(currentTeamColors, season);
   const [jumpDate, setJumpDate] = useState("");
   const saveFrameRef = useRef<HTMLDivElement>(null);
   const [, setSearchParams] = useSearchParams();

@@ -7,6 +7,7 @@ import { statDescription, type StatScope } from "../lib/statDescriptions";
 import { teamChipStyle } from "../lib/teamChipColors";
 import { rankPositions } from "../lib/seasonCompare";
 import { EXPORT_TOP_10, tieCutoff } from "../lib/exportFormat";
+import { TeamColorSeasonContext } from "../lib/teamSeasonColors";
 
 /**
  * RankedListが実際に使う最小限の形（key/label/value/format）。statDefs.tsのStatDef<T>は
@@ -60,6 +61,11 @@ export interface RankedListProps<T> {
   teamColor?: (row: T) => string | undefined;
   /** 写真・ロゴなしで保存するときの、塗りの色（teamChipColor。無ければ teamColor。アクセント色が mono のチームも塗れる） */
   chipColor?: (row: T) => string | undefined;
+  /**
+   * 行のチームカラーのシーズン（シーズンが混ざる表。行の中の札〔TeamChip〕がこのシーズンの色になる。teamSeasonColors.ts）。
+   * 渡すと、行ごとに上書きする（undefined の行は今の色）。渡さなければ画面のシーズン
+   */
+  colorSeason?: (row: T) => string | undefined;
   /** 指定時、名前の左にロゴ・写真等を表示する */
   avatar?: (row: T) => ReactNode;
   /** 指定時、ソート後の上位この件数だけを表示する（未指定は全件） */
@@ -135,6 +141,7 @@ export function RankedList<T>({
   externalLinkTo,
   teamColor,
   chipColor,
+  colorSeason,
   avatar,
   limit,
   compact,
@@ -321,7 +328,7 @@ export function RankedList<T>({
                   ))}
                 </span>
               ) : null;
-            return (
+            const tr = (
               <tr key={rowKey(row)} className={[i >= cut10.shown ? "rank-row-beyond10" : "", rowClass?.(row) ?? ""].filter(Boolean).join(" ") || undefined}>
                 <td
                   className={`align-right rank-cell${accent ? " row-accent-cell" : ""}`}
@@ -428,6 +435,13 @@ export function RankedList<T>({
                   </>
                 )}
               </tr>
+            );
+            return colorSeason ? (
+              <TeamColorSeasonContext.Provider key={rowKey(row)} value={colorSeason(row)}>
+                {tr}
+              </TeamColorSeasonContext.Provider>
+            ) : (
+              tr
             );
           })}
         </tbody>

@@ -6,6 +6,7 @@ import { GlossaryNote } from "../components/GlossaryNote";
 import { useParams } from "react-router-dom";
 import { SeasonLink as Link } from "../components/SeasonLink";
 import { fetchGame, fetchPlayers, fetchSchedule, fetchSeasonRules, fetchTeamColors, fetchYahooGamePbp } from "../lib/data";
+import { teamColorsForSeason } from "../lib/teamSeasonColors";
 import { CATEGORY_LABELS } from "../lib/categoryLabels";
 import { useJsonData } from "../lib/useJsonData";
 import { LEAGUE_LABELS, useLeague } from "../lib/league";
@@ -365,7 +366,9 @@ export function GameDetailPage({ season }: { season: string }) {
   // シーズン非依存の静的データなので空配列depsで一度だけ取得する。無くても表示は成立する
   // （ロゴ・写真と同じくグレースフルデグラデーション。デフォルト色にフォールバックする）ため
   // ローディング/エラーで画面全体をブロックしない
-  const { data: teamColors } = useJsonData(() => fetchTeamColors(), []);
+  const { data: currentTeamColors } = useJsonData(() => fetchTeamColors(), []);
+  // そのシーズンのチームカラー（シーズンで変わる色を重ねる。teamSeasonColors.ts）
+  const teamColors = teamColorsForSeason(currentTeamColors, season);
   const { data: seasonRules } = useJsonData(() => fetchSeasonRules().catch(() => null), []);
   const [shotPeriodRange, setShotPeriodRange] = useState<PeriodRangeValue>("all");
   const [showExtendedLeaders, setShowExtendedLeaders] = useState(true);

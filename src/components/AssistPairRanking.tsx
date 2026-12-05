@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from "react";
 import { teamChipColor } from "../lib/teamChipColors";
+import { teamColorOf } from "../lib/teamSeasonColors";
 import { SeasonLink as Link } from "./SeasonLink";
 import { useLeague } from "../lib/league";
 import type { TeamColors } from "../../shared/types";
@@ -195,8 +196,9 @@ export function AssistPairRanking({ season, teamColors }: { season: string; team
                 subLabel={(e) => <PairLine r={e} unit={unit} />}
                 subLinkTo={unit === "game" ? (e) => `/games/${e.scheduleKey}?season=${e.season}` : undefined}
                 linkTo={() => undefined}
-                teamColor={(e) => teamColors?.[e.teamId]?.primary}
-                chipColor={(e) => teamChipColor(e.teamId, teamColors)}
+                teamColor={(e) => teamColorOf(teamColors, e.teamId, unit === "career" ? undefined : seasonOf(e))?.primary}
+                chipColor={(e) => teamChipColor(e.teamId, teamColors, unit === "career" ? undefined : seasonOf(e))}
+                colorSeason={(e) => unit === "career" ? undefined : seasonOf(e)}
                 exportKeepSub
                 teamCol={{
                   // 得点した選手のチーム。名前の下は試合（日付・対戦相手）か試合数と内訳

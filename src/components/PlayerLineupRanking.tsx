@@ -1,6 +1,7 @@
 import { useLeague } from "../lib/league";
 import { FIRST_LEAGUE_SEASON } from "../../shared/rookieEligibility";
 import { teamChipColor } from "../lib/teamChipColors";
+import { teamColorOf } from "../lib/teamSeasonColors";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { TeamColors } from "../../shared/types";
 import { isRookieFilter, rookieKindOf, withRookie, splitSeasonsOnly, SPLIT_CLASSIFICATION_FIRST_SEASON, SPLIT_CLASSIFICATION_UNAVAILABLE_REASON, splitClassificationBlocked } from "../lib/classificationFilter";
@@ -430,8 +431,9 @@ export function PlayerLineupRanking({ season, teamColors }: { season: string; te
                 subLabel={(r) => <RowLine row={r} unit={unit} allTime={allTime} narrow={narrow} />}
                 linkTo={(r) => (unit === "onoff" ? `/players/${r.players[0]!.id}?season=${r.lastSeason}` : undefined)}
                 avatar={unit === "onoff" ? (r) => <PlayerPhoto playerId={r.players[0]!.id} size={56} className="player-cell-photo" placeholder season={allTime ? null : r.lastSeason} teamId={r.teamId} /> : undefined}
-                teamColor={(r) => teamColors?.[r.teamId]?.primary}
-                chipColor={(r) => teamChipColor(r.teamId, teamColors)}
+                teamColor={(r) => teamColorOf(teamColors, r.teamId, allTime ? undefined : r.lastSeason)?.primary}
+                chipColor={(r) => teamChipColor(r.teamId, teamColors, allTime ? undefined : r.lastSeason)}
+                colorSeason={(r) => allTime ? undefined : r.lastSeason}
                 exportKeepSub
                 teamCol={{
                   abbr: (r) => teamShortName(r.teamId, r.teamName),

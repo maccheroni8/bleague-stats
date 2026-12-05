@@ -69,6 +69,7 @@ import {
   fetchYahooGamePbp,
   ONE_CATEGORY_SEASONS,
 } from "../lib/data";
+import { teamColorOf, teamColorsForSeason } from "../lib/teamSeasonColors";
 import { useJsonData } from "../lib/useJsonData";
 import { useNearViewport } from "../lib/useNearViewport";
 import { isShotChartSupported, useSeasonCoverage, useYahooPbpCoverage } from "../lib/useSeasonCoverage";
@@ -778,7 +779,9 @@ export function PlayerDetailPage({ season }: { season: string }) {
     [season, playerId, league],
     { discardStale: true },
   );
-  const { data: teamColors } = useJsonData(() => fetchTeamColors(), []);
+  const { data: currentTeamColors } = useJsonData(() => fetchTeamColors(), []);
+  // そのシーズンのチームカラー（シーズンで変わる色を重ねる。行ごとにシーズンが違う表は teamColorOf で行のシーズンを渡す）
+  const teamColors = teamColorsForSeason(currentTeamColors, season);
   // レーダーチャートのランキング母集団の足切り（所属チーム試合数の85%以上出場）に使う
   const { data: teams } = useJsonData(() => fetchTeams(season, league), [season, league]);
   const { data: allSeasons } = useJsonData(() => fetchSeasons(), []);
@@ -2749,7 +2752,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
               <ul className="player-awards-list">
                 {championshipSeasons.map((c) => (
                   <li key={c.season}>
-                    {c.season} <ResponsiveTeamName teamId={c.teamId} name={c.teamName} chip />優勝
+                    {c.season} <ResponsiveTeamName teamId={c.teamId} name={c.teamName} chip season={c.season} />優勝
                   </li>
                 ))}
               </ul>
@@ -3013,7 +3016,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
                           <td className="align-left">
                             {row.teamId ? (
                               <RouterLink to={`/teams/${row.teamId}?season=${situationalStatsSeason}&league=${league}`} className="cell-link">
-                                <TeamChip teamId={row.teamId}>{row.teamLabel}</TeamChip>
+                                <TeamChip teamId={row.teamId} season={situationalStatsSeason}>{row.teamLabel}</TeamChip>
                               </RouterLink>
                             ) : (
                               row.teamLabel
@@ -3643,8 +3646,9 @@ export function PlayerDetailPage({ season }: { season: string }) {
                     subLabel={(e) => <PlayerGameRecordLine e={highRowOf(e.game)} season={e.game.season} />}
                     linkTo={(e) => `/players/${player.playerId}?season=${e.game.season}`}
                     subLinkTo={(e) => `/games/${e.game.scheduleKey}?season=${e.game.season}`}
-                    teamColor={(e) => teamColors?.[highRowOf(e.game).teamId]?.primary}
-                    chipColor={(e) => teamChipColor(highRowOf(e.game).teamId, teamColors)}
+                    teamColor={(e) => teamColorOf(currentTeamColors, highRowOf(e.game).teamId, e.game.season)?.primary}
+                    chipColor={(e) => teamChipColor(highRowOf(e.game).teamId, currentTeamColors, e.game.season)}
+                    colorSeason={(e) => e.game.season}
                     avatar={(e) => (
                       <PlayerPhoto playerId={player.playerId} size={56} className="player-cell-photo" placeholder season={e.game.season} teamId={highRowOf(e.game).teamId} />
                     )}
@@ -4181,7 +4185,7 @@ function SeasonBreakdownTable({
                 <td className="align-left">
                   {r.teamId ? (
                     <RouterLink to={`/teams/${r.teamId}?season=${r.season}&league=${league}`} className="cell-link">
-                      <TeamChip teamId={r.teamId}>{r.teamLabel}</TeamChip>
+                      <TeamChip teamId={r.teamId} season={r.season}>{r.teamLabel}</TeamChip>
                     </RouterLink>
                   ) : (
                     r.teamLabel

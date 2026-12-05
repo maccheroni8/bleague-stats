@@ -115,7 +115,7 @@ export default function BestLineupFigure({ season, category }: FigureProps) {
   const hlIds = teamId === null ? hl.ids : [];
   const outside = useMemo(() => highlightedBest(ranked, shown, hlIds), [ranked, shown, hlIds.join(',')]);
   const colors = useTeamColorsForChip();
-  const colorOf = (teamId: string) => teamChipColor(teamId, colors)?.split('|')[0] ?? 'var(--accent)';
+  const colorOf = (teamId: string, season: string) => teamChipColor(teamId, colors, season)?.split('|')[0] ?? 'var(--accent)';
   const names = useMemo(() => [...shown, ...outside.flatMap(o => o.best ? [o.best] : [])].flatMap(r => r.row.group.players.map(p => p.name)), [shown, outside]);
   const playerLabel = usePlayerLabel(names);
 
@@ -148,7 +148,7 @@ export default function BestLineupFigure({ season, category }: FigureProps) {
   const reset = () => { setRange(null); setTeam(null); setSize('5'); setSort('net'); setGameType('regular'); setTop('10'); setMin(null); setGames(null); setCombine('both'); setOc(null); hl.setIds([]); };
 
   if (category !== 'premier') return <section aria-label="ベストラインナップ"><p className="empty-message">この図は B.PREMIER（旧B1）だけです。</p></section>;
-  const card = (r: RankedBestLineup) => <LineupCard key={r.row.group.key} item={r} size={size} sort={sort} highlighted={hlIds.includes(r.row.group.teamId)} color={colorOf(r.row.group.teamId)} playerLabel={playerLabel} />;
+  const card = (r: RankedBestLineup) => <LineupCard key={r.row.group.key} item={r} size={size} sort={sort} highlighted={hlIds.includes(r.row.group.teamId)} color={colorOf(r.row.group.teamId, r.row.group.season)} playerLabel={playerLabel} />;
   return <section aria-label="ベストラインナップ">
     <FilterBar axes={axes} stateKey="figures:best-lineup" onClearAll={reset} />
     {request.loading ? <p role="status">読み込み中…</p> : request.error || !request.data ? <p role="alert">データを読み込めませんでした。ページを読み直してください。</p> : <>
@@ -159,7 +159,7 @@ export default function BestLineupFigure({ season, category }: FigureProps) {
         {shown.length === 0 ? <p className="empty-message">この条件に当てはまる組はありません。</p> : <ol className={`best-lineup-list best-lineup-size-${size}`}>{shown.map(card)}</ol>}
         {outside.length > 0 && <div className="best-lineup-outside">
           {outside.map(o => <div key={o.teamId} className="best-lineup-outside-item">
-            <p className="best-lineup-outside-title"><TeamChip teamId={o.teamId}>{teamShortName(o.teamId, clubs.find(c => c.teamId === o.teamId)?.teamName ?? o.teamId)}</TeamChip>の最上位：{o.best ? `全体${o.best.rank}位` : 'この条件の組はありません'}</p>
+            <p className="best-lineup-outside-title"><TeamChip teamId={o.teamId} season={o.best?.row.group.season ?? rangeSeason ?? undefined}>{teamShortName(o.teamId, clubs.find(c => c.teamId === o.teamId)?.teamName ?? o.teamId)}</TeamChip>の最上位：{o.best ? `全体${o.best.rank}位` : 'この条件の組はありません'}</p>
             {o.best && <ol className={`best-lineup-list best-lineup-size-${size}`}>{card(o.best)}</ol>}
           </div>)}
         </div>}
@@ -178,7 +178,7 @@ function LineupCard({ item, size, sort, highlighted, color, playerLabel }: {
   return <li className={`best-lineup-card${highlighted ? ' is-highlighted' : ''}`} style={highlighted ? { '--hl-color': color } as CSSProperties : undefined}>
     <span className="best-lineup-rank">{rank}</span>
     <span className="best-lineup-club">
-      <span className="best-lineup-club-name"><TeamLogo teamId={g.teamId} size={20} /><TeamChip teamId={g.teamId}>{teamShortName(g.teamId, g.teamName)}</TeamChip><span className="best-lineup-season">{g.season}</span></span>
+      <span className="best-lineup-club-name"><TeamLogo teamId={g.teamId} size={20} /><TeamChip teamId={g.teamId} season={g.season}>{teamShortName(g.teamId, g.teamName)}</TeamChip><span className="best-lineup-season">{g.season}</span></span>
       <span className={`best-lineup-sub${sort === 'min' ? ' is-active' : ''}`}>{formatMinutesFromSeconds(row.seconds)}・{row.games}試合・POSS {row.ownPoss}／{row.oppPoss}</span>
     </span>
     <span className="best-lineup-players" style={{ '--bl-size': size } as CSSProperties}>

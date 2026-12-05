@@ -1,6 +1,7 @@
 import { PageTitleRow } from "../components/HeaderActions";
 import { RankedList, type RankCompare, type RankableStat } from "../components/RankedList";
 import { teamChipColor } from "../lib/teamChipColors";
+import { teamColorOf } from "../lib/teamSeasonColors";
 import { RankingPresets } from "../components/RankingPresets";
 import { PlayerGameRecordRanking } from "../components/PlayerGameRecordRanking";
 import { TeamGameRecordRanking } from "../components/TeamGameRecordRanking";
@@ -816,8 +817,8 @@ function TeamRankingSection({ season, league, teamColors, allTime = false }: { s
                 rowKey={(t) => t.teamId}
                 name={(t) => teamLabel(t.teamId, t.teamName)}
                 linkTo={(t) => `/teams/${t.teamId}`}
-                teamColor={(t) => teamColors?.[t.teamId]?.primary}
-                chipColor={(t) => teamChipColor(t.teamId, teamColors)}
+                teamColor={(t) => teamColorOf(teamColors, t.teamId, season)?.primary}
+                chipColor={(t) => teamChipColor(t.teamId, teamColors, season)}
                 avatar={(t) => <TeamLogo teamId={t.teamId} size={48} />}
                 compact
               />
@@ -848,8 +849,8 @@ function TeamRankingSection({ season, league, teamColors, allTime = false }: { s
                 rowKey={(t) => t.teamId}
                 name={(t) => teamLabel(t.teamId, t.teamName)}
                 linkTo={(t) => `/teams/${t.teamId}`}
-                teamColor={(t) => teamColors?.[t.teamId]?.primary}
-                chipColor={(t) => teamChipColor(t.teamId, teamColors)}
+                teamColor={(t) => teamColorOf(teamColors, t.teamId, season)?.primary}
+                chipColor={(t) => teamChipColor(t.teamId, teamColors, season)}
                 avatar={(t) => <TeamLogo teamId={t.teamId} size={48} />}
                 compact
               />
@@ -899,8 +900,8 @@ function TeamRankingSection({ season, league, teamColors, allTime = false }: { s
               rowKey={(r) => r.team.teamId}
               name={(r) => teamLabel(r.team.teamId, r.team.teamName)}
               linkTo={(r) => `/teams/${r.team.teamId}`}
-              teamColor={(r) => teamColors?.[r.team.teamId]?.primary}
-              chipColor={(r) => teamChipColor(r.team.teamId, teamColors)}
+              teamColor={(r) => teamColorOf(teamColors, r.team.teamId, season)?.primary}
+              chipColor={(r) => teamChipColor(r.team.teamId, teamColors, season)}
               avatar={(r) => <TeamLogo teamId={r.team.teamId} size={48} />}
               compact
             />
@@ -1514,7 +1515,7 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
                 const rest = [category === "profile" ? positionText(p) : p.position, gamesText(p)].filter(Boolean).join("・");
                 return (
                   <>
-                    {team && <TeamChip teamId={clubOf(p).teamId}>{team}</TeamChip>}
+                    {team && <TeamChip teamId={clubOf(p).teamId} season={season}>{team}</TeamChip>}
                     {team && rest ? "・" : ""}
                     {rest}
                   </>
@@ -1525,8 +1526,8 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
                 const s = playerPageSeasons?.latestSeason[p.playerId];
                 return s ? `/players/${p.playerId}?season=${s}` : undefined;
               }}
-              teamColor={(p) => teamColors?.[clubOf(p).teamId]?.primary}
-              chipColor={(p) => teamChipColor(clubOf(p).teamId, teamColors)}
+              teamColor={(p) => teamColorOf(teamColors, clubOf(p).teamId, season)?.primary}
+              chipColor={(p) => teamChipColor(clubOf(p).teamId, teamColors, season)}
               avatar={(p) => <PlayerPhoto playerId={p.playerId} size={56} className="player-cell-photo" placeholder season={season} teamId={clubOf(p).teamId} />}
               teamCol={{
                 abbr: (p) => teamShortName(clubOf(p).teamId, clubOf(p).teamName),

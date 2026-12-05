@@ -54,6 +54,7 @@ import {
   fetchYahooGamePbp,
   fetchSeasonRules,
 } from "../lib/data";
+import { teamColorsForSeason } from "../lib/teamSeasonColors";
 import { LEAGUE_COLOR, LEAGUE_TEAM_NAME } from "../lib/leagueAverage";
 import { useLeagueCompareRow } from "../lib/useLeagueCompareRow";
 import { useJsonData } from "../lib/useJsonData";
@@ -2379,7 +2380,9 @@ export function TeamDetailPage({ season }: { season: string }) {
     () => (teamId ? fetchTeamLineups(season, teamId, league) : Promise.resolve(null)),
     [season, teamId, league],
   );
-  const { data: teamColors } = useJsonData(() => fetchTeamColors(), []);
+  const { data: currentTeamColors } = useJsonData(() => fetchTeamColors(), []);
+  // そのシーズンのチームカラー（シーズンで変わる色を重ねる。行ごとにシーズンが違う表は teamColorOf で行のシーズンを渡す）
+  const teamColors = teamColorsForSeason(currentTeamColors, season);
   const { data: teamHistory } = useJsonData(() => fetchTeamHistory(), []);
   const { data: clubHonors } = useJsonData(() => fetchClubHonors(), []);
   const { data: divisionHistory } = useJsonData(() => fetchDivisionHistory(), []);

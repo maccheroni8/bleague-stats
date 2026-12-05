@@ -178,6 +178,7 @@ export function PlayerCareerRecordRanking({ teamColors }: { teamColors: Record<s
                 linkTo={(r) => `/players/${r.playerId}?season=${r.info.latestSeason}`}
                 teamColor={(r) => teamColors?.[r.info.teamId]?.primary}
                 chipColor={(r) => teamChipColor(r.info.teamId, teamColors)}
+                colorSeason={() => undefined /* 通算は今の色 */}
                 avatar={(r) => <PlayerPhoto playerId={r.playerId} size={56} className="player-cell-photo" placeholder />}
                 exportKeepSub
                 teamCol={{
@@ -276,6 +277,7 @@ export function TeamCareerRecordRanking({ teamColors }: { teamColors: Record<str
               }}
               teamColor={(r) => teamColors?.[r.teamId]?.primary}
               chipColor={(r) => teamChipColor(r.teamId, teamColors)}
+              colorSeason={() => undefined /* 通算は今の色 */}
               avatar={(r) => <TeamLogo teamId={r.teamId} size={48} placeholder />}
               unit="チーム"
               sortable={false}
