@@ -9300,6 +9300,22 @@ table.sortable-table.tts-table th {
   opacity: 0.55;
   border-style: dashed;
 }
+/* 保存画像だけ: 画像にする部品（html2canvas）は内側の影（inset の box-shadow）を枠の全体や塗りつぶしに描いてしまうので、
+   下の色の線はふつうの下線にする（EASL も同じ）。「勝ち上がった場合」の破線も、太さを決めずに描くと枠の中が塗りつぶされるので、
+   細い破線の枠を明示する（503章。画面の見た目は変えない） */
+.export-rendering .calendar-game-chip-cup,
+.export-rendering .calendar-game-chip-easl {
+  box-shadow: none;
+}
+.export-rendering .calendar-game-chip-cup {
+  border-bottom: 2px solid #b4402a;
+}
+.export-rendering .calendar-game-chip-easl {
+  border-bottom: 2px solid #1d6fb8;
+}
+.export-rendering .calendar-game-chip-cup.cup-projected {
+  border: 1px dashed #b4402a;
+}
 .calendar-game-chip-cup .cup-badge-tag {
   position: absolute;
   top: -6px;
