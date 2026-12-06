@@ -8,7 +8,7 @@ name: Update Player Awards
 
 on:
   schedule:
-    - cron: "0 19 1 * *" # 毎月1日 JST4時（UTC19時）
+    - cron: "0 19 1 * *" # 毎月2日 JST4時（UTC19時＝日本時間では翌日）。GitHub側の定時実行は数時間〜20時間遅れることがある（DESIGN.md 8-6章・505章）
   workflow_dispatch: {}
 
 concurrency:

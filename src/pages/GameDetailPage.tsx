@@ -1,9 +1,10 @@
 import { reconstructedPeriodPlusMinus } from "../lib/playerSeasonBoxscore";
 import { SaveMenu } from "../components/SaveMenu";
-import { Fragment, useState, type CSSProperties } from "react";
+import { Fragment, useEffect, type CSSProperties } from "react";
+import { usePageState } from "../lib/pageStateCache";
 import { GLOSSARY_ANCHORS } from "../lib/glossaryAnchors";
 import { GlossaryNote } from "../components/GlossaryNote";
-import { useParams } from "react-router-dom";
+import { useNavigationType, useParams } from "react-router-dom";
 import { SeasonLink as Link } from "../components/SeasonLink";
 import { fetchGame, fetchPlayers, fetchSchedule, fetchSeasonRules, fetchTeamColors, fetchYahooGamePbp } from "../lib/data";
 import { teamColorsForSeason } from "../lib/teamSeasonColors";
@@ -324,6 +325,9 @@ function gameLeaderPlayer(rows: BoxscoreRow[], def: GameLeaderStatDef): GameLead
   return { player: pickTieBreakWinner(narrowed), otherCount: byStat.length - 1 };
 }
 
+// 試合ごとのスクロール位置（タブを開いている間だけ）
+const gameScrollCache = new Map<string, number>();
+
 export function GameDetailPage({ season }: { season: string }) {
   const league = useLeague();
   const { scheduleKey } = useParams<{ scheduleKey: string }>();
@@ -370,18 +374,37 @@ export function GameDetailPage({ season }: { season: string }) {
   // そのシーズンのチームカラー（シーズンで変わる色を重ねる。teamSeasonColors.ts）
   const teamColors = teamColorsForSeason(currentTeamColors, season);
   const { data: seasonRules } = useJsonData(() => fetchSeasonRules().catch(() => null), []);
-  const [shotPeriodRange, setShotPeriodRange] = useState<PeriodRangeValue>("all");
-  const [showExtendedLeaders, setShowExtendedLeaders] = useState(true);
-  const [leaderDisplayMode, setLeaderDisplayMode] = useState<"all" | "japanese">("all");
+  // 戻ったときに復元するための保存キー（チーム詳細・個人詳細と同じ仕組み）
+  const pk = (field: string) => `game:${scheduleKey}:${field}`;
+  const [shotPeriodRange, setShotPeriodRange] = usePageState<PeriodRangeValue>(pk("shotPeriodRange"), "all");
+  const [showExtendedLeaders, setShowExtendedLeaders] = usePageState<boolean>(pk("showExtendedLeaders"), true);
+  const [leaderDisplayMode, setLeaderDisplayMode] = usePageState<"all" | "japanese">(pk("leaderDisplayMode"), "all");
   // ボックススコアのカテゴリタブに「シューティング」を5つ目の選択肢として統合したもの
   // （DESIGN.md参照）。トラディショナル/アドバンスド/Misc/スコアリングはBoxscoreTable本体へ
   // 制御を委譲し、シューティング選択時はBoxscoreTableの代わりに既存のシュートタイプ内訳
   // テーブル（横スライド形式のUIはそのまま）を表示する
-  const [boxscoreTab, setBoxscoreTab] = useState<BoxscoreTabKey | "shooting">("traditional");
+  const [boxscoreTab, setBoxscoreTab] = usePageState<BoxscoreTabKey | "shooting">(pk("boxscoreTab"), "traditional");
   // Q別/前後半トグルの選択（BoxscoreTable内蔵のトグルをここから制御し、見出しの条件行に反映する）
-  const [boxscorePeriodRange, setBoxscorePeriodRange] = useState<PeriodRangeValue>("all");
+  const [boxscorePeriodRange, setBoxscorePeriodRange] = usePageState<PeriodRangeValue>(pk("boxscorePeriodRange"), "all");
   // ラインナップ別成績のQ別/前後半（ボックススコアのトグルとは独立）
-  const [lineupPeriodRange, setLineupPeriodRange] = useState<PeriodRangeValue>("all");
+  const [lineupPeriodRange, setLineupPeriodRange] = usePageState<PeriodRangeValue>(pk("lineupPeriodRange"), "all");
+
+  // ブラウザの「戻る」で戻ったとき、スクロールの位置も元に戻す（他のページの戻り方に合わせる）
+  const navType = useNavigationType();
+  useEffect(() => {
+    const key = pk("scrollY");
+    const onScroll = () => gameScrollCache.set(key, window.scrollY);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scheduleKey]);
+  const hasGame = Boolean(game);
+  useEffect(() => {
+    if (!hasGame || navType !== "POP") return;
+    const y = gameScrollCache.get(pk("scrollY"));
+    if (y) window.requestAnimationFrame(() => window.scrollTo({ top: y }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasGame, scheduleKey]);
 
   if (scheduleLoading) return <p className="loading">読み込み中...</p>;
   if (cancelledEntry) {

@@ -364,7 +364,7 @@ B.LEAGUE（B.PREMIER優先）の個人用スタッツサイト。設計と各機
   所属チームが過去の値に後退してしまう（設計書70-5章の事故事例を参照）
 - 個人一覧・チーム一覧・ランキングのタブ・フィルタはURLのクエリに持つ（`src/lib/urlState.ts` の `useUrlState`。変えても履歴は増やさない。
   設計書163章）。この3ページに新しいフィルタを足すときは、usePageState ではなく useUrlState とキーを足す。
-  【未対応タスク】GameDetailPage.tsxには、ページ状態保持（usePageState）が未適用のまま
+  試合詳細（GameDetailPage.tsx）のタブ・Q別の選択とスクロール位置は505章で usePageState により戻る操作で復元する
 - 【対応済み・2026-10-17】2016-17〜2019-20の延長戦で、在コートの復元のピリオド数が `quarterScores` の長さ（4）のままで延長が抜けていた件（`legacyPeriodScores()` の `Game.MaxPeriod`、
   負の区間長のスティント）は、`onCourtPeriodCount`（`shared/onCourt.ts`）を全シーズンで「quarterScores の数とPBPの最大のピリオドの大きい方」にして直した（設計書256-6章。
   旧シーズンの延長戦92試合すべてで、PBPの延長の数は集計行の延長と一致）。`quarterScores` 自体（試合ファイル）は今も延長を含まないので、ピリオド別の得点は `gamePeriodScores` を使う
