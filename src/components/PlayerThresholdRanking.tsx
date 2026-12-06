@@ -299,10 +299,10 @@ export function PlayerThresholdRanking({ season, teamColors }: { season: string;
             {
               ...simpleSelectAxis({
                 id: "thresholdSort",
-                label: "並び",
+                label: "並べる項目",
                 options: [
-                  { value: "count", label: "達成試合数の多い順" },
-                  { value: "rate", label: "達成率の高い順" },
+                  { value: "count", label: "達成試合数" },
+                  { value: "rate", label: "達成率" },
                 ],
                 value: sort,
                 defaultValue: "count",
