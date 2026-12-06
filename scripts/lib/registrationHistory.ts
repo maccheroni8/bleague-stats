@@ -15,13 +15,14 @@ export const REGISTRATION_HISTORY_DIR = path.join(import.meta.dirname, "..", "..
 export const ONE_REGISTRATION_HISTORY_DIR = path.join(REGISTRATION_HISTORY_DIR, "one");
 
 /** 台帳のある旧B2 のシーズン（取り込んだ季から足す。505章） */
-export const ONE_REGISTRATION_HISTORY_SEASONS = ["2023-24", "2024-25", "2025-26"] as const;
+export const ONE_REGISTRATION_HISTORY_SEASONS = ["2022-23", "2023-24", "2024-25", "2025-26"] as const;
 
 /**
  * 旧B2 のコート上の人数の上限（試合のデータから確かめた季だけ。505章）。
- * "total3": 外国籍＋帰化＋アジア特別枠で3人まで（2023-24〜2025-26 は選手マスタの区分で超過0。旧B1 と同じ規則だと 2024-25 は826区間・112試合、2023-24 は321区間・67試合が超える）。"b1": 旧B1 と同じ 外国籍2人・帰化とアジア特別枠で1人
+ * "total3": 外国籍＋帰化＋アジア特別枠で3人まで（2022-23〜2025-26 は選手マスタの区分で超過0。旧B1 と同じ規則だと 2024-25 は826区間・112試合、2023-24 は321区間・67試合、2022-23 は1006区間・139試合が超える）。"b1": 旧B1 と同じ 外国籍2人・帰化とアジア特別枠で1人
  */
 export const ONE_ON_COURT_RULE: Record<string, "total3" | "b1"> = {
+  "2022-23": "total3",
   "2023-24": "total3",
   "2024-25": "total3",
   "2025-26": "total3",
