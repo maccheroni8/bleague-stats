@@ -11,7 +11,7 @@
 //   npm run validate:registration-history
 import path from "node:path";
 import { DATA_DIR, readAllGames, readJson } from "./lib/storage.ts";
-import { evidenceProblems, minimalRegistrationFile, readEvidence, REGISTRATION_HISTORY_SEASONS } from "./lib/registrationHistory.ts";
+import { evidenceProblems, minimalRegistrationFile, ONE_ON_COURT_RULE, ONE_REGISTRATION_HISTORY_SEASONS, oneOverLimit, readEvidence, REGISTRATION_HISTORY_SEASONS } from "./lib/registrationHistory.ts";
 import { makeClassifier, type Classification, type SeasonRegistrationFile } from "../shared/registration.ts";
 import { onCourtPeriodCount, periodRangeSeconds, reconstructOnCourt, substitutionModelForSeason } from "../shared/onCourt.ts";
 import { isExhibitionGame } from "./lib/exhibitionGames.ts";
@@ -135,6 +135,57 @@ for (const season of REGISTRATION_HISTORY_SEASONS) {
   );
   if (season < "2018-19") check(`${season}: クォーターの申請の必要条件（4Qの外国籍の最大の合計≦6）を満たさないチーム試合 ${quarterBudget} が ${known.quarterBudget} を超えない`, quarterBudget <= known.quarterBudget);
   if (segments < known.segments || overGames.size < known.games) console.log(`     ${season}: 超過が減りました（${known.segments}→${segments}区間）。KNOWN_OVER_LIMIT を下げてください`);
+}
+
+// 4. 旧B2（B.ONE の 2025-26 以前。505章）: 台帳の形・区分表が根拠どおり・コート上の上限（ONE_ON_COURT_RULE。決まっていない季は旧B1 と同じ）の超過が
+//    台帳を入れたときの数（KNOWN_ONE_OVER_LIMIT）を超えない
+/** 旧B2 の台帳を入れたときの超過の数（区間・試合） */
+const KNOWN_ONE_OVER_LIMIT: Record<string, { segments: number; games: number }> = {
+  "2024-25": { segments: 0, games: 0 },
+  "2025-26": { segments: 0, games: 0 },
+};
+for (const season of ONE_REGISTRATION_HISTORY_SEASONS) {
+  const label = `旧B2 ${season}`;
+  const evidence = await readEvidence(season, "one");
+  const problems = evidenceProblems(evidence);
+  check(`${label}: 根拠の台帳の形（${Object.keys(evidence.players).length}名）`, problems.length === 0, problems.slice(0, 5).join(" / "));
+  const stored = await readJson<SeasonRegistrationFile>(path.join(DATA_DIR, season, "one", "registrations.json"));
+  check(`${label}: 区分表が根拠から作ったものと同じ`, !!stored && JSON.stringify(stored) === JSON.stringify(minimalRegistrationFile(evidence)), "scripts/build-registration-history.ts を流してください");
+  if (!stored) continue;
+  const classifyAt = makeClassifier(season, stored, masterById);
+  const games = (await readAllGames(season, "one")).filter((g) => !isExhibitionGame(g.raw.Game.ConventionNameJ ?? ""));
+  let segments = 0;
+  let checked = 0;
+  const overGames = new Set<string>();
+  const examples: string[] = [];
+  for (const g of games) {
+    if (!g.gameEndedFlg || g.raw.PlayByPlays.length === 0) continue;
+    checked += 1;
+    const pbp = g.raw.PlayByPlays;
+    const periods = onCourtPeriodCount(season, g.quarterScores.home.length, pbp);
+    const rec = reconstructOnCourt(pbp, g.raw.HomeBoxscores, g.raw.AwayBoxscores, g.homeTeam.id, g.awayTeam.id, periods, substitutionModelForSeason(season));
+    for (const st of rec.lineupStints) {
+      if (st.endSec <= st.startSec || st.playerIds.length !== 5) continue;
+      const classes = st.playerIds.map((id) => classifyAt(id, g.date));
+      if (classes.some((c) => !c)) continue;
+      const foreign = classes.filter((c) => c === "外国籍").length;
+      const natAsia = classes.filter((c) => c === "帰化選手" || c === "アジア特別枠").length;
+      if (!oneOverLimit(season, foreign, natAsia)) continue;
+      for (let q = 1; q <= periods; q++) {
+        const [qs, qe] = periodRangeSeconds(q);
+        if (Math.min(qe, st.endSec) <= Math.max(qs, st.startSec)) continue;
+        segments += 1;
+        overGames.add(g.scheduleKey);
+        if (examples.length < 3) examples.push(`${g.scheduleKey} Q${q} ${st.teamId}`);
+      }
+    }
+  }
+  const known = KNOWN_ONE_OVER_LIMIT[season] ?? { segments: 0, games: 0 };
+  check(
+    `${label}: 上限（${ONE_ON_COURT_RULE[season] === "total3" ? "外国籍＋帰化・アジアで3人" : "旧B1 と同じ"}）を超えた区間 ${segments}（${overGames.size}試合）が ${known.segments}区間・${known.games}試合を超えない（${checked}試合を検査）`,
+    checked > 0 && segments <= known.segments && overGames.size <= known.games,
+    examples.join(", "),
+  );
 }
 
 function registrationChangeAt(file: SeasonRegistrationFile, id: string, from: string, cls: Classification): boolean {

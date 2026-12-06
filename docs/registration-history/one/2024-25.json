@@ -1,0 +1,6838 @@
+{
+  "season": "2024-25",
+  "league": "one",
+  "note": "旧B2 の登録区分の根拠（集計には使わない）。集計に使う区分表は data/{season}/one/registrations.json.gz で、scripts/build-registration-history.ts がこのファイルから作る。期間は JST の日付で from を含み toExclusive を含まない。7/1・翌7/1 はシーズンの便宜の境界（契約・登録の日ではない）",
+  "reviewedAt": "",
+  "players": {
+    "8448": {
+      "name": "アキ・チェンバース",
+      "teams": [
+        {
+          "teamId": "716",
+          "teamName": "信州ブレイブウォリアーズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-19"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "716"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "8449": {
+      "name": "大塚 裕土",
+      "teams": [
+        {
+          "teamId": "2486",
+          "teamName": "アルティーリ千葉",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-18"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "2486"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "8452": {
+      "name": "アイラ・ブラウン",
+      "teams": [
+        {
+          "teamId": "753",
+          "teamName": "ライジングゼファー福岡",
+          "firstObserved": "2024-11-16",
+          "lastObserved": "2025-05-19"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "帰化選手",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "753"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "8462": {
+      "name": "小林 遥太",
+      "teams": [
+        {
+          "teamId": "719",
+          "teamName": "バンビシャス奈良",
+          "firstObserved": "2024-11-30",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "719"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "8469": {
+      "name": "菅澤 紀行",
+      "teams": [
+        {
+          "teamId": "711",
+          "teamName": "福島ファイヤーボンズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "711"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "8488": {
+      "name": "谷口 光貴",
+      "teams": [
+        {
+          "teamId": "753",
+          "teamName": "ライジングゼファー福岡",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-19"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "753"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "8496": {
+      "name": "橋本 晃佑",
+      "teams": [
+        {
+          "teamId": "753",
+          "teamName": "ライジングゼファー福岡",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-17"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "753"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "8498": {
+      "name": "熊谷 尚也",
+      "teams": [
+        {
+          "teamId": "2486",
+          "teamName": "アルティーリ千葉",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-18"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "2486"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "8501": {
+      "name": "水戸 健史",
+      "teams": [
+        {
+          "teamId": "696",
+          "teamName": "富山グラウジーズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-18"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "696"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "8503": {
+      "name": "宇都 直輝",
+      "teams": [
+        {
+          "teamId": "696",
+          "teamName": "富山グラウジーズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-18"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "696"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "8510": {
+      "name": "西川 貴之",
+      "teams": [
+        {
+          "teamId": "753",
+          "teamName": "ライジングゼファー福岡",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-18"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "753"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "8518": {
+      "name": "大塚 勇人",
+      "teams": [
+        {
+          "teamId": "719",
+          "teamName": "バンビシャス奈良",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "719"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "8520": {
+      "name": "杉本 慶",
+      "teams": [
+        {
+          "teamId": "2486",
+          "teamName": "アルティーリ千葉",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-18"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "2486"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "8526": {
+      "name": "武藤 修平",
+      "teams": [
+        {
+          "teamId": "725",
+          "teamName": "鹿児島レブナイズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-05"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "725"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "8536": {
+      "name": "谷 直樹",
+      "teams": [
+        {
+          "teamId": "718",
+          "teamName": "神戸ストークス",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-21"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "718"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "8538": {
+      "name": "道原 紀晃",
+      "teams": [
+        {
+          "teamId": "718",
+          "teamName": "神戸ストークス",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-21"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "718"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "8542": {
+      "name": "下山 大地",
+      "teams": [
+        {
+          "teamId": "708",
+          "teamName": "青森ワッツ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-01-25"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "708"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "8552": {
+      "name": "渡邊 翔太",
+      "teams": [
+        {
+          "teamId": "718",
+          "teamName": "神戸ストークス",
+          "firstObserved": "2024-10-19",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "718"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "8558": {
+      "name": "本多 純平",
+      "teams": [
+        {
+          "teamId": "719",
+          "teamName": "バンビシャス奈良",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "719"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "8571": {
+      "name": "田渡 修人",
+      "teams": [
+        {
+          "teamId": "2891",
+          "teamName": "福井ブローウィンズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-05"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "2891"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "8577": {
+      "name": "長谷川 智伸",
+      "teams": [
+        {
+          "teamId": "2891",
+          "teamName": "福井ブローウィンズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-05"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "2891"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "8578": {
+      "name": "阿部　友和",
+      "teams": [
+        {
+          "teamId": "719",
+          "teamName": "バンビシャス奈良",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "719"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "8587": {
+      "name": "橋本 竜馬",
+      "teams": [
+        {
+          "teamId": "1637",
+          "teamName": "ベルテックス静岡",
+          "firstObserved": "2025-03-07",
+          "lastObserved": "2025-05-05"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "1637"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "8591": {
+      "name": "アイザック・バッツ",
+      "teams": [
+        {
+          "teamId": "718",
+          "teamName": "神戸ストークス",
+          "firstObserved": "2025-02-21",
+          "lastObserved": "2025-04-21"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "外国籍",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "718"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "8594": {
+      "name": "長谷川 智也",
+      "teams": [
+        {
+          "teamId": "2486",
+          "teamName": "アルティーリ千葉",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-18"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "2486"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "8595": {
+      "name": "加藤 寿一",
+      "teams": [
+        {
+          "teamId": "753",
+          "teamName": "ライジングゼファー福岡",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-19"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "753"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "8598": {
+      "name": "俊野 達彦",
+      "teams": [
+        {
+          "teamId": "710",
+          "teamName": "山形ワイヴァンズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "710"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "8599": {
+      "name": "俊野 佳彦",
+      "teams": [
+        {
+          "teamId": "723",
+          "teamName": "愛媛オレンジバイキングス",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "723"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "8608": {
+      "name": "トーマス・ケネディ",
+      "teams": [
+        {
+          "teamId": "696",
+          "teamName": "富山グラウジーズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-18"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "帰化選手",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "696"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "8614": {
+      "name": "山本 柊輔",
+      "teams": [
+        {
+          "teamId": "724",
+          "teamName": "熊本ヴォルターズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-04"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "724"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "8615": {
+      "name": "村上 駿斗",
+      "teams": [
+        {
+          "teamId": "753",
+          "teamName": "ライジングゼファー福岡",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-19"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "753"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "8674": {
+      "name": "村上 慎也",
+      "teams": [
+        {
+          "teamId": "710",
+          "teamName": "山形ワイヴァンズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "710"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "8677": {
+      "name": "菅野 翔太",
+      "teams": [
+        {
+          "teamId": "711",
+          "teamName": "福島ファイヤーボンズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-13"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "711"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "8683": {
+      "name": "相馬 卓弥",
+      "teams": [
+        {
+          "teamId": "711",
+          "teamName": "福島ファイヤーボンズ",
+          "firstObserved": "2024-12-07",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "711"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "8684": {
+      "name": "橋本　尚明",
+      "teams": [
+        {
+          "teamId": "1637",
+          "teamName": "ベルテックス静岡",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-05"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "1637"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "8712": {
+      "name": "細谷 将司",
+      "teams": [
+        {
+          "teamId": "2891",
+          "teamName": "福井ブローウィンズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-05"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "2891"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "8722": {
+      "name": "石川 海斗",
+      "teams": [
+        {
+          "teamId": "716",
+          "teamName": "信州ブレイブウォリアーズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-19"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "716"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "8736": {
+      "name": "藤永 佳昭",
+      "teams": [
+        {
+          "teamId": "696",
+          "teamName": "富山グラウジーズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-18"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "696"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "8767": {
+      "name": "中島 良史",
+      "teams": [
+        {
+          "teamId": "710",
+          "teamName": "山形ワイヴァンズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "710"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "8840": {
+      "name": "寒竹 隼人",
+      "teams": [
+        {
+          "teamId": "753",
+          "teamName": "ライジングゼファー福岡",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-19"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "753"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "8843": {
+      "name": "ウェイン・マーシャル",
+      "teams": [
+        {
+          "teamId": "716",
+          "teamName": "信州ブレイブウォリアーズ",
+          "firstObserved": "2024-10-12",
+          "lastObserved": "2025-05-19"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "外国籍",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "716"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "9071": {
+      "name": "ウィル・クリークモア",
+      "teams": [
+        {
+          "teamId": "753",
+          "teamName": "ライジングゼファー福岡",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2024-10-05"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "外国籍",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "753"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "9218": {
+      "name": "兒玉 貴通",
+      "teams": [
+        {
+          "teamId": "725",
+          "teamName": "鹿児島レブナイズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-05"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "725"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "9283": {
+      "name": "小阪 彰久",
+      "teams": [
+        {
+          "teamId": "2891",
+          "teamName": "福井ブローウィンズ",
+          "firstObserved": "2024-10-19",
+          "lastObserved": "2025-05-05"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "2891"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "9319": {
+      "name": "加納 誠也",
+      "teams": [
+        {
+          "teamId": "1637",
+          "teamName": "ベルテックス静岡",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-05"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "1637"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "9329": {
+      "name": "渡辺 竜之佑",
+      "teams": [
+        {
+          "teamId": "2891",
+          "teamName": "福井ブローウィンズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-05"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "2891"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "9330": {
+      "name": "猪狩 渉",
+      "teams": [
+        {
+          "teamId": "708",
+          "teamName": "青森ワッツ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "708"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "9332": {
+      "name": "ナイジェル・スパイクス",
+      "teams": [
+        {
+          "teamId": "723",
+          "teamName": "愛媛オレンジバイキングス",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "外国籍",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "723"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "9347": {
+      "name": "中西 良太",
+      "teams": [
+        {
+          "teamId": "718",
+          "teamName": "神戸ストークス",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-21"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "718"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "9348": {
+      "name": "古野 拓巳",
+      "teams": [
+        {
+          "teamId": "723",
+          "teamName": "愛媛オレンジバイキングス",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "723"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "9383": {
+      "name": "ジャスティン・バーレル",
+      "teams": [
+        {
+          "teamId": "753",
+          "teamName": "ライジングゼファー福岡",
+          "firstObserved": "2024-10-12",
+          "lastObserved": "2025-05-19"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "外国籍",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "753"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "9399": {
+      "name": "山田 安斗夢",
+      "teams": [
+        {
+          "teamId": "724",
+          "teamName": "熊本ヴォルターズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-04"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "724"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "9402": {
+      "name": "藤田 浩司",
+      "teams": [
+        {
+          "teamId": "725",
+          "teamName": "鹿児島レブナイズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-05"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "725"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "9435": {
+      "name": "カイル・リチャードソン",
+      "teams": [
+        {
+          "teamId": "725",
+          "teamName": "鹿児島レブナイズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-01-12"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "帰化選手",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "725"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "9456": {
+      "name": "小寺 ハミルトンゲイリー",
+      "teams": [
+        {
+          "teamId": "2891",
+          "teamName": "福井ブローウィンズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-05"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "帰化選手",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "2891"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "10263": {
+      "name": "澤邉 圭太",
+      "teams": [
+        {
+          "teamId": "724",
+          "teamName": "熊本ヴォルターズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-04"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "724"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "10818": {
+      "name": "高橋 耕陽",
+      "teams": [
+        {
+          "teamId": "696",
+          "teamName": "富山グラウジーズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-18"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "696"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "10821": {
+      "name": "中村 太地",
+      "teams": [
+        {
+          "teamId": "753",
+          "teamName": "ライジングゼファー福岡",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-19"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "753"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "10822": {
+      "name": "生原 秀将",
+      "teams": [
+        {
+          "teamId": "716",
+          "teamName": "信州ブレイブウォリアーズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-19"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "716"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "10824": {
+      "name": "會田 圭佑",
+      "teams": [
+        {
+          "teamId": "753",
+          "teamName": "ライジングゼファー福岡",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-19"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "753"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "10831": {
+      "name": "テレンス・ウッドベリー",
+      "teams": [
+        {
+          "teamId": "716",
+          "teamName": "信州ブレイブウォリアーズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-03-22"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "外国籍",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "716"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "10834": {
+      "name": "アンドリュー・ランダル",
+      "teams": [
+        {
+          "teamId": "753",
+          "teamName": "ライジングゼファー福岡",
+          "firstObserved": "2024-11-11",
+          "lastObserved": "2025-05-19"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "外国籍",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "753"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "10842": {
+      "name": "三ツ井 利也",
+      "teams": [
+        {
+          "teamId": "716",
+          "teamName": "信州ブレイブウォリアーズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-19"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "716"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "10844": {
+      "name": "満田 丈太郎",
+      "teams": [
+        {
+          "teamId": "2891",
+          "teamName": "福井ブローウィンズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-05"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "2891"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "10872": {
+      "name": "大友 隆太郎",
+      "teams": [
+        {
+          "teamId": "723",
+          "teamName": "愛媛オレンジバイキングス",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2024-12-14"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "723"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "12454": {
+      "name": "田渡 凌",
+      "teams": [
+        {
+          "teamId": "711",
+          "teamName": "福島ファイヤーボンズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "711"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "12500": {
+      "name": "古牧 昌也",
+      "teams": [
+        {
+          "teamId": "719",
+          "teamName": "バンビシャス奈良",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "719"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "12591": {
+      "name": "ジュフ・伴馬",
+      "teams": [
+        {
+          "teamId": "725",
+          "teamName": "鹿児島レブナイズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-05"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "帰化選手",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "725"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "12633": {
+      "name": "ジョシュア・スミス",
+      "teams": [
+        {
+          "teamId": "753",
+          "teamName": "ライジングゼファー福岡",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-11"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "外国籍",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "753"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "15750": {
+      "name": "木田 貴明",
+      "teams": [
+        {
+          "teamId": "2486",
+          "teamName": "アルティーリ千葉",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-18"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "2486"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "15752": {
+      "name": "岡田 雄三",
+      "teams": [
+        {
+          "teamId": "1637",
+          "teamName": "ベルテックス静岡",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-05"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "1637"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "15757": {
+      "name": "石井 峻平",
+      "teams": [
+        {
+          "teamId": "719",
+          "teamName": "バンビシャス奈良",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "719"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "15816": {
+      "name": "林 翔太郎",
+      "teams": [
+        {
+          "teamId": "711",
+          "teamName": "福島ファイヤーボンズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "711"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "15822": {
+      "name": "齋藤 瑠偉",
+      "teams": [
+        {
+          "teamId": "710",
+          "teamName": "山形ワイヴァンズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "710"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "15824": {
+      "name": "新川 敬大",
+      "teams": [
+        {
+          "teamId": "1637",
+          "teamName": "ベルテックス静岡",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-05"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "1637"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "15828": {
+      "name": "バローン マーテル",
+      "teams": [
+        {
+          "teamId": "1637",
+          "teamName": "ベルテックス静岡",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-05"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "帰化選手",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "1637"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "15832": {
+      "name": "白戸 大聖",
+      "teams": [
+        {
+          "teamId": "710",
+          "teamName": "山形ワイヴァンズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "710"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "15855": {
+      "name": "神里 和",
+      "teams": [
+        {
+          "teamId": "708",
+          "teamName": "青森ワッツ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "708"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "18167": {
+      "name": "笠井 康平",
+      "teams": [
+        {
+          "teamId": "711",
+          "teamName": "福島ファイヤーボンズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "711"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "18174": {
+      "name": "伊集 貴也",
+      "teams": [
+        {
+          "teamId": "711",
+          "teamName": "福島ファイヤーボンズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "711"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "18398": {
+      "name": "ライアン・ケリー",
+      "teams": [
+        {
+          "teamId": "2891",
+          "teamName": "福井ブローウィンズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-05"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "外国籍",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "2891"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "18428": {
+      "name": "栗原 ルイス",
+      "teams": [
+        {
+          "teamId": "716",
+          "teamName": "信州ブレイブウォリアーズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-17"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "716"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "18429": {
+      "name": "大崎 裕太",
+      "teams": [
+        {
+          "teamId": "2486",
+          "teamName": "アルティーリ千葉",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-18"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "2486"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "18432": {
+      "name": "グレゴリー・エチェニケ",
+      "teams": [
+        {
+          "teamId": "711",
+          "teamName": "福島ファイヤーボンズ",
+          "firstObserved": "2024-10-19",
+          "lastObserved": "2024-11-10"
+        },
+        {
+          "teamId": "724",
+          "teamName": "熊本ヴォルターズ",
+          "firstObserved": "2024-11-16",
+          "lastObserved": "2025-05-04"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "外国籍",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "711",
+            "724"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "18442": {
+      "name": "ベンジャミン・ローソン",
+      "teams": [
+        {
+          "teamId": "2891",
+          "teamName": "福井ブローウィンズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-03-16"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "外国籍",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "2891"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "20000": {
+      "name": "綱井 勇介",
+      "teams": [
+        {
+          "teamId": "718",
+          "teamName": "神戸ストークス",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-21"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "718"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "20003": {
+      "name": "玉木 祥護",
+      "teams": [
+        {
+          "teamId": "723",
+          "teamName": "愛媛オレンジバイキングス",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "723"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "20004": {
+      "name": "林 瑛司",
+      "teams": [
+        {
+          "teamId": "719",
+          "teamName": "バンビシャス奈良",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "719"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "20018": {
+      "name": "増田 啓介",
+      "teams": [
+        {
+          "teamId": "1637",
+          "teamName": "ベルテックス静岡",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-05"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "1637"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "20019": {
+      "name": "鶴田 美勇士",
+      "teams": [
+        {
+          "teamId": "2486",
+          "teamName": "アルティーリ千葉",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-18"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "2486"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "20036": {
+      "name": "本村 亮輔",
+      "teams": [
+        {
+          "teamId": "724",
+          "teamName": "熊本ヴォルターズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2024-12-29"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "724"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "22395": {
+      "name": "長島 蓮",
+      "teams": [
+        {
+          "teamId": "724",
+          "teamName": "熊本ヴォルターズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-04"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "724"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "22522": {
+      "name": "ペリー・エリス",
+      "teams": [
+        {
+          "teamId": "2891",
+          "teamName": "福井ブローウィンズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-05"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "外国籍",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "2891"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "26876": {
+      "name": "青木 龍史",
+      "teams": [
+        {
+          "teamId": "723",
+          "teamName": "愛媛オレンジバイキングス",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "723"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "26917": {
+      "name": "テレンス・キング",
+      "teams": [
+        {
+          "teamId": "723",
+          "teamName": "愛媛オレンジバイキングス",
+          "firstObserved": "2024-11-16",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "外国籍",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "723"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "26926": {
+      "name": "ホール 百音 アレックス",
+      "teams": [
+        {
+          "teamId": "708",
+          "teamName": "青森ワッツ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "708"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "27051": {
+      "name": "ユージーン・フェルプス",
+      "teams": [
+        {
+          "teamId": "696",
+          "teamName": "富山グラウジーズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-18"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "外国籍",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "696"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "30350": {
+      "name": "奥田 雄伍",
+      "teams": [
+        {
+          "teamId": "723",
+          "teamName": "愛媛オレンジバイキングス",
+          "firstObserved": "2024-10-26",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "723"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "30402": {
+      "name": "前田 怜緒",
+      "teams": [
+        {
+          "teamId": "2486",
+          "teamName": "アルティーリ千葉",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-18"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "2486"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "30404": {
+      "name": "飴谷 由毅",
+      "teams": [
+        {
+          "teamId": "725",
+          "teamName": "鹿児島レブナイズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-05"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "725"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "30444": {
+      "name": "上良 潤起",
+      "teams": [
+        {
+          "teamId": "725",
+          "teamName": "鹿児島レブナイズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-05"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "725"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "30457": {
+      "name": "多田 武史",
+      "teams": [
+        {
+          "teamId": "711",
+          "teamName": "福島ファイヤーボンズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "711"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "30462": {
+      "name": "磯野 寛晃",
+      "teams": [
+        {
+          "teamId": "724",
+          "teamName": "熊本ヴォルターズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-04"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "724"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "30468": {
+      "name": "西野 曜",
+      "teams": [
+        {
+          "teamId": "2891",
+          "teamName": "福井ブローウィンズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-05"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "2891"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "30515": {
+      "name": "ジャメール・マクリーン",
+      "teams": [
+        {
+          "teamId": "724",
+          "teamName": "熊本ヴォルターズ",
+          "firstObserved": "2024-10-12",
+          "lastObserved": "2025-05-04"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "外国籍",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "724"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "32952": {
+      "name": "パブロ・アギラール",
+      "teams": [
+        {
+          "teamId": "753",
+          "teamName": "ライジングゼファー福岡",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-03-16"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "外国籍",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "753"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "32983": {
+      "name": "駒水 大雅 ジャック",
+      "teams": [
+        {
+          "teamId": "725",
+          "teamName": "鹿児島レブナイズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-05"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "725"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "32984": {
+      "name": "エリエット・ドンリー",
+      "teams": [
+        {
+          "teamId": "716",
+          "teamName": "信州ブレイブウォリアーズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-03"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "716"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "32985": {
+      "name": "寺嶋 恭之介",
+      "teams": [
+        {
+          "teamId": "708",
+          "teamName": "青森ワッツ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "708"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "32988": {
+      "name": "ケニー・ローソン・ジュニア",
+      "teams": [
+        {
+          "teamId": "723",
+          "teamName": "愛媛オレンジバイキングス",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2024-10-19"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "外国籍",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "723"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "33026": {
+      "name": "森田 雄次",
+      "teams": [
+        {
+          "teamId": "725",
+          "teamName": "鹿児島レブナイズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-05"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "725"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "33035": {
+      "name": "パトリック・アウダ",
+      "teams": [
+        {
+          "teamId": "708",
+          "teamName": "青森ワッツ",
+          "firstObserved": "2025-01-11",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "外国籍",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "708"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "33039": {
+      "name": "アンガス・ブラント",
+      "teams": [
+        {
+          "teamId": "1637",
+          "teamName": "ベルテックス静岡",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-05"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "外国籍",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "1637"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "33094": {
+      "name": "ペリン・ビュフォード",
+      "teams": [
+        {
+          "teamId": "716",
+          "teamName": "信州ブレイブウォリアーズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-11"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "外国籍",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "716"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "36416": {
+      "name": "ノヴァー・ガドソン",
+      "teams": [
+        {
+          "teamId": "723",
+          "teamName": "愛媛オレンジバイキングス",
+          "firstObserved": "2024-12-07",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "外国籍",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "723"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "36795": {
+      "name": "タッカー・ヘイモンド",
+      "teams": [
+        {
+          "teamId": "716",
+          "teamName": "信州ブレイブウォリアーズ",
+          "firstObserved": "2025-01-04",
+          "lastObserved": "2025-01-12"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "外国籍",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "716"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "36799": {
+      "name": "アンソニー・ゲインズ・ジュニア",
+      "teams": [
+        {
+          "teamId": "725",
+          "teamName": "鹿児島レブナイズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-05"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "外国籍",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "725"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "37928": {
+      "name": "カロンジ磯山 パトリック",
+      "teams": [
+        {
+          "teamId": "718",
+          "teamName": "神戸ストークス",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-21"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "外国籍",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "718"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "39517": {
+      "name": "本多 青",
+      "teams": [
+        {
+          "teamId": "723",
+          "teamName": "愛媛オレンジバイキングス",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "723"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "39518": {
+      "name": "山崎 玲緒",
+      "teams": [
+        {
+          "teamId": "716",
+          "teamName": "信州ブレイブウォリアーズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-19"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "716"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "40160": {
+      "name": "ジョシュ・マーティン",
+      "teams": [
+        {
+          "teamId": "708",
+          "teamName": "青森ワッツ",
+          "firstObserved": "2024-10-12",
+          "lastObserved": "2024-11-30"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "外国籍",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "708"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "42616": {
+      "name": "狩野 富成",
+      "teams": [
+        {
+          "teamId": "716",
+          "teamName": "信州ブレイブウォリアーズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-19"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "716"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000097": {
+      "name": "阿部 龍星",
+      "teams": [
+        {
+          "teamId": "710",
+          "teamName": "山形ワイヴァンズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "710"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000100": {
+      "name": "マックス・ヒサタケ",
+      "teams": [
+        {
+          "teamId": "708",
+          "teamName": "青森ワッツ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "外国籍",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "708"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000104": {
+      "name": "マシュー・アキノ",
+      "teams": [
+        {
+          "teamId": "696",
+          "teamName": "富山グラウジーズ",
+          "firstObserved": "2025-02-25",
+          "lastObserved": "2025-05-18"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "696"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000109": {
+      "name": "小室 昂大",
+      "teams": [
+        {
+          "teamId": "708",
+          "teamName": "青森ワッツ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "708"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000115": {
+      "name": "川島 聖那",
+      "teams": [
+        {
+          "teamId": "718",
+          "teamName": "神戸ストークス",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-21"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "718"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000133": {
+      "name": "岡島 和真",
+      "teams": [
+        {
+          "teamId": "710",
+          "teamName": "山形ワイヴァンズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "710"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000136": {
+      "name": "野﨑 由之",
+      "teams": [
+        {
+          "teamId": "696",
+          "teamName": "富山グラウジーズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-18"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "696"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000137": {
+      "name": "上田 隼輔",
+      "teams": [
+        {
+          "teamId": "696",
+          "teamName": "富山グラウジーズ",
+          "firstObserved": "2024-11-02",
+          "lastObserved": "2025-05-18"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "696"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000156": {
+      "name": "山本 翔太",
+      "teams": [
+        {
+          "teamId": "724",
+          "teamName": "熊本ヴォルターズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-04"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "724"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000159": {
+      "name": "ジョナサン・ウィリアムズ",
+      "teams": [
+        {
+          "teamId": "1637",
+          "teamName": "ベルテックス静岡",
+          "firstObserved": "2024-11-02",
+          "lastObserved": "2024-12-01"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "外国籍",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "1637"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000167": {
+      "name": "鍵冨 太雅",
+      "teams": [
+        {
+          "teamId": "708",
+          "teamName": "青森ワッツ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "708"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000172": {
+      "name": "ジェームズ・ベル",
+      "teams": [
+        {
+          "teamId": "710",
+          "teamName": "山形ワイヴァンズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "外国籍",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "710"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000174": {
+      "name": "サイモン 拓海",
+      "teams": [
+        {
+          "teamId": "1637",
+          "teamName": "ベルテックス静岡",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-05"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "1637"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000189": {
+      "name": "ブランドン・アシュリー",
+      "teams": [
+        {
+          "teamId": "2486",
+          "teamName": "アルティーリ千葉",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-18"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "外国籍",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "2486"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000192": {
+      "name": "トレイ・ポーター",
+      "teams": [
+        {
+          "teamId": "2486",
+          "teamName": "アルティーリ千葉",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-18"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "外国籍",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "2486"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000211": {
+      "name": "ルーズベルト・アダムス",
+      "teams": [
+        {
+          "teamId": "710",
+          "teamName": "山形ワイヴァンズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "アジア特別枠",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "710"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000230": {
+      "name": "武内 理貴",
+      "teams": [
+        {
+          "teamId": "723",
+          "teamName": "愛媛オレンジバイキングス",
+          "firstObserved": "2025-01-24",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "723"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000239": {
+      "name": "東海林 奨",
+      "teams": [
+        {
+          "teamId": "708",
+          "teamName": "青森ワッツ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "708"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000243": {
+      "name": "喜志永 修斗",
+      "teams": [
+        {
+          "teamId": "696",
+          "teamName": "富山グラウジーズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-03-02"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "696"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000246": {
+      "name": "中田 嵩基",
+      "teams": [
+        {
+          "teamId": "753",
+          "teamName": "ライジングゼファー福岡",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-19"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "753"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000247": {
+      "name": "スティーブン・ジマーマン",
+      "teams": [
+        {
+          "teamId": "719",
+          "teamName": "バンビシャス奈良",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "外国籍",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "719"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000249": {
+      "name": "工藤 貴哉",
+      "teams": [
+        {
+          "teamId": "710",
+          "teamName": "山形ワイヴァンズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "710"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000251": {
+      "name": "米山 ジャバ 偉生",
+      "teams": [
+        {
+          "teamId": "696",
+          "teamName": "富山グラウジーズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-06"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "696"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000272": {
+      "name": "ラポラス・アイヴァナーカス",
+      "teams": [
+        {
+          "teamId": "711",
+          "teamName": "福島ファイヤーボンズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "外国籍",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "711"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000289": {
+      "name": "ティモシー・ホリフィールド",
+      "teams": [
+        {
+          "teamId": "710",
+          "teamName": "山形ワイヴァンズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "外国籍",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "710"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000296": {
+      "name": "ジョン・ハーラー",
+      "teams": [
+        {
+          "teamId": "1637",
+          "teamName": "ベルテックス静岡",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-05"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "外国籍",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "1637"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000297": {
+      "name": "アーロン・ホワイト",
+      "teams": [
+        {
+          "teamId": "696",
+          "teamName": "富山グラウジーズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-18"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "外国籍",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "696"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000319": {
+      "name": "キャメロン・ジャクソン",
+      "teams": [
+        {
+          "teamId": "719",
+          "teamName": "バンビシャス奈良",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "外国籍",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "719"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000321": {
+      "name": "デレク・パードン",
+      "teams": [
+        {
+          "teamId": "2486",
+          "teamName": "アルティーリ千葉",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-18"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "外国籍",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "2486"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000322": {
+      "name": "山本 楓己",
+      "teams": [
+        {
+          "teamId": "718",
+          "teamName": "神戸ストークス",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-21"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "718"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000323": {
+      "name": "小玉 大智",
+      "teams": [
+        {
+          "teamId": "716",
+          "teamName": "信州ブレイブウォリアーズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-19"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "716"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000331": {
+      "name": "田中 力",
+      "teams": [
+        {
+          "teamId": "724",
+          "teamName": "熊本ヴォルターズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-04"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "724"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000352": {
+      "name": "渡邉 伶音",
+      "teams": [
+        {
+          "teamId": "2486",
+          "teamName": "アルティーリ千葉",
+          "firstObserved": "2025-01-25",
+          "lastObserved": "2025-03-30"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "2486"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000359": {
+      "name": "黒川 虎徹",
+      "teams": [
+        {
+          "teamId": "2486",
+          "teamName": "アルティーリ千葉",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-18"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "2486"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000364": {
+      "name": "野口 侑真",
+      "teams": [
+        {
+          "teamId": "724",
+          "teamName": "熊本ヴォルターズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "724"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000365": {
+      "name": "佐藤 武",
+      "teams": [
+        {
+          "teamId": "1637",
+          "teamName": "ベルテックス静岡",
+          "firstObserved": "2024-10-13",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "1637"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000366": {
+      "name": "原田 大和",
+      "teams": [
+        {
+          "teamId": "723",
+          "teamName": "愛媛オレンジバイキングス",
+          "firstObserved": "2024-12-15",
+          "lastObserved": "2025-04-19"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "723"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000370": {
+      "name": "藤原 瞭我",
+      "teams": [
+        {
+          "teamId": "718",
+          "teamName": "神戸ストークス",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-06"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "718"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000373": {
+      "name": "陳岡 燈生",
+      "teams": [
+        {
+          "teamId": "1637",
+          "teamName": "ベルテックス静岡",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-05"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "1637"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000375": {
+      "name": "鍋田 隆征",
+      "teams": [
+        {
+          "teamId": "1637",
+          "teamName": "ベルテックス静岡",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2024-12-29"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "1637"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000377": {
+      "name": "中谷 衿夢",
+      "teams": [
+        {
+          "teamId": "719",
+          "teamName": "バンビシャス奈良",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-12"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "719"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000381": {
+      "name": "大髙 祐哉",
+      "teams": [
+        {
+          "teamId": "708",
+          "teamName": "青森ワッツ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "708"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000383": {
+      "name": "佐藤 巧",
+      "teams": [
+        {
+          "teamId": "710",
+          "teamName": "山形ワイヴァンズ",
+          "firstObserved": "2024-10-12",
+          "lastObserved": "2025-04-13"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "710"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000387": {
+      "name": "ミカエル・ホプキンス",
+      "teams": [
+        {
+          "teamId": "711",
+          "teamName": "福島ファイヤーボンズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "外国籍",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "711"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000400": {
+      "name": "フィン・ディレイニー",
+      "teams": [
+        {
+          "teamId": "1637",
+          "teamName": "ベルテックス静岡",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-05"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "外国籍",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "1637"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000401": {
+      "name": "レオナルド・デメトリオ",
+      "teams": [
+        {
+          "teamId": "710",
+          "teamName": "山形ワイヴァンズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "外国籍",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "710"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000402": {
+      "name": "ネイサン・エイドリアン",
+      "teams": [
+        {
+          "teamId": "718",
+          "teamName": "神戸ストークス",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-21"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "外国籍",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "718"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000403": {
+      "name": "モリス・ウデゼ",
+      "teams": [
+        {
+          "teamId": "718",
+          "teamName": "神戸ストークス",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-02-16"
+        },
+        {
+          "teamId": "711",
+          "teamName": "福島ファイヤーボンズ",
+          "firstObserved": "2025-03-01",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "外国籍",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "718",
+            "711"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000405": {
+      "name": "ラシャード・ケリー",
+      "teams": [
+        {
+          "teamId": "708",
+          "teamName": "青森ワッツ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "外国籍",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "708"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000411": {
+      "name": "マット・ハームス",
+      "teams": [
+        {
+          "teamId": "725",
+          "teamName": "鹿児島レブナイズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-04"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "外国籍",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "725"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000414": {
+      "name": "ジョナサン・スターク",
+      "teams": [
+        {
+          "teamId": "723",
+          "teamName": "愛媛オレンジバイキングス",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2024-11-17"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "外国籍",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "723"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000415": {
+      "name": "ショーン・ジェフリー・チウ",
+      "teams": [
+        {
+          "teamId": "723",
+          "teamName": "愛媛オレンジバイキングス",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "外国籍",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "723"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000417": {
+      "name": "チョンディー・ブラウン ジュニア",
+      "teams": [
+        {
+          "teamId": "718",
+          "teamName": "神戸ストークス",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-21"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "外国籍",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "718"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000423": {
+      "name": "イデムディア オサセレ",
+      "teams": [
+        {
+          "teamId": "719",
+          "teamName": "バンビシャス奈良",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "719"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000424": {
+      "name": "キヘイ・クラーク",
+      "teams": [
+        {
+          "teamId": "724",
+          "teamName": "熊本ヴォルターズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2024-12-08"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "外国籍",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "724"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000426": {
+      "name": "ミッチェル・ライトフット",
+      "teams": [
+        {
+          "teamId": "724",
+          "teamName": "熊本ヴォルターズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-04"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "外国籍",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "724"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000427": {
+      "name": "タイラー・ラム",
+      "teams": [
+        {
+          "teamId": "724",
+          "teamName": "熊本ヴォルターズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-04"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "外国籍",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "724"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000432": {
+      "name": "ミッチェル・ワット",
+      "teams": [
+        {
+          "teamId": "696",
+          "teamName": "富山グラウジーズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-18"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "外国籍",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "696"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000433": {
+      "name": "エルジン・クック",
+      "teams": [
+        {
+          "teamId": "711",
+          "teamName": "福島ファイヤーボンズ",
+          "firstObserved": "2024-10-12",
+          "lastObserved": "2025-01-25"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "外国籍",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "711"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000434": {
+      "name": "平 凌輝",
+      "teams": [
+        {
+          "teamId": "723",
+          "teamName": "愛媛オレンジバイキングス",
+          "firstObserved": "2024-10-18",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "723"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000435": {
+      "name": "田中 晴瑛",
+      "teams": [
+        {
+          "teamId": "696",
+          "teamName": "富山グラウジーズ",
+          "firstObserved": "2024-11-09",
+          "lastObserved": "2025-05-18"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "696"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000436": {
+      "name": "佐藤 星来",
+      "teams": [
+        {
+          "teamId": "711",
+          "teamName": "福島ファイヤーボンズ",
+          "firstObserved": "2024-11-23",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "711"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000437": {
+      "name": "秋山 慶哉",
+      "teams": [
+        {
+          "teamId": "725",
+          "teamName": "鹿児島レブナイズ",
+          "firstObserved": "2024-12-18",
+          "lastObserved": "2024-12-18"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "725"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000444": {
+      "name": "山本 愛哉",
+      "teams": [
+        {
+          "teamId": "1637",
+          "teamName": "ベルテックス静岡",
+          "firstObserved": "2024-12-29",
+          "lastObserved": "2025-03-02"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "1637"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000448": {
+      "name": "野溝 利一",
+      "teams": [
+        {
+          "teamId": "718",
+          "teamName": "神戸ストークス",
+          "firstObserved": "2025-01-04",
+          "lastObserved": "2025-04-21"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "718"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000449": {
+      "name": "大森 尊之",
+      "teams": [
+        {
+          "teamId": "724",
+          "teamName": "熊本ヴォルターズ",
+          "firstObserved": "2024-12-29",
+          "lastObserved": "2025-03-02"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "724"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000450": {
+      "name": "保坂 晃毅",
+      "teams": [
+        {
+          "teamId": "724",
+          "teamName": "熊本ヴォルターズ",
+          "firstObserved": "2024-12-28",
+          "lastObserved": "2025-05-04"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "724"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000453": {
+      "name": "上村 大佐",
+      "teams": [
+        {
+          "teamId": "1637",
+          "teamName": "ベルテックス静岡",
+          "firstObserved": "2025-01-05",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "1637"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000459": {
+      "name": "和田 拓磨",
+      "teams": [
+        {
+          "teamId": "2891",
+          "teamName": "福井ブローウィンズ",
+          "firstObserved": "2025-02-22",
+          "lastObserved": "2025-02-22"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "2891"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000460": {
+      "name": "村田 桂次郎",
+      "teams": [
+        {
+          "teamId": "708",
+          "teamName": "青森ワッツ",
+          "firstObserved": "2025-01-12",
+          "lastObserved": "2025-02-16"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "708"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000463": {
+      "name": "栗本 富美也",
+      "teams": [
+        {
+          "teamId": "753",
+          "teamName": "ライジングゼファー福岡",
+          "firstObserved": "2025-01-24",
+          "lastObserved": "2025-01-25"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "753"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000465": {
+      "name": "工藤 夕雅",
+      "teams": [
+        {
+          "teamId": "708",
+          "teamName": "青森ワッツ",
+          "firstObserved": "2025-01-25",
+          "lastObserved": "2025-03-09"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "708"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000469": {
+      "name": "ジェームズ・エニス",
+      "teams": [
+        {
+          "teamId": "725",
+          "teamName": "鹿児島レブナイズ",
+          "firstObserved": "2025-01-25",
+          "lastObserved": "2025-05-05"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "外国籍",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "725"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000471": {
+      "name": "内藤 英真",
+      "teams": [
+        {
+          "teamId": "2891",
+          "teamName": "福井ブローウィンズ",
+          "firstObserved": "2025-03-01",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "2891"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000472": {
+      "name": "皆川 智哉",
+      "teams": [
+        {
+          "teamId": "711",
+          "teamName": "福島ファイヤーボンズ",
+          "firstObserved": "2025-03-02",
+          "lastObserved": "2025-03-09"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "711"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000475": {
+      "name": "森田 悠月",
+      "teams": [
+        {
+          "teamId": "1637",
+          "teamName": "ベルテックス静岡",
+          "firstObserved": "2025-02-22",
+          "lastObserved": "2025-03-15"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "1637"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000476": {
+      "name": "小林 千泰",
+      "teams": [
+        {
+          "teamId": "1637",
+          "teamName": "ベルテックス静岡",
+          "firstObserved": "2025-02-22",
+          "lastObserved": "2025-03-15"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "1637"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000477": {
+      "name": "坂口 竜也",
+      "teams": [
+        {
+          "teamId": "719",
+          "teamName": "バンビシャス奈良",
+          "firstObserved": "2025-02-22",
+          "lastObserved": "2025-03-23"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "719"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000483": {
+      "name": "佐野 悠星",
+      "teams": [
+        {
+          "teamId": "719",
+          "teamName": "バンビシャス奈良",
+          "firstObserved": "2025-03-01",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "719"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000484": {
+      "name": "間山 柊",
+      "teams": [
+        {
+          "teamId": "719",
+          "teamName": "バンビシャス奈良",
+          "firstObserved": "2025-03-02",
+          "lastObserved": "2025-04-13"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "719"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "51000485": {
+      "name": "井上 大道",
+      "teams": [
+        {
+          "teamId": "725",
+          "teamName": "鹿児島レブナイズ",
+          "firstObserved": "2025-04-06",
+          "lastObserved": "2025-05-05"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "725"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "55000965": {
+      "name": "前田 豹吾",
+      "teams": [
+        {
+          "teamId": "696",
+          "teamName": "富山グラウジーズ",
+          "firstObserved": "2025-02-15",
+          "lastObserved": "2025-03-12"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "696"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "5100000006": {
+      "name": "池田 祐一",
+      "teams": [
+        {
+          "teamId": "708",
+          "teamName": "青森ワッツ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "708"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "5100000010": {
+      "name": "藤本 巧太",
+      "teams": [
+        {
+          "teamId": "725",
+          "teamName": "鹿児島レブナイズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-05"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "725"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "5100000019": {
+      "name": "藤澤 尚之",
+      "teams": [
+        {
+          "teamId": "2891",
+          "teamName": "福井ブローウィンズ",
+          "firstObserved": "2024-10-12",
+          "lastObserved": "2025-05-05"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "2891"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "5100000031": {
+      "name": "金田 龍弥",
+      "teams": [
+        {
+          "teamId": "718",
+          "teamName": "神戸ストークス",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-21"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "718"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "5100000037": {
+      "name": "三森 啓右",
+      "teams": [
+        {
+          "teamId": "719",
+          "teamName": "バンビシャス奈良",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-02-16"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "719"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "5100000041": {
+      "name": "ワン ウェイジャ",
+      "teams": [
+        {
+          "teamId": "711",
+          "teamName": "福島ファイヤーボンズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "アジア特別枠",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "711"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "5100000049": {
+      "name": "渡邉 飛勇",
+      "teams": [
+        {
+          "teamId": "716",
+          "teamName": "信州ブレイブウォリアーズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-19"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "716"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "5100000050": {
+      "name": "シャキール・ハインズ",
+      "teams": [
+        {
+          "teamId": "719",
+          "teamName": "バンビシャス奈良",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-04-20"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "外国籍",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "719"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    },
+    "5100000066": {
+      "name": "木村 圭吾",
+      "teams": [
+        {
+          "teamId": "2891",
+          "teamName": "福井ブローウィンズ",
+          "firstObserved": "2024-10-05",
+          "lastObserved": "2025-05-05"
+        }
+      ],
+      "intervals": [
+        {
+          "from": "2024-07-01",
+          "toExclusive": "2025-07-01",
+          "classification": "日本人",
+          "confidence": "推定",
+          "evidenceType": "今の情報からの仮置き",
+          "teamIds": [
+            "2891"
+          ],
+          "boundary": "未確認（年度境界）",
+          "sources": [
+            {
+              "kind": "今の情報からの仮置き",
+              "url": null,
+              "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            }
+          ]
+        }
+      ],
+      "userReviewed": false
+    }
+  }
+}

@@ -11,6 +11,27 @@ export const REGISTRATION_HISTORY_SEASONS = ["2016-17", "2017-18", "2018-19", "2
 
 export const REGISTRATION_HISTORY_DIR = path.join(import.meta.dirname, "..", "..", "docs", "registration-history");
 
+/** 旧B2（B.ONE の 2025-26 以前）の台帳の置き場所（DESIGN.md 505章）。区分表は data/{season}/one/registrations.json.gz */
+export const ONE_REGISTRATION_HISTORY_DIR = path.join(REGISTRATION_HISTORY_DIR, "one");
+
+/** 台帳のある旧B2 のシーズン（取り込んだ季から足す。505章） */
+export const ONE_REGISTRATION_HISTORY_SEASONS = ["2024-25", "2025-26"] as const;
+
+/**
+ * 旧B2 のコート上の人数の上限（試合のデータから確かめた季だけ。505章）。
+ * "total3": 外国籍＋帰化＋アジア特別枠で3人まで（2024-25・2025-26 は選手マスタの区分で超過0。2024-25 は旧B1 と同じ規則だと826区間・112試合が超える）。"b1": 旧B1 と同じ 外国籍2人・帰化とアジア特別枠で1人
+ */
+export const ONE_ON_COURT_RULE: Record<string, "total3" | "b1"> = {
+  "2024-25": "total3",
+  "2025-26": "total3",
+};
+
+/** 旧B2 のその季の上限を超えるか（規則が決まっていない季は旧B1 と同じ規則で数える） */
+export function oneOverLimit(season: string, foreign: number, natAsia: number, rule = ONE_ON_COURT_RULE[season] ?? "b1"): boolean {
+  if (rule === "total3") return foreign + natAsia > 3;
+  return foreign > 2 || natAsia > 1;
+}
+
 export interface EvidenceSource {
   kind: string;
   url: string | null;
@@ -41,14 +62,15 @@ export interface EvidencePlayer {
 
 export interface EvidenceFile {
   season: string;
-  league: "premier";
+  league: "premier" | "one";
   note: string;
   reviewedAt: string;
   players: Record<string, EvidencePlayer>;
 }
 
-export async function readEvidence(season: string): Promise<EvidenceFile> {
-  return JSON.parse(await readFile(path.join(REGISTRATION_HISTORY_DIR, `${season}.json`), "utf8")) as EvidenceFile;
+export async function readEvidence(season: string, league: "premier" | "one" = "premier"): Promise<EvidenceFile> {
+  const dir = league === "one" ? ONE_REGISTRATION_HISTORY_DIR : REGISTRATION_HISTORY_DIR;
+  return JSON.parse(await readFile(path.join(dir, `${season}.json`), "utf8")) as EvidenceFile;
 }
 
 /** 根拠の1選手から、区分表の1件（初めの区分と、区分が変わる日だけ。根拠・確かさ・期間の終わりは持たない） */
@@ -68,7 +90,7 @@ export function minimalEntry(p: EvidencePlayer): SeasonRegistrationEntry {
 export function minimalRegistrationFile(e: EvidenceFile): SeasonRegistrationFile {
   const players: Record<string, SeasonRegistrationEntry> = {};
   for (const id of Object.keys(e.players).sort((a, b) => a.localeCompare(b))) players[id] = minimalEntry(e.players[id]!);
-  return { season: e.season, league: "premier", players };
+  return { season: e.season, league: e.league, players };
 }
 
 /** 根拠の形の確かめ（区間がつながっている・期間がシーズンの中・アジア特別枠は 2020-21 から）。問題の一覧 */

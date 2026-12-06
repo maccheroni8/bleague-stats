@@ -39,7 +39,7 @@ import {
 import { postseasonLabel } from "../../shared/gameType";
 import { useParams } from "react-router-dom";
 import { SeasonLink as RouterLink } from "../components/SeasonLink";
-import { LEAGUE_LABELS, ONE_SEASONS, isLeagueSeason, useLeague, type League } from "../lib/league";
+import { LEAGUE_LABELS, ONE_DATA_SEASONS, ONE_SEASONS, isLeagueSeason, useLeague, type League } from "../lib/league";
 import { ONE_PLAYER_DETAIL_TAB_REASONS } from "../lib/leagueAvailability";
 import {
   PolarAngleAxis,
@@ -67,7 +67,6 @@ import {
   fetchTeamGameLogs,
   fetchTeams,
   fetchYahooGamePbp,
-  ONE_CATEGORY_SEASONS,
 } from "../lib/data";
 import { teamColorOf, teamColorsForSeason } from "../lib/teamSeasonColors";
 import { useJsonData } from "../lib/useJsonData";
@@ -945,7 +944,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
   // 「通算成績」「キャリアハイ」両タブで共有するカテゴリ選択（B.PREMIER/B.ONE）。上のcareerData
   // （比較・シーズン別成績等、他タブ全部が参照する共有state）はB.PREMIER専用のまま変更しない。
   // B.ONE選択時だけ別途careerDataOneを遅延取得する（B.ONEは現状data/seasons.json相当の
-  // 季一覧が無いため、ONE_CATEGORY_SEASONS（既知の取得済みシーズン一覧）を直接ループする）
+  // 季一覧が無いため、ONE_DATA_SEASONS（league.ts の B.ONE のデータがあるシーズン。旧B2 を含む）を直接ループする）
   const [careerCategory, setCareerCategory] = usePageState<Category>(pk("careerCategory"), league);
   const [careerDataOne, setCareerDataOne] = useState<CareerSeasonLogs[] | null>(null);
   const [careerOneLoading, setCareerOneLoading] = useState(false);
@@ -1368,7 +1367,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
       });
   }, [tab, playerId, seasons, league, careersSettled, premierEnrolledSeasons]);
 
-  // 「通算成績」「キャリアハイ」タブでB.ONEを選んだ時だけ遅延取得する（ONE_CATEGORY_SEASONSは
+  // 「通算成績」「キャリアハイ」タブでB.ONEを選んだ時だけ遅延取得する（ONE_DATA_SEASONSは
   // 既知の取得済みシーズンの列挙。data/{season}/one/player-games/{playerId}.jsonが存在しない
   // （＝その選手がそのシーズンB.ONEに出場していない）試合はfetchが失敗するため、
   // 上のcareerData取得と同様catchしてlogsを空配列にし、結果からフィルタして除外する
@@ -1378,7 +1377,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
     const generation = careerGenerationRef.current;
     setCareerOneLoading(true);
     Promise.all(
-      ONE_CATEGORY_SEASONS.map(async (s) => {
+      ONE_DATA_SEASONS.map(async (s) => {
         try {
           const logs = await fetchPlayerGameLogs(s, playerId, "one");
           return { season: s, logs };

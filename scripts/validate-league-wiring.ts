@@ -35,6 +35,7 @@ import {
   leaguePageStateKey,
   leagueScopeLabel,
   leagueSwitchUrl,
+  ONE_DATA_SEASONS,
   ONE_SEASONS,
   isLeagueCompareSeason,
   postseasonNameSeason,
@@ -530,7 +531,11 @@ console.log("10. 比較・Q別（B.ONE の比較ページ・詳細の比較タ�
   const cmp = text("src/pages/ComparePage.tsx");
   // 比較で選べるシーズン: B.ONE は B.ONE のシーズンと旧B2 の導出データがあるシーズン（前季と比べるため）。B.PREMIER は今までどおり
   eq(isLeagueCompareSeason("one", "2025-26", seasons), true, "比較: B.ONE で旧B2 2025-26 を選べる");
-  eq(isLeagueCompareSeason("one", "2024-25", seasons), false, "比較: B.ONE で取り込んでいない旧B2 のシーズンは選べない");
+  // 取り込んでいない旧B2 のシーズン＝取り込んだうちで最も古い季の前の季（505章。取り込むたびに古い季へずれる）
+  const oldestOne = [...ONE_DATA_SEASONS].sort()[0]!;
+  const notImported = `${Number(oldestOne.slice(0, 4)) - 1}-${oldestOne.slice(2, 4)}`;
+  eq(isLeagueCompareSeason("one", "2024-25", seasons), true, "比較: B.ONE で旧B2 2024-25 を選べる（505章）");
+  eq(isLeagueCompareSeason("one", notImported, seasons), false, `比較: B.ONE で取り込んでいない旧B2 のシーズン（${notImported}）は選べない`);
   eq(isLeagueCompareSeason("premier", "2025-26", seasons), true, "比較: B.PREMIER の 2025-26 は選べる");
   eq(postseasonNameSeason("2025-26", "one"), "2026-27", "比較: 旧B2 のポストシーズンはプレーオフの名前");
   eq(postseasonNameSeason("2025-26", "premier"), "2025-26", "比較: B.PREMIER の名前はシーズンのまま");
