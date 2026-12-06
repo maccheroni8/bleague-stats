@@ -1,6 +1,6 @@
 // AI向けMarkdown（詳しい版）の読み込み。必要なものだけを読み、失敗・食い違いを空の値に置き換えず作成を止める。
 import { fetchTeams, fetchTeamGameLogs, fetchSchedule, fetchGameSummaries, fetchPlayers, fetchPlayerGameLogs, fetchTeamHistory, fetchPlayerGameIndex, fetchSeasons, fetchDivisionHistory, fetchSeasonRules, fetchYahooGamePbp } from './data';
-import { ONE_SEASONS, type League } from './league';
+import { ONE_DATA_SEASONS, type League } from './league';
 import { loadSeasonRegistrations } from './registrationScope';
 import { splitClassificationSeason } from './classificationFilter';
 import { loadTeamPeriodSource } from './teamPeriodTotals';
@@ -39,8 +39,6 @@ async function mapLimited<T, R>(items: T[], fn: (item: T) => Promise<R>, limit =
   return results;
 }
 
-/** B.ONE のデータがあるシーズン（前季比較に使う。画面に出すのは ONE_SEASONS だけ） */
-const ONE_DATA_SEASONS: readonly string[] = ['2025-26', ...ONE_SEASONS];
 /** スポーツナビの記録を同時に読む数（B.PREMIER のサイトは HTTP/2 で配信される） */
 const YAHOO_CONCURRENCY = 16;
 

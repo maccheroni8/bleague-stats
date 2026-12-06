@@ -40,6 +40,17 @@ export function leagueScopeLabel(league: League, multiSeason: boolean): string {
  */
 export const ONE_SEASONS: readonly string[] = ["2026-27"];
 
+/**
+ * B.ONE の導出データがあるシーズン（画面のシーズンの選択肢には出さない旧B2 を含む）。前季比較・md の前季に使う。
+ * 旧B2 の過去シーズンを取り込んだら、ここに足す
+ */
+export const ONE_DATA_SEASONS: readonly string[] = ["2025-26", ...ONE_SEASONS];
+
+/** B.ONE の画面で、そのシーズンが旧B2 か（2026-27 より前） */
+export function isFormerOneSeason(season: string): boolean {
+  return season < "2026-27";
+}
+
 /** URL のクエリからリーグを読む（`league=one` だけが B.ONE。ほかの値・無しは B.PREMIER） */
 export function leagueFromParams(params: URLSearchParams): League {
   return params.get(LEAGUE_PARAM) === "one" ? "one" : "premier";
@@ -66,6 +77,28 @@ export function leagueSeasonEntries(league: League, seasons: readonly SeasonEntr
 export function isLeagueSeason(league: League, season: string, seasons: readonly SeasonEntry[] | null | undefined): boolean {
   if (league === "one") return ONE_SEASONS.includes(season);
   return !seasons || seasons.some((s) => s.season === season);
+}
+
+/**
+ * 比較（比較ページ・詳細の比較タブ）で選べるシーズン。そのリーグのシーズンに加えて、B.ONE は旧B2 の導出データがあるシーズン
+ * （ONE_DATA_SEASONS）も選べる（前季と比べるため。ヘッダーのシーズンの選択肢には出さない）
+ */
+export function isLeagueCompareSeason(league: League, season: string, seasons: readonly SeasonEntry[] | null | undefined): boolean {
+  if (league === "one") return ONE_DATA_SEASONS.includes(season);
+  return isLeagueSeason(league, season, seasons);
+}
+
+/**
+ * ポストシーズンの名前（CS／プレーオフ）を決めるときに渡すシーズン。旧B2 のポストシーズンは毎季「プレーオフ」（B2 PLAYOFFS）なので、
+ * B.ONE の旧B2 のシーズンはプレーオフの名前になるシーズン（B.ONE の最初のシーズン）を返す。それ以外はそのまま
+ */
+export function postseasonNameSeason(season: string | null, league: League): string | null {
+  return season !== null && league === "one" && isFormerOneSeason(season) ? ONE_SEASONS[0]! : season;
+}
+
+/** 比較のシーズンの選択肢の名前（B.ONE の旧B2 のシーズンは「2025-26シーズン（旧B2）」） */
+export function compareSeasonLabel(season: string, league: League): string {
+  return `${season}シーズン${league === "one" && isFormerOneSeason(season) ? `（${LEAGUE_FORMER_LABELS.one}）` : ""}`;
 }
 
 /** そのリーグの初期のシーズン（試合のある一番新しいシーズン） */

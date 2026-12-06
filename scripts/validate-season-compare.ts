@@ -6,7 +6,7 @@
 // 使い方: npm run validate:season-compare（src/ のコードを使うため esbuild でまとめて実行する）。1つでも食い違いがあれば終了コード1
 
 import { rankDirectionProps } from "../src/lib/rankDirection";
-import { buildCompare, compareUnsupportedReason, displayedDiff, diffTone, previousSeason, rankPositions } from "../src/lib/seasonCompare";
+import { buildCompare, compareUnsupportedReason, displayedDiff, diffTone, oneCompareReason, previousSeason, rankPositions } from "../src/lib/seasonCompare";
 
 let failures = 0;
 function eq(label: string, actual: unknown, expected: unknown): void {
@@ -124,6 +124,14 @@ eq("理由 選手のPACE（条件なしは値が無い）", compareUnsupportedRe
 eq("理由 選手のPACE（条件ありは使える）", compareUnsupportedReason({ ...base, statKey: "pace", fromGameLogs: true }), null);
 eq("理由 選手のPACE（前季が2022-23より前）", compareUnsupportedReason({ ...base, season: "2022-23", statKey: "pace", fromGameLogs: true })?.includes("2022-23シーズン以降"), true);
 eq("理由 選手のPACE（前季が2022-23）", compareUnsupportedReason({ ...base, season: "2023-24", statKey: "pace", fromGameLogs: true }), null);
+
+// B.ONE の前季（旧B2）。B.ONE 2026-27 の前季は旧B2 2025-26（取り込み済み）。旧B2 のプレーオフは 2019-20 を除き毎季あった
+eq("B.ONE 2026-27 の前季（旧B2 2025-26）と比べられる", [oneCompareReason("one", "2025-26", false), compareUnsupportedReason({ ...base, season: "2026-27", league: "one" })], [null, null]);
+eq("B.ONE の前季の旧B2 のプレーオフは開催あり", compareUnsupportedReason({ ...base, season: "2026-27", gameType: "playoff", league: "one" }), null);
+eq("B.ONE の前季が旧B2 2019-20 のプレーオフは中止", compareUnsupportedReason({ ...base, season: "2020-21", gameType: "playoff", league: "one" })?.includes("開催されなかった"), true);
+eq("B.ONE の前季の旧B2 は分けた区分で比べない", oneCompareReason("one", "2025-26", true)?.includes("旧B2"), true);
+eq("B.ONE の前季の旧B2 が未取り込みなら比べない", oneCompareReason("one", "2024-25", false)?.includes("まだサイトに入っていない"), true);
+eq("B.PREMIER には B.ONE の理由を出さない", oneCompareReason("premier", "2025-26", true), null);
 
 if (failures > 0) {
   console.error(`\n${failures}件の食い違いがあります`);

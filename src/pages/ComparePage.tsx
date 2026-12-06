@@ -12,7 +12,7 @@ import { surnameOf } from "../lib/playerSurname";
 import { distinctTeamColors } from "../lib/teamColorPairs";
 import { teamColorOf } from "../lib/teamSeasonColors";
 import { useSearchParams } from "react-router-dom";
-import { isLeagueSeason, useLeague, type League } from "../lib/league";
+import { compareSeasonLabel, isLeagueCompareSeason, postseasonNameSeason, useLeague, type League } from "../lib/league";
 import { fetchDivisionHistory, fetchPlayers, fetchSchedule, fetchSeasons, fetchTeamColors, fetchTeams } from "../lib/data";
 import { useJsonData } from "../lib/useJsonData";
 import type { PlayerSummary, SeasonEntry, TeamColors, TeamSummary } from "../../shared/types";
@@ -295,6 +295,7 @@ function CompareSlotCard({
   onClear,
 }: SlotCardProps) {
   const statusText = data.status === "error" ? (data.error ?? "取得に失敗しました") : STATUS_TEXT[data.status]?.(data);
+  const league = useLeague();
   return (
     <div className="player-compare-slot">
       <CompareSlotFilter
@@ -304,7 +305,7 @@ function CompareSlotCard({
             id: "season",
             label: "シーズン",
             value: slot.season,
-            options: seasonOptions.map((s) => ({ value: s.season, label: `${s.season}シーズン` })),
+            options: seasonOptions.map((s) => ({ value: s.season, label: compareSeasonLabel(s.season, league) })),
             onChange: onSeason,
           },
           {
@@ -319,7 +320,7 @@ function CompareSlotCard({
         disabledNote="選択すると、このスロットのデータだけを取得します"
         filter={slot.filter}
         onFilter={onFilter}
-        gameType={{ value: slot.gameType, onChange: onGameType, season: slot.season || null }}
+        gameType={{ value: slot.gameType, onChange: onGameType, season: postseasonNameSeason(slot.season || null, league) }}
         period={{ value: slot.period, onChange: onPeriod }}
         classification={onClass ? { value: slot.cls, onChange: onClass, season: slot.season || null } : undefined}
         onClear={onClear}
@@ -336,10 +337,10 @@ function CompareSlotCard({
 }
 
 /** 比較表の列見出し・タイトルに出す、そのスロットの条件ラベル（シーズン以外の絞り込み部分） */
-function slotConditionLabel(slot: SlotValue, data: Pick<TeamSlotData, "boundary">, perspective: TeamPerspective = "own"): string {
+function slotConditionLabel(slot: SlotValue, data: Pick<TeamSlotData, "boundary">, league: League, perspective: TeamPerspective = "own"): string {
   return joinLabels(
     composeLabels(
-      gameTypeLabels(slot.gameType, slot.season || null),
+      gameTypeLabels(slot.gameType, postseasonNameSeason(slot.season || null, league)),
       slot.period === "all" ? [] : periodLabels(seasonPeriodOption(slot.period)),
       teamClassLabels(slot.cls as "all", perspective),
       situationalFilterLabels(slot.filter, { boundary: data.boundary }),
@@ -522,7 +523,7 @@ function TeamCompareView({
     const isLeague = slot.id === LEAGUE_TEAM_ID;
     const team = isLeague ? { teamId: LEAGUE_TEAM_ID, teamName: LEAGUE_TEAM_NAME } : lists[i]?.find((t) => t.teamId === slot.id);
     if (!team || data.status !== "ready" || (!ov && !data.boxTotals)) return;
-    const cond = slotConditionLabel(slot, data, perspective);
+    const cond = slotConditionLabel(slot, data, league, perspective);
     rows.push({
       item: {
         key: `slot${i}`,
@@ -723,7 +724,7 @@ function PlayerCompareView({
     const data = slotData[i]!;
     const player = lists[i]?.find((p) => p.playerId === slot.id);
     if (!player || data.status !== "ready" || !data.ctx) return;
-    const cond = slotConditionLabel(slot, data);
+    const cond = slotConditionLabel(slot, data, league);
     rows.push({
       item: {
         key: `slot${i}`,
@@ -874,7 +875,7 @@ export function ComparePage({ season }: { season: string }) {
   const rawTeamSlots = [t0, t1, t2];
   const rawPlayerSlots = [p0, p1, p2];
   // URL のスロットのシーズンが、見ているリーグに無いとき（B.PREMIER のシーズンのリンクで B.ONE を開いたなど）は、ページのシーズンにする。比較は同じリーグの中どうしだけ
-  const slotSeasonOf = (s: { base: { season: string } | null }) => (s.base?.season && isLeagueSeason(league, s.base.season, seasons) ? s.base.season : season);
+  const slotSeasonOf = (s: { base: { season: string } | null }) => (s.base?.season && isLeagueCompareSeason(league, s.base.season, seasons) ? s.base.season : season);
   const teamSeasons = rawTeamSlots.map(slotSeasonOf);
   const playerSeasons = rawPlayerSlots.map(slotSeasonOf);
 
@@ -939,7 +940,7 @@ export function ComparePage({ season }: { season: string }) {
     });
 
   // 開幕前で試合が無いシーズンは選択肢から外す（チーム試合ログが無く取得エラーになるため）
-  const seasonOptions = [...(seasons ?? [])].filter((s) => s.hasCompletedGames && isLeagueSeason(league, s.season, seasons)).reverse();
+  const seasonOptions = [...(seasons ?? [])].filter((s) => s.hasCompletedGames && isLeagueCompareSeason(league, s.season, seasons)).reverse();
   const activeSlots = mode === "team" ? resolvedTeamSlots : resolvedPlayerSlots;
   const usedSeasons = new Set(activeSlots.filter((s) => s.id).map((s) => s.season));
   const seasonsMatch = usedSeasons.size <= 1;

@@ -3,7 +3,7 @@ import { fetchSeasons, fetchPlayers, fetchTeams, fetchGameSummaries, fetchSchedu
 import { loadSeasonRegistrations } from './registrationScope';
 import { splitClassificationSeason } from './classificationFilter';
 import { loadSeasonPeriodSource } from './seasonPeriod';
-import { ONE_SEASONS, type League } from './league';
+import { ONE_DATA_SEASONS, type League } from './league';
 import { previousSeason } from './seasonCompare';
 import type { OpponentKind, TermKind } from './aiExportScope';
 import type { PlayerGameLog, TeamGameLog } from '../../shared/types';
@@ -32,8 +32,6 @@ async function mapLimited<T, R>(items: T[], fn: (item: T) => Promise<R>, limit =
   }));
   return results;
 }
-
-const ONE_DATA_SEASONS: readonly string[] = ['2025-26', ...ONE_SEASONS];
 
 /** 1シーズン分。対象の選手がいなければ null */
 async function loadPlayerSeason(source: AiPlayerSource, season: string, playerId: string, league: League, signal?: { aborted: boolean }): Promise<PlayerMdSeason | null> {

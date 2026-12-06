@@ -15,15 +15,14 @@ import { isPaint2Key, paintOf, paintRankable, paintRecord } from "../lib/teamPai
 import { noGamesRanking, teamRecordText, yahooRecordByTeam } from "../lib/teamRankingRecord";
 import type { AllTeamsRow } from "../lib/teamStatsColumns";
 import { useCompareCleanup, useFoulConditionCleanup, useFoulStatKeyCleanup, useRookieFilterCleanup, useSeasonFilterCleanup } from "../lib/seasonFilterCleanup";
-import { COMPARE_LABEL, COMPARE_PARAM, buildCompare, compareUnsupportedReason, previousSeason } from "../lib/seasonCompare";
+import { COMPARE_LABEL, COMPARE_PARAM, buildCompare, compareUnsupportedReason, oneCompareReason, previousSeason } from "../lib/seasonCompare";
 import { postseasonLabel } from "../../shared/gameType";
 import { isPastSeason } from "../lib/season";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useLeague, type League } from "../lib/league";
+import { isFormerOneSeason, useLeague, type League } from "../lib/league";
 import {
   ONE_RANKING_ALLTIME_REASON,
   ONE_RANKING_CAREER_REASON,
-  ONE_RANKING_COMPARE_REASON,
   ONE_RANKING_FORCED_TOV_REASON,
   ONE_RANKING_KIND_REASONS,
   ONE_RANKING_SHOOTING_REASON,
@@ -242,10 +241,11 @@ function CompareNotes({
   mode,
   narrowed,
   kind,
-
+  league,
 }: {
   season: string;
   prevSeason: string;
+  league: League;
   mode: "perGame" | "total";
   /** 今季だけに当てはめている条件（ルーキー・スタッツの条件）があるか */
   narrowed: boolean;
@@ -256,7 +256,7 @@ function CompareNotes({
   return (
     <>
       <p className="rule-change-footnote">
-        ※ 前季は{prevSeason}シーズンです。載る{kind === "player" ? "選手" : "チーム"}と並び順は、前シーズン比較を選ばないときと同じです。前季に記録がなく比べられない{kind === "player" ? "選手" : "チーム"}は、前季と差を「-」にしています。差は、表示している値どうしの差です（％の項目は％どうしの差、MINは時間の差）。
+        ※ 前季は{prevSeason}シーズン{league === "one" && isFormerOneSeason(prevSeason) ? "の旧B2" : ""}です。載る{kind === "player" ? "選手" : "チーム"}と並び順は、前シーズン比較を選ばないときと同じです。前季に記録がなく比べられない{kind === "player" ? "選手" : "チーム"}{league === "one" ? `（前季に${isFormerOneSeason(prevSeason) ? "旧B2" : "B.ONE"}にいなかった${kind === "player" ? "選手" : "チーム"}を含む）` : ""}は、前季と差を「-」にしています。差は、表示している値どうしの差です（％の項目は％どうしの差、MINは時間の差）。
       </p>
       {narrowed && (
         <p className="rule-change-footnote">
@@ -495,8 +495,8 @@ function TeamRankingSection({ season, league, teamColors, allTime = false }: { s
   // 前季のデータは、比較をオンにしたときだけ読む
   const [compareParam, setCompareParam] = useUrlState(COMPARE_PARAM, "off");
   const prevSeason = previousSeason(season);
-  // B.ONE の前季（旧B2）との比較は、リーグの形が違うのでまだ選べない
-  const compareReason = allTime ? ALLTIME_HEAVY_REASON : league === "one" ? ONE_RANKING_COMPARE_REASON : compareUnsupportedReason({
+  // B.ONE の前季が旧B2（2025-26 以前）のときは、旧B2 を前季にして比べる。B.PREMIER（旧B1）から移ったチームは前季が「-」
+  const compareReason = allTime ? ALLTIME_HEAVY_REASON : oneCompareReason(league, prevSeason, includesSplitClassification(classFilter)) ?? compareUnsupportedReason({
     season,
     categoryKind: isBoxscoreCategory(category) ? "boxscore" : "seasonTotal",
     statKey,
@@ -505,7 +505,8 @@ function TeamRankingSection({ season, league, teamColors, allTime = false }: { s
     filter,
     gameType,
     period,
-    prevDivisions: prevSeason && divisionHistory ? seasonDivisions(divisionHistory, prevSeason) : null,
+    prevDivisions: prevSeason && divisionHistory ? seasonDivisions(divisionHistory, prevSeason, league) : null,
+    league,
   });
   const compareActive = compareParam === "on" && !compareReason && prevSeason !== null;
   useCompareCleanup(season, compareParam, () => setCompareParam("off"));
@@ -579,7 +580,7 @@ function TeamRankingSection({ season, league, teamColors, allTime = false }: { s
         })
       : null;
   const compareNotes = (empty: boolean) => (
-    <CompareNotes season={season} prevSeason={prevSeason ?? ""} mode={displayMode === "total" ? "total" : "perGame"} narrowed={conditionActive} kind="team" empty={empty} />
+    <CompareNotes season={season} prevSeason={prevSeason ?? ""} mode={displayMode === "total" ? "total" : "perGame"} narrowed={conditionActive} kind="team" empty={empty} league={league} />
   );
 
   // 表・画像出力に出すタイトル。カテゴリごとに実際に効いている軸だけを並べる
@@ -1069,7 +1070,7 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
     includesSplitClassification(selectedClassification) && prevSeason !== null && !splitClassificationSeason(prevSeason)
       ? `前のシーズン（${prevSeason}）は外国籍・帰化・アジア特別枠を分けて記録していないため、前シーズンと比べられません。`
       : null;
-  const compareReason = allTime ? ALLTIME_HEAVY_REASON : league === "one" ? ONE_RANKING_COMPARE_REASON : splitCompareReason ?? compareUnsupportedReason({
+  const compareReason = allTime ? ALLTIME_HEAVY_REASON : oneCompareReason(league, prevSeason, includesSplitClassification(selectedClassification)) ?? splitCompareReason ?? compareUnsupportedReason({
     season,
     categoryKind: category === "profile" || category === "career" ? "registered" : category === "shooting" ? "seasonTotal" : "boxscore",
     statKey,
@@ -1078,7 +1079,8 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
     filter,
     gameType,
     period,
-    prevDivisions: prevSeason && divisionHistory ? seasonDivisions(divisionHistory, prevSeason) : null,
+    prevDivisions: prevSeason && divisionHistory ? seasonDivisions(divisionHistory, prevSeason, league) : null,
+    league,
   });
   const compareActive = compareParam === "on" && !compareReason && prevSeason !== null;
   useCompareCleanup(season, compareParam, () => setCompareParam("off"));
@@ -1555,7 +1557,7 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
             {effPeriodActive && period !== "clutch" && gameType !== "playoff" && hasManualBoxscoreSeason(compareActive && prevSeason ? [season, prevSeason] : [season]) && (
               <p className="rule-change-footnote">※ {MANUAL_BOXSCORE_PERIOD_NOTE}</p>
             )}
-            {comparison && <CompareNotes season={season} prevSeason={prevSeason!} mode={hasRelatedStats(category, selectedItem.key) ? "perGame" : rankMode} narrowed={rookieActive || conditionActive} kind="player" empty={comparison.rows.length === 0} />}
+            {comparison && <CompareNotes season={season} prevSeason={prevSeason!} mode={hasRelatedStats(category, selectedItem.key) ? "perGame" : rankMode} narrowed={rookieActive || conditionActive} kind="player" empty={comparison.rows.length === 0} league={league} />}
           </ExportTarget>
         </>
       )}

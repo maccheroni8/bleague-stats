@@ -90,6 +90,5 @@ export const ONE_RANKING_ALLTIME_REASON = "通算・歴代は、B.ONE ではま�
 export const ONE_RANKING_SHOOTING_REASON = "Shooting は、B.ONE ではシュートの種類の記録が無いため選べません。";
 export const ONE_RANKING_FORCED_TOV_REASON = "Forced TOV は、B.ONE では強制ターンオーバーの分類の記録が無いため選べません。";
 export const ONE_RANKING_CAREER_REASON = "Career は、B.ONE ではリーグをまたぐ経歴の集計が無いため選べません。";
-export const ONE_RANKING_COMPARE_REASON = "前季との比較は、B.ONE ではまだ選べません（今後対応します）。";
 /** 掲載基準の「達成可能」を B.ONE で出さない間の理由（日程が60試合に足りないクラブがあるとき） */
 export const ONE_RANKING_ACHIEVABLE_REASON = "「達成可能」は、B.ONE ではクラブの日程が出そろうまで選べません（残り試合数が正しく出せないため）。";

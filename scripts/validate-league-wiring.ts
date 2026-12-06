@@ -36,6 +36,8 @@ import {
   leagueScopeLabel,
   leagueSwitchUrl,
   ONE_SEASONS,
+  isLeagueCompareSeason,
+  postseasonNameSeason,
 } from "../src/lib/league";
 import { withSeasonAndLeague } from "../src/components/SeasonLink";
 import { divisionOrder, groupByDivision, seasonDivisions } from "../src/lib/divisionGroups";
@@ -526,9 +528,15 @@ console.log("10. 比較・Q別（B.ONE の比較ページ・詳細の比較タ�
   const text = (f: string) => sources.get(f)!.getFullText();
   check(ONE_PAGE_AVAILABILITY.compare.ready === true, "B.ONE で比較ページが見られるページになっていない");
   const cmp = text("src/pages/ComparePage.tsx");
+  // 比較で選べるシーズン: B.ONE は B.ONE のシーズンと旧B2 の導出データがあるシーズン（前季と比べるため）。B.PREMIER は今までどおり
+  eq(isLeagueCompareSeason("one", "2025-26", seasons), true, "比較: B.ONE で旧B2 2025-26 を選べる");
+  eq(isLeagueCompareSeason("one", "2024-25", seasons), false, "比較: B.ONE で取り込んでいない旧B2 のシーズンは選べない");
+  eq(isLeagueCompareSeason("premier", "2025-26", seasons), true, "比較: B.PREMIER の 2025-26 は選べる");
+  eq(postseasonNameSeason("2025-26", "one"), "2026-27", "比較: 旧B2 のポストシーズンはプレーオフの名前");
+  eq(postseasonNameSeason("2025-26", "premier"), "2025-26", "比較: B.PREMIER の名前はシーズンのまま");
   check((cmp.match(/useTeamCompareSlot\(\{[^}]*league \}\)/g)?.length ?? 0) === 3, "比較ページ: チームの3つの枠にリーグが渡っていない");
   check((cmp.match(/usePlayerCompareSlot\(\{[^}]*league \}\)/g)?.length ?? 0) === 3, "比較ページ: 個人の3つの枠にリーグが渡っていない");
-  check(/isLeagueSeason\(league, /.test(cmp) && /<TeamCompareView\s+key=\{league\}/.test(cmp) && /<PlayerCompareView\s+key=\{league\}/.test(cmp), "比較ページ: シーズンをリーグの範囲に絞る・リーグで作り直す、のどちらかが無い");
+  check(/isLeagueCompareSeason\(league, /.test(cmp) && /<TeamCompareView\s+key=\{league\}/.test(cmp) && /<PlayerCompareView\s+key=\{league\}/.test(cmp), "比較ページ: シーズンをリーグの範囲に絞る・リーグで作り直す、のどちらかが無い");
   check(/useSeasonKeyedData\([^;]*league\)/.test(cmp), "比較ページ: シーズンごとの読み込みにリーグの鍵が渡っていない");
   for (const f of ["src/pages/TeamDetailPage.tsx", "src/pages/PlayerDetailPage.tsx"]) {
     const t = text(f);
