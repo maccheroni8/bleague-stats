@@ -55,6 +55,12 @@ const toJson = (v: unknown): string =>
         : x,
   );
 
+/**
+ * 並べ替えの前後で「ポゼッション開始」の並びだけが違ってよい試合（505章）。どちらも同じ秒（4Q の終わり＝延長の始まり）の2件の順が入れ替わるだけで、
+ * 件数・チーム・時刻の組は前後で同じ。ここに足すときは、同じことを確かめてから505章に書く
+ */
+const POSSESSION_ORDER_ONLY: ReadonlySet<string> = new Set(["2023-24/one/502238"]);
+
 /** 並べ替える前と後で、結果が食い違う項目の名前（空なら一致） */
 function mismatches(before: StoredGame, after: StoredGame): string[] {
   const out: string[] = [];
@@ -139,7 +145,17 @@ async function main(): Promise<void> {
         // 3. 並べ替える前後で結果が一致するか（配列が変わった試合。--all-compare なら全試合）
         if (reordered || allCompare) {
           t.compared += 1;
-          const diff = mismatches(before, after);
+          const id = `${season}${category === "one" ? "/one" : ""}/${key}`;
+          const diff = mismatches(before, after).filter((name) => {
+            if (name !== "ポゼッション開始" || !POSSESSION_ORDER_ONLY.has(id)) return true;
+            // 許した試合でも、件数・チーム・時刻の組が前後で同じことは確かめる
+            const starts = (g: StoredGame) =>
+              buildPossessionStartEvents(g.raw.PlayByPlays, before.homeTeam.id, before.awayTeam.id, substitutionModelForSeason(g.season))
+                .map((e) => JSON.stringify(e))
+                .sort()
+                .join("\n");
+            return starts(before) !== starts(after);
+          });
           if (diff.length > 0) {
             t.mismatched += 1;
             problems.push(`${season}${category === "one" ? "(B.ONE)" : ""}/${key}: 並べ替えの前後で食い違う: ${diff.join("、")}`);
