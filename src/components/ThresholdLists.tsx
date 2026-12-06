@@ -20,6 +20,14 @@ const RANK_TOP_N = 20;
 
 type Colors = Record<string, TeamColors> | undefined;
 
+/** 見出しを押した並べ替えの受け渡し（向きはURLに持つ。普通の個人ランキングと同じ RankedList の並べ替えを使う） */
+export type ThresholdSortProps = {
+  reversed: boolean;
+  onReversedChange: (reversed: boolean) => void;
+  onDirChange: (dir: "asc" | "desc") => void;
+};
+const sortPropsOf = (s: ThresholdSortProps) => ({ sortReversed: s.reversed, onSortReversedChange: s.onReversedChange, onSortDirChange: s.onDirChange });
+
 function CountLine({ r, sort, allTime, last, withoutTeam = false }: { r: ThresholdCountRow; sort: ThresholdCountSort; allTime: boolean; last: boolean; withoutTeam?: boolean }) {
   const span = r.firstSeason === r.lastSeason ? r.lastSeason : `${r.firstSeason}〜${r.lastSeason}`;
   return (
@@ -45,11 +53,13 @@ export function ThresholdCountList({
   sort,
   allTime,
   teamColors,
+  sortProps,
 }: {
   rows: ThresholdCountRow[];
   sort: ThresholdCountSort;
   allTime: boolean;
   teamColors: Colors;
+  sortProps: ThresholdSortProps;
 }) {
   const isLast = useLastTeamCheck(allTime);
   return (
@@ -81,7 +91,7 @@ export function ThresholdCountList({
         nameLineFirst
         limit={RANK_TOP_N}
         tieExpandMax={GAME_RECORD_TIE_EXPAND_MAX}
-        sortable={false}
+        {...sortPropsOf(sortProps)}
         compact
       />
     </PlayerNamePool>
@@ -106,7 +116,7 @@ function StreakGameLine({ label, g, ongoing, withoutTeam = false }: { label: str
   );
 }
 
-export function ThresholdStreakList({ rows, ongoingOnly, teamColors }: { rows: ThresholdStreakRow[]; ongoingOnly: boolean; teamColors: Colors }) {
+export function ThresholdStreakList({ rows, ongoingOnly, teamColors, sortProps }: { rows: ThresholdStreakRow[]; ongoingOnly: boolean; teamColors: Colors; sortProps: ThresholdSortProps }) {
   return (
     <PlayerNamePool names={rows.map((e) => e.playerName)}>
       <RankedList
@@ -141,7 +151,7 @@ export function ThresholdStreakList({ rows, ongoingOnly, teamColors }: { rows: T
         limit={RANK_TOP_N}
         tieExpandMax={GAME_RECORD_TIE_EXPAND_MAX}
         unit="人"
-        sortable={false}
+        {...sortPropsOf(sortProps)}
         compact
       />
     </PlayerNamePool>
@@ -149,7 +159,7 @@ export function ThresholdStreakList({ rows, ongoingOnly, teamColors }: { rows: T
 }
 
 /** 達成時の年齢の一覧: 値は「18歳269日」。名前の下に、達成した試合（日付・シーズン・対戦・しきい値の項目の値） */
-export function ThresholdAgeList({ rows, which, teamColors }: { rows: ThresholdAgeRow[]; which: ThresholdAgeWhich; teamColors: Colors }) {
+export function ThresholdAgeList({ rows, which, teamColors, sortProps }: { rows: ThresholdAgeRow[]; which: ThresholdAgeWhich; teamColors: Colors; sortProps: ThresholdSortProps }) {
   const narrow = useNarrow();
   return (
     <PlayerNamePool names={rows.map((e) => e.playerName)}>
@@ -202,7 +212,7 @@ export function ThresholdAgeList({ rows, which, teamColors }: { rows: ThresholdA
         limit={RANK_TOP_N}
         tieExpandMax={GAME_RECORD_TIE_EXPAND_MAX}
         unit="人"
-        sortable={false}
+        {...sortPropsOf(sortProps)}
         compact
       />
     </PlayerNamePool>

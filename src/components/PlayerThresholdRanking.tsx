@@ -1,5 +1,5 @@
 import { useLeague } from "../lib/league";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { TeamColors } from "../../shared/types";
 import { isRookieFilter, rookieKindOf, splitSeasonsOnly, withRookie, SPLIT_CLASSIFICATION_FIRST_SEASON, SPLIT_CLASSIFICATION_UNAVAILABLE_REASON, splitClassificationBlocked } from "../lib/classificationFilter";
 import { ClassificationNotes } from "./ClassificationNotes";
@@ -25,7 +25,7 @@ import {
   queryThresholdStreaks,
   thresholdActive,
 } from "../lib/thresholdQuery";
-import { THRESHOLD_AGE_PARAM, THRESHOLD_ONGOING_PARAM, THRESHOLD_SORT_PARAM, THRESHOLD_UNIT_PARAM, thresholdParam } from "../lib/thresholdParams";
+import { THRESHOLD_AGE_PARAM, THRESHOLD_ONGOING_PARAM, THRESHOLD_REVERSE_PARAM, THRESHOLD_SORT_PARAM, THRESHOLD_UNIT_PARAM, thresholdParam } from "../lib/thresholdParams";
 import { useUrlState } from "../lib/urlState";
 import { GAME_TYPE_PARAM, PLAYER_GROUP_PARAM, POSITION_PARAM, RECORDS_SCOPE_PARAM } from "../lib/urlFilterParams";
 import { useGameIndexViews, useGameRecordOptions, useRookieFile, useSeasonRosters } from "../lib/useGameRecordData";
@@ -62,6 +62,21 @@ export function PlayerThresholdRanking({ season, teamColors }: { season: string;
   const [activeParamValue, setActive] = useUrlState(ACTIVE_PARAM, "all");
   const [sort, setSort] = useUrlState(THRESHOLD_SORT_PARAM, "count");
   const [which, setWhich] = useUrlState(THRESHOLD_AGE_PARAM, "young");
+  // 並び順（見出しを押して切り替える向き。項目の既定の向きから反転しているか）。書き出しのサブタイトルには今の向きを書く
+  const [reverseParam, setReverseParam] = useUrlState(THRESHOLD_REVERSE_PARAM, "default");
+  const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
+  // 達成試合数・連続記録・年齢を切り替えたときは、並びを既定の向きに戻す（開いたときのリンクの向きは残す）
+  const prevUnitRef = useRef(unit);
+  useEffect(() => {
+    if (prevUnitRef.current === unit) return;
+    prevUnitRef.current = unit;
+    setReverseParam("default");
+  }, [unit, setReverseParam]);
+  const sortProps = {
+    reversed: reverseParam === "reverse",
+    onReversedChange: (r: boolean) => setReverseParam(r ? "reverse" : "default"),
+    onDirChange: setSortDir,
+  };
   const [ongoingParam, setOngoing] = useUrlState(THRESHOLD_ONGOING_PARAM, "all");
   // 連続記録は、レギュラーシーズンとポストシーズンを別に数える（合算は無い）。URLに合算があればレギュラーシーズンにする
   const gameType = unit === "streak" && gameTypeParam === "both" ? "regular" : gameTypeParam;
@@ -145,7 +160,16 @@ export function PlayerThresholdRanking({ season, teamColors }: { season: string;
     gameRecordConditionLabels(conditions, teamName, false),
     );
   const conditionLabels = conditionLabelsFor(group !== "all" ? classificationLabels(group) : []);
-  const exportConditionLabels = conditionLabelsFor(group !== "all" ? classificationConditionLabels(group) : []);
+  // 見出しを押して向きを変えたときだけ、保存画像のサブタイトルに並び順を書く（普通の個人ランキングの「差の小さい順」と同じ書き方）
+  const sortOrderText = (() => {
+    if (reverseParam !== "reverse") return [];
+    const asc = sortDir === "asc";
+    if (unit === "age") return asc ? "若い順" : "年齢の高い順";
+    if (unit === "streak") return asc ? "連続の短い順" : "連続の長い順";
+    if (sort === "rate") return asc ? "達成率の低い順" : "達成率の高い順";
+    return asc ? "達成試合数の少ない順" : "達成試合数の多い順";
+  })();
+  const exportConditionLabels = composeLabels(conditionLabelsFor(group !== "all" ? classificationConditionLabels(group) : []), sortOrderText);
   const scopeText = allTime ? (unit === "count" ? "通算" : "歴代") : `${season}シーズン`;
   const unitText =
     unit === "streak"
@@ -329,7 +353,7 @@ export function PlayerThresholdRanking({ season, teamColors }: { season: string;
             <ConditionTitle title={title} conditions={conditionLabels} exportTitle={exportTitle} exportConditions={exportConditionLabels} />
             {result.kind === "age" ? (
               <>
-                <ThresholdAgeList rows={result.rows} which={which} teamColors={teamColors} />
+                <ThresholdAgeList rows={result.rows} which={which} teamColors={teamColors} sortProps={sortProps} />
                 <p className="rule-change-footnote export-only">
                   ※ その試合当日の年齢（〇歳〇日）。1選手につき、{which === "young" ? "初めて達成した試合（最年少）" : "最後に達成した試合（最年長）"}の年齢です。
                 </p>
@@ -340,7 +364,7 @@ export function PlayerThresholdRanking({ season, teamColors }: { season: string;
               </>
             ) : result.kind === "streak" ? (
               <>
-                <ThresholdStreakList rows={result.rows} ongoingOnly={ongoingOnly} teamColors={teamColors} />
+                <ThresholdStreakList rows={result.rows} ongoingOnly={ongoingOnly} teamColors={teamColors} sortProps={sortProps} />
                 <p className="rule-change-footnote export-only">
                   ※ 条件に当てはまる試合だけを順に見て、途切れずに続いた試合数です。シーズンをまたいでも続き、レギュラーとポストシーズンは別に数えます。
                   {ongoingOnly ? "今続いている連続（継続中）だけを並べています。" : "1選手につき最長の連続を1つ出しています。"}
@@ -355,7 +379,7 @@ export function PlayerThresholdRanking({ season, teamColors }: { season: string;
               </>
             ) : (
               <>
-                <ThresholdCountList rows={result.rows} sort={sort} allTime={allTime} teamColors={teamColors} />
+                <ThresholdCountList rows={result.rows} sort={sort} allTime={allTime} teamColors={teamColors} sortProps={sortProps} />
                 <p className="rule-change-footnote export-only">
                   ※ 達成試合数＝しきい値を満たした試合の数、出場試合数＝条件に当てはまる試合のうち出場した試合の数、達成率＝達成試合数÷出場試合数です。
                   {sort === "rate" ? `達成率の順は、${allTime ? careerRateBasis : "所属チームの試合数の85%以上に出場した選手だけです"}。` : ""}

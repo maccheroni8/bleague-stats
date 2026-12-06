@@ -37,3 +37,7 @@ export const thresholdParam: UrlCodec<StatConditionsState> = {
     statConditionsParam.write(p, v);
   },
 };
+
+/** 並び順を、項目の既定の向き（多い順・若い順など）から反転しているか（`tr=1`）。書かなければ既定の向き。表の見出しを押すと切り替わる */
+export type ThresholdReverse = "default" | "reverse";
+export const THRESHOLD_REVERSE_PARAM = enumParam<ThresholdReverse>("tr", ["default", "reverse"], "default", { reverse: "1" });

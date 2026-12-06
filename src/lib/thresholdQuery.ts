@@ -303,7 +303,7 @@ export function queryThresholdCount(q: ThresholdCountQuery): { rows: ThresholdCo
       ? b.rate - a.rate || b.count - a.count || compareText(a.playerId, b.playerId)
       : b.count - a.count || b.rate - a.rate || compareText(a.playerId, b.playerId),
   );
-  return { rows: rankSorted(list, (a, b) => a.value === b.value, q.topN ?? THRESHOLD_TOP_N), players: list.length, excludedSpecial: scan.excludedSpecial };
+  return { rows: rankSorted(list, (a, b) => a.value === b.value, q.topN ?? Infinity), players: list.length, excludedSpecial: scan.excludedSpecial };
 }
 
 // ---- 連続記録 ----
@@ -442,7 +442,7 @@ export function queryThresholdStreaks(q: ThresholdStreakQuery): { rows: Threshol
     candidates.push({ st, run, ongoing });
   }
   candidates.sort((a, b) => b.run.len - a.run.len || compareText(a.st.playerId, b.st.playerId));
-  const top = rankSorted(candidates, (a, b) => a.run.len === b.run.len, q.topN ?? THRESHOLD_TOP_N);
+  const top = rankSorted(candidates, (a, b) => a.run.len === b.run.len, q.topN ?? Infinity);
   const rows = top.map<ThresholdStreakRow>(({ st, run, ongoing, rank }) => {
     const end = game(run.end);
     return {
@@ -548,5 +548,5 @@ export function queryThresholdAge(q: ThresholdAgeQuery): { rows: ThresholdAgeRow
   // 同じ年齢（〇歳〇日まで同じ）は同じ順位。並びは、試合日の早い順→選手ID
   const sign = q.which === "young" ? 1 : -1;
   list.sort((a, b) => sign * compareAge(a.age, b.age) || compareText(a.date, b.date) || compareText(a.playerId, b.playerId));
-  return { rows: rankSorted(list, (a, b) => compareAge(a.age, b.age) === 0, q.topN ?? THRESHOLD_TOP_N), players: list.length, unknownBirth, excludedSpecial: scan.excludedSpecial };
+  return { rows: rankSorted(list, (a, b) => compareAge(a.age, b.age) === 0, q.topN ?? Infinity), players: list.length, unknownBirth, excludedSpecial: scan.excludedSpecial };
 }

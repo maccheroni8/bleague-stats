@@ -122,6 +122,14 @@ export interface RankedListProps<T> {
   nameLineFirst?: boolean;
   /** 前シーズン比較で「差」で並べているとき、その向き（"desc"＝大きい順・"asc"＝小さい順）を親に知らせる（差で並べていなければ null）。保存画像のサブタイトルに書くため */
   onDiffSort?: (dir: "asc" | "desc" | null) => void;
+  /**
+   * 並び順を親（URL）が持つとき: 「項目の既定の向きから反転しているか」と、その変更の通知。指定すると、見出しを押した向きの切り替えは親に渡し、
+   * 項目（def.key）や向きが変わったときは親へ false（既定の向き）を知らせる。指定しなければ、今までどおり部品の中だけで持つ（達成記録だけが使う）
+   */
+  sortReversed?: boolean;
+  onSortReversedChange?: (reversed: boolean) => void;
+  /** 今の並びの向きを親に知らせる（保存画像のサブタイトルに書く）。onSortReversedChange と一緒に使う */
+  onSortDirChange?: (dir: "asc" | "desc") => void;
 }
 
 /** defの向き（higherIsBetter）から導く、そのdefにとって「正しい」既定のソート方向 */
@@ -163,6 +171,9 @@ export function RankedList<T>({
   rowClass,
   nameLineFirst,
   onDiffSort,
+  sortReversed,
+  onSortReversedChange,
+  onSortDirChange,
 }: RankedListProps<T>) {
   const unit = unitProp ?? (statScope === "team" ? "チーム" : "人");
   // 呼び出し側が文字列を渡す表（シーズン成績など）も、名前の共通の改行を通す。
@@ -175,7 +186,15 @@ export function RankedList<T>({
   // asc/descで管理し、既定値は常にBatch 2で確立した「良い方が#1に来る」向きにする。
   // 項目（def.key）や向き（def.higherIsBetter、自チーム/opp/+/-トグルで変わりうる）が変わったら
   // 手動での反転状態をリセットし、常に新しい項目の「正しい既定順」から始める
-  const [sortDir, setSortDir] = useState<"asc" | "desc">(() => defaultSortDir(def));
+  const externalSort = onSortReversedChange !== undefined;
+  const flip = (d: "asc" | "desc"): "asc" | "desc" => (d === "asc" ? "desc" : "asc");
+  const [sortDirState, setSortDirState] = useState<"asc" | "desc">(() => defaultSortDir(def));
+  const sortDir = externalSort ? (sortReversed ? flip(defaultSortDir(def)) : defaultSortDir(def)) : sortDirState;
+  const setSortDir = (next: "asc" | "desc" | ((prev: "asc" | "desc") => "asc" | "desc")) => {
+    const value = typeof next === "function" ? next(sortDir) : next;
+    if (externalSort) onSortReversedChange(value !== defaultSortDir(def));
+    else setSortDirState(value);
+  };
   // 並べ替えの基準: 今季の値、または前季との差（比較をオンにしたときだけ）。差は大きい順が初期値
   const [sortBy, setSortBy] = useState<"value" | "diff">("value");
   const [tiesExpanded, setTiesExpanded] = useState(false);
@@ -184,12 +203,17 @@ export function RankedList<T>({
     const identity = `${def.key}:${def.higherIsBetter}`;
     if (prevIdentityRef.current !== identity) {
       prevIdentityRef.current = identity;
-      setSortDir(defaultSortDir(def));
+      if (externalSort) onSortReversedChange(false);
+      else setSortDirState(defaultSortDir(def));
       setSortBy("value");
       setTiesExpanded(false);
     }
   }, [def]);
   const bySortDiff = !!compare && sortBy === "diff";
+  useEffect(() => {
+    onSortDirChange?.(sortDir);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sortDir]);
 
   useEffect(() => {
     onDiffSort?.(bySortDiff ? sortDir : null);
