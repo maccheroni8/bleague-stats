@@ -11,6 +11,7 @@ import { defsWithAnyValue } from "../lib/compareShared";
 import { statDescription, type StatScope } from "../lib/statDescriptions";
 import { statJa } from "../lib/statNames";
 import { RESULT_ONLY_MARK } from "../lib/recordFormat";
+import { formerSeasonSuffix, useLeague } from "../lib/league";
 
 // 比較の表（比較ページ・チーム詳細・個人詳細の比較タブで共通。DESIGN.md 134・234章）。
 // 以前は比較ページ（ComparePage.tsx）の中にあり、詳細ページが比較ページを読み込んでいた。ページごとにプログラムを分けるため、ここへ移した（DESIGN.md 356章）
@@ -89,6 +90,8 @@ export function ComparisonTable<T>({
   // （2つ: A／項目／B、3つ: A／項目／B／項目／C）。スマホ幅（560px以下）と対象が1つのときは項目名を左端に1本だけ置き、
   // 横スクロールしても見えるよう固定する。画像保存は画面の DOM をそのまま写すので、保存した画面の幅の並びで出力される
   const narrow = useMediaQuery("(max-width: 560px)");
+  // 旧B2 のシーズンは「2024-25（旧B2）」と出す（比較は同じリーグの中どうしだけなので、見ているリーグで決まる）
+  const league = useLeague();
   if (rows.length === 0) {
     return <p className="empty-message">{emptyMessage}</p>;
   }
@@ -154,7 +157,7 @@ export function ComparisonTable<T>({
                       )}
                     </span>
                   )}
-                  <span className="compare-season-tag">{season}</span>
+                  <span className="compare-season-tag">{season}{formerSeasonSuffix(season, league)}</span>
                   {sub && (
                     <span className="compare-season-tag compare-condition-tag">
                       {/* 条件は「／」ごとに1行（途中で不自然に折り返さない） */}
@@ -234,7 +237,7 @@ export function ComparisonTable<T>({
     {defs.some((d) => d.key === "paint2m") && <p className="page-subtitle">{PAINT2_COMPARE_NOTE}</p>}
     {footnotes.map((f) => (
       <p key={f.key} className="result-only-note">
-        {RESULT_ONLY_MARK} {name(f.item)}（{f.season}）: {f.note}
+        {RESULT_ONLY_MARK} {name(f.item)}（{f.season}{formerSeasonSuffix(f.season, league)}）: {f.note}
       </p>
     ))}
     </>

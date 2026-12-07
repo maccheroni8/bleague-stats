@@ -5,6 +5,7 @@ import { usePageState } from "../lib/pageStateCache";
 import { GLOSSARY_ANCHORS } from "../lib/glossaryAnchors";
 import { GlossaryNote } from "../components/GlossaryNote";
 import { useNavigationType, useParams } from "react-router-dom";
+import { replacementGameOf } from "../lib/replacementGames";
 import { SeasonLink as Link } from "../components/SeasonLink";
 import { fetchGame, fetchPlayers, fetchSchedule, fetchSeasonRules, fetchTeamColors, fetchYahooGamePbp } from "../lib/data";
 import { teamColorsForSeason } from "../lib/teamSeasonColors";
@@ -331,6 +332,8 @@ const gameScrollCache = new Map<string, number>();
 export function GameDetailPage({ season }: { season: string }) {
   const league = useLeague();
   const { scheduleKey } = useParams<{ scheduleKey: string }>();
+  // 入替戦（成績には入らない試合。日程と試合詳細だけに出す。src/lib/replacementGames.ts）
+  const replacement = scheduleKey ? replacementGameOf(season, scheduleKey) : undefined;
   const { data: game, loading, error } = useJsonData(
     () => (scheduleKey ? fetchGame(season, scheduleKey, league) : Promise.reject(new Error("試合が指定されていません"))),
     [season, scheduleKey, league],
@@ -629,9 +632,13 @@ export function GameDetailPage({ season }: { season: string }) {
       <div className="scoreboard">
         <div className="scoreboard-team" style={homeColor ? { borderTopColor: homeColor } : undefined}>
           <TeamLogo teamId={game.homeTeam.id} size={44} className="scoreboard-logo" />
-          <Link to={`/teams/${game.homeTeam.id}`}>
+          {replacement ? (
             <ResponsiveTeamName teamId={game.homeTeam.id} name={game.homeTeam.name} />
-          </Link>
+          ) : (
+            <Link to={`/teams/${game.homeTeam.id}`}>
+              <ResponsiveTeamName teamId={game.homeTeam.id} name={game.homeTeam.name} />
+            </Link>
+          )}
           <div className="scoreboard-score">{game.homeScore}</div>
         </div>
         <div className="scoreboard-vs">
@@ -654,12 +661,22 @@ export function GameDetailPage({ season }: { season: string }) {
         </div>
         <div className="scoreboard-team" style={awayColor ? { borderTopColor: awayColor } : undefined}>
           <TeamLogo teamId={game.awayTeam.id} size={44} className="scoreboard-logo" />
-          <Link to={`/teams/${game.awayTeam.id}`}>
+          {replacement ? (
             <ResponsiveTeamName teamId={game.awayTeam.id} name={game.awayTeam.name} />
-          </Link>
+          ) : (
+            <Link to={`/teams/${game.awayTeam.id}`}>
+              <ResponsiveTeamName teamId={game.awayTeam.id} name={game.awayTeam.name} />
+            </Link>
+          )}
           <div className="scoreboard-score">{game.awayScore}</div>
         </div>
       </div>
+
+      {replacement && (
+        <p className="result-only-note">
+          {replacement.kind}の試合です。レギュラーシーズン・プレーオフの成績、順位、ランキング、記録には入りません。
+        </p>
+      )}
 
       {typeof (game.meta as { source?: unknown } | undefined)?.source === "string" &&
         String((game.meta as { source?: string }).source).startsWith("manual:") && (

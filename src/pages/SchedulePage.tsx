@@ -24,14 +24,15 @@ import {
   type SchedulePeriodMode,
 } from "../lib/schedulePeriod";
 import { divisionPresets } from "../lib/divisionGroups";
-import { fetchDivisionHistory, fetchGameSummaries, fetchSchedule, fetchTeamColors, fetchTeamHistory, fetchTeams } from "../lib/data";
+import { fetchDivisionHistory, fetchGameAsStored, fetchGameSummaries, fetchSchedule, fetchTeamColors, fetchTeamHistory, fetchTeams } from "../lib/data";
+import { REPLACEMENT_LABEL, replacementGameOf, replacementGamesFor, type ReplacementKind } from "../lib/replacementGames";
 import { teamColorsForSeason } from "../lib/teamSeasonColors";
 import { teamDivisionForSeason } from "../../scripts/lib/divisions";
 import { useJsonData } from "../lib/useJsonData";
 import { useLeague } from "../lib/league";
 import { formatDateHeading } from "../lib/format";
 import { teamShortName } from "../../shared/teamNames";
-import type { GameSummary, GameType, TeamColors, UpcomingGameEntry } from "../../shared/types";
+import type { GameSummary, GameType, StoredGame, TeamColors, UpcomingGameEntry } from "../../shared/types";
 import type { CancelledGameEntry } from "../../shared/scheduleCancelled";
 import type { ResultOnlyGameEntry, ResultOnlyReason } from "../../shared/resultOnlyGames";
 import { resultOnlyReasonLabel } from "../lib/resultOnlyGames";
@@ -72,10 +73,42 @@ interface ScheduleRow {
   easl?: { url: string; homeClub: CalendarClub; awayClub: CalendarClub };
   /** 天皇杯の試合（EASL と同じ扱い。日程タブに並べるだけで、成績・順位・ランキング・図解には入らない。公式サイトの試合ページを新しいタブで開く）。projected＝勝ち上がった場合の予定 */
   cup?: { url: string; homeClub: CalendarClub; awayClub: CalendarClub; round: string; projected: boolean };
+  /** 入替戦（成績・順位・ランキングには入らない。日程と試合詳細だけ。src/lib/replacementGames.ts） */
+  replacement?: ReplacementKind;
 }
 
 function rowCompetition(r: ScheduleRow): "league" | "easl" | "cup" {
   return r.easl ? "easl" : r.cup ? "cup" : "league";
+}
+
+/** 生データの時刻（GameDateTime）を日本時間の「HH:MM」に */
+function tipoffJst(value: string | undefined): string | undefined {
+  if (!value || !/^\d+$/.test(value)) return undefined;
+  return new Date(Number(value) * 1000 + 9 * 3600 * 1000).toISOString().slice(11, 16);
+}
+
+/** 入替戦の生データを日程の行にする（DESIGN.md 506-10章） */
+function replacementRows(season: string, games: StoredGame[]): ScheduleRow[] {
+  return games.flatMap((g) => {
+    const entry = replacementGameOf(season, g.scheduleKey);
+    if (!entry) return [];
+    const tipoffTime = tipoffJst(g.raw.Game.GameDateTime);
+    return [{
+      scheduleKey: g.scheduleKey,
+      date: g.date,
+      homeTeamId: g.homeTeam.id,
+      homeTeamName: g.homeTeam.name,
+      awayTeamId: g.awayTeam.id,
+      awayTeamName: g.awayTeam.name,
+      status: "final" as const,
+      homeScore: g.homeScore,
+      awayScore: g.awayScore,
+      venue: g.raw.Game.StadiumNameJ || undefined,
+      tipoffTime,
+      sortTime: tipoffTime,
+      replacement: entry.kind,
+    }];
+  });
 }
 
 /** EASL の試合を日程の行にする。日本のクラブが今のリーグ（teamIds）に入っている試合だけ */
@@ -387,6 +420,12 @@ export function SchedulePage({ season }: { season: string }) {
     const ids = new Set([...(teams ?? []), ...(prevTeams ?? [])].map((t) => t.teamId));
     return cupRows(calendar?.seasons[season]?.games ?? [], ids);
   }, [calendar, season, teams, prevTeams]);
+  // 入替戦（その季・そのリーグに出すものがあるときだけ、1〜2試合の生データを読む）
+  const { data: replacementGames } = useJsonData(
+    () => Promise.all(replacementGamesFor(season, league).map((g) => fetchGameAsStored(season, g.scheduleKey, league))).catch(() => [] as StoredGame[]),
+    [season, league],
+  );
+  const replacement = useMemo(() => replacementRows(season, replacementGames ?? []), [season, replacementGames]);
   const rows = useMemo(
     () =>
       summaries
@@ -397,10 +436,10 @@ export function SchedulePage({ season }: { season: string }) {
             schedule?.tipoffTimes ?? {},
             schedule?.cancelledGames ?? [],
             schedule?.resultOnlyGames ?? [],
-            [...easl, ...cup],
+            [...easl, ...cup, ...replacement],
           )
         : [],
-    [summaries, schedule, teamIdByName, easl, cup],
+    [summaries, schedule, teamIdByName, easl, cup, replacement],
   );
 
   const teamOptions = useMemo(
@@ -978,6 +1017,7 @@ function ScheduleRowView({ row, teamColors, emphasize }: { row: ScheduleRow; tea
               <span className="upcoming-badge">予定</span>
             ))}
           {row.gameType === "playoff" && <span className="playoff-badge">PO</span>}
+          {row.replacement && <span className="playoff-badge" title={`${row.replacement}（レギュラーシーズン・プレーオフの成績には入りません）`}>{REPLACEMENT_LABEL}</span>}
         </MaybeLink>
       </td>
       <td className={`align-right schedule-team-cell${sideClass(row, "away", emphasize)}`}>

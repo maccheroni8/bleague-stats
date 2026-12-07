@@ -39,7 +39,7 @@ import {
 import { postseasonLabel } from "../../shared/gameType";
 import { useParams } from "react-router-dom";
 import { SeasonLink as RouterLink } from "../components/SeasonLink";
-import { LEAGUE_LABELS, ONE_DATA_SEASONS, ONE_SEASONS, compareSeasonLabel, isLeagueCompareSeason, useLeague, type League } from "../lib/league";
+import { LEAGUE_LABELS, ONE_DATA_SEASONS, ONE_SEASONS, compareSeasonLabel, formerSeasonSuffix, isLeagueCompareSeason, useLeague, type League } from "../lib/league";
 import { ONE_PLAYER_DETAIL_TAB_REASONS } from "../lib/leagueAvailability";
 import {
   PolarAngleAxis,
@@ -2438,7 +2438,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
       ? shootingPeriodNote
       : periodLabels(seasonPeriodOption(seasonBreakdownPeriod)),
   );
-  const situationalSeasonLabel = `${situationalStatsSeason}シーズン`;
+  const situationalSeasonLabel = compareSeasonLabel(situationalStatsSeason, league);
   const situationalStatsConditions = composeLabels(
     situationalSeasonLabel,
     seasonBoxCategoryLabel(situationalStatsTab),
@@ -2535,7 +2535,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
   // 「比較」タブ: スロットごとのシーズン・シチュエーションをタイトルに、共通の軸（カテゴリ・平均・G）を条件行に出す。
   // ロジック上、ComparisonTableは常に平均（perGame）・試合全体で組み立てている（seasonBoxCompareDefs/compareRows）
   const compareSlotDescriptions = compareSlots
-    .map((slot, i) => (slot.season ? `${slot.season}（${describeSituationalFilter(slot.filter, compareBoundaries[i]!)}）` : null))
+    .map((slot, i) => (slot.season ? `${slot.season}${formerSeasonSuffix(slot.season, league)}（${describeSituationalFilter(slot.filter, compareBoundaries[i]!)}）` : null))
     .filter((d): d is string => d !== null);
   const compareTitle = {
     title: `${player.name} 比較：${compareSlotDescriptions.join(" vs ")}`,
@@ -2926,7 +2926,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
                 options: [...(careerData ?? [])]
                   .map((cd) => cd.season)
                   .reverse()
-                  .map((sn) => ({ value: sn, label: `${sn}シーズン` })),
+                  .map((sn) => ({ value: sn, label: compareSeasonLabel(sn, league) })),
                 value: situationalStatsSeason,
                 // どのシーズンも既定値扱い（対象を選ぶ軸で、変更強調の対象にしない）
                 defaultValue: situationalStatsSeason,

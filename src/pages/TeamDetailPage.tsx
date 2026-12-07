@@ -11,7 +11,7 @@ import { GlossaryNote } from "../components/GlossaryNote";
 import { EMPTY_TEAM_SEASON_MISC, sumTeamSeasonMisc, type TeamSeasonMiscTotals } from "../../shared/teamSeasonMisc";
 import { postseasonLabel } from "../../shared/gameType";
 import { useParams } from "react-router-dom";
-import { LEAGUE_LABELS, ONE_DATA_SEASONS, ONE_SEASONS, compareSeasonLabel, isLeagueCompareSeason, useLeague, type League } from "../lib/league";
+import { LEAGUE_LABELS, ONE_DATA_SEASONS, ONE_SEASONS, compareSeasonLabel, formerSeasonSuffix, isLeagueCompareSeason, useLeague, type League } from "../lib/league";
 import { seasonRuleFor } from "../../shared/seasonRules";
 import { opponentDivisionChoices } from "../lib/divisionGroups";
 import { buildTeamSituationGroupDefs, opponentDivisionRows, type TeamSituationGroupDef as TeamSituationalGroupDef } from "../lib/teamSituationGroups";
@@ -4216,7 +4216,7 @@ export function TeamDetailPage({ season }: { season: string }) {
   // 「比較」タブ: 各スロットの選択内容（シーズン・シチュエーション）をタイトルに、共通の軸（カテゴリ・V・G）を条件行に出す
   const compareSlotDescriptions = compareSlots
     .filter((slot) => slot.season)
-    .map((slot) => `${slot.league ? `${LEAGUE_TEAM_NAME} ` : ""}${slot.season}（${joinLabels(situationalFilterLabels(slot.filter))}）`);
+    .map((slot) => `${slot.league ? `${LEAGUE_TEAM_NAME} ` : ""}${slot.season}${formerSeasonSuffix(slot.season!, league)}（${joinLabels(situationalFilterLabels(slot.filter))}）`);
   const compareTitle = {
     title: `${team.teamName} 比較：${compareSlotDescriptions.join(" vs ")}`,
     conditions: composeLabels(

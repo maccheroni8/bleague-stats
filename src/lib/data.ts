@@ -68,6 +68,7 @@ import { TEAM_COLOR_OVERRIDES, TEAM_SUB_COLORS } from "./teamColorOverrides";
 import { seasonLogoPath } from "./teamSeasonLogos";
 import type { LeagueCompareFile } from "./leagueAverage";
 import { playerRecordPartPath, teamRecordPartPath, type PlayerRecordPartGroup, type TeamRecordPartTable } from "./leagueRecordParts";
+import { replacementGameOf } from "./replacementGames";
 
 const dataBase = `${import.meta.env.BASE_URL}data`;
 
@@ -115,6 +116,13 @@ async function fetchJson<T>(url: string): Promise<T> {
  * （DESIGN.md 14-5章の案A）。カテゴリ別に読むfetcherはこのプレフィックスを差し替えるだけでよい */
 export function categoryBase(season: string, league: League): string {
   return league === "one" ? `${dataBase}/${season}/one` : `${dataBase}/${season}`;
+}
+
+/** 試合の生データの URL。入替戦（src/lib/replacementGames.ts）は両リーグ共通の置き場所 data/{season}/replacement/games/ から読む（DESIGN.md 506-10章） */
+export function gameFileUrl(season: string, scheduleKey: string, league: League): string {
+  // 入替戦の置き場所はリーグに分けていない（季の直下）。季の直下は B.PREMIER の置き場所と同じなので categoryBase(season, "premier") で書く
+  if (replacementGameOf(season, scheduleKey)) return `${categoryBase(season, "premier")}/replacement/games/${scheduleKey}.json`;
+  return `${categoryBase(season, league)}/games/${scheduleKey}.json`;
 }
 
 export function fetchTeams(season: string, league: League = "premier"): Promise<TeamSummary[]> {
@@ -174,7 +182,7 @@ export function fetchPlayerGameLogs(season: string, playerId: string, league: Le
 
 /** 試合の生データ。PBPは時系列に並べ直して返す（メモリ上だけ。2020-21以降の延長戦は公式の配列が時系列にならない。shared/pbpOrder.ts・DESIGN.md 212章） */
 export function fetchGame(season: string, scheduleKey: string, league: League = "premier"): Promise<StoredGame> {
-  return fetchJson<StoredGame>(`${categoryBase(season, league)}/games/${scheduleKey}.json`).then(fillUnnamedPlayers).then(applyAliasesToGame).then(withChronologicalPlayByPlays);
+  return fetchJson<StoredGame>(gameFileUrl(season, scheduleKey, league)).then(fillUnnamedPlayers).then(applyAliasesToGame).then(withChronologicalPlayByPlays);
 }
 
 /** 選手の On-Court Foreign の人数別の材料（data/{season}/player-foreign.json。全シーズン〈372章〉。無いシーズン・読めないときは null。DESIGN.md 304章） */
@@ -188,7 +196,7 @@ export async function fetchPlayerForeign(season: string, league: League = "premi
 
 /** 試合の生データをそのまま読む（PBPの並べ替え・名前の補いをしない軽い版。ベンチ入りの選手の一覧など、ボックススコアだけが要るとき用） */
 export function fetchGameAsStored(season: string, scheduleKey: string, league: League = "premier"): Promise<StoredGame> {
-  return fetchJson<StoredGame>(`${categoryBase(season, league)}/games/${scheduleKey}.json`).then(applyAliasesToGame);
+  return fetchJson<StoredGame>(gameFileUrl(season, scheduleKey, league)).then(applyAliasesToGame);
 }
 
 /**

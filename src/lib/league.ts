@@ -96,9 +96,14 @@ export function postseasonNameSeason(season: string | null, league: League): str
   return season !== null && league === "one" && isFormerOneSeason(season) ? ONE_SEASONS[0]! : season;
 }
 
+/** シーズンの後ろに添える前身リーグの名前（B.ONE の旧B2 のシーズンは「（旧B2）」、それ以外は空） */
+export function formerSeasonSuffix(season: string, league: League): string {
+  return league === "one" && isFormerOneSeason(season) ? `（${LEAGUE_FORMER_LABELS.one}）` : "";
+}
+
 /** 比較のシーズンの選択肢の名前（B.ONE の旧B2 のシーズンは「2025-26シーズン（旧B2）」） */
 export function compareSeasonLabel(season: string, league: League): string {
-  return `${season}シーズン${league === "one" && isFormerOneSeason(season) ? `（${LEAGUE_FORMER_LABELS.one}）` : ""}`;
+  return `${season}シーズン${formerSeasonSuffix(season, league)}`;
 }
 
 /** そのリーグの初期のシーズン（試合のある一番新しいシーズン） */
