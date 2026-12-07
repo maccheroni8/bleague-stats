@@ -547,7 +547,8 @@ console.log("10. 比較・Q別（B.ONE の比較ページ・詳細の比較タ�
     const t = text(f);
     const bad = t.split("\n").filter((l) => /compareSlots\[\d\]\.season|compareLeague|loadLeaguePaintComplete|compareGameType|fetchGame\(s, scheduleKey|fetchYahooGamePbp\(s, scheduleKey/.test(l) && /"premier"/.test(l));
     check(bad.length === 0, `${f}: 詳細の比較タブの読み込みに B.PREMIER 固定が残っている（${bad.length}行）`);
-    check(/isLeagueSeason\(league, s, seasons\)/.test(t), `${f}: 詳細の比較タブのシーズンの選択肢をリーグの範囲に絞っていない`);
+    // B.ONE は旧B2 の季も比べられる（比較ページと同じ isLeagueCompareSeason。506-7章）
+    check(/isLeagueCompareSeason\(league, s, seasons\)/.test(t), `${f}: 詳細の比較タブのシーズンの選択肢をリーグの範囲に絞っていない`);
   }
   check(!/ONE_TEAM_DETAIL_TAB_REASONS[\s\S]{0,300}compare:/.test(text("src/lib/leagueAvailability.ts")) && !/ONE_PLAYER_DETAIL_TAB_REASONS[\s\S]{0,200}compare:/.test(text("src/lib/leagueAvailability.ts")), "詳細の「比較」タブが B.ONE で選べない理由のまま");
   const tl = text("src/pages/TeamsListPage.tsx");

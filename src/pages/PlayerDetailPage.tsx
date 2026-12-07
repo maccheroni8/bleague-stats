@@ -39,7 +39,7 @@ import {
 import { postseasonLabel } from "../../shared/gameType";
 import { useParams } from "react-router-dom";
 import { SeasonLink as RouterLink } from "../components/SeasonLink";
-import { LEAGUE_LABELS, ONE_DATA_SEASONS, ONE_SEASONS, isLeagueSeason, useLeague, type League } from "../lib/league";
+import { LEAGUE_LABELS, ONE_DATA_SEASONS, ONE_SEASONS, compareSeasonLabel, isLeagueCompareSeason, useLeague, type League } from "../lib/league";
 import { ONE_PLAYER_DETAIL_TAB_REASONS } from "../lib/leagueAvailability";
 import {
   PolarAngleAxis,
@@ -1345,7 +1345,13 @@ export function PlayerDetailPage({ season }: { season: string }) {
     const generation = careerGenerationRef.current;
     setCareerLoading(true);
     setCareerError(null);
-    const careerSeasons = league === "premier" && premierEnrolledSeasons ? seasons.filter((s) => premierEnrolledSeasons.has(s.season)) : seasons;
+    // B.ONE は旧B2 のシーズン（ONE_DATA_SEASONS）も読む（比較タブ・シーズン別成績で旧B2 の季を選べるように。506-7章）
+    const careerSeasons =
+      league === "one"
+        ? ONE_DATA_SEASONS.map((season) => ({ season }))
+        : premierEnrolledSeasons
+          ? seasons.filter((s) => premierEnrolledSeasons.has(s.season))
+          : seasons;
     Promise.all(
       careerSeasons.map(async (s) => {
         try {
@@ -3692,10 +3698,10 @@ export function PlayerDetailPage({ season }: { season: string }) {
                           { value: "", label: "未選択" },
                           ...[...(careerData ?? [])]
                             .map((cd) => cd.season)
-                            // 比較は同じリーグの中どうしだけ。B.ONE は B.ONE のシーズンだけ選べる（旧B2のシーズンは選べない）
-                            .filter((s) => isLeagueSeason(league, s, seasons))
+                            // 比較は同じリーグの中どうしだけ。B.ONE は B.ONE と旧B2 のシーズンを選べる（旧B2 は「（旧B2）」を付ける。506-7章）
+                            .filter((s) => isLeagueCompareSeason(league, s, seasons))
                             .reverse()
-                            .map((s) => ({ value: s, label: `${s}シーズン` })),
+                            .map((s) => ({ value: s, label: compareSeasonLabel(s, league) })),
                         ],
                         onChange: (nextSeason) => updateSlot({ season: nextSeason, filter: { range: { kind: "all" } } }),
                       },
