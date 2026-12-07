@@ -44,7 +44,7 @@ export const ONE_SEASONS: readonly string[] = ["2026-27"];
  * B.ONE の導出データがあるシーズン（画面のシーズンの選択肢には出さない旧B2 を含む）。前季比較・md の前季に使う。
  * 旧B2 の過去シーズンを取り込んだら、ここに足す
  */
-export const ONE_DATA_SEASONS: readonly string[] = ["2021-22", "2022-23", "2023-24", "2024-25", "2025-26", ...ONE_SEASONS];
+export const ONE_DATA_SEASONS: readonly string[] = ["2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", ...ONE_SEASONS];
 
 /** B.ONE の画面で、そのシーズンが旧B2 か（2026-27 より前） */
 export function isFormerOneSeason(season: string): boolean {
