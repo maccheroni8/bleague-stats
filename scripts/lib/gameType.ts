@@ -15,11 +15,15 @@
 // そのため上記の「チャンピオンシップ系＋ブランド文字列」の判定とは別に、"PLAYOFFS"を含む場合は
 // 単独でプレーオフとみなす（ブランド文字列の有無を問わない。この語自体が他カテゴリの通常戦や
 // 国際親善試合の名称に出現する可能性は低いと判断）。DESIGN.md 14章参照
+//
+// 旧B2 の 2020-21〜2022-23 はカタカナの「Bリーグ B2 プレーオフ」「日本生命 B2 プレーオフ 2022-23」
+// 表記で、"PLAYOFFS"判定では拾えずレギュラーに混ざっていた（2026-12-07 に気づいて修正。DESIGN.md 506-9章）。
+// そのため「プレーオフ」も同じ扱いにする。
 import type { GameType } from "../../shared/types.ts";
 
 export function classifyGameType(conventionNameJ: string): GameType {
   const isChampionship = /チャンピオンシップ|CHAMPIONSHIP/i.test(conventionNameJ);
   const isBleagueBrand = conventionNameJ.includes("B.LEAGUE") || conventionNameJ.includes("Bリーグ");
-  const isPlayoffs = /PLAYOFFS/i.test(conventionNameJ);
+  const isPlayoffs = /PLAYOFFS|プレーオフ/i.test(conventionNameJ);
   return (isChampionship && isBleagueBrand) || isPlayoffs ? "playoff" : "regular";
 }

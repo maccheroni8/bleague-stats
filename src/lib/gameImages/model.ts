@@ -246,7 +246,7 @@ function dateLabelOf(game: StoredGame): string {
 function gameTypeLabelOf(conventionNameJ: string): string {
   const isChampionship = /チャンピオンシップ|CHAMPIONSHIP/i.test(conventionNameJ);
   const isBrand = conventionNameJ.includes("B.LEAGUE") || conventionNameJ.includes("Bリーグ");
-  return (isChampionship && isBrand) || /PLAYOFFS/i.test(conventionNameJ) ? "ポストシーズン" : "レギュラーシーズン";
+  return (isChampionship && isBrand) || /PLAYOFFS|プレーオフ/i.test(conventionNameJ) ? "ポストシーズン" : "レギュラーシーズン";
 }
 
 function resolveColor(color: string | undefined, fallback: string): string {
