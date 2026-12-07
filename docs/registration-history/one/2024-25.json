@@ -2,7 +2,7 @@
   "season": "2024-25",
   "league": "one",
   "note": "旧B2 の登録区分の根拠（集計には使わない）。集計に使う区分表は data/{season}/one/registrations.json.gz で、scripts/build-registration-history.ts がこのファイルから作る。期間は JST の日付で from を含み toExclusive を含まない。7/1・翌7/1 はシーズンの便宜の境界（契約・登録の日ではない）",
-  "reviewedAt": "",
+  "reviewedAt": "2026-12-07",
   "players": {
     "8448": {
       "name": "アキ・チェンバース",
@@ -2681,8 +2681,8 @@
           "from": "2024-07-01",
           "toExclusive": "2025-07-01",
           "classification": "外国籍",
-          "confidence": "推定",
-          "evidenceType": "今の情報からの仮置き",
+          "confidence": "確実",
+          "evidenceType": "ユーザーの確認",
           "teamIds": [
             "711",
             "724"
@@ -2693,11 +2693,19 @@
               "kind": "今の情報からの仮置き",
               "url": null,
               "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            },
+            {
+              "kind": "ユーザーの確認",
+              "url": null,
+              "summary": "2024-25 の区分は外国籍。2026-12-07 ユーザーの確認（公式の試合ページ・選手ページを見て判断）"
             }
           ]
         }
       ],
-      "userReviewed": false
+      "userReviewed": true,
+      "notes": [
+        "2024-25 の区分は外国籍。2026-12-07 ユーザーの確認（公式の試合ページ・選手ページを見て判断）"
+      ]
     },
     "18442": {
       "name": "ベンジャミン・ローソン",
@@ -3354,8 +3362,8 @@
           "from": "2024-07-01",
           "toExclusive": "2025-07-01",
           "classification": "外国籍",
-          "confidence": "推定",
-          "evidenceType": "今の情報からの仮置き",
+          "confidence": "確実",
+          "evidenceType": "ユーザーの確認",
           "teamIds": [
             "724"
           ],
@@ -3365,11 +3373,19 @@
               "kind": "今の情報からの仮置き",
               "url": null,
               "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            },
+            {
+              "kind": "ユーザーの確認",
+              "url": null,
+              "summary": "2024-25 の区分は外国籍。2026-12-07 ユーザーの確認（公式の試合ページ・選手ページを見て判断）"
             }
           ]
         }
       ],
-      "userReviewed": false
+      "userReviewed": true,
+      "notes": [
+        "2024-25 の区分は外国籍。2026-12-07 ユーザーの確認（公式の試合ページ・選手ページを見て判断）"
+      ]
     },
     "32952": {
       "name": "パブロ・アギラール",
@@ -3769,9 +3785,9 @@
         {
           "from": "2024-07-01",
           "toExclusive": "2025-07-01",
-          "classification": "外国籍",
-          "confidence": "推定",
-          "evidenceType": "今の情報からの仮置き",
+          "classification": "帰化選手",
+          "confidence": "確実",
+          "evidenceType": "ユーザーの確認",
           "teamIds": [
             "718"
           ],
@@ -3781,11 +3797,19 @@
               "kind": "今の情報からの仮置き",
               "url": null,
               "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            },
+            {
+              "kind": "ユーザーの確認",
+              "url": null,
+              "summary": "2024-25 の区分は帰化選手。2026-12-07 ユーザーの確認（公式の試合ページ・選手ページを見て判断）"
             }
           ]
         }
       ],
-      "userReviewed": false
+      "userReviewed": true,
+      "notes": [
+        "2024-25 の区分は帰化選手。2026-12-07 ユーザーの確認（公式の試合ページ・選手ページを見て判断）"
+      ]
     },
     "39517": {
       "name": "本多 青",
@@ -5568,9 +5592,9 @@
         {
           "from": "2024-07-01",
           "toExclusive": "2025-07-01",
-          "classification": "外国籍",
-          "confidence": "推定",
-          "evidenceType": "今の情報からの仮置き",
+          "classification": "アジア特別枠",
+          "confidence": "確実",
+          "evidenceType": "ユーザーの確認",
           "teamIds": [
             "723"
           ],
@@ -5580,11 +5604,19 @@
               "kind": "今の情報からの仮置き",
               "url": null,
               "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            },
+            {
+              "kind": "ユーザーの確認",
+              "url": null,
+              "summary": "2024-25 の区分はアジア特別枠。2026-12-07 ユーザーの確認（公式の試合ページ・選手ページを見て判断）"
             }
           ]
         }
       ],
-      "userReviewed": false
+      "userReviewed": true,
+      "notes": [
+        "2024-25 の区分はアジア特別枠。2026-12-07 ユーザーの確認（公式の試合ページ・選手ページを見て判断）"
+      ]
     },
     "51000417": {
       "name": "チョンディー・ブラウン ジュニア",
@@ -5697,8 +5729,8 @@
           "from": "2024-07-01",
           "toExclusive": "2025-07-01",
           "classification": "外国籍",
-          "confidence": "推定",
-          "evidenceType": "今の情報からの仮置き",
+          "confidence": "確実",
+          "evidenceType": "ユーザーの確認",
           "teamIds": [
             "724"
           ],
@@ -5708,11 +5740,19 @@
               "kind": "今の情報からの仮置き",
               "url": null,
               "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            },
+            {
+              "kind": "ユーザーの確認",
+              "url": null,
+              "summary": "2024-25 の区分は外国籍。2026-12-07 ユーザーの確認（公式の試合ページ・選手ページを見て判断）"
             }
           ]
         }
       ],
-      "userReviewed": false
+      "userReviewed": true,
+      "notes": [
+        "2024-25 の区分は外国籍。2026-12-07 ユーザーの確認（公式の試合ページ・選手ページを見て判断）"
+      ]
     },
     "51000427": {
       "name": "タイラー・ラム",
@@ -5728,9 +5768,9 @@
         {
           "from": "2024-07-01",
           "toExclusive": "2025-07-01",
-          "classification": "外国籍",
-          "confidence": "推定",
-          "evidenceType": "今の情報からの仮置き",
+          "classification": "アジア特別枠",
+          "confidence": "確実",
+          "evidenceType": "ユーザーの確認",
           "teamIds": [
             "724"
           ],
@@ -5740,11 +5780,19 @@
               "kind": "今の情報からの仮置き",
               "url": null,
               "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            },
+            {
+              "kind": "ユーザーの確認",
+              "url": null,
+              "summary": "2024-25 の区分はアジア特別枠。2026-12-07 ユーザーの確認（公式の試合ページ・選手ページを見て判断）"
             }
           ]
         }
       ],
-      "userReviewed": false
+      "userReviewed": true,
+      "notes": [
+        "2024-25 の区分はアジア特別枠。2026-12-07 ユーザーの確認（公式の試合ページ・選手ページを見て判断）"
+      ]
     },
     "51000432": {
       "name": "ミッチェル・ワット",

@@ -141,7 +141,7 @@ for (const season of REGISTRATION_HISTORY_SEASONS) {
 //    台帳を入れたときの数（KNOWN_ONE_OVER_LIMIT）を超えない
 /** 旧B2 の台帳を入れたときの超過の数（区間・試合） */
 const KNOWN_ONE_OVER_LIMIT: Record<string, { segments: number; games: number }> = {
-  "2020-21": { segments: 10, games: 2 },
+  "2020-21": { segments: 0, games: 0 }, // 小寺ハミルトンを 2020-11-18 まで外国籍にして10区間・2試合が0に（2026-12-07 ユーザーの確認）
   "2021-22": { segments: 0, games: 0 },
   "2022-23": { segments: 0, games: 0 },
   "2023-24": { segments: 0, games: 0 },
