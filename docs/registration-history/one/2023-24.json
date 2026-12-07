@@ -5049,9 +5049,9 @@
         {
           "from": "2023-07-01",
           "toExclusive": "2024-07-01",
-          "classification": "外国籍",
-          "confidence": "推定",
-          "evidenceType": "今の情報からの仮置き",
+          "classification": "アジア特別枠",
+          "confidence": "確実",
+          "evidenceType": "ユーザーの確認",
           "teamIds": [
             "711"
           ],
@@ -5061,11 +5061,19 @@
               "kind": "今の情報からの仮置き",
               "url": null,
               "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            },
+            {
+              "kind": "ユーザーの確認",
+              "url": null,
+              "summary": "2023-24 の区分はアジア特別枠。2026-12-07 ユーザーの確認（公式の試合ページ・選手ページを見て判断）"
             }
           ]
         }
       ],
-      "userReviewed": false
+      "userReviewed": true,
+      "notes": [
+        "2023-24 の区分はアジア特別枠。2026-12-07 ユーザーの確認（公式の試合ページ・選手ページを見て判断）"
+      ]
     },
     "51000279": {
       "name": "ステイシー・デイヴィス",
