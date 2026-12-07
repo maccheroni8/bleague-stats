@@ -19,6 +19,12 @@ export const SEASON_DIR_PATTERN = /^\d{4}-\d{2}$/;
 // registrations と同じく、変えても保存キーが変わるのはそのシーズンだけ。台帳（docs/）だけを直しても変わらない
 export const SEASON_RAW_ENTRIES = ["games", "yahoo", "schedule.json.gz", "registrations.json.gz", "foul-penalties.json.gz"] as const;
 
+/**
+ * シーズンのディレクトリ（data/{season}/）にある、取り込み保留の元データ（A）。集計は読まないので、保存キーにも含めない。
+ * replacement: 入替戦の試合（scripts/scrape-replacement.ts。どのリーグの記録として数えるかが決まるまで分けて置く。DESIGN.md 506-9章）
+ */
+export const SEASON_HELD_RAW_ENTRIES = ["replacement"] as const;
+
 /** シーズンのディレクトリ（data/{season}/ と data/{season}/one/）にある導出データ（B）。ディレクトリは中身ごと */
 export const SEASON_DERIVED_ENTRIES = [
   "assist-pairs.json.gz",
@@ -145,6 +151,7 @@ export function classifyDataPath(rel: string): FileKind | "ignored" {
     if (entries.length === 0) return "unknown";
     const top = entries[0]!;
     if ((SEASON_RAW_ENTRIES as readonly string[]).includes(top)) return "raw";
+    if (entries === rest && (SEASON_HELD_RAW_ENTRIES as readonly string[]).includes(top)) return "raw";
     if ((SEASON_DERIVED_ENTRIES as readonly string[]).includes(top)) return "derived";
     if (top === "one") return "unknown";
     return "unknown";
