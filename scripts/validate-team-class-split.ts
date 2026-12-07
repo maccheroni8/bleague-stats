@@ -76,6 +76,11 @@ const KNOWN_GAPS = new Map<string, readonly (keyof ClassSideValues)[]>(
   ].map((k) => [k, ["pts", "fgm", "fga", "pt2in"] as const]),
 );
 /** 出場していない選手の行に成績が付いている試合（2016-17 の試合101。DESIGN.md 277章）。DQFOUL がチームと合わない */
+/**
+ * 旧B2 2016-17: 出場していない（DNP）行に得点が付いている試合（多くはヘッドコーチの行。2点、1019 は4点。公式の記録・生データは直さない。
+ * 289章で DNP の行は数えないので、区分の合計がチームの合計より少ない。DESIGN.md 506-9章）
+ */
+for (const k of ["2016-17 B.ONE 708 580", "2016-17 B.ONE 715 601", "2016-17 B.ONE 715 703", "2016-17 B.ONE 718 842", "2016-17 B.ONE 711 887", "2016-17 B.ONE 725 920", "2016-17 B.ONE 720 947", "2016-17 B.ONE 711 1019", "2016-17 B.ONE 714 1065"]) KNOWN_GAPS.set(k, ["pts", "fgm", "fga", "pt2in"]);
 KNOWN_GAPS.set("2016-17 704 101", ["disqualifyingFouls"]);
 KNOWN_GAPS.set("2016-17 706 101", ["disqualifyingFouls"]);
 
@@ -102,7 +107,9 @@ async function main(): Promise<void> {
   const byKey = new Map<string, { n: number; examples: string[] }>();
   const knownSeen = new Set<string>();
   const note = (m: string, key = "other") => {
-    const gapKey = m.split(" ").slice(0, 3).join(" ");
+    // 「シーズン［B.ONE］チームID 試合キー」（B.ONE の季は見出しが2語）
+    const words = m.split(" ");
+    const gapKey = words.slice(0, words[1] === "B.ONE" ? 4 : 3).join(" ");
     if (KNOWN_GAPS.get(gapKey)?.includes(key as keyof ClassSideValues)) {
       knownSeen.add(`${gapKey}:${key}`);
       return;

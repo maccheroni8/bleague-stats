@@ -27,6 +27,12 @@ export const PLAYER_ID_CORRECTIONS: PlayerIdCorrection[] = [
     correctPlayerId: "9354",
     note: "2021-12-05 名古屋D、ロバート・ドジャー",
   },
+  // 2026-12-08確認: 旧B2 2016-17 プレーオフ 1305（島根 対 広島）で、第1Q の行（PeriodCategory 1）だけ、
+  // 3選手が後の季の別の選手のIDで記録されていた（選手名は正しい。試合全体・ほかのクォーターの行は正しいID）。
+  // 第1Q の得点（デービス 4・エンダイ 1）が区分別・個人のクォーター別から抜けていた（DESIGN.md 506-9章）
+  { scheduleKey: "1305", wrongPlayerId: "15822", correctPlayerId: "8844", note: "2017-05-14 島根、ジョシュ・デービス（15822 は齋藤 瑠偉）" },
+  { scheduleKey: "1305", wrongPlayerId: "15846", correctPlayerId: "9498", note: "2017-05-14 広島、アジーズ・エンダイ（15846 は松尾 啓輔）" },
+  { scheduleKey: "1305", wrongPlayerId: "15851", correctPlayerId: "8534", note: "2017-05-14 広島、朝山 正悟（15851 は奥野 功知）" },
 ];
 
 /** 該当試合の生データの選手IDを訂正する（該当しなければそのまま返す） */

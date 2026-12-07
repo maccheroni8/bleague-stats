@@ -21,7 +21,10 @@ import { PERIOD_ATOM_INDEXES, type GameRecordPeriod } from "../src/lib/periodInd
 import { ROW_FLAG_HOME } from "../shared/gameIndex.ts";
 
 /** 公式の記録で、選手の行の合計がチームの合計と合わない既知の試合（validate-team-class-split.ts の KNOWN_GAPS と同じ。得点が2点ずれる）。キー: 「シーズン チームID 試合キー」 */
-const KNOWN_GAPS = new Set(["2016-17 706 182", "2016-17 706 341", "2016-17 726 331", "2016-17 700 215", "2016-17 702 85", "2016-17 694 19", "2016-17 694 149"]);
+const KNOWN_GAPS = new Set(["2016-17 706 182", "2016-17 706 341", "2016-17 726 331", "2016-17 700 215", "2016-17 702 85", "2016-17 694 19", "2016-17 694 149",
+  // 旧B2 2016-17: DNP の行に得点が付いている試合（validate-team-class-split.ts と同じ。DESIGN.md 506-9章）
+  "2016-17 B.ONE 708 580", "2016-17 B.ONE 715 601", "2016-17 B.ONE 715 703", "2016-17 B.ONE 718 842", "2016-17 B.ONE 711 887", "2016-17 B.ONE 725 920", "2016-17 B.ONE 720 947", "2016-17 B.ONE 711 1019", "2016-17 B.ONE 714 1065",
+]);
 const knownSeen = new Set<string>();
 let ng = 0;
 const first: string[] = [];
