@@ -137,7 +137,7 @@ for (const season of REGISTRATION_HISTORY_SEASONS) {
   if (segments < known.segments || overGames.size < known.games) console.log(`     ${season}: 超過が減りました（${known.segments}→${segments}区間）。KNOWN_OVER_LIMIT を下げてください`);
 }
 
-// 4. 旧B2（B.ONE の 2025-26 以前。505章）: 台帳の形・区分表が根拠どおり・コート上の上限（ONE_ON_COURT_RULE。決まっていない季は旧B1 と同じ）の超過が
+// 4. 旧B2（B.ONE の 2025-26 以前。506章）: 台帳の形・区分表が根拠どおり・コート上の上限（ONE_ON_COURT_RULE。決まっていない季は旧B1 と同じ）の超過が
 //    台帳を入れたときの数（KNOWN_ONE_OVER_LIMIT）を超えない
 /** 旧B2 の台帳を入れたときの超過の数（区間・試合） */
 const KNOWN_ONE_OVER_LIMIT: Record<string, { segments: number; games: number }> = {

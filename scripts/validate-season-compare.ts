@@ -131,11 +131,11 @@ eq("B.ONE 2026-27 の前季（旧B2 2025-26）と比べられる", [oneCompareRe
 eq("B.ONE の前季の旧B2 のプレーオフは開催あり", compareUnsupportedReason({ ...base, season: "2026-27", gameType: "playoff", league: "one" }), null);
 eq("B.ONE の前季が旧B2 2019-20 のプレーオフは中止", compareUnsupportedReason({ ...base, season: "2020-21", gameType: "playoff", league: "one" })?.includes("開催されなかった"), true);
 eq("B.ONE の前季の旧B2 は分けた区分で比べない", oneCompareReason("one", "2025-26", true)?.includes("旧B2"), true);
-// 取り込んでいない旧B2 のシーズン＝取り込んだうちで最も古い季の前の季（505章。取り込むたびに古い季へずれる）
+// 取り込んでいない旧B2 のシーズン＝取り込んだうちで最も古い季の前の季（506章。取り込むたびに古い季へずれる）
 const oldestOne = [...ONE_DATA_SEASONS].sort()[0]!;
 const notImportedOne = `${Number(oldestOne.slice(0, 4)) - 1}-${oldestOne.slice(2, 4)}`;
 eq(`B.ONE の前季の旧B2 が未取り込み（${notImportedOne}）なら比べない`, oneCompareReason("one", notImportedOne, false)?.includes("まだサイトに入っていない"), true);
-eq("B.ONE の前季が旧B2 2024-25（取り込み済み）なら比べられる（505章）", oneCompareReason("one", "2024-25", false), null);
+eq("B.ONE の前季が旧B2 2024-25（取り込み済み）なら比べられる（506章）", oneCompareReason("one", "2024-25", false), null);
 eq("B.PREMIER には B.ONE の理由を出さない", oneCompareReason("premier", "2025-26", true), null);
 
 if (failures > 0) {
