@@ -17997,3 +17997,4 @@ B.LEAGUE 公式の用語集（bleague.jp/glossary）の書き方に合わせる�
 
 - **試合詳細**: ボックススコアのカテゴリタブ・Q別／前後半の選択・ゲームリーダーの表示・ラインナップのQ別を `usePageState`（鍵 `game:{scheduleKey}:…`。チーム詳細・個人詳細と同じ仕組み）にし、別のページへ行ってブラウザの「戻る」で戻ったとき（`useNavigationType` が POP）に、選んでいたタブとスクロール位置のまま戻る。リロードで消える点は他のページと同じ。
 - **update-player-awards.yml**: cron `0 19 1 * *` は UTC の1日19時＝**JST 2日 4時**なので、コメントを直した。GitHub 側の定時実行は遅れる（2026-12-02 の実行は JST 12/3 0:27 に始まり約20時間遅れ、11/1 は約3.5時間遅れ）。cron-job.org から workflow_dispatch で起動する形にそろえる案は報告（設定はユーザー側）。
+- **予備の定時実行のスキップ（2026-12-07追記）**: update-player-awards.yml は、起動を外部（cron-job.org から workflow_dispatch・毎月2日 JST4時・本文 `{"ref":"main"}`）に移す前提で、GitHub 側の schedule は予備にした。予備（`github.event_name == schedule`）の実行は、**直近20日以内に成功した実行があれば取り直しをせず終わる**（`gh run list`。権限に `actions: read`）。外部が失敗した月・一覧を読めなかったときは、そのまま本処理を行う。手動・外部の起動は飛ばさない。予備の実行が飛ばされた回も「成功」に数えるが、予備は月1回なので20日の窓に影響しない。スキップ時は deploy-signal が `false`（デプロイされない）。

@@ -3,7 +3,9 @@ name: Update Player Awards
 # DESIGN.md 46章。個人賞の受賞歴（bleague.jpのroster_detail「受賞歴」セクション）を
 # players-master.json記載の全選手について再取得する。生年月日等の不変データと異なり
 # 受賞歴は毎シーズン増えうるため、scrape-roster.tsの「新規選手のみ再取得」方針とは別に、
-# 月1回・全選手を対象にした独立のスキャンとして実行する（頻度の判断根拠はスクリプト
+# 月1回・全選手を対象にした独立のスキャンとして実行する。起動は外部（cron-job.org）からの
+# workflow_dispatch（毎月2日 JST4時）が主で、下のschedule（GitHub側の定時実行）は予備。
+# 予備の実行は、直近20日以内に成功した実行があれば何もせず終わる（DESIGN.md 505章）（頻度の判断根拠はスクリプト
 # 本体のコメント・DESIGN.md参照）。
 
 on:
@@ -17,6 +19,7 @@ concurrency:
 
 permissions:
   contents: write
+  actions: read # 直近の成功した実行を調べる（予備の定時実行のスキップ判定）
 
 jobs:
   update:
@@ -26,20 +29,44 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
 
+      # 予備の定時実行（schedule）だけ: 直近20日以内に成功した実行（外部からの起動）があれば、この回は飛ばす。
+      # 外部が失敗した月、または実行一覧を読めなかったときは、そのまま本処理を行う。手動・外部の起動は飛ばさない
+      - name: Decide whether to skip (backup schedule only)
+        id: mode
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          SKIP="false"
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            SINCE=$(date -u -d '20 days ago' +%Y-%m-%dT%H:%M:%SZ)
+            DONE=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow update-player-awards.yml --status success --limit 50 --json databaseId,createdAt \
+              | jq --arg since "$SINCE" --arg id "$RUN_ID" '[.[] | select((.databaseId | tostring) != $id and .createdAt >= $since)] | length' || echo 0)
+            if [ "${DONE:-0}" -gt 0 ]; then
+              SKIP="true"
+              echo "::notice::直近20日以内に成功した実行があるため、予備の定時実行はスキップします"
+            fi
+          fi
+          echo "skip=$SKIP" >> "$GITHUB_OUTPUT"
+
       - name: Setup Node.js
+        if: steps.mode.outputs.skip != 'true'
         uses: actions/setup-node@v5
         with:
           node-version: "24.22.1"
           cache: "npm"
 
       - name: Install dependencies
+        if: steps.mode.outputs.skip != 'true'
         run: npm ci
 
       - name: Scrape player awards (full rescan)
+        if: steps.mode.outputs.skip != 'true'
         run: node --experimental-strip-types scripts/scrape-player-awards.ts
 
       - name: Commit and push if changed
         id: commit
+        if: steps.mode.outputs.skip != 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
