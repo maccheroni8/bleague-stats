@@ -303,11 +303,17 @@ const TAB_LABELS: Record<DetailTab, string> = {
   compare: "比較",
 };
 
-// 「通算成績」タブのカテゴリ選択。B.NEXTは未実装のためスコープ外、カテゴリ横断の
-// 「全カテゴリ合計」もB.ONEのデータが1シーズン分しか無く中途半端な合計になるため実装しない
-// （DESIGN.md参照）
-const CAREER_CATEGORY_OPTIONS: Category[] = ["premier", "one"];
-const CAREER_CATEGORY_LABELS: Record<Category, string> = {
+// 「通算成績」「キャリアハイ」のカテゴリ選択。B1（旧B1・B.PREMIER）と B2（旧B2・B.ONE）の合算／B1のみ／B2のみ（506-8章）。
+// 初めは見ているリーグだけ。B.NEXT は未実装のためスコープ外
+type CareerCategory = Category | "both";
+const CAREER_CATEGORY_OPTIONS: CareerCategory[] = ["both", "premier", "one"];
+const CAREER_CATEGORY_LABELS: Record<CareerCategory, string> = {
+  both: "B1+B2 合算",
+  premier: "B1のみ",
+  one: "B2のみ",
+};
+/** 条件の見出しに出すリーグ名（選択肢の名前とは別。今までどおり B.PREMIER／B2・B.ONE） */
+const CAREER_CATEGORY_CONDITION_LABELS: Record<Category, string> = {
   premier: "B.PREMIER",
   one: "B.ONE",
 };
@@ -316,10 +322,11 @@ const CAREER_CATEGORY_LABELS: Record<Category, string> = {
  * 通算成績・キャリアハイの条件に出すリーグ名。B.ONE は 2025-26 までが旧B2、2026-27 から B.ONE なので、含まれるシーズンで名前を変える
  * （両方含むなら「B2・B.ONE」）。選択肢のリーグ名（CAREER_CATEGORY_LABELS）は変えない
  */
-function careerCategoryLabel(category: Category, seasons: readonly string[]): string {
-  if (category !== "one" || seasons.length === 0) return CAREER_CATEGORY_LABELS[category];
-  const names = [...new Set(seasons.map((s) => (s < "2026-27" ? "B2" : "B.ONE")))];
-  return names.join("・");
+function careerCategoryLabel(category: CareerCategory, premierSeasons: readonly string[], oneSeasons: readonly string[]): string {
+  const oneName = oneSeasons.length === 0 ? CAREER_CATEGORY_CONDITION_LABELS.one : [...new Set(oneSeasons.map((s) => (s < "2026-27" ? "B2" : "B.ONE")))].join("・");
+  if (category === "one") return oneName;
+  if (category === "premier") return CAREER_CATEGORY_CONDITION_LABELS.premier;
+  return `B1+B2 合算（${CAREER_CATEGORY_CONDITION_LABELS.premier}＋${oneName}）`;
 }
 
 interface PlayerStatDef {
@@ -493,6 +500,8 @@ function buildPlayerRadarData(player: PlayerSummary, allPlayers: PlayerSummary[]
 interface CareerSeasonLogs {
   season: string;
   logs: PlayerGameLog[];
+  /** 通算成績・キャリアハイの「B1+B2 合算」で、どちらのリーグの季か（試合へのリンクに使う） */
+  league?: League;
 }
 
 /**
@@ -544,7 +553,7 @@ interface CareerCountTotals {
   disruptiveFouls: number;
 }
 
-type CareerHighGame = PlayerGameLog & { season: string };
+type CareerHighGame = PlayerGameLog & { season: string; league?: League };
 
 interface CareerHighDef {
   key: string;
@@ -945,7 +954,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
   // （比較・シーズン別成績等、他タブ全部が参照する共有state）はB.PREMIER専用のまま変更しない。
   // B.ONE選択時だけ別途careerDataOneを遅延取得する（B.ONEは現状data/seasons.json相当の
   // 季一覧が無いため、ONE_DATA_SEASONS（league.ts の B.ONE のデータがあるシーズン。旧B2 を含む）を直接ループする）
-  const [careerCategory, setCareerCategory] = usePageState<Category>(pk("careerCategory"), league);
+  const [careerCategory, setCareerCategory] = usePageState<CareerCategory>(pk("careerCategory"), league);
   const [careerDataOne, setCareerDataOne] = useState<CareerSeasonLogs[] | null>(null);
   const [careerOneLoading, setCareerOneLoading] = useState(false);
   const careerOneFetchStartedRef = useRef(false);
@@ -1378,7 +1387,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
   // （＝その選手がそのシーズンB.ONEに出場していない）試合はfetchが失敗するため、
   // 上のcareerData取得と同様catchしてlogsを空配列にし、結果からフィルタして除外する
   useEffect(() => {
-    if ((tab !== "career" && tab !== "highs") || careerCategory !== "one" || !playerId || careerOneFetchStartedRef.current) return;
+    if ((tab !== "career" && tab !== "highs") || careerCategory === "premier" || !playerId || careerOneFetchStartedRef.current) return;
     careerOneFetchStartedRef.current = true;
     const generation = careerGenerationRef.current;
     setCareerOneLoading(true);
@@ -1401,7 +1410,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
   }, [tab, careerCategory, playerId]);
 
   useEffect(() => {
-    if (league !== "one" || (tab !== "career" && tab !== "highs") || careerCategory !== "premier" || !playerId || !allSeasons || !careersSettled || careerAltFetchStartedRef.current) return;
+    if (league !== "one" || (tab !== "career" && tab !== "highs") || careerCategory === "one" || !playerId || !allSeasons || !careersSettled || careerAltFetchStartedRef.current) return;
     careerAltFetchStartedRef.current = true;
     const generation = careerGenerationRef.current;
     setCareerAltLoading(true);
@@ -1511,8 +1520,19 @@ export function PlayerDetailPage({ season }: { season: string }) {
   // 平均値と割合しか持たないため、FGM/3PM/FTM等の合計はgameLogから直接合算し直す
   // 通算成績・キャリアハイの B.PREMIER の分（ヘッダーが B.PREMIER ならその careerData、B.ONE なら別に読んだ分）
   const careerPremierData = league === "premier" ? careerData : careerDataAlt;
-  const careerCategoryLoading = careerCategory === "one" ? careerOneLoading : league === "premier" ? careerLoading : careerAltLoading;
-  const careerCountTotalsSource = careerCategory === "one" ? careerDataOne : careerPremierData;
+  const careerPremierLoading = league === "premier" ? careerLoading : careerAltLoading;
+  const careerCategoryLoading =
+    careerCategory === "one" ? careerOneLoading : careerCategory === "premier" ? careerPremierLoading : careerOneLoading || careerPremierLoading;
+  // 「B1+B2 合算」は両方が読めてから（どちらかが null のあいだは読み込み中の扱い）。季ごとにリーグを付けて並べる
+  const careerCountTotalsSource = useMemo((): CareerSeasonLogs[] | null => {
+    if (careerCategory === "one") return careerDataOne;
+    if (careerCategory === "premier") return careerPremierData;
+    if (!careerDataOne || !careerPremierData) return null;
+    return [
+      ...careerPremierData.map((cd) => ({ ...cd, league: "premier" as const })),
+      ...careerDataOne.map((cd) => ({ ...cd, league: "one" as const })),
+    ].sort((a, b) => a.season.localeCompare(b.season) || (a.league === "premier" ? -1 : 1));
+  }, [careerCategory, careerDataOne, careerPremierData]);
   // ファウルの列・項目は、通算のシーズンがすべて2026-27以降のときだけ新しい区分（TF1・TF2・FLAG・DISR）にする（DESIGN.md 16-8章）
   const careerFoulSplit = foulColumnsSplit((careerCountTotalsSource ?? []).map((cd) => cd.season));
   const careerHighStats = CAREER_HIGH_STATS.filter((d) => !d.foulGroup || (d.foulGroup === "split") === careerFoulSplit);
@@ -1627,7 +1647,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
   const careerHighs = useMemo(() => {
     if (!careerCountTotalsSource) return [];
     const allGames = careerCountTotalsSource.flatMap((cd) =>
-      playedFilteredLogs(cd.logs).map((g) => ({ ...g, season: cd.season })),
+      playedFilteredLogs(cd.logs).map((g): CareerHighGame => ({ ...g, season: cd.season, league: cd.league })),
     );
     return careerHighStats.map((def) => {
       // 成功率は最低成功数を満たす試合だけ。満たす試合が1つも無ければ、カードは残して「-」にする
@@ -1668,7 +1688,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
   const careerWorsts = useMemo(() => {
     if (!careerCountTotalsSource) return [];
     const allGames = careerCountTotalsSource.flatMap((cd) =>
-      playedFilteredLogs(cd.logs).map((g) => ({ ...g, season: cd.season })),
+      playedFilteredLogs(cd.logs).map((g): CareerHighGame => ({ ...g, season: cd.season, league: cd.league })),
     );
     return careerHighStats.filter((def) => def.worstEligible !== false)
       .map((def) => {
@@ -2486,11 +2506,11 @@ export function PlayerDetailPage({ season }: { season: string }) {
       label: "カテゴリ",
       options: CAREER_CATEGORY_OPTIONS.map((c) => ({ value: c, label: CAREER_CATEGORY_LABELS[c] })),
       value: careerCategory,
-      onChange: (v) => setCareerCategory(v as Category),
+      onChange: (v) => setCareerCategory(v as CareerCategory),
     }),
     gameTypeAxis(careerGameTypeFilter, setCareerGameTypeFilter, null),
   ];
-  const careerRangeSeasons = (careerCategory === "one" ? careerDataOne : careerPremierData)?.map((cd) => cd.season) ?? [];
+  const careerRangeSeasons = [...new Set((careerCountTotalsSource ?? []).map((cd) => cd.season))];
   const careerRangeLabel =
     careerRangeSeasons.length === 0
       ? null
@@ -2498,7 +2518,11 @@ export function PlayerDetailPage({ season }: { season: string }) {
         ? `${careerRangeSeasons[0]}シーズン`
         : `${careerRangeSeasons[0]}〜${careerRangeSeasons[careerRangeSeasons.length - 1]}シーズン`;
   const careerBaseConditions = composeLabels(
-    careerCategoryLabel(careerCategory, careerRangeSeasons),
+    careerCategoryLabel(
+      careerCategory,
+      (careerCountTotalsSource ?? []).filter((cd) => (cd.league ?? careerCategory) === "premier").map((cd) => cd.season),
+      (careerCountTotalsSource ?? []).filter((cd) => (cd.league ?? careerCategory) === "one").map((cd) => cd.season),
+    ),
     careerRangeLabel,
     gameTypeLabels(careerGameTypeFilter, null),
   );
@@ -3503,7 +3527,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
             <p className="error-message">{careerError}</p>
           ) : !careerCountTotals ? (
             <p className="empty-message">
-              {careerCategory === "one" ? "この選手のB.ONEでの出場歴はありません" : "通算成績がありません"}
+              {careerCategory === "one" ? "この選手のB2（旧B2・B.ONE）での出場歴はありません" : "通算成績がありません"}
             </p>
           ) : (
             <div className="stat-grid">
@@ -3556,7 +3580,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
             <p className="error-message">{careerError}</p>
           ) : !careerCountTotalsSource || (careerHighs.length === 0 && !careerTotal) ? (
             <p className="empty-message">
-              {careerCategory === "one" ? "この選手のB.ONEでの出場歴はありません" : "キャリアハイのデータがありません"}
+              {careerCategory === "one" ? "この選手のB2（旧B2・B.ONE）での出場歴はありません" : "キャリアハイのデータがありません"}
             </p>
           ) : (
             <>
@@ -3564,7 +3588,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
               <div className="career-highs-grid">
                 {careerHighs.map((h) => (
                   <CareerHighCard
-                    gameLeague={careerCategory}
+                    gameLeague={careerCategory === "both" ? league : careerCategory}
                     key={h.key}
                     tieKey={`high:${h.key}`}
                     label={h.label}
@@ -3598,7 +3622,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
               <div className="career-highs-grid">
                 {careerWorsts.map((h) => (
                   <CareerHighCard
-                    gameLeague={careerCategory}
+                    gameLeague={careerCategory === "both" ? league : careerCategory}
                     key={h.key}
                     tieKey={`worst:${h.key}`}
                     label={h.label}
@@ -4341,7 +4365,7 @@ function CareerHighCard({
         <RecordValue text={display} fraction={game && fraction ? fraction(game) : undefined} />
       </div>
       {game ? (
-        <RouterLink to={`/games/${game.scheduleKey}?season=${game.season}&league=${gameLeague}`} className="career-high-game-link">
+        <RouterLink to={`/games/${game.scheduleKey}?season=${game.season}&league=${game.league ?? gameLeague}`} className="career-high-game-link">
           {game.date}　{game.isHome ? "vs" : "@"}
           <ResponsiveTeamName teamId={game.opponentTeamId} name={game.opponentTeamName} always chip />
         </RouterLink>
@@ -4357,7 +4381,7 @@ function CareerHighCard({
             <ul className="career-high-others-list">
               {otherGames.map((g) => (
                 <li key={g.scheduleKey}>
-                  <RouterLink to={`/games/${g.scheduleKey}?season=${g.season}&league=${gameLeague}`} className="career-high-game-link">
+                  <RouterLink to={`/games/${g.scheduleKey}?season=${g.season}&league=${g.league ?? gameLeague}`} className="career-high-game-link">
                     {g.date}　{g.isHome ? "vs" : "@"}
                     <ResponsiveTeamName teamId={g.opponentTeamId} name={g.opponentTeamName} always chip />
                   </RouterLink>
@@ -4377,7 +4401,7 @@ function CareerHighCard({
                   <RecordValue text={format ? format(e.value) : String(e.value)} fraction={fraction?.(e.game)} />
                 </td>
                 <td>
-                  <RouterLink to={`/games/${e.game.scheduleKey}?season=${e.game.season}&league=${gameLeague}`} className="career-high-game-link">
+                  <RouterLink to={`/games/${e.game.scheduleKey}?season=${e.game.season}&league=${e.game.league ?? gameLeague}`} className="career-high-game-link">
                     <span className="record-date-nowrap">{e.game.date}</span>　{e.game.isHome ? "vs" : "@"}
                     <ResponsiveTeamName teamId={e.game.opponentTeamId} name={e.game.opponentTeamName} always chip />
                   </RouterLink>
