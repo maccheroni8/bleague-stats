@@ -3137,9 +3137,9 @@
         {
           "from": "2020-07-01",
           "toExclusive": "2021-07-01",
-          "classification": "帰化選手",
+          "classification": "外国籍",
           "confidence": "推定",
-          "evidenceType": "今の情報からの仮置き",
+          "evidenceType": "ほかの季・旧B1 の台帳との照合",
           "teamIds": [
             "711"
           ],
@@ -3149,11 +3149,19 @@
               "kind": "今の情報からの仮置き",
               "url": null,
               "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            },
+            {
+              "kind": "ほかの季・旧B1 の台帳との照合",
+              "url": null,
+              "summary": "同じ季の旧B1 の台帳（docs/registration-history/2020-21.json）で外国籍（確実）。帰化は 2023-10-26（2023-24.json）。旧B2 の台帳だけが選手マスタの今の区分（帰化）の仮置きのままだった"
             }
           ]
         }
       ],
-      "userReviewed": false
+      "userReviewed": false,
+      "notes": [
+        "同じ季の旧B1 の台帳（docs/registration-history/2020-21.json）で外国籍（確実）。帰化は 2023-10-26（2023-24.json）。旧B2 の台帳だけが選手マスタの今の区分（帰化）の仮置きのままだった（2026-12-07）"
+      ]
     },
     "9379": {
       "name": "カイル・バローン",

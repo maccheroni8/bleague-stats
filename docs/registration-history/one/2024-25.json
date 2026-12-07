@@ -1330,9 +1330,9 @@
         {
           "from": "2024-07-01",
           "toExclusive": "2025-07-01",
-          "classification": "外国籍",
-          "confidence": "推定",
-          "evidenceType": "今の情報からの仮置き",
+          "classification": "帰化選手",
+          "confidence": "確実",
+          "evidenceType": "ユーザーの確認",
           "teamIds": [
             "753"
           ],
@@ -1342,11 +1342,19 @@
               "kind": "今の情報からの仮置き",
               "url": null,
               "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
+            },
+            {
+              "kind": "ユーザーの確認",
+              "url": null,
+              "summary": "ウィル・クリークモアは 2023年1月に帰化（細かい日付は未確認。2026-12-07 ユーザーの確認）。帰化より後なので帰化選手"
             }
           ]
         }
       ],
-      "userReviewed": false
+      "userReviewed": true,
+      "notes": [
+        "ウィル・クリークモアは 2023年1月に帰化（細かい日付は未確認。2026-12-07 ユーザーの確認）。帰化より後なので帰化選手"
+      ]
     },
     "9218": {
       "name": "兒玉 貴通",
