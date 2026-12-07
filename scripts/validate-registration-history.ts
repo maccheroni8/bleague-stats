@@ -11,7 +11,7 @@
 //   npm run validate:registration-history
 import path from "node:path";
 import { DATA_DIR, readAllGames, readJson } from "./lib/storage.ts";
-import { evidenceProblems, minimalRegistrationFile, ONE_ON_COURT_RULE, ONE_REGISTRATION_HISTORY_SEASONS, oneOverLimit, readEvidence, REGISTRATION_HISTORY_SEASONS } from "./lib/registrationHistory.ts";
+import { evidenceProblems, minimalRegistrationFile, ONE_ON_COURT_RULE, ONE_ON_COURT_SKIP_GAMES, ONE_REGISTRATION_HISTORY_SEASONS, oneOverLimit, readEvidence, REGISTRATION_HISTORY_SEASONS } from "./lib/registrationHistory.ts";
 import { makeClassifier, type Classification, type SeasonRegistrationFile } from "../shared/registration.ts";
 import { onCourtPeriodCount, periodRangeSeconds, reconstructOnCourt, substitutionModelForSeason } from "../shared/onCourt.ts";
 import { isExhibitionGame } from "./lib/exhibitionGames.ts";
@@ -141,6 +141,10 @@ for (const season of REGISTRATION_HISTORY_SEASONS) {
 //    台帳を入れたときの数（KNOWN_ONE_OVER_LIMIT）を超えない
 /** 旧B2 の台帳を入れたときの超過の数（区間・試合） */
 const KNOWN_ONE_OVER_LIMIT: Record<string, { segments: number; games: number }> = {
+  "2016-17": { segments: 9, games: 6 }, // q1212 で、562 Q3 茨城 529秒（3区間）・568 Q3 香川 25秒・577 Q2 福島 39秒（2区間）・579 Q1 鹿児島 15秒・610 Q2 広島 87秒・678 Q4 山形 8秒（公式のQ別の出場時間でも同じ重なり。違反か記録の誤りかは未確認で、2026-12-08 のユーザーの決定でこのまま残す。506-9章）
+  "2017-18": { segments: 2, games: 2 }, // クォーターごとに外国籍 1・2・1・2人（q1212）で、2231 Q3 秋田 10秒・2255 Q2 茨城 4秒（どちらも交代の記録のずれと見られる。2026-12-08 のユーザーの決定でこのまま残す。506-9章）
+  "2018-19": { segments: 0, games: 0 }, // 河田・ホーキンソン・ケネディ・小寺を外国籍、ニカを 2019-04-21 から帰化、ジャーラを帰化にして 289区間・55試合が0に（506-9章）
+  "2019-20": { segments: 0, games: 0 }, // ジャーラ 志多斗（茨城）・プイ エリマン（愛媛。2019-01-10 帰化）を帰化にして20区間・8試合が0に（2026-12-07 ユーザーの確認。506-9章）
   "2020-21": { segments: 0, games: 0 }, // 小寺ハミルトンを 2020-11-18 まで外国籍にして10区間・2試合が0に（2026-12-07 ユーザーの確認）
   "2021-22": { segments: 0, games: 0 },
   "2022-23": { segments: 0, games: 0 },
@@ -163,7 +167,7 @@ for (const season of ONE_REGISTRATION_HISTORY_SEASONS) {
   const overGames = new Set<string>();
   const examples: string[] = [];
   for (const g of games) {
-    if (!g.gameEndedFlg || g.raw.PlayByPlays.length === 0) continue;
+    if (!g.gameEndedFlg || g.raw.PlayByPlays.length === 0 || ONE_ON_COURT_SKIP_GAMES.has(g.scheduleKey)) continue;
     checked += 1;
     const pbp = g.raw.PlayByPlays;
     const periods = onCourtPeriodCount(season, g.quarterScores.home.length, pbp);
@@ -174,10 +178,10 @@ for (const season of ONE_REGISTRATION_HISTORY_SEASONS) {
       if (classes.some((c) => !c)) continue;
       const foreign = classes.filter((c) => c === "外国籍").length;
       const natAsia = classes.filter((c) => c === "帰化選手" || c === "アジア特別枠").length;
-      if (!oneOverLimit(season, foreign, natAsia)) continue;
       for (let q = 1; q <= periods; q++) {
         const [qs, qe] = periodRangeSeconds(q);
         if (Math.min(qe, st.endSec) <= Math.max(qs, st.startSec)) continue;
+        if (!oneOverLimit(season, foreign, natAsia, q)) continue;
         segments += 1;
         overGames.add(g.scheduleKey);
         if (examples.length < 3) examples.push(`${g.scheduleKey} Q${q} ${st.teamId}`);
@@ -186,7 +190,7 @@ for (const season of ONE_REGISTRATION_HISTORY_SEASONS) {
   }
   const known = KNOWN_ONE_OVER_LIMIT[season] ?? { segments: 0, games: 0 };
   check(
-    `${label}: 上限（${ONE_ON_COURT_RULE[season] === "total3" ? "外国籍＋帰化・アジアで3人" : "旧B1 と同じ"}）を超えた区間 ${segments}（${overGames.size}試合）が ${known.segments}区間・${known.games}試合を超えない（${checked}試合を検査）`,
+    `${label}: 上限（${ONE_ON_COURT_RULE[season] === "total3" ? "外国籍＋帰化・アジアで3人" : ONE_ON_COURT_RULE[season] === "q1212" ? "クォーターごとに外国籍 1・2・1・2人" : "旧B1 と同じ"}）を超えた区間 ${segments}（${overGames.size}試合）が ${known.segments}区間・${known.games}試合を超えない（${checked}試合を検査）`,
     checked > 0 && segments <= known.segments && overGames.size <= known.games,
     examples.join(", "),
   );

@@ -15,13 +15,20 @@ export const REGISTRATION_HISTORY_DIR = path.join(import.meta.dirname, "..", "..
 export const ONE_REGISTRATION_HISTORY_DIR = path.join(REGISTRATION_HISTORY_DIR, "one");
 
 /** 台帳のある旧B2 のシーズン（取り込んだ季から足す。506章） */
-export const ONE_REGISTRATION_HISTORY_SEASONS = ["2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26"] as const;
+export const ONE_REGISTRATION_HISTORY_SEASONS = ["2016-17", "2017-18", "2018-19", "2019-20", "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26"] as const;
+
+export type OneOnCourtRule = "total3" | "b1" | "q1212";
 
 /**
  * 旧B2 のコート上の人数の上限（試合のデータから確かめた季だけ。506章）。
- * "total3": 外国籍＋帰化＋アジア特別枠で3人まで（2021-22〜2025-26 は選手マスタの区分で超過0。旧B1 と同じ規則だと 2024-25 は826区間・112試合、2023-24 は321区間・67試合、2022-23 は1006区間・139試合、2021-22 は223区間・49試合が超える）。2020-21 は旧B1 と同じ規則（どちらの規則でも超過0で区別がつかないので、狭いほうにした。初めは群馬の2試合で10区間が超えたが、小寺ハミルトンを帰化の許可日 2020-11-18 まで外国籍にして0になった。506-5章・506-6章）。"b1": 旧B1 と同じ 外国籍2人・帰化とアジア特別枠で1人
+ * "total3": 外国籍＋帰化＋アジア特別枠で3人まで（2021-22〜2025-26 は選手マスタの区分で超過0。旧B1 と同じ規則だと 2024-25 は826区間・112試合、2023-24 は321区間・67試合、2022-23 は1006区間・139試合、2021-22 は223区間・49試合が超える）。2020-21 は旧B1 と同じ規則（どちらの規則でも超過0で区別がつかないので、狭いほうにした。初めは群馬の2試合で10区間が超えたが、小寺ハミルトンを帰化の許可日 2020-11-18 まで外国籍にして0になった。506-5章・506-6章）。"b1": 旧B1 と同じ 外国籍2人・帰化とアジア特別枠で1人。
+ * "q1212": クォーターごとに外国籍が 1・2・1・2人まで（延長は2人）、外国籍＋帰化で2人・帰化1人まで（旧B2 2016-17・2017-18。2016-17 はチーム試合の 1,032 が 1-2-1-2、2017-18 はチーム試合 1,098 のうち 1,040 が各Qの外国籍の最大がちょうど 1-2-1-2。506-9章）
  */
-export const ONE_ON_COURT_RULE: Record<string, "total3" | "b1"> = {
+export const ONE_ON_COURT_RULE: Record<string, OneOnCourtRule> = {
+  "2016-17": "q1212",
+  "2017-18": "q1212",
+  "2018-19": "b1",
+  "2019-20": "b1",
   "2020-21": "b1",
   "2021-22": "total3",
   "2022-23": "total3",
@@ -30,9 +37,13 @@ export const ONE_ON_COURT_RULE: Record<string, "total3" | "b1"> = {
   "2025-26": "total3",
 };
 
-/** 旧B2 のその季の上限を超えるか（規則が決まっていない季は旧B1 と同じ規則で数える） */
-export function oneOverLimit(season: string, foreign: number, natAsia: number, rule = ONE_ON_COURT_RULE[season] ?? "b1"): boolean {
+/** 旧B2 の上限の検算から外す試合（前後半5分の特別な試合。旧B1 の SKIP_GAMES と同じ扱い）。2712＝2017-18 プレーオフ決勝の1勝1敗のあとの試合（秋田 12-15 福岡）、1306＝2016-17 プレーオフ準決勝の同じ形の試合（島根 11-9 広島） */
+export const ONE_ON_COURT_SKIP_GAMES: ReadonlySet<string> = new Set(["1306", "2712"]);
+
+/** 旧B2 のその季の上限を超えるか（quarter は 1〜4、5 以上は延長。規則が決まっていない季は旧B1 と同じ規則で数える） */
+export function oneOverLimit(season: string, foreign: number, natAsia: number, quarter: number, rule: OneOnCourtRule = ONE_ON_COURT_RULE[season] ?? "b1"): boolean {
   if (rule === "total3") return foreign + natAsia > 3;
+  if (rule === "q1212") return foreign > (quarter === 1 || quarter === 3 ? 1 : 2) || foreign + natAsia > 2 || natAsia > 1;
   return foreign > 2 || natAsia > 1;
 }
 

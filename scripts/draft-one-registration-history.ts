@@ -3,7 +3,7 @@
 // 「選手マスタの今の区分を通年の1区間」で仮置きする（すでにある選手の行は書き換えない＝人が直した行を残す）。
 // そのうえで、試合ごとのコート上の人数の上限を超えた区間と、外国籍の出場が4人以上の試合を一覧にする（区分が決められない選手も出す）。
 // 上限は季ごとの決まり（registrationHistory.ts の ONE_ON_COURT_RULE。total3＝外国籍・帰化・アジア特別枠で合わせて3人、
-// b1＝外国籍2人・帰化とアジア特別枠で1人）。環境変数 ONE_LIMIT=total3|b1 で、決まりを確かめるために一時的に変えられる。
+// b1＝外国籍2人・帰化とアジア特別枠で1人）。q1212＝クォーターごとに外国籍 1・2・1・2人）。環境変数 ONE_LIMIT=total3|b1|q1212 で、決まりを確かめるために一時的に変えられる。
 //   node --experimental-strip-types scripts/draft-one-registration-history.ts --season 2024-25 [--write]
 import path from "node:path";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -13,7 +13,7 @@ import { makeClassifier, type Classification, type SeasonRegistrationFile } from
 import { onCourtPeriodCount, periodRangeSeconds, reconstructOnCourt, substitutionModelForSeason } from "../shared/onCourt.ts";
 import type { PlayerMasterEntry } from "../shared/types.ts";
 import type { EvidenceFile, EvidencePlayer } from "./lib/registrationHistory.ts";
-import { ONE_REGISTRATION_HISTORY_DIR, oneOverLimit } from "./lib/registrationHistory.ts";
+import { ONE_ON_COURT_SKIP_GAMES, ONE_REGISTRATION_HISTORY_DIR, oneOverLimit, type OneOnCourtRule } from "./lib/registrationHistory.ts";
 
 const args = process.argv.slice(2);
 const season = args[args.indexOf("--season") + 1];
@@ -117,7 +117,7 @@ for (const g of games) {
     const foreign = played.filter((r) => classifyAt(String(r.PlayerID), g.date) === "外国籍");
     if (foreign.length >= 4) fourForeign.push(`${g.date} ${g.scheduleKey} ${team.name} 外国籍${foreign.length}人（${foreign.map((r) => `${r.PlayerID} ${r.PlayerNameJ}`).join("・")}）`);
   }
-  if (g.raw.PlayByPlays.length === 0) continue;
+  if (g.raw.PlayByPlays.length === 0 || ONE_ON_COURT_SKIP_GAMES.has(g.scheduleKey)) continue;
   checked += 1;
   const pbp = g.raw.PlayByPlays;
   const periods = onCourtPeriodCount(season, g.quarterScores.home.length, pbp);
@@ -128,12 +128,12 @@ for (const g of games) {
     if (classes.some((c) => !c)) continue;
     const foreign = classes.filter((c) => c === "外国籍").length;
     const natAsia = classes.filter((c) => c === "帰化選手" || c === "アジア特別枠").length;
-    if (!oneOverLimit(season, foreign, natAsia, (process.env.ONE_LIMIT as "total3" | "b1" | undefined) || undefined)) continue;
     for (let q = 1; q <= periods; q++) {
       const [qs, qe] = periodRangeSeconds(q);
       const s = Math.max(qs, st.startSec);
       const e = Math.min(qe, st.endSec);
       if (e <= s) continue;
+      if (!oneOverLimit(season, foreign, natAsia, q, (process.env.ONE_LIMIT as OneOnCourtRule | undefined) || undefined)) continue;
       overGames.add(g.scheduleKey);
       overRows.push(`${g.date} ${g.scheduleKey} Q${q} ${st.teamId} ${e - s}秒 外国籍${foreign}・帰化/アジア${natAsia}（${st.playerIds.map((id) => `${id}:${classifyAt(id, g.date)}`).join(" ")}）`);
     }
