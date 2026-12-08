@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { resolveBaseDate, type BaseDateSpec } from "../lib/dataBaseDate";
 import { exportFilenameWithLeague } from "../lib/exportFormat";
-import { LEAGUE_LABELS, useLeague } from "../lib/league";
+import { useLeague, useLeagueName } from "../lib/league";
 import { describeError, exportDebug, exportDebugEnd, exportDebugStart } from "../lib/exportDebugLog";
 import type { ExportPhase } from "../lib/exportFormat";
 import {
@@ -143,6 +143,8 @@ export function ExportImageButton({
 }) {
   // ファイル名の先頭と基準日は、見ているリーグで決める（DESIGN.md 297章）
   const league = useLeague();
+  // ファイル名の先頭のリーグ名は画面の季の呼び名（2025-26 以前は B1・B2。DESIGN.md 507章）
+  const leagueLabel = useLeagueName();
   const [choiceKey, setChoiceKey] = useState<string | null>(null);
   /** multi のときにチェックを入れた対象（null は「いま開いている対象だけ」） */
   const [checkedKeys, setCheckedKeys] = useState<string[] | null>(null);
@@ -150,7 +152,7 @@ export function ExportImageButton({
   const chosen = choices ? (choices.find((c) => c.key === (choiceKey ?? defaultChoiceKey)) ?? choices[0]) : undefined;
   const targetRef = chosen?.targetRef ?? givenTargetRef ?? EMPTY_REF;
   const baseDate = chosen ? chosen.baseDate : givenBaseDate;
-  const filename = exportFilenameWithLeague(chosen?.filename ?? givenFilename ?? "", LEAGUE_LABELS[league]);
+  const filename = exportFilenameWithLeague(chosen?.filename ?? givenFilename ?? "", leagueLabel);
   const [open, setOpen] = useState(false);
   const [heading, setHeading] = useState<{ scope?: string; name?: string; subtitle?: string }>({});
   const [busy, setBusy] = useState(false);
@@ -208,9 +210,9 @@ export function ExportImageButton({
     const multiKeys = multi && choices ? (checkedKeys ?? defaultChoiceKeys ?? [defaultChoiceKey ?? choices[0]?.key ?? ""]) : null;
     const items: { targetRef: RefObject<HTMLElement | null>; filename: string; baseDate?: BaseDateSpec; activate?: () => Promise<void>; filenameOf?: () => string; baseDateOf?: () => BaseDateSpec | undefined }[] =
       multiKeys && choices
-        ? choices.filter((c) => multiKeys.includes(c.key) && !c.disabledReason).map((c) => ({ ...c, filename: exportFilenameWithLeague(c.filename, LEAGUE_LABELS[league]) }))
+        ? choices.filter((c) => multiKeys.includes(c.key) && !c.disabledReason).map((c) => ({ ...c, filename: exportFilenameWithLeague(c.filename, leagueLabel) }))
         : chosenAll && choices
-        ? choices.filter((c) => allChoice!.keys.includes(c.key)).map((c) => ({ ...c, filename: exportFilenameWithLeague(c.filename, LEAGUE_LABELS[league]) }))
+        ? choices.filter((c) => allChoice!.keys.includes(c.key)).map((c) => ({ ...c, filename: exportFilenameWithLeague(c.filename, leagueLabel) }))
         : [{ targetRef, filename, baseDate, activate: chosen?.activate }];
     if (busy || items.length === 0) return;
     if (!items.some((i) => i.activate) && !targetRef.current) return;
@@ -239,7 +241,7 @@ export function ExportImageButton({
         }
         const target = item.targetRef.current;
         if (!target) throw new Error("保存する表が見つかりません");
-        const itemFilename = item.filenameOf ? exportFilenameWithLeague(item.filenameOf(), LEAGUE_LABELS[league]) : item.filename;
+        const itemFilename = item.filenameOf ? exportFilenameWithLeague(item.filenameOf(), leagueLabel) : item.filename;
         const prepared = await prepareExportImage(target, itemFilename, {
           options: { plain: ranking ? plain : false, top10: ranking ? top10 : false, teamNames: ranking?.media === "ロゴ" },
           resolveBaseDate: (() => {

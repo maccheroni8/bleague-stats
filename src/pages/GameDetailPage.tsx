@@ -11,7 +11,7 @@ import { fetchGame, fetchPlayers, fetchSchedule, fetchSeasonRules, fetchTeamColo
 import { teamColorsForSeason } from "../lib/teamSeasonColors";
 import { CATEGORY_LABELS } from "../lib/categoryLabels";
 import { useJsonData } from "../lib/useJsonData";
-import { LEAGUE_LABELS, useLeague } from "../lib/league";
+import { leagueName, useLeague } from "../lib/league";
 import { seasonRuleFor } from "../../shared/seasonRules";
 import { isPbpSupported, isShotChartSupported, useSeasonCoverage, useYahooPbpCoverage } from "../lib/useSeasonCoverage";
 import { formatPct } from "../lib/format";
@@ -603,7 +603,7 @@ export function GameDetailPage({ season }: { season: string }) {
             input={{
               game,
               league,
-              leagueLabel: LEAGUE_LABELS[league],
+              leagueLabel: leagueName(league, game.season),
               classificationById,
               homeColor,
               awayColor,
@@ -617,7 +617,7 @@ export function GameDetailPage({ season }: { season: string }) {
           <GameImagesButton
             input={{
               game,
-              leagueLabel: LEAGUE_LABELS[league],
+              leagueLabel: leagueName(league, game.season),
               classificationById,
               homeColor,
               awayColor,

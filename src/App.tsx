@@ -9,7 +9,7 @@ import { PageErrorBoundary } from "./components/PageErrorBoundary";
 import { currentSeason } from "./lib/season";
 import { fetchSeasons } from "./lib/data";
 import { useJsonData } from "./lib/useJsonData";
-import { LEAGUES, LEAGUE_LABELS, formerSeasonSuffix, isLeagueSeason, latestLeagueSeason, leagueFromParams, leagueSeasonEntries, leagueSwitchUrl, writeLeagueParam, type League } from "./lib/league";
+import { LEAGUE_VIEWS, LEAGUE_VIEW_LABELS, isLeagueSeason, latestLeagueSeason, leagueFromParams, leagueSwitchUrl, leagueViewOf, viewSeasonEntries, writeLeagueParam, type LeagueView } from "./lib/league";
 import { setPostseasonViewLeague } from "./lib/postseasonLabels";
 import { LeagueGate } from "./components/LeagueGate";
 import { lazyPage } from "./lib/lazyPage";
@@ -82,8 +82,9 @@ function AppShell() {
   // B.ONE は旧B2 の季（2016-17〜2025-26）も選べる（B.PREMIER で旧B1 の季を選べるのと同じ。DESIGN.md 506-13章）
   const seasonUsable = explicitSeason !== null && isLeagueSeason(league, explicitSeason, seasons);
   const season = (seasonUsable ? explicitSeason : null) ?? latestSeason ?? currentSeason();
-  // ヘッダーのシーズンの選択肢。B.ONE の旧B2 の季は「（旧B2）」を添える
-  const headerSeasonEntries = leagueSeasonEntries(league, seasons);
+  // ヘッダーのリーグの選択肢（B.PREMIER・B.ONE・B1・B2）は、リーグと季から決まる。シーズンの選択肢はその選択肢の季だけ（DESIGN.md 507章）
+  const leagueView = leagueViewOf(league, season);
+  const headerSeasonEntries = viewSeasonEntries(leagueView, seasons);
   const navigate = useNavigate();
 
   // ?season=が無いURL（素のルートアクセス・外部リンク・ブックマーク等）で解決したフォールバック値を
@@ -107,7 +108,7 @@ function AppShell() {
   }, [explicitSeason, seasonUsable, seasonsLoading, season, setSearchParams]);
 
   // リーグを切り替えたときの行き先（season とリーグだけを残す・チーム詳細と試合詳細は一覧・日程へ。league.ts）
-  const changeLeague = (next: League) => navigate(leagueSwitchUrl(location.pathname, season, seasons, next));
+  const changeLeague = (next: LeagueView) => navigate(leagueSwitchUrl(location.pathname, season, seasons, next));
 
   // ?season=が無い場合は、seasons.jsonの読み込みが終わるまでデフォルトシーズンが確定しない。
   // 確定前に描画すると誤ったシーズンで一瞬フェッチしてしまうため、読み込み中は待つ
@@ -124,12 +125,12 @@ function AppShell() {
         <select
           className="season-select league-select"
           aria-label="リーグ"
-          value={league}
-          onChange={(e) => changeLeague(e.target.value as League)}
+          value={leagueView}
+          onChange={(e) => changeLeague(e.target.value as LeagueView)}
         >
-          {LEAGUES.map((l) => (
+          {LEAGUE_VIEWS.map((l) => (
             <option key={l} value={l}>
-              {LEAGUE_LABELS[l]}
+              {LEAGUE_VIEW_LABELS[l]}
             </option>
           ))}
         </select>
@@ -150,7 +151,7 @@ function AppShell() {
         >
           {[...headerSeasonEntries].reverse().map((s) => (
             <option key={s.season} value={s.season}>
-              {s.season}シーズン{formerSeasonSuffix(s.season, league)}
+              {s.season}シーズン
             </option>
           ))}
         </select>

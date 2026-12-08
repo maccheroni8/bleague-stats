@@ -1,7 +1,7 @@
 // AI向けMarkdown（詳しい版）。画面・通信とは独立した純粋な組み立て。値は今の画面と同じ計算（既存の列の式・集計）を呼ぶだけ。
 // 読み込みは aiDetailedExportLoad.ts、タームの試合の選び方は aiExportScope.ts。保存キーの対象外。
 import type { GameSummary, PlayerGameLog, PlayerSummary, TeamGameLog, TeamHistoryEntry, TeamSummary, YahooGamePbp } from '../../shared/types';
-import type { League } from './league';
+import { leagueName as viewLeagueName, type League } from './league';
 import type { ScheduleFileExtended } from '../../shared/resultOnlyGames';
 import { isRegularSeasonComplete } from '../../shared/regularSeasonComplete';
 import { normalizePlayerName } from '../../shared/playerName';
@@ -186,18 +186,18 @@ export function detailedTerms(d: DetailedSeason, kind: TermKind, opp: OpponentKi
 interface Col { key: string; label: string; rows: Map<TimeSlice, AllTeamsRow>; logs: TeamGameLog[]; term: Term }
 
 export function detailedFilename(i: DetailedInput, name: string, baseDate: string): string {
-  const parts = [name, i.season, ...((i.league ?? 'premier') === 'one' ? ['B.ONE'] : []), i.kind === 'team' ? 'チーム情報' : '選手情報', TERM_KIND_LABELS[i.term], baseDate];
+  const parts = [name, i.season, ...((i.league ?? 'premier') === 'one' ? [i.season < '2026-27' ? 'B2' : 'B.ONE'] : []), i.kind === 'team' ? 'チーム情報' : '選手情報', TERM_KIND_LABELS[i.term], baseDate];
   if (i.opp !== 'all') parts.splice(parts.length - 1, 0, OPPONENT_KIND_FILE_WORDS[i.opp]);
   return `${parts.join('_')}.md`.replace(/[\\/:*?"<>|\s]+/g, '');
 }
 
-/** 書き出しに書くリーグ名（B.ONE の2025-26以前は旧B2、B.PREMIER の2025-26以前は B1） */
+/** 書き出しに書くリーグ名（B.ONE の2025-26以前は B2、B.PREMIER の2025-26以前は B1） */
 function leagueName(i: { league?: League; season: string }): string {
-  return (i.league ?? 'premier') === 'one' ? (i.season >= '2026-27' ? 'B.ONE' : 'B2（B.ONE の前身）') : i.season >= '2026-27' ? 'B.PREMIER' : 'B1';
+  return (i.league ?? 'premier') === 'one' ? (i.season >= '2026-27' ? 'B.ONE' : 'B2') : i.season >= '2026-27' ? 'B.PREMIER' : 'B1';
 }
 function sourceNote(i: { league?: League }): string {
   return (i.league ?? 'premier') === 'one'
-    ? 'Bリーグ公式の記録（B.ONE のボックススコア・日程・順位）。Shooting・Forced TOV の元になるスポーツナビの記録は B.ONE には無い'
+    ? 'Bリーグ公式の記録（B2・B.ONE のボックススコア・日程・順位）。Shooting・Forced TOV の元になるスポーツナビの記録は B2・B.ONE には無い'
     : 'Bリーグ公式の記録（ボックススコア・日程・順位）。Shooting・Forced TOV はスポーツナビのプレーバイプレー（2023-24以降。記録がある試合だけ）';
 }
 /** 2ファイルに分けたときの、このファイルの時間帯の名前ともう1つのファイル名 */
@@ -332,7 +332,7 @@ function buildPart(i: DetailedInput, slices: TimeSlice[], split: SplitInfo | und
   const lg: League = i.league ?? 'premier';
   // Shooting・Forced TOV は、スポーツナビの記録がある（teams.json に shotTypes がある）シーズンだけ。B.ONE には記録が無い
   const yahooSupported = lg === 'premier' && cur.teams.some(t => !!t.shotTypes);
-  const yahooReason = lg === 'one' ? 'B.ONE にはスポーツナビの記録が無いため出せない' : 'スポーツナビの記録は2023-24以降のシーズンにしか無く、このシーズンには無いため出せない';
+  const yahooReason = lg === 'one' ? 'B2・B.ONE にはスポーツナビの記録が無いため出せない' : 'スポーツナビの記録は2023-24以降のシーズンにしか無く、このシーズンには無いため出せない';
   const name = teamNameInSeason(i.history, teamId, i.season, cur.team.teamName);
   const ended = cur.summaries.filter(g => g.gameType === 'regular' && g.gameEndedFlg).map(g => g.date).sort().at(-1) ?? '-';
   const complete = isRegularSeasonComplete({ schedule: cur.schedule, summaries: cur.summaries });
@@ -413,7 +413,7 @@ function buildPart(i: DetailedInput, slices: TimeSlice[], split: SplitInfo | und
   if (i.compare && i.prev) {
     prevName = teamNameInSeason(i.history, teamId, i.prev.season, i.prev.team.teamName);
     const pt = detailedTerms(i.prev, 'season', i.opp, teamId, i.history, lg)[0]!;
-    prevCol = mkCol('prev', `前季全体（${i.prev.season}${lg === 'one' ? '・旧B2' : ''}${i.opp === 'all' ? '' : `・${OPPONENT_KIND_LABELS[i.opp]}`}）`, pt, ['game']);
+    prevCol = mkCol('prev', `前季全体（${i.prev.season}${lg === 'one' ? `・${viewLeagueName(lg, i.prev.season)}` : ''}${i.opp === 'all' ? '' : `・${OPPONENT_KIND_LABELS[i.opp]}`}）`, pt, ['game']);
   }
   const fm = new Map(PERSPECTIVES.map(([p]) => [p, seasonPeriodFormatters('perGame', p, foulSplit)]));
   const numFm = (p: TeamPerspective, label: string, r: AllTeamsRow): number => Number(String(fm.get(p)!.get(label)!(r, startYear)).replace(/[%+]/g, ''));
@@ -481,7 +481,7 @@ function buildPart(i: DetailedInput, slices: TimeSlice[], split: SplitInfo | und
     return `チームのまとめ・Traditional・Advanced・Misc・Scoring・Shooting・Forced TOV の表で、自チームの値に「85.50（3位）」の形でリーグ順位を添え、各列の右に「リーグ平均」の列を付ける。順位は、選んだ期間・対戦相手の絞り込みを全チームに同じ決め方で当てはめて比べる（3ターム＝リーグ共通の中断期間、前半戦・後半戦と直近5試合＝各チームの試合、勝率6割以上＝各チームがその試合に入る時点の相手の勝率）。多いほうが良い項目は多い順、少ないほうが良い項目（失点・TOV・DRtg・ファウルなど。opp の視点では向きが反転）は少ない順で、サイトのランキングと同じ向き。同じ値（表の丸めた値が同じ）は同じ順位で、次の順位はその分飛ばす（1位・2位・2位・4位）。対象の試合が0のチームは順位を付けない。順位の対象チーム数：${counts}。リーグ平均は、リーグの全チームの対象の試合を合計して出した1試合平均・割合（チームごとの平均の平均ではない）。G・MIN・POSS・PACE は良し悪しの向きが無いので順位を付けない（リーグ平均は付ける。G は付けない）。得点失点構成・オンザコート別・Time to Shot・Streaks・シチュエーション別勝敗には付けない。Shooting・Forced TOV は、スポーツナビの記録がある試合だけで比べ、記録の無いチームは順位を付けない（自チーム・差は多いほうが上位、opp＝相手のシュート・相手に強制された分は少ないほうが上位）`;
   };
   out.push(`# ${name} ${i.season} チーム情報（詳しい版）`, '', '## この書き出しについて', '');
-  out.push(aboutTable(i, { name, ended, complete, terms, slices, split, extra: [['リーグ順位・リーグ平均', leagueNote()], ['前季との比較', prevCol ? `する（「チームのまとめ」だけ。${i.prev!.season} ${prevName} の前季全体${i.opp === 'all' ? '' : '（前季も同じ相手の条件で絞る）'}と比べる）` : i.compare ? `しない（${lg === 'one' ? 'B.ONE の前季（旧B2）' : '前季'}にこのチームの記録がない${lg === 'one' ? '。前季に別のリーグにいたチームとは比べない' : ''}）` : 'しない']] }), '');
+  out.push(aboutTable(i, { name, ended, complete, terms, slices, split, extra: [['リーグ順位・リーグ平均', leagueNote()], ['前季との比較', prevCol ? `する（「チームのまとめ」だけ。${i.prev!.season} ${prevName} の前季全体${i.opp === 'all' ? '' : '（前季も同じ相手の条件で絞る）'}と比べる）` : i.compare ? `しない（${lg === 'one' ? 'B.ONE の前季（B2）' : '前季'}にこのチームの記録がない${lg === 'one' ? '。前季に別のリーグにいたチームとは比べない' : ''}）` : 'しない']] }), '');
   out.push('### 対象試合', '', gameTable(i, terms.length > 1 ? [...terms, { ...seasonTerm, label: 'シーズン全体（参考）' }] : terms), '');
   if (i.opp !== 'all') out.push(`#### 対象の試合（相手と、${i.opp === 'atLeast60Latest' ? '相手の最新の勝敗' : 'その試合に入る時点の相手の勝敗'}）`, '', gameListTable(i, terms, seasonTerm, cur, i.history), '');
   if (allEmpty) { out.push(...EMPTY_NOTE(i)); return finish(true); }

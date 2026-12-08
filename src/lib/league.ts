@@ -14,24 +14,94 @@ export const LEAGUE_PARAM = "league";
 
 export const LEAGUES: League[] = ["premier", "one"];
 
-/** 画面・保存画像の見出し・ファイル名に出すリーグ名 */
+/**
+ * 2026-27 から（B.PREMIER・B.ONE）のリーグ名。2025-26 以前の季は B1・B2 と呼ぶ（leagueName。DESIGN.md 507章）。
+ * データの置き場所・集計のリーグの区分（premier／one）は変えず、画面の呼び名と選び方だけを季で分ける
+ */
 export const LEAGUE_LABELS: Record<League, string> = {
   premier: "B.PREMIER",
   one: "B.ONE",
 };
 
-/**
- * 通算・歴代（複数のシーズンにまたがる記録）の見出しに添える、前身リーグの呼び名。B.PREMIER は旧B1、B.ONE は旧B2（DESIGN.md 360章）。
- * 1つのシーズンだけの記録には添えない。リーグ名の書き方はここと `leagueScopeLabel` の1か所で決める
- */
+/** 2025-26 以前（B.PREMIER・B.ONE の前）の季のリーグ名 */
 export const LEAGUE_FORMER_LABELS: Record<League, string> = {
-  premier: "旧B1",
-  one: "旧B2",
+  premier: "B1",
+  one: "B2",
 };
 
-/** 通算・歴代の見出しのリーグ名（「B.PREMIER（旧B1）」）。シーズン単独の記録は LEAGUE_LABELS のまま */
+/** B.PREMIER・B.ONE になった最初の季。これより前の季は B1・B2 */
+export const NEW_LEAGUE_FIRST_SEASON = "2026-27";
+
+/** B.PREMIER・B.ONE より前（B1・B2）の季か */
+export function isFormerSeason(season: string): boolean {
+  return season < NEW_LEAGUE_FIRST_SEASON;
+}
+
+/** その季のリーグ名（premier は B1／B.PREMIER、one は B2／B.ONE）。画面・保存画像の見出し・ファイル名の呼び名はここを通す */
+export function leagueName(league: League, season: string | null | undefined): string {
+  return season && isFormerSeason(season) ? LEAGUE_FORMER_LABELS[league] : LEAGUE_LABELS[league];
+}
+
+/**
+ * 季をまたぐ記録（歴代・通算・クラブレコード・歴代王者・歴代アワード・最強ラインナップ）のリーグ名。B1 と B.PREMIER、B2 と B.ONE を
+ * つないで数えるので、どちらの季を見ていても同じ名前（「B1・B.PREMIER」）
+ */
+export const LEAGUE_SPAN_LABELS: Record<League, string> = {
+  premier: "B1・B.PREMIER",
+  one: "B2・B.ONE",
+};
+
+/** 複数の季のリーグ名（季がすべて同じ時代ならその名前、両方なら「B1・B.PREMIER」）。季が無ければ今のリーグ名 */
+export function leagueNameForSeasons(league: League, seasons: readonly string[]): string {
+  const names = [...new Set([...seasons].sort().map((s) => leagueName(league, s)))];
+  return names.length === 0 ? LEAGUE_LABELS[league] : names.length === 1 ? names[0]! : LEAGUE_SPAN_LABELS[league];
+}
+
+/**
+ * 保存画像の見出しの1行目のリーグ名（exportHeadingLines に渡す）。範囲が「2018-19シーズン」「2024-25・2026-27シーズン」なら
+ * その季の名前、範囲が無ければ画面の季（urlSeason）の名前
+ */
+export function headingLeagueLabel(league: League, urlSeason: string | null | undefined): (range?: string) => string {
+  return (range) => {
+    const m = range ? /^(\d{4}-\d{2}(?:・\d{4}-\d{2})*)シーズン/.exec(range) : null;
+    return m ? leagueNameForSeasons(league, m[1]!.split("・")) : leagueName(league, urlSeason);
+  };
+}
+
+/** 通算・歴代の見出しのリーグ名（「B1・B.PREMIER」）。1つのシーズンだけの記録は今のリーグ名（季が分かる所は leagueName を使う） */
 export function leagueScopeLabel(league: League, multiSeason: boolean): string {
-  return multiSeason ? `${LEAGUE_LABELS[league]}（${LEAGUE_FORMER_LABELS[league]}）` : LEAGUE_LABELS[league];
+  return multiSeason ? LEAGUE_SPAN_LABELS[league] : LEAGUE_LABELS[league];
+}
+
+/**
+ * ヘッダーのリーグの選択肢（4つ）。B.PREMIER・B.ONE は 2026-27 から、B1・B2 は 2016-17〜2025-26 の季を選べる。
+ * URL は今までどおり league（premier／one）と season だけで持ち、選択肢はその2つから決まる（leagueViewOf）。
+ * 前の形の URL（league を書かない＝B.PREMIER の 2018-19 など）は、そのまま B1 の同じ季として開く
+ */
+export type LeagueView = "premier" | "one" | "b1" | "b2";
+export const LEAGUE_VIEWS: LeagueView[] = ["premier", "one", "b1", "b2"];
+export const LEAGUE_VIEW_LABELS: Record<LeagueView, string> = { premier: "B.PREMIER", one: "B.ONE", b1: "B1", b2: "B2" };
+
+/** リーグと季から、ヘッダーの選択肢を決める */
+export function leagueViewOf(league: League, season: string): LeagueView {
+  if (isFormerSeason(season)) return league === "one" ? "b2" : "b1";
+  return league;
+}
+
+/** ヘッダーの選択肢のデータのリーグ（B1 は premier、B2 は one） */
+export function leagueOfView(view: LeagueView): League {
+  return view === "b1" ? "premier" : view === "b2" ? "one" : view;
+}
+
+/** その選択肢で選べる季か（B1・B2 は 2025-26 以前、B.PREMIER・B.ONE は 2026-27 以降） */
+export function isViewSeason(view: LeagueView, season: string): boolean {
+  return (view === "b1" || view === "b2") === isFormerSeason(season);
+}
+
+/** 画面のリーグ名（URL の league と season から。季が書かれていないときは今のリーグ名） */
+export function useLeagueName(): string {
+  const [params] = useSearchParams();
+  return leagueName(leagueFromParams(params), params.get("season"));
 }
 
 /**
@@ -53,7 +123,9 @@ export function isFormerOneSeason(season: string): boolean {
 
 /** URL のクエリからリーグを読む（`league=one` だけが B.ONE。ほかの値・無しは B.PREMIER） */
 export function leagueFromParams(params: URLSearchParams): League {
-  return params.get(LEAGUE_PARAM) === "one" ? "one" : "premier";
+  const v = params.get(LEAGUE_PARAM);
+  // b1・b2 も読む（league=b2 は B.ONE のデータの旧B2 の季）
+  return v === "one" || v === "b2" ? "one" : "premier";
 }
 
 /** クエリにリーグを書く（B.PREMIER は書かない＝今までの URL のまま） */
@@ -108,12 +180,15 @@ export function postseasonNameSeason(season: string | null, league: League): str
   return season !== null && league === "one" && isFormerOneSeason(season) ? ONE_SEASONS[0]! : season;
 }
 
-/** シーズンの後ろに添える前身リーグの名前（B.ONE の旧B2 のシーズンは「（旧B2）」、それ以外は空） */
+/**
+ * 比較で季の後ろに添えるリーグ名（2025-26 以前の季は「（B1）」「（B2）」、2026-27 以降は空）。
+ * ヘッダーのシーズンの選択肢には添えない（リーグの選択肢で分かれるため）
+ */
 export function formerSeasonSuffix(season: string, league: League): string {
-  return league === "one" && isFormerOneSeason(season) ? `（${LEAGUE_FORMER_LABELS.one}）` : "";
+  return isFormerSeason(season) ? `（${LEAGUE_FORMER_LABELS[league]}）` : "";
 }
 
-/** 比較のシーズンの選択肢の名前（B.ONE の旧B2 のシーズンは「2025-26シーズン（旧B2）」） */
+/** 比較のシーズンの選択肢の名前（2025-26 以前の季は「2025-26シーズン（B1）」「2025-26シーズン（B2）」） */
 export function compareSeasonLabel(season: string, league: League): string {
   return `${season}シーズン${formerSeasonSuffix(season, league)}`;
 }
@@ -122,6 +197,17 @@ export function compareSeasonLabel(season: string, league: League): string {
 export function latestLeagueSeason(league: League, seasons: readonly SeasonEntry[] | null | undefined): string | null {
   const list = leagueSeasonEntries(league, seasons);
   return [...list].reverse().find((s) => s.hasCompletedGames)?.season ?? null;
+}
+
+/** ヘッダーのシーズンの選択肢（その選択肢で選べる季だけ。古い順） */
+export function viewSeasonEntries(view: LeagueView, seasons: readonly SeasonEntry[] | null | undefined): { season: string; hasCompletedGames: boolean }[] {
+  return leagueSeasonEntries(leagueOfView(view), seasons).filter((s) => isViewSeason(view, s.season));
+}
+
+/** その選択肢の初期の季（試合のある一番新しい季。無ければ一番新しい季） */
+export function latestViewSeason(view: LeagueView, seasons: readonly SeasonEntry[] | null | undefined): string | null {
+  const list = viewSeasonEntries(view, seasons);
+  return [...list].reverse().find((s) => s.hasCompletedGames)?.season ?? list[list.length - 1]?.season ?? null;
 }
 
 /**
@@ -151,13 +237,16 @@ export function applyLeagueToParams(params: URLSearchParams, current: League): v
 }
 
 /**
- * ヘッダーでリーグを切り替えたときの行き先（パスとクエリ）。条件（地区・クラブ・対戦相手・タブなど）はそのリーグに無いことがあるので、
+ * ヘッダーでリーグ（4つの選択肢）を切り替えたときの行き先（パスとクエリ）。条件（地区・クラブ・対戦相手・タブなど）はそのリーグに無いことがあるので、
  * season とリーグだけを残す。シーズンがそのリーグに無ければ、そのリーグの初期のシーズンにする。
  * チーム詳細・試合詳細は、そのクラブ・試合がもう一方のリーグに無いので一覧・日程へ移る。選手詳細はそのまま（選手は両リーグで共通）
  */
-export function leagueSwitchUrl(pathname: string, season: string, seasons: readonly SeasonEntry[] | null | undefined, next: League): string {
+export function leagueSwitchUrl(pathname: string, season: string, seasons: readonly SeasonEntry[] | null | undefined, nextView: LeagueView): string {
   const params = new URLSearchParams();
-  const nextSeason = isLeagueSeason(next, season, seasons) ? season : (latestLeagueSeason(next, seasons) ?? season);
+  const next = leagueOfView(nextView);
+  // 同じ季があればそのまま（B1 2018-19 → B2 は 2018-19）、無ければその選択肢の一番新しい季（B1 2018-19 → B.PREMIER は 2026-27）
+  const nextSeason =
+    isViewSeason(nextView, season) && isLeagueSeason(next, season, seasons) ? season : (latestViewSeason(nextView, seasons) ?? season);
   params.set("season", nextSeason);
   writeLeagueParam(params, next);
   const path =

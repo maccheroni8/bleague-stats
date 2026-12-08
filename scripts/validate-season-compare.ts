@@ -130,7 +130,7 @@ eq("理由 選手のPACE（前季が2022-23）", compareUnsupportedReason({ ...b
 eq("B.ONE 2026-27 の前季（旧B2 2025-26）と比べられる", [oneCompareReason("one", "2025-26", false), compareUnsupportedReason({ ...base, season: "2026-27", league: "one" })], [null, null]);
 eq("B.ONE の前季の旧B2 のプレーオフは開催あり", compareUnsupportedReason({ ...base, season: "2026-27", gameType: "playoff", league: "one" }), null);
 eq("B.ONE の前季が旧B2 2019-20 のプレーオフは中止", compareUnsupportedReason({ ...base, season: "2020-21", gameType: "playoff", league: "one" })?.includes("開催されなかった"), true);
-eq("B.ONE の前季の旧B2 は分けた区分で比べない", oneCompareReason("one", "2025-26", true)?.includes("旧B2"), true);
+eq("B.ONE の前季の旧B2 は分けた区分で比べない", oneCompareReason("one", "2025-26", true)?.includes("B2"), true);
 // 取り込んでいない旧B2 のシーズン＝取り込んだうちで最も古い季の前の季（506章。取り込むたびに古い季へずれる）
 const oldestOne = [...ONE_DATA_SEASONS].sort()[0]!;
 const notImportedOne = `${Number(oldestOne.slice(0, 4)) - 1}-${oldestOne.slice(2, 4)}`;

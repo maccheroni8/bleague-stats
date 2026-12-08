@@ -34,6 +34,11 @@ import {
   leagueFromParams,
   leaguePageStateKey,
   leagueScopeLabel,
+  leagueViewOf,
+  leagueName,
+  viewSeasonEntries,
+  formerSeasonSuffix,
+  headingLeagueLabel,
   leagueSwitchUrl,
   ONE_DATA_SEASONS,
   ONE_SEASONS,
@@ -410,7 +415,8 @@ console.log("7. URL・リンク・覚える鍵・切り替え・地区の並び�
 const p = (q: string) => new URLSearchParams(q);
 eq(leagueFromParams(p("season=2026-27")), "premier", "league が無ければ B.PREMIER");
 eq(leagueFromParams(p("league=one")), "one", "league=one は B.ONE");
-eq(leagueFromParams(p("league=b2")), "premier", "知らない値は B.PREMIER");
+eq(leagueFromParams(p("league=xyz")), "premier", "知らない値は B.PREMIER");
+eq(leagueFromParams(p("league=b2")), "one", "league=b2 は B.ONE のデータ（507章）");
 eq(leagueCacheKey(S, "premier"), S, "B.PREMIER の使い回しの鍵は今までどおり");
 eq(leagueCacheKey(S, "one"), `one/${S}`, "B.ONE の使い回しの鍵");
 eq(leaguePageStateKey("schedule:2026-27:view", "premier"), "schedule:2026-27:view", "B.PREMIER の覚える鍵は今までどおり");
@@ -431,7 +437,18 @@ eq(isLeagueSeason("one", "2025-26", seasons), true, "B.ONE の 2025-26（旧B2�
 eq(isLeagueSeason("one", "2015-16", seasons), false, "B.ONE のデータが無いシーズンは選べない");
 eq(isLeagueSeason("one", "2026-27", seasons), true, "B.ONE の 2026-27 は選べる");
 eq(latestLeagueSeason("one", seasons), ONE_SEASONS[ONE_SEASONS.length - 1], "B.ONE の初期のシーズン");
-eq(leagueSwitchUrl("/teams/701", "2024-25", seasons, "one"), "/teams?season=2024-25&league=one", "チーム詳細で切り替えたら一覧へ（旧B2 の季はそのまま。506-13章）");
+eq(leagueSwitchUrl("/teams/701", "2024-25", seasons, "b2"), "/teams?season=2024-25&league=one", "チーム詳細で切り替えたら一覧へ（B1 → B2 は同じ季。507章）");
+eq(leagueSwitchUrl("/standings", "2024-25", seasons, "premier"), "/standings?season=2026-27", "B1 2024-25 → B.PREMIER は一番新しい季（507章）");
+eq(leagueSwitchUrl("/standings", "2024-25", seasons, "one"), "/standings?season=2026-27&league=one", "B1 2024-25 → B.ONE は一番新しい季（507章）");
+eq(leagueSwitchUrl("/standings", "2026-27", seasons, "b1"), "/standings?season=2025-26", "B.PREMIER 2026-27 → B1 は B1 の一番新しい季（507章）");
+eq(leagueSwitchUrl("/standings", "2025-26", seasons, "b2"), "/standings?season=2025-26&league=one", "B1 2025-26 → B2 は同じ季（507章）");
+eq([leagueViewOf("premier", "2018-19"), leagueViewOf("premier", "2026-27"), leagueViewOf("one", "2018-19"), leagueViewOf("one", "2026-27")], ["b1", "premier", "b2", "one"], "リーグの選択肢は league と季で決まる（前の形の URL の B.PREMIER 2018-19 は B1。507章）");
+eq([leagueName("premier", "2025-26"), leagueName("premier", "2026-27"), leagueName("one", "2016-17"), leagueName("one", "2026-27")], ["B1", "B.PREMIER", "B2", "B.ONE"], "季のリーグ名（507章）");
+eq(viewSeasonEntries("b1", seasons).map((s) => s.season), ["2024-25", "2025-26"], "B1 で選べる季は 2025-26 以前");
+eq(viewSeasonEntries("premier", seasons).map((s) => s.season), ["2026-27"], "B.PREMIER で選べる季は 2026-27 以降");
+eq([formerSeasonSuffix("2025-26", "premier"), formerSeasonSuffix("2025-26", "one"), formerSeasonSuffix("2026-27", "one")], ["（B1）", "（B2）", ""], "比較の季の札（507章）");
+eq(exportHeadingLines("2018-19シーズン 得点ランキング", headingLeagueLabel("premier", "2018-19")), { scope: "B1 2018-19シーズン", name: "得点ランキング" }, "見出し: B1 の季");
+eq(exportHeadingLines("宇都宮 vs 千葉J", headingLeagueLabel("premier", "2026-27"), seasonsScope(["2025-26", "2026-27"])), { scope: "B1・B.PREMIER 2025-26・2026-27シーズン", name: "宇都宮 vs 千葉J" }, "見出し: B1 と B.PREMIER の季の比較");
 eq(leagueSwitchUrl("/teams/701", "2015-16", seasons, "one"), "/teams?season=2026-27&league=one", "チーム詳細で切り替えたら一覧へ（B.ONE に無いシーズンは初期のシーズン）");
 eq(leagueSwitchUrl("/games/507275", S, seasons, "premier"), `/schedule?season=${S}`, "試合詳細で切り替えたら日程へ");
 eq(leagueSwitchUrl("/players/30436", S, seasons, "one"), `/players/30436?season=${S}&league=one`, "選手詳細はそのまま");
@@ -452,12 +469,12 @@ eq(exportHeadingLines("通算（2020-21以降） On/Off", "B.PREMIER"), { scope:
 eq(exportHeadingLines("2026-27シーズンの記録", "B.PREMIER"), { scope: "B.PREMIER 2026-27シーズン", name: "記録" }, "見出し: シーズンの〜");
 eq(exportHeadingLines("宇都宮 vs 千葉J", "B.PREMIER", seasonsScope(["2026-27", "2026-27"])), { scope: "B.PREMIER 2026-27シーズン", name: "宇都宮 vs 千葉J" }, "見出し: 比較");
 eq(seasonsScope(["2026-27", "2024-25"]), "2024-25・2026-27シーズン", "比較の範囲（複数シーズン）");
-// 通算・歴代（複数のシーズンにまたがる記録）の1行目は前身リーグの呼び名つき（360章）。1シーズンだけの記録は今までどおり
-eq(leagueScopeLabel("premier", true), "B.PREMIER（旧B1）", "リーグ名: B.PREMIER の通算");
-eq(leagueScopeLabel("one", true), "B.ONE（旧B2）", "リーグ名: B.ONE の通算");
+// 通算・歴代（複数のシーズンにまたがる記録）の1行目は「B1・B.PREMIER」「B2・B.ONE」（507章）。1シーズンだけの記録は季のリーグ名
+eq(leagueScopeLabel("premier", true), "B1・B.PREMIER", "リーグ名: B.PREMIER の通算");
+eq(leagueScopeLabel("one", true), "B2・B.ONE", "リーグ名: B.ONE の通算");
 eq(leagueScopeLabel("premier", false), "B.PREMIER", "リーグ名: シーズン単独");
-eq(exportHeadingLines("通算 達成記録 TR 20以上", "B.PREMIER", undefined, "B.PREMIER（旧B1）"), { scope: "B.PREMIER（旧B1）通算", name: "達成記録 TR 20以上" }, "見出し: 通算に旧B1");
-eq(exportHeadingLines("歴代 個人通算記録 得点ランキング", "B.ONE", undefined, "B.ONE（旧B2）"), { scope: "B.ONE（旧B2）歴代", name: "個人通算記録 得点ランキング" }, "見出し: B.ONE の歴代に旧B2");
+eq(exportHeadingLines("通算 達成記録 TR 20以上", "B.PREMIER", undefined, "B1・B.PREMIER"), { scope: "B1・B.PREMIER 通算", name: "達成記録 TR 20以上" }, "見出し: 通算は B1・B.PREMIER");
+eq(exportHeadingLines("歴代 個人通算記録 得点ランキング", "B.ONE", undefined, "B2・B.ONE"), { scope: "B2・B.ONE 歴代", name: "個人通算記録 得点ランキング" }, "見出し: B.ONE の歴代は B2・B.ONE");
 eq(exportHeadingLines("通算（2020-21以降） On/Off", "B.PREMIER", undefined, "B.PREMIER（旧B1）"), { scope: "B.PREMIER（旧B1）通算（2020-21以降）", name: "On/Off" }, "見出し: 期間つきの通算にも旧B1");
 eq(exportHeadingLines("2026-27シーズン 得点ランキング", "B.PREMIER", undefined, "B.PREMIER（旧B1）"), { scope: "B.PREMIER 2026-27シーズン", name: "得点ランキング" }, "見出し: シーズン単独には付けない");
 eq(exportHeadingLines("A vs B", "B.PREMIER", "2024-25・2026-27シーズン", "B.PREMIER（旧B1）"), { scope: "B.PREMIER 2024-25・2026-27シーズン", name: "A vs B" }, "見出し: 比較の複数シーズンは付けない");

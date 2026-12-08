@@ -6,7 +6,7 @@ import { exportHeadingLines } from "../lib/exportHeading";
 import { resolveBaseDate } from "../lib/dataBaseDate";
 import { buildExportFilename } from "../lib/conditionLabels";
 import { EXPORT_ACCOUNT_NAME } from "../lib/exportImage";
-import { LEAGUE_LABELS, leagueScopeLabel, useLeague } from "../lib/league";
+import { leagueName, leagueScopeLabel, useLeague } from "../lib/league";
 import { loadLogoImages } from "../lib/logoDataUrl";
 import { TREND_STEP_MS } from "../lib/trendPlayback";
 import {
@@ -107,7 +107,7 @@ export function TrendVideoSaver({
         loadLogoImages(chart.teams.map((t) => t.teamId), season),
         resolveBaseDate({ kind: "season", season, gameType: "regular" }, league),
       ]);
-      const heading = exportHeadingLines(chart.title, LEAGUE_LABELS[league], seasonLabel, leagueScopeLabel(league, true));
+      const heading = exportHeadingLines(chart.title, leagueName(league, season), seasonLabel, leagueScopeLabel(league, true));
       const movingMs = movingMsOf(speed, chart.rows.length);
       if (!format) throw new Error("no-recorder");
       const result = await recordTrendVideo(
@@ -126,7 +126,7 @@ export function TrendVideoSaver({
         },
         { durationMs: movingMs, format, onProgress: setProgress, signal: ac.signal },
       );
-      const name = `${LEAGUE_LABELS[league]}_${buildExportFilename(
+      const name = `${leagueName(league, season)}_${buildExportFilename(
         [seasonLabel, ...(chart.key === "all" ? [] : [chart.label]), tabName, "動画"],
         result.format.ext,
       )}`;
@@ -154,7 +154,7 @@ export function TrendVideoSaver({
   const making = progress !== null;
   const movingMs = movingMsOf(speed, chart.rows.length);
   const totalSec = Math.round((VIDEO_HOLD_START_MS + movingMs + VIDEO_HOLD_END_MS) / 1000);
-  const heading = exportHeadingLines(chart.title, LEAGUE_LABELS[league], seasonLabel, leagueScopeLabel(league, true));
+  const heading = exportHeadingLines(chart.title, leagueName(league, season), seasonLabel, leagueScopeLabel(league, true));
 
   return (
     <>

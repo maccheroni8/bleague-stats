@@ -4,7 +4,7 @@ import { SeasonLink as Link } from "../components/SeasonLink";
 import { fetchGameSummaries, fetchPlayers, fetchStandingsHistory, fetchTeamColors, fetchTeams } from "../lib/data";
 import { teamColorsForSeason } from "../lib/teamSeasonColors";
 import { useJsonData } from "../lib/useJsonData";
-import { LEAGUE_LABELS, useLeague } from "../lib/league";
+import { leagueName, useLeague } from "../lib/league";
 import { pageAvailability } from "../lib/leagueAvailability";
 import { leaderStatLabel, PLAYER_STAT_DEFS, TEAM_STAT_DEFS, type StatDef } from "../lib/statDefs";
 import { EXTRA_ELIGIBILITY_RULES, MIN_GAMES_PLAYED_RATIO_FOR_RANKING, filterEligiblePlayers } from "../lib/playerRankingEligibility";
@@ -176,7 +176,7 @@ export function HomePage({ season }: { season: string }) {
   return (
     <div data-design="v2">
       <h1>B.LEAGUE Stats</h1>
-      <p className="page-subtitle">{LEAGUE_LABELS[league]} {season}シーズン</p>
+      <p className="page-subtitle">{leagueName(league, season)} {season}シーズン</p>
 
       <section className="home-section">
         <div className="home-section-head">

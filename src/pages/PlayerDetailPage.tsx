@@ -39,7 +39,7 @@ import {
 import { postseasonLabel } from "../lib/postseasonLabels";
 import { useParams } from "react-router-dom";
 import { SeasonLink as RouterLink } from "../components/SeasonLink";
-import { LEAGUE_LABELS, ONE_DATA_SEASONS, ONE_SEASONS, compareSeasonLabel, formerSeasonSuffix, isLeagueCompareSeason, leagueSeasonList, useLeague, type League } from "../lib/league";
+import { LEAGUE_SPAN_LABELS, leagueName, leagueNameForSeasons, ONE_DATA_SEASONS, ONE_SEASONS, compareSeasonLabel, formerSeasonSuffix, isLeagueCompareSeason, leagueSeasonList, useLeague, type League } from "../lib/league";
 import { ONE_PLAYER_DETAIL_TAB_REASONS } from "../lib/leagueAvailability";
 import {
   PolarAngleAxis,
@@ -303,30 +303,26 @@ const TAB_LABELS: Record<DetailTab, string> = {
   compare: "比較",
 };
 
-// 「通算成績」「キャリアハイ」のカテゴリ選択。B1（旧B1・B.PREMIER）と B2（旧B2・B.ONE）の合算／B1のみ／B2のみ（506-8章）。
+// 「通算成績」「キャリアハイ」のカテゴリ選択。合算／B1・B.PREMIER／B2・B.ONE（506-8章・507章）。
 // 初めは見ているリーグだけ。B.NEXT は未実装のためスコープ外
 type CareerCategory = Category | "both";
 const CAREER_CATEGORY_OPTIONS: CareerCategory[] = ["both", "premier", "one"];
 const CAREER_CATEGORY_LABELS: Record<CareerCategory, string> = {
-  both: "B1+B2 合算",
-  premier: "B1のみ",
-  one: "B2のみ",
-};
-/** 条件の見出しに出すリーグ名（選択肢の名前とは別。今までどおり B.PREMIER／B2・B.ONE） */
-const CAREER_CATEGORY_CONDITION_LABELS: Record<Category, string> = {
-  premier: "B.PREMIER",
-  one: "B.ONE",
+  both: "合算",
+  premier: LEAGUE_SPAN_LABELS.premier,
+  one: LEAGUE_SPAN_LABELS.one,
 };
 
 /**
- * 通算成績・キャリアハイの条件に出すリーグ名。B.ONE は 2025-26 までが旧B2、2026-27 から B.ONE なので、含まれるシーズンで名前を変える
- * （両方含むなら「B2・B.ONE」）。選択肢のリーグ名（CAREER_CATEGORY_LABELS）は変えない
+ * 通算成績・キャリアハイの条件に出すリーグ名。含まれるシーズンで名前を変える（2025-26 以前だけなら「B1」「B2」、両方含むなら「B1・B.PREMIER」）。
+ * 選択肢のリーグ名（CAREER_CATEGORY_LABELS）は変えない
  */
 function careerCategoryLabel(category: CareerCategory, premierSeasons: readonly string[], oneSeasons: readonly string[]): string {
-  const oneName = oneSeasons.length === 0 ? CAREER_CATEGORY_CONDITION_LABELS.one : [...new Set(oneSeasons.map((s) => (s < "2026-27" ? "B2" : "B.ONE")))].join("・");
+  const premierName = leagueNameForSeasons("premier", premierSeasons);
+  const oneName = leagueNameForSeasons("one", oneSeasons);
   if (category === "one") return oneName;
-  if (category === "premier") return CAREER_CATEGORY_CONDITION_LABELS.premier;
-  return `B1+B2 合算（${CAREER_CATEGORY_CONDITION_LABELS.premier}＋${oneName}）`;
+  if (category === "premier") return premierName;
+  return `合算（${premierName}＋${oneName}）`;
 }
 
 interface PlayerStatDef {
@@ -2124,14 +2120,14 @@ export function PlayerDetailPage({ season }: { season: string }) {
       <>
         <p className="error-message">
           {playerId && playerInOtherLeague
-            ? `この選手は、${LEAGUE_LABELS[league]} の${season}シーズンには出場がありません`
+            ? `この選手は、${leagueName(league, season)} の${season}シーズンには出場がありません`
             : "選手が見つかりませんでした"}
         </p>
         {playerId && playerInOtherLeague && (
           <p>
             {/* もう一方のリーグには出場がある（昇格・降格・移籍した選手） */}
             <Link to={`/players/${playerId}?season=${season}&league=${otherLeague}`}>
-              {LEAGUE_LABELS[otherLeague]} {season}シーズンの成績を見る
+              {leagueName(otherLeague, season)} {season}シーズンの成績を見る
             </Link>
           </p>
         )}
@@ -3552,7 +3548,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
             <p className="error-message">{careerError}</p>
           ) : !careerCountTotals ? (
             <p className="empty-message">
-              {careerCategory === "one" ? "この選手のB2（旧B2・B.ONE）での出場歴はありません" : "通算成績がありません"}
+              {careerCategory === "one" ? "この選手のB2・B.ONE での出場歴はありません" : "通算成績がありません"}
             </p>
           ) : (
             <div className="stat-grid">
@@ -3605,7 +3601,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
             <p className="error-message">{careerError}</p>
           ) : !careerCountTotalsSource || (careerHighs.length === 0 && !careerTotal) ? (
             <p className="empty-message">
-              {careerCategory === "one" ? "この選手のB2（旧B2・B.ONE）での出場歴はありません" : "キャリアハイのデータがありません"}
+              {careerCategory === "one" ? "この選手のB2・B.ONE での出場歴はありません" : "キャリアハイのデータがありません"}
             </p>
           ) : (
             <>

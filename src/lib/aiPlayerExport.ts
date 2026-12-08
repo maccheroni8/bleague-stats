@@ -33,7 +33,7 @@ export function buildPlayerExport(i: PlayerMdInput): PlayerMdOutput {
   const name = normalizePlayerName(p.name);
   const ended = baseDateOf(i);
   const complete = isRegularSeasonComplete({ schedule: i.cur.schedule, summaries: i.cur.summaries });
-  const filename = `${name}_${i.season}${i.league === 'one' ? '_B.ONE' : ''}_選手情報_${TERM_KIND_LABELS[i.term]}${i.opp !== 'all' ? `_${OPPONENT_KIND_FILE_WORDS[i.opp]}` : ''}${i.compare ? '_前季比較' : ''}_${ended}.md`.replace(/[\\/:*?"<>|\s]+/g, '');
+  const filename = `${name}_${i.season}${i.league === 'one' ? `_${i.season < '2026-27' ? 'B2' : 'B.ONE'}` : ''}_選手情報_${TERM_KIND_LABELS[i.term]}${i.opp !== 'all' ? `_${OPPONENT_KIND_FILE_WORDS[i.opp]}` : ''}${i.compare ? '_前季比較' : ''}_${ended}.md`.replace(/[\\/:*?"<>|\s]+/g, '');
   out.push(`# ${name} ${i.season} 選手情報（詳しい版）`, '');
   if (i.compare) {
     const whole = i.term === 'season' && i.opp === 'all';
@@ -68,7 +68,7 @@ function sectionBasic(i: PlayerMdInput, scope: PlayerScope, name: string, ended:
   const reg = i.registrations?.players[p.playerId];
   const rows: string[][] = [
     ['選手', `${name}（選手ID ${p.playerId}）`],
-    ['リーグ', i.league === 'one' ? (i.season >= '2026-27' ? 'B.ONE' : 'B2（B.ONE の前身）') : i.season >= '2026-27' ? 'B.PREMIER' : 'B1（B.PREMIER の前身）'],
+    ['リーグ', i.league === 'one' ? (i.season >= '2026-27' ? 'B.ONE' : 'B2') : i.season >= '2026-27' ? 'B.PREMIER' : 'B1'],
     ['シーズン', `${i.season}${complete ? '' : '（シーズン途中）'}（レギュラーシーズンだけ。ポストシーズンは入れない）`],
     ['チーム', `${teams.join(' → ')}${teams.length > 1 ? '（シーズン途中で移籍）' : ''}`],
     ['ポジション', positionText(p) ?? '-'],
@@ -104,7 +104,7 @@ function careerHistory(i: PlayerMdInput): string[][] {
     const ownBy = ownTeamMap({ summaries: c.summaries, logs: c.logs });
     const ids = [...new Map([...ownBy.values()].map(t => [t.teamId, t.teamName])).values()];
     const g = c.logs.filter(x => x.gameType === 'regular' && x.min > 0).length;
-    return [c.season, c.league === 'one' ? 'B.ONE' : c.season >= '2026-27' ? 'B.PREMIER' : 'B1', ids.join(' → ') || '-', `${g}試合`];
+    return [c.season, c.league === 'one' ? (c.season >= '2026-27' ? 'B.ONE' : 'B2') : c.season >= '2026-27' ? 'B.PREMIER' : 'B1', ids.join(' → ') || '-', `${g}試合`];
   });
 }
 
@@ -189,7 +189,7 @@ function sectionRank(i: PlayerMdInput, p: PlayerSummary, notes: string[]): strin
     });
     out.push(`### ${RANK_CATEGORY_LABEL[cat]}`, '', mdTable(['項目', '順位の向き', '値（平均）', 'リーグ内の順位（掲載基準を満たし、値がある人数中）', ...(cmp ? ['前季全体の値（平均）', '前季全体の順位', '順位の差（今回−前季）'] : [])], body), '');
   }
-  if (!lines.some(l => l.category === 'shooting')) out.push('### Shooting', '', `- 出せません：${i.league === 'one' ? 'B.ONE にはスポーツナビの記録が無い' : 'このシーズンにはシュートタイプの記録が無い（2023-24以降）'}。`, '');
+  if (!lines.some(l => l.category === 'shooting')) out.push('### Shooting', '', `- 出せません：${i.league === 'one' ? 'B2・B.ONE にはスポーツナビの記録が無い' : 'このシーズンにはシュートタイプの記録が無い（2023-24以降）'}。`, '');
   out.push(...sectionRankRecords(i));
   return out;
 }

@@ -974,9 +974,9 @@ const rankOf = (v: string | undefined) => { const m = /（(\d+)位）$/.exec(v ?
         const label = `B.ONE ${season} ${t.teamName} ${kind}・${term}・${opp}`;
         if (md.empty) { check(`${label}: 条件に当てはまる試合が無いときは表を出さず理由だけ書く`, /この条件に当てはまる試合はありません/.test(md.markdown) && !NOT_NUM.test(md.markdown)); continue; }
         check(`${label}: リーグを通して読んでいる（B.PREMIER の置き場所を読まない）`, calls.length > 0 && calls.every(c => c.endsWith(':one')), calls.filter(c => !c.endsWith(':one')).join(','));
-        check(`${label}: スポーツナビの記録を読みに行かない・Shooting・Forced TOV の表が無く理由がある`, !calls.some(c => c.startsWith('yahoo')) && !/^### (Shooting|Forced TOV)/m.test(md.markdown) && /B\.ONE にはスポーツナビの記録が無いため出せない/.test(md.markdown));
-        check(`${label}: リーグ名・NaN 等`, new RegExp(season >= '2026-27' ? '\\|リーグ\\|B\\.ONE（' : '\\|リーグ\\|B2（').test(md.markdown) && !NOT_NUM.test(md.markdown) && !/B\.PREMIER/.test(md.markdown));
-        check(`${label}: ファイル名に B.ONE`, /B\.ONE/.test(md.filename));
+        check(`${label}: スポーツナビの記録を読みに行かない・Shooting・Forced TOV の表が無く理由がある`, !calls.some(c => c.startsWith('yahoo')) && !/^### (Shooting|Forced TOV)/m.test(md.markdown) && /B2・B\.ONE にはスポーツナビの記録が無いため出せない/.test(md.markdown));
+        check(`${label}: リーグ名・NaN 等`, new RegExp(season >= '2026-27' ? '\\|リーグ\\|B\\.ONE（' : '\\|リーグ\\|B2').test(md.markdown) && !NOT_NUM.test(md.markdown) && !/B\.PREMIER/.test(md.markdown));
+        check(`${label}: ファイル名にリーグ名（2025-26 以前は B2）`, (season >= '2026-27' ? /_B\.ONE_/ : /_B2_/).test(md.filename));
       }
     }
   }
@@ -1017,8 +1017,8 @@ const rankOf = (v: string | undefined) => { const m = /（(\d+)位）$/.exec(v ?
     const withPrev = cur.find(t => prevTeams.has(t.teamId))!, noPrev = cur.find(t => !prevTeams.has(t.teamId))!;
     const a = buildDetailedExport(await loadDetailedExport('2026-27', withPrev.teamId, { league: 'one', kind: 'team', term: 'season', opp: 'all', timeSlice: 'game', compare: true }, oneSrc(), now)).markdown;
     const b = buildDetailedExport(await loadDetailedExport('2026-27', noPrev.teamId, { league: 'one', kind: 'team', term: 'season', opp: 'all', timeSlice: 'game', compare: true }, oneSrc(), now)).markdown;
-    check('B.ONE: 前季（旧B2）にいたチームは前季全体と比べる', /前季全体（2025-26・旧B2）/.test(a));
-    check('B.ONE: 前季に B.ONE の記録が無いチームは、その理由を書く', /B\.ONE の前季（旧B2）にこのチームの記録がない/.test(b) && !/前季全体（/.test(b));
+    check('B.ONE: 前季（B2）にいたチームは前季全体と比べる', /前季全体（2025-26・B2）/.test(a));
+    check('B.ONE: 前季に B.ONE の記録が無いチームは、その理由を書く', /B\.ONE の前季（B2）にこのチームの記録がない/.test(b) && !/前季全体（/.test(b));
   }
 }
 

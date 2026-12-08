@@ -19,7 +19,7 @@ import { COMPARE_LABEL, COMPARE_PARAM, buildCompare, compareUnsupportedReason, o
 import { postseasonLabel } from "../lib/postseasonLabels";
 import { isPastSeason } from "../lib/season";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { isFormerOneSeason, useLeague, type League } from "../lib/league";
+import { formerSeasonSuffix, isFormerOneSeason, useLeague, type League } from "../lib/league";
 import {
   ONE_RANKING_FORCED_TOV_REASON,
   ONE_RANKING_SHOOTING_REASON,
@@ -253,7 +253,7 @@ function CompareNotes({
   return (
     <>
       <p className="rule-change-footnote">
-        ※ 前季は{prevSeason}シーズン{league === "one" && isFormerOneSeason(prevSeason) ? "の旧B2" : ""}です。載る{kind === "player" ? "選手" : "チーム"}と並び順は、前シーズン比較を選ばないときと同じです。前季に記録がなく比べられない{kind === "player" ? "選手" : "チーム"}{league === "one" ? `（前季に${isFormerOneSeason(prevSeason) ? "旧B2" : "B.ONE"}にいなかった${kind === "player" ? "選手" : "チーム"}を含む）` : ""}は、前季と差を「-」にしています。差は、表示している値どうしの差です（％の項目は％どうしの差、MINは時間の差）。
+        ※ 前季は{prevSeason}シーズン{formerSeasonSuffix(prevSeason, league)}です。載る{kind === "player" ? "選手" : "チーム"}と並び順は、前シーズン比較を選ばないときと同じです。前季に記録がなく比べられない{kind === "player" ? "選手" : "チーム"}{league === "one" ? `（前季に${isFormerOneSeason(prevSeason) ? "B2" : "B.ONE"}にいなかった${kind === "player" ? "選手" : "チーム"}を含む）` : ""}は、前季と差を「-」にしています。差は、表示している値どうしの差です（％の項目は％どうしの差、MINは時間の差）。
       </p>
       {narrowed && (
         <p className="rule-change-footnote">

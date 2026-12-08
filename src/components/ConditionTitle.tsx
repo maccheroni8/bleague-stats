@@ -1,7 +1,8 @@
 import { Fragment } from "react";
 import { hasClutchTimeLabel, joinLabels, LABEL_SEPARATOR, visibleConditionLabels } from "../lib/conditionLabels";
 import { exportHeadingLines } from "../lib/exportHeading";
-import { LEAGUE_LABELS, leagueScopeLabel, useLeague } from "../lib/league";
+import { headingLeagueLabel, leagueScopeLabel, useLeague } from "../lib/league";
+import { useSearchParams } from "react-router-dom";
 import { titlePhrases } from "../lib/titlePhrases";
 
 /**
@@ -102,7 +103,8 @@ export function ConditionTitle({
   // 初期値のままの項目・カテゴリ名・登録区分は書かない（DESIGN.md 170章）
   const shown = visibleConditionLabels(conditions);
   const league = useLeague();
-  const heading = exportHeadingLines(exportTitle ?? title, LEAGUE_LABELS[league], exportScope, leagueScopeLabel(league, true));
+  const [params] = useSearchParams();
+  const heading = exportHeadingLines(exportTitle ?? title, headingLeagueLabel(league, params.get("season")), exportScope, leagueScopeLabel(league, true));
   const renderConditions = (labels: string[], className: string) => (
     // 幅が足りず折り返すときは、条件ラベルの区切り（／）でだけ折り返す（「試合全/体」のような単語の途中で切らない）
     <p className={className}>
@@ -170,7 +172,8 @@ export function ConditionLine({ conditions }: { conditions: string[] }) {
  */
 export function ExportScopeLine({ scope }: { scope: string }) {
   const league = useLeague();
-  const heading = exportHeadingLines("", LEAGUE_LABELS[league], scope, leagueScopeLabel(league, true));
+  const [params] = useSearchParams();
+  const heading = exportHeadingLines("", headingLeagueLabel(league, params.get("season")), scope, leagueScopeLabel(league, true));
   return (
     <div className="export-only export-heading export-heading-solo">
       <p className="export-heading-scope">{heading.scope}</p>

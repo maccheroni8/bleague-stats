@@ -56,10 +56,10 @@ export default function AiExportDialog({ season, teamId, league, close }: { seas
   return <dialog ref={dialog} className="ai-export-dialog" aria-labelledby="ai-export-title" onClose={close}>
     <div className="ai-export-heading"><h2 id="ai-export-title">AI向けにデータを書き出す</h2><button type="button" onClick={() => dialog.current?.close()}>閉じる</button></div>
     <div className="ai-export-tabs" role="group" aria-label="書き出しの種類">
-      <button type="button" aria-pressed={mode === 'short'} disabled={league === 'one'} title={league === 'one' ? '短い版は、B.ONE ではまだ使えません（今後対応します）。' : undefined} onClick={() => setMode('short')}>短い版</button>
+      <button type="button" aria-pressed={mode === 'short'} disabled={league === 'one'} title={league === 'one' ? '短い版は、B2・B.ONE ではまだ使えません（今後対応します）。' : undefined} onClick={() => setMode('short')}>短い版</button>
       <button type="button" aria-pressed={mode === 'detailed'} onClick={() => setMode('detailed')}>詳しい版</button>
     </div>
-    {league === 'one' && <p className="ai-detailed-hint">短い版は、B.ONE ではまだ使えません（今後対応します）。詳しい版を使えます。</p>}
+    {league === 'one' && <p className="ai-detailed-hint">短い版は、B2・B.ONE ではまだ使えません（今後対応します）。詳しい版を使えます。</p>}
     {mode === 'detailed' && <AiDetailedPanel season={season} teamId={teamId} league={league} />}
     {mode === 'short' && <>
     <p>対象：{season}シーズン・レギュラーシーズン・試合全体。画面の視点・区間・条件は引き継ぎません。</p>

@@ -59,14 +59,14 @@ export function pickBreak(gaps: readonly Gap[], year: number, month: number): Br
 }
 
 /** B.ONE で3タームを選べない理由（画面にも出す） */
-export const ONE_THREE_TERMS_REASON = 'B.ONE は、リーグ共通の中断期間（11月と2月ごろ）を決められないため、3タームを選べません。';
+export const ONE_THREE_TERMS_REASON = 'B2・B.ONE は、リーグ共通の中断期間（11月と2月ごろ）を決められないため、3タームを選べません。';
 export type ThreeTermBreaks = { ok: true; nov: Gap; feb: Gap; novCandidates: Gap[]; febCandidates: Gap[] } | { ok: false; reason: string; nov: BreakPick; feb: BreakPick };
 export function threeTermBreaks(season: string, league: 'premier' | 'one', summaries: readonly GameSummary[], schedule: ScheduleFileExtended): ThreeTermBreaks {
   const y = Number(season.slice(0, 4));
   const gaps = findGaps(leagueRegularDates(summaries, schedule).dates);
   const nov = pickBreak(gaps, y, 11);
   const feb = pickBreak(gaps, y + 1, 2);
-  if (league === 'one') return { ok: false, reason: 'B.ONE は3タームを選べません', nov, feb };
+  if (league === 'one') return { ok: false, reason: 'B2・B.ONE は3タームを選べません', nov, feb };
   if (!nov.gap || !feb.gap) {
     const why = (p: BreakPick, m: string) => (p.gap ? '' : p.reason === 'tie' ? `${m}の中断の候補が同じ長さで複数` : `${m}にかかる中断が見つからない`);
     return { ok: false, reason: [why(nov, '11月'), why(feb, '2月')].filter(Boolean).join('・'), nov, feb };

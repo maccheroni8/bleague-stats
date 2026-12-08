@@ -58,7 +58,7 @@ export const ONE_STANDINGS_TAB_REASONS: Partial<Record<string, string>> = {
 };
 
 /** B.ONE のチームのページで選べない項目の理由（段階3で出す） */
-export const ONE_PERIOD_REASON = "Q別・前後半は、B.ONE ではまだ選べません（今後対応します）。";
+export const ONE_PERIOD_REASON = "Q別・前後半は、B2・B.ONE ではまだ選べません（今後対応します）。";
 /** B.ONE のチームのページ（一覧）で選べないタブ */
 export const ONE_TEAMS_TAB_REASONS: Partial<Record<string, string>> = {
 };
@@ -76,7 +76,7 @@ export const ONE_PLAYER_DETAIL_TAB_REASONS: Partial<Record<string, string>> = {
 export const ONE_RANKING_KIND_REASONS: Partial<Record<string, string>> = {
 };
 /** B.ONE のランキングで選べないカテゴリ・項目の理由 */
-export const ONE_RANKING_SHOOTING_REASON = "Shooting は、B.ONE ではシュートの種類の記録が無いため選べません。";
-export const ONE_RANKING_FORCED_TOV_REASON = "Forced TOV は、B.ONE では強制ターンオーバーの分類の記録が無いため選べません。";
+export const ONE_RANKING_SHOOTING_REASON = "Shooting は、B2・B.ONE ではシュートの種類の記録が無いため選べません。";
+export const ONE_RANKING_FORCED_TOV_REASON = "Forced TOV は、B2・B.ONE では強制ターンオーバーの分類の記録が無いため選べません。";
 /** 掲載基準の「達成可能」を B.ONE で出さない間の理由（日程が60試合に足りないクラブがあるとき） */
 export const ONE_RANKING_ACHIEVABLE_REASON = "「達成可能」は、B.ONE ではクラブの日程が出そろうまで選べません（残り試合数が正しく出せないため）。";

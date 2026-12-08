@@ -118,7 +118,7 @@ export async function loadPlayerExport(season: string, playerId: string, choice:
   if (compare) {
     if (!prevName) prevReason = 'このリーグの最初のシーズンのため、前季がありません。';
     else if (!prevKnown) prevReason = `前季（${prevName}）は、このリーグのデータがまだサイトにありません（${league === 'one' ? 'B.ONE の前身（旧B2）の記録はサイトに入っていません' : '記録がありません'}）。`;
-    else if (!prev) prevReason = `前季（${prevName}）の${league === 'one' ? (prevName! < '2026-27' ? '旧B2（B.ONE の前身）' : 'B.ONE') : (prevName! < '2026-27' ? 'B1（B.PREMIER の前身）' : 'B.PREMIER')}に、この選手の記録がありません（別のリーグにいた、または登録がありませんでした）。`;
+    else if (!prev) prevReason = `前季（${prevName}）の${league === 'one' ? (prevName! < '2026-27' ? 'B2（B.ONE の前身）' : 'B.ONE') : (prevName! < '2026-27' ? 'B1（B.PREMIER の前身）' : 'B.PREMIER')}に、この選手の記録がありません（別のリーグにいた、または登録がありませんでした）。`;
     else if (!prev.logs.some(g => g.gameType === 'regular' && g.min > 0)) prevReason = `前季（${prevName}）は登録されていましたが、レギュラーシーズンの出場がありません。`;
     if (prevReason === null && prev) {
       hooks.onProgress?.('前季の記録を読み込んでいます…');

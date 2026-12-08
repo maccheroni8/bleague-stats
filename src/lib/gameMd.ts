@@ -89,7 +89,7 @@ export function buildGameMd(input: GameMdInput): GameMdOutput {
   const homeName = game.homeTeam.name;
   const awayName = game.awayTeam.name;
   const title = `${homeName} vs ${awayName}`;
-  const filename = `${model.scheduleKey}_${safeName(model.home.shortName)}-${safeName(model.away.shortName)}_${game.season}${input.league === "one" ? "_B.ONE" : ""}_試合情報_${game.date}.md`;
+  const filename = `${model.scheduleKey}_${safeName(model.home.shortName)}-${safeName(model.away.shortName)}_${game.season}${input.league === "one" ? (game.season < "2026-27" ? "_B2" : "_B.ONE") : ""}_試合情報_${game.date}.md`;
 
   out.push(`# ${title}（${game.date}・${game.season}シーズン）試合情報`, "");
   out.push(`> サイトの試合詳細ページ（キースタッツ・ゲームリーダー・出場交代と点差の推移・ショットチャート・オンザコート・ラインナップ・ボックススコア）と同じ計算の数字を、省かずに書き出したものです。数字の書き方はサイトと同じ（割合は小数第2位、分母が0の割合は「-」、時間は分:秒）。ホーム＝${homeName}、アウェイ＝${awayName}。`, "");
@@ -498,7 +498,7 @@ function sectionShots(input: GameMdInput, m: GameImageModel, used: UsedLabels): 
   const yp = input.yahooPbp;
   out.push("### シュートタイプ別の成功/試投（スポーツナビの記録）", "");
   if (!yp) {
-    out.push("- この試合・シーズンにはスポーツナビの記録がないため、シュートタイプ別は出せません（B.PREMIER の2023-24シーズン以降）。", "");
+    out.push("- この試合・シーズンにはスポーツナビの記録がないため、シュートタイプ別は出せません（B1・B.PREMIER の2023-24シーズン以降）。", "");
   } else {
     const byTeam = buildShotTypeBreakdownByTeam(yp.shots);
     const keys = sortShotTypeKeys([...new Set(yp.shots.map((s) => s.shotType).filter((t) => t.length > 0))]);

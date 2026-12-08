@@ -25,7 +25,7 @@ import {
 import { buildTeamConditionDefs } from "../lib/teamConditionItems";
 import { postseasonLabel } from "../lib/postseasonLabels";
 import { Navigate, useLocation } from "react-router-dom";
-import { useLeague, type League } from "../lib/league";
+import { LEAGUE_SPAN_LABELS, useLeague, type League } from "../lib/league";
 import { ONE_RANKING_FORCED_TOV_REASON, ONE_RANKING_SHOOTING_REASON, ONE_TEAMS_TAB_REASONS } from "../lib/leagueAvailability";
 import { SPLIT_CLASSIFICATION_UNAVAILABLE_REASON, splitClassificationBlocked } from "../lib/classificationFilter";
 import { ClassificationNotes } from "../components/ClassificationNotes";
@@ -1848,13 +1848,13 @@ const RECORDS_CATEGORY_LABELS: Record<RecordsCategory, string> = {
   career: "通算成績",
   clubRecord: "クラブレコード",
   seasonSpecial: "1シーズン記録",
-  premierRecord: "B.PREMIER（旧B1）レコード",
+  premierRecord: `${LEAGUE_SPAN_LABELS.premier} レコード`,
   periodRecord: "クォーター別レコード",
 };
 
-/** 記録の種類の名前。B.ONE の「リーグのレコード」は旧B2＋B.ONE の記録（DESIGN.md 506-14章） */
+/** 記録の種類の名前。B.ONE・B2 の「リーグのレコード」は B2＋B.ONE の記録（DESIGN.md 506-14章・507章） */
 function recordsCategoryLabel(category: RecordsCategory, league: League): string {
-  return league === "one" && category === "premierRecord" ? "B.ONE（旧B2）レコード" : RECORDS_CATEGORY_LABELS[category];
+  return league === "one" && category === "premierRecord" ? `${LEAGUE_SPAN_LABELS.one} レコード` : RECORDS_CATEGORY_LABELS[category];
 }
 
 interface RecordsStatOption {

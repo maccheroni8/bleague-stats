@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { buildPlayerExport, type PlayerMdOutput } from '../lib/aiPlayerExport';
 import { loadPlayerExport } from '../lib/aiPlayerExportLoad';
 import { OPPONENT_KIND_LABELS, ONE_THREE_TERMS_REASON, TERM_CHOICES, type OpponentKind, type TermKind } from '../lib/aiExportScope';
-import { LEAGUE_LABELS, type League } from '../lib/league';
+import { leagueName, type League } from '../lib/league';
 import './AiExportDialog.css';
 
 const OPP_CHOICES: OpponentKind[] = ['all', 'atLeast60Latest', 'atLeast60'];
@@ -66,8 +66,8 @@ export default function AiPlayerExportDialog({ season, playerId, league, close }
   return <dialog ref={dialog} className="ai-export-dialog" aria-labelledby="ai-player-export-title" onClose={close}>
     <div className="ai-export-heading"><h2 id="ai-player-export-title">AI向けに選手のデータを書き出す</h2><button type="button" onClick={() => dialog.current?.close()}>閉じる</button></div>
     <div className="ai-detailed">
-      <p>対象：{LEAGUE_LABELS[league]}・{season}シーズン・レギュラーシーズン。基本情報・シーズン成績・リーグ内の順位・シュート・時間帯・チームへの影響・条件別・試合ログ・通算と記録を、AIに渡しやすい形の表で書き出します（「書き出しを作る」を押すと作ります。リーグ全体の記録を読むため、パソコンで数秒、スマホでは30秒ほどかかることがあります）。</p>
-      {league === 'one' && <p className="ai-detailed-hint">B.ONE にはスポーツナビの記録が無いため、シュートタイプとシュートタイプ別の順位は出ません（書き出しにも理由を書きます）。</p>}
+      <p>対象：{leagueName(league, season)}・{season}シーズン・レギュラーシーズン。基本情報・シーズン成績・リーグ内の順位・シュート・時間帯・チームへの影響・条件別・試合ログ・通算と記録を、AIに渡しやすい形の表で書き出します（「書き出しを作る」を押すと作ります。リーグ全体の記録を読むため、パソコンで数秒、スマホでは30秒ほどかかることがあります）。</p>
+      {league === 'one' && <p className="ai-detailed-hint">B2・B.ONE にはスポーツナビの記録が無いため、シュートタイプとシュートタイプ別の順位は出ません（書き出しにも理由を書きます）。</p>}
       <fieldset className="ai-detailed-group"><legend>ターム</legend>
         {TERM_CHOICES.map(c => { const oneNo = league === 'one' && c.kind === 'threeTerms'; return <label key={c.kind}><input type="radio" name="ai-player-term" disabled={!c.available || oneNo} checked={term === c.kind} onChange={() => setTerm(c.kind)} />{c.label}</label>; })}
         {league === 'one' && <p className="ai-detailed-hint">{ONE_THREE_TERMS_REASON}</p>}

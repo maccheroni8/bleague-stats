@@ -123,10 +123,10 @@ export function compareUnsupportedReason(input: CompareSupportInput): string | n
 export function oneCompareReason(league: "premier" | "one", prev: string | null, splitClassSelected: boolean): string | null {
   if (league !== "one" || prev === null) return null;
   if (!ONE_DATA_SEASONS.includes(prev)) {
-    return `${prev}の旧B2の記録はまだサイトに入っていないため、${COMPARE_LABEL}は選べません。`;
+    return `${prev}のB2の記録はまだサイトに入っていないため、${COMPARE_LABEL}は選べません。`;
   }
   if (splitClassSelected && isFormerOneSeason(prev)) {
-    return `前のシーズン（${prev}・旧B2）は外国籍・帰化・アジア特別枠を分けて確かめていないため、分けた区分では前シーズンと比べられません。「日本人」か「外国籍・帰化・アジア」を選んでください。`;
+    return `前のシーズン（${prev}・B2）は外国籍・帰化・アジア特別枠を分けて確かめていないため、分けた区分では前シーズンと比べられません。「日本人」か「外国籍・帰化・アジア」を選んでください。`;
   }
   return null;
 }

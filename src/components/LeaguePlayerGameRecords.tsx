@@ -33,7 +33,7 @@ export function LeaguePlayerGameRecords({ categoryAxis }: { categoryAxis: Filter
   return (
     <div>
       <FilterBar simple stateKey="players:records:league" axes={[categoryAxis, gameTypeAxis(gameType, setGameType, null)]} />
-      <ConditionTitle title={`歴代記録 ${leagueScopeLabel(league, true)}レコード：1試合の記録`} conditions={composeLabels(gameTypeLabels(gameType, null))} />
+      <ConditionTitle title={`歴代記録 ${leagueScopeLabel(league, true)} レコード：1試合の記録`} conditions={composeLabels(gameTypeLabels(gameType, null))} />
       {loading ? (
         <p className="loading">読み込み中...</p>
       ) : records.length === 0 ? (

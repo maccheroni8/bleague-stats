@@ -13,7 +13,7 @@ export interface ExportHeadingLines {
   name: string;
 }
 
-/** リーグ名と範囲をつなぐ。「B.PREMIER（旧B1）」のように括弧で終わるときは空白を入れない（「B.PREMIER（旧B1）通算」） */
+/** リーグ名と範囲をつなぐ。括弧で終わる名前のときは空白を入れない */
 function joinScope(label: string, range: string): string {
   return label.endsWith("）") ? `${label}${range}` : `${label} ${range}`;
 }
@@ -24,11 +24,12 @@ export function isMultiSeasonScope(scope: string): boolean {
 }
 
 /**
- * leagueLabel は「B.PREMIER」、formerLabel は「B.PREMIER（旧B1）」（league.ts の leagueScopeLabel(league, true)）。
- * 範囲が通算・歴代のときだけ formerLabel を使う（省略時は leagueLabel のまま）
+ * leagueLabel は「B.PREMIER」「B1」（範囲を受け取って季に合わせて決める関数でもよい。league.ts の headingLeagueLabel）、
+ * formerLabel は「B1・B.PREMIER」（league.ts の leagueScopeLabel(league, true)）。範囲が通算・歴代のときだけ formerLabel を使う（省略時は leagueLabel のまま）
  */
-export function exportHeadingLines(title: string, leagueLabel: string, scope?: string, formerLabel?: string): ExportHeadingLines {
-  const labelFor = (range: string) => (formerLabel && isMultiSeasonScope(range) ? formerLabel : leagueLabel);
+export function exportHeadingLines(title: string, leagueLabel: string | ((range?: string) => string), scope?: string, formerLabel?: string): ExportHeadingLines {
+  const baseLabel = typeof leagueLabel === "function" ? leagueLabel : () => leagueLabel;
+  const labelFor = (range: string) => (formerLabel && isMultiSeasonScope(range) ? formerLabel : baseLabel(range));
   if (scope) {
     // 見出しの先頭に同じ範囲が書いてあるとき（「2026-27シーズン 順位表」）は、範囲を2行目から外す
     const rest = title.startsWith(`${scope} `) ? title.slice(scope.length + 1) : title;
@@ -36,7 +37,7 @@ export function exportHeadingLines(title: string, leagueLabel: string, scope?: s
   }
   const m = SCOPE_PATTERN.exec(title);
   if (m) return { scope: joinScope(labelFor(m[1]!), m[1]!), name: m[2]! };
-  return { scope: leagueLabel, name: title };
+  return { scope: baseLabel(), name: title };
 }
 
 /** 比較の範囲（比べている枠のシーズン。1つなら「2026-27シーズン」、複数なら古い順に「2024-25・2026-27シーズン」） */

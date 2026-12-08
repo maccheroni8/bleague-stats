@@ -11,7 +11,7 @@ import { GlossaryNote } from "../components/GlossaryNote";
 import { EMPTY_TEAM_SEASON_MISC, sumTeamSeasonMisc, type TeamSeasonMiscTotals } from "../../shared/teamSeasonMisc";
 import { postseasonLabel } from "../lib/postseasonLabels";
 import { useParams } from "react-router-dom";
-import { LEAGUE_LABELS, ONE_DATA_SEASONS, ONE_SEASONS, compareSeasonLabel, formerSeasonSuffix, isLeagueCompareSeason, leagueSeasonList, useLeague, type League } from "../lib/league";
+import { leagueName, leagueNameForSeasons, ONE_DATA_SEASONS, ONE_SEASONS, compareSeasonLabel, formerSeasonSuffix, isLeagueCompareSeason, leagueSeasonList, useLeague, type League } from "../lib/league";
 import { seasonRuleFor } from "../../shared/seasonRules";
 import { opponentDivisionChoices } from "../lib/divisionGroups";
 import { buildTeamSituationGroupDefs, opponentDivisionRows, type TeamSituationGroupDef as TeamSituationalGroupDef } from "../lib/teamSituationGroups";
@@ -1840,7 +1840,7 @@ function OtherLeagueSeasonLinks({
   if (seasons.length === 0) return null;
   return (
     <p className="page-subtitle other-league-seasons">
-      {LEAGUE_LABELS[other]}では：
+      {leagueNameForSeasons(other, seasons)}では：
       {seasons.map((s, i) => (
         <span key={s}>
           {i > 0 && "　"}
@@ -3538,7 +3538,7 @@ export function TeamDetailPage({ season }: { season: string }) {
   if (!team) {
     return (
       <div>
-        <p className="error-message">{league === "one" ? "このクラブは、B.ONE のこのシーズンにはいません" : "チームが見つかりませんでした"}</p>
+        <p className="error-message">{league === "one" ? `このクラブは、${leagueName(league, season)} のこのシーズンにはいません` : "チームが見つかりませんでした"}</p>
         {teamId && <OtherLeagueSeasonLinks teamId={teamId} league={league} divisionHistory={divisionHistory} />}
       </div>
     );

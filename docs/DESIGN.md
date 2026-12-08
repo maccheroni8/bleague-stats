@@ -18152,3 +18152,39 @@ B.LEAGUE 公式の用語集（bleague.jp/glossary）の書き方に合わせる�
 - **順位表・推移のワイルドカード**: 旧B2 の季は2月の中断が無い季が多い（B2 の日程に2月の10日以上の空きがあるのは 2017-18 だけ）ので、中断が無い季はワイルドカード順位表・ワイルドカードの推移を「2月15日以降の最初の試合日」から出す（`StandingsPage.tsx` の `formerOneCutoff`。B.ONE の旧B2 の季だけ。推移の条件の行は「2月15日以降」）。歴代王者の地区優勝の名前は、名称の履歴に無いクラブ（香川・熊本など）をその季のチームの一覧の名前で出す（`leagueTeamDisplayName` も B.ONE の今のクラブの名称を引く）。
 - **旧B2 の季のルーキー**（`aggregate-rookie-eligibility.ts`）: 2025-26 以前の B.ONE は、B.PREMIER の旧B1 と同じ判定（`judgeRookie`）を旧B2 の在籍季（`data/one/player-careers.json`）で行う。2026-27 以降は今までどおり台帳（486章）の選手だけ。判定できない選手は `rookie-eligibility.json` の `oneUndeterminable`。所属履歴が無くて判定できなかった選手は、`npm run scrape:club-history -- --one-undeterminable`（手で1回）で選手ページの所属履歴を取った。
 - **時間**: 季をまたぐ B.ONE の集計はデプロイのたびに約12秒（チーム歴代記録1.3秒・キャリア0.8秒・個人歴代記録1.8秒・1試合の記録4.8秒・最強ラインナップ3.3秒。手元の build:data 全体 238秒のうち）。
+
+## 507. 過去の季の呼び名を B1・B2 にそろえる（2026-12-08。**画面だけの変更でキー不変**。allKey `174dd682e01368a2368c5cb2406873ad` のまま）
+
+ユーザーの決定（2026-12-08）: 2016-17〜2025-26 の季は、サイト全体で「B.PREMIER」「旧B1」→「B1」、「B.ONE」「旧B2」→「B2」と呼ぶ。データの置き場所・集計のリーグの区分（premier／one）は変えない。
+
+- **リーグの選択肢は4つ**（ヘッダー。`src/lib/league.ts` の `LeagueView`〔`premier`・`one`・`b1`・`b2`〕・`LEAGUE_VIEW_LABELS`）。B.PREMIER・B.ONE は 2026-27 から、B1・B2 は 2016-17〜2025-26 の季だけをシーズンの選択肢に出す（`viewSeasonEntries`）。季の後ろの「（旧B1）」「（旧B2）」は消した。
+- **URL は今までどおり `league`（premier／one）と `season` だけ**。選択肢はその2つから決まる（`leagueViewOf`）ので、前の形の URL（league を書かない B.PREMIER の 2018-19 など）はそのまま B1 の同じ季として開く。`league=b2` も B.ONE のデータとして読む（`leagueFromParams`）。
+- **切り替え**（`leagueSwitchUrl` の4つ目の引数は選択肢）: 同じ季があればそのまま（B1 2018-19 → B2 は 2018-19）、無ければその選択肢の一番新しい季（B1 2018-19 → B.PREMIER は 2026-27、B.PREMIER → B1 は 2025-26。`latestViewSeason`）。チーム詳細は一覧へ、試合詳細は日程へ移るのは今までどおり。
+- **呼び名の決め方は league.ts の1か所**: 1つの季は `leagueName(league, season)`（B1／B.PREMIER／B2／B.ONE）、季をまたぐ記録は `LEAGUE_SPAN_LABELS`（「B1・B.PREMIER」「B2・B.ONE」。`leagueScopeLabel(league, true)` も同じ）、季が複数並ぶ所は `leagueNameForSeasons`（同じ時代ならその名前、両方なら「B1・B.PREMIER」）、画面の季の名前は `useLeagueName()`、保存画像の見出しの1行目は `headingLeagueLabel`（範囲の季から決める。`exportHeadingLines` は関数も受け取る）、比較の季の札は `formerSeasonSuffix`（2025-26 以前は「（B1）」「（B2）」）。
+- **季をまたぐ記録**（歴代・通算・クラブレコード・歴代王者・歴代アワード・最強ラインナップ）は今までの数え方のまま（B1＋B.PREMIER、B2＋B.ONE）。B1 と B.PREMIER のどちらを選んでも同じ中身（読むファイルは league で決まる）。見出しは「B1・B.PREMIER レコード」「B2・B.ONE レコード」。
+- **個人詳細の通算成績・キャリアハイ**の切り替えは「合算／B1・B.PREMIER／B2・B.ONE」。条件の行は含まれる季で「B1」「B1・B.PREMIER」など（`careerCategoryLabel`）。
+- **比較タブ**は B.PREMIER のチーム・選手でも B1 の季を選べるまま、季に「（B1）」（B.ONE と B2 も同じ）。
+- **リーグのロゴ**: サイトにあるリーグのロゴは B.LEAGUE のロゴ（季で 2016-24・10周年・2026- の3つ。`leagueLogo.ts`）だけで、B1・B2 ごとのロゴは無い（公式も B1・B2 で別のロゴを使っていない）。季に合わせる仕組みは前からあるので変えていない。
+- **ページのタイトル**（`<title>`）は「B.LEAGUE Stats」だけでリーグ名を含まないので変えていない。
+
+### 507-1. 呼び名が出る場所の一覧（季で変える所）
+
+| 場所 | 前 | 後 |
+|---|---|---|
+| ヘッダーのリーグ・シーズンの選択肢（`App.tsx`） | B.PREMIER／B.ONE、季に「（旧B2）」 | B.PREMIER／B.ONE／B1／B2、季の札なし |
+| ホームの副題（`HomePage.tsx`） | B.PREMIER 2018-19シーズン | B1 2018-19シーズン |
+| 保存画像の見出しの1行目（`ConditionTitle.tsx`・`ExportScopeLine`・`TrendVideoSaver.tsx`） | B.PREMIER 2018-19シーズン／B.PREMIER（旧B1）歴代 | B1 2018-19シーズン／B1・B.PREMIER 歴代（比較で季が両方なら B1・B.PREMIER） |
+| 保存画像・動画のファイル名の先頭（`ExportImageButton.tsx`・`TrendVideoSaver.tsx`） | B.PREMIER_… | B1_…（画面の季） |
+| 試合詳細の md・画像6枚のリーグ名（`GameDetailPage.tsx`）・md のファイル名（`gameMd.ts`） | B.ONE／_B.ONE | 季で B2／_B2 |
+| チーム詳細・選手詳細の md（`aiDetailedExport.ts`・`aiPlayerExport.ts`・`AiDetailedPanel`・`AiPlayerExportDialog`） | 対象：B.ONE・2018-19、_B.ONE、「B2（B.ONE の前身）」「旧B2」 | 対象：B2・2018-19、_B2、「B2」 |
+| チーム一覧・選手一覧の記録のカテゴリ、歴代の1試合の記録の見出し | B.PREMIER（旧B1）レコード／B.ONE（旧B2）レコード | B1・B.PREMIER レコード／B2・B.ONE レコード |
+| チーム詳細の「もう一方のリーグでは：」（`TeamDetailPage.tsx`） | B.ONEでは： | 含まれる季で B2では：／B2・B.ONEでは： |
+| チーム詳細・選手詳細の「このリーグのこの季にはいない」 | B.ONE のこのシーズン | B2 のこのシーズン |
+| 個人詳細の通算成績・キャリアハイの切り替え | B1+B2 合算／B1のみ／B2のみ | 合算／B1・B.PREMIER／B2・B.ONE |
+| 比較の季の札（比較ページ・比較タブ・記録の季の選択） | 2025-26シーズン（旧B2）、B.PREMIER の B1 の季は札なし | 2025-26シーズン（B1）／（B2） |
+| ランキングの前季比較の注記（`RankingsPage.tsx`）・前季比較の理由（`seasonCompare.ts`） | の旧B2／旧B2 | （B1）（B2）／B2 |
+| ルーキーの注記（`rookieFilter.ts`） | 旧B2…B.PREMIER（旧B1） | B2…B1 |
+| 理由の文（Shooting・Forced TOV・Q別・3ターム・短い版・スポーツナビの記録。`leagueAvailability.ts` ほか） | B.ONE では | B2・B.ONE では（B2 の季にも当てはまるため） |
+| 用語集（比較・B.ONE のランキング・レコード・最強ラインナップ・キャリアの賞） | 旧B1・旧B2・B1（B.PREMIER）、古くなった「B.ONE ではまだ見られません」 | B1・B.PREMIER／B2・B.ONE、今の状態に書き直し |
+
+変えていない所: 2026-27 だけの話（on4 は B.PREMIER の2026-27だけ・B.ONE の達成可能・年間スケジュール・マジックナンバー・現役の名簿・「36勝まで」）、チーム名の下の「現在の所属カテゴリ」（今の所属）、個人賞の札（すでに B2／B.ONE）、`shared/gameType.ts` などキー対象のファイル。検証は `validate:league-wiring`（切り替え・呼び名・見出し）・`validate:ai-export-detailed`・`validate:season-compare` を新しい呼び名に直した。
