@@ -17,7 +17,7 @@ import { GlossaryNote } from "../components/GlossaryNote";
 import { postseasonLabel } from "../lib/postseasonLabels";
 import { Navigate, useLocation } from "react-router-dom";
 import { SeasonLink as Link } from "../components/SeasonLink";
-import { useLeague, type League } from "../lib/league";
+import { leagueScopeLabel, useLeague, type League } from "../lib/league";
 import { ONE_PLAYERS_TAB_REASONS } from "../lib/leagueAvailability";
 import { legacyPlayerRecordsTarget } from "../lib/legacyRecordsUrl";
 import {
@@ -263,8 +263,6 @@ export function PlayersListPage({ season }: { season: string }) {
               setTab(t);
             }}
             type="button"
-            disabled={league === "one" && !!ONE_PLAYERS_TAB_REASONS[t]}
-            title={league === "one" ? ONE_PLAYERS_TAB_REASONS[t] : undefined}
           >
             {OUTER_TAB_LABELS[t]}
           </button>
@@ -720,8 +718,8 @@ function buildPlayerListConditionDefs(opts: {
   const pick = (r: PlayerRow) => r.player;
   defs.push(
     ...mapConditionDefs(playerProfileConditionDefs(season), pick),
-    // 通算の項目は B.PREMIER の通算成績（player-careers.json）から出すので、B.ONE では出さない
-    ...(league === "premier" ? mapConditionDefs(playerCareerConditionDefs(careerOf), pick) : []),
+    // 通算の項目はそのリーグの通算成績（player-careers.json。B.ONE は旧B2＋B.ONE）から出す
+    ...mapConditionDefs(playerCareerConditionDefs(careerOf), pick),
   );
   return defs;
 }
@@ -858,11 +856,11 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
   const conditionKeys = activeStatConditionKeys(statConditions);
   // Misc・Scoringのタブにしかない項目は、選手の試合ログから出す（読み込みが要る）
   const conditionNeedsLogs = conditionKeys.some((k) => playerListKeysNeedingLogs(recompute, foulSplit).has(k));
-  // 通算の項目（player-careers.json）は B.PREMIER だけ
-  const conditionNeedsCareers = league === "premier" && conditionKeys.some((k) => k.startsWith(CAREER_CONDITION_KEY_PREFIX));
+  // 通算の項目（player-careers.json）。B.ONE は旧B2＋B.ONE の経歴（data/one/。DESIGN.md 506-14章）
+  const conditionNeedsCareers = conditionKeys.some((k) => k.startsWith(CAREER_CONDITION_KEY_PREFIX));
   const { data: careers, loading: careersLoading } = useJsonData(
-    () => (conditionNeedsCareers ? fetchPlayerCareers() : Promise.resolve(null)),
-    [conditionNeedsCareers],
+    () => (conditionNeedsCareers ? fetchPlayerCareers(league) : Promise.resolve(null)),
+    [conditionNeedsCareers, league],
   );
 
   const [gameLogs, setGameLogs] = useState<Map<string, PlayerGameLog[]> | null>(null);
@@ -1679,13 +1677,14 @@ const PLAYER_RECORDS_CATEGORY_PARAM = enumParam<"career" | "premier">("cat", ["c
 
 /** 範囲「歴代」。カテゴリ: 通算成績（全選手の通算の順位）／B.PREMIER（旧B1）レコード（全シーズンの1試合の記録。DESIGN.md 188章） */
 function LeaguePlayerRecordsTab() {
+  const league = useLeague();
   const [category, setCategory] = useUrlState(PLAYER_RECORDS_CATEGORY_PARAM, "career");
   const categoryAxis = simpleSelectAxis({
     id: "playerRecordsCategory",
     label: "カテゴリ",
     options: [
       { value: "career", label: "通算成績" },
-      { value: "premier", label: "B.PREMIER（旧B1）レコード" },
+      { value: "premier", label: `${leagueScopeLabel(league, true)}レコード` },
     ],
     value: category,
     defaultValue: "career",
@@ -1695,7 +1694,8 @@ function LeaguePlayerRecordsTab() {
 }
 
 function LeaguePlayerCareerRecords({ categoryAxis }: { categoryAxis: FilterAxis }) {
-  const { data: file, loading } = useJsonData(() => fetchLeaguePlayerCareerTop(), []);
+  const league = useLeague();
+  const { data: file, loading } = useJsonData(() => fetchLeaguePlayerCareerTop(league), [league]);
 
   const [venue, setVenue] = useUrlState(VENUE_PARAM, "total");
   const [gameType, setGameType] = useUrlState(GAME_TYPE_PARAM, "regular");
@@ -1845,7 +1845,9 @@ function awardLabel(name: string, category: string | undefined): string {
 }
 
 function PlayerAwardsTimelineTab() {
-  const { data: awards, loading: awardsLoading, error: awardsError } = useJsonData(() => fetchPlayerAwards(), []);
+  const league = useLeague();
+  // B.ONE は旧B2＋B.ONE の個人賞（data/one/player-awards.json。DESIGN.md 506-14章）
+  const { data: awards, loading: awardsLoading, error: awardsError } = useJsonData(() => fetchPlayerAwards(league), [league]);
   const { data: playersMaster } = useJsonData(() => fetchPlayersMaster(), []);
   const playersMasterById = useMemo(
     () => new Map((playersMaster ?? []).map((p) => [p.playerId, p])),
@@ -1872,7 +1874,7 @@ function PlayerAwardsTimelineTab() {
     Promise.all(
       seasonsDesc.map(async (s): Promise<readonly [string, PlayerSummary[]]> => {
         try {
-          return [s, await fetchPlayers(s, "premier")] as const;
+          return [s, await fetchPlayers(s, league)] as const;
         } catch {
           return [s, []] as const;
         }
@@ -1887,7 +1889,7 @@ function PlayerAwardsTimelineTab() {
     return () => {
       cancelled = true;
     };
-  }, [seasonsDesc]);
+  }, [seasonsDesc, league]);
 
   if (awardsLoading) return <p className="loading">読み込み中...</p>;
   if (awardsError) return <p className="error-message">{awardsError}</p>;

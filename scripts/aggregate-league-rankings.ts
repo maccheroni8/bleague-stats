@@ -16,6 +16,9 @@
 import path from "node:path";
 import { existsSync, readdirSync } from "node:fs";
 import { DATA_DIR, readJson, writeJsonIfChanged } from "./lib/storage.ts";
+import { crossCategory, crossDirOf, crossSeasons, seasonDirOf } from "./lib/crossLeague.ts";
+
+const CATEGORY = crossCategory();
 import { filterByGameType } from "../shared/gameType.ts";
 import { currentSeason } from "./lib/season.ts";
 import { CHECKED_LATEST_SEASONS, SHORTENED_REGULAR_SEASONS, isRegularSeasonComplete } from "../shared/regularSeasonComplete.ts";
@@ -48,10 +51,7 @@ const SEASON_DIR_PATTERN = /^\d{4}-\d{2}$/;
 const GAME_TYPES: LeagueRankingGameType[] = ["regular", "playoff", "both"];
 
 function listSeasonDirs(): string[] {
-  return readdirSync(DATA_DIR, { withFileTypes: true })
-    .filter((e) => e.isDirectory() && SEASON_DIR_PATTERN.test(e.name))
-    .map((e) => e.name)
-    .sort();
+  return crossSeasons(CATEGORY);
 }
 
 interface TeamSeasonLogs {
@@ -70,7 +70,7 @@ interface TeamSeasonLogs {
 async function loadCareerDataByTeam(): Promise<Map<string, TeamSeasonLogs[]>> {
   const byTeam = new Map<string, TeamSeasonLogs[]>();
   for (const season of listSeasonDirs()) {
-    const dir = path.join(DATA_DIR, season, "team-games");
+    const dir = path.join(seasonDirOf(season, CATEGORY), "team-games");
     if (!existsSync(dir)) continue;
     const files = readdirSync(dir).filter((f) => f.endsWith(".json.gz"));
     for (const file of files) {
@@ -94,7 +94,7 @@ async function loadCareerDataByTeam(): Promise<Map<string, TeamSeasonLogs[]>> {
 async function loadResultOnlyBySeason(seasons: string[]): Promise<Map<string, ResultOnlyGameEntry[]>> {
   const out = new Map<string, ResultOnlyGameEntry[]>();
   for (const season of seasons) {
-    const schedule = await readJson<ScheduleFileExtended>(path.join(DATA_DIR, season, "schedule.json"));
+    const schedule = await readJson<ScheduleFileExtended>(path.join(seasonDirOf(season, CATEGORY), "schedule.json"));
     out.set(season, schedule?.resultOnlyGames ?? []);
   }
   return out;
@@ -109,8 +109,8 @@ async function loadCompletedRegularSeasons(seasons: string[]): Promise<Set<strin
   const checked = sorted.slice(-CHECKED_LATEST_SEASONS);
   const completed = new Set(sorted.slice(0, -CHECKED_LATEST_SEASONS));
   for (const season of checked) {
-    const schedule = await readJson<ScheduleFileExtended>(path.join(DATA_DIR, season, "schedule.json"));
-    const summaries = await readJson<GameSummary[]>(path.join(DATA_DIR, season, "games-summary.json"));
+    const schedule = await readJson<ScheduleFileExtended>(path.join(seasonDirOf(season, CATEGORY), "schedule.json"));
+    const summaries = await readJson<GameSummary[]>(path.join(seasonDirOf(season, CATEGORY), "games-summary.json"));
     if (schedule && summaries && isRegularSeasonComplete({ schedule, summaries })) completed.add(season);
   }
   return completed;
@@ -650,7 +650,7 @@ async function main() {
   };
 
   // 作った時刻以外が前回と同じなら書き換えない（夜間実行で変化の無い日にコミット・デプロイを起こさない。DESIGN.md 143-4）
-  const changed = await writeJsonIfChanged(path.join(DATA_DIR, "league-team-rankings.json"), file as unknown as Record<string, unknown>);
+  const changed = await writeJsonIfChanged(path.join(crossDirOf(CATEGORY), "league-team-rankings.json"), file as unknown as Record<string, unknown>);
   if (!changed) {
     console.log("\n内容に変化が無いため、data/league-team-rankings.jsonは書き換えませんでした");
     return;

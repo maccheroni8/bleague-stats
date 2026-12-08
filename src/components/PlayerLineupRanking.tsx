@@ -165,14 +165,14 @@ export function PlayerLineupRanking({ season, teamColors }: { season: string; te
   const shareCodec = useMemo(() => lineupShareParam(unit), [unit]);
   const [sharePct, setSharePct] = useUrlState(shareCodec, LINEUP_SHARE_DEFAULT[unit]);
   const league = useLeague();
-  // B.ONE は通算（全シーズン）が無いので、シーズンだけ（URL に通算と書いてあっても、そのシーズンで出す）
-  const allTime = league === "one" ? false : range === "career";
+  // B.ONE の通算は旧B2＋B.ONE の季（DESIGN.md 506-14章）
+  const allTime = range === "career";
   // 現役の絞り込みは通算だけ（過去の選手が混ざる範囲）
   const activeOn = allTime && activeParam === "active";
   const seasonForTitle = allTime ? null : season;
   const supported = allTime || lineupSeasonSupported(season);
 
-  const { data: careerSeasons, error: careerError } = useJsonData<string[] | null>(() => (allTime ? lineupCareerSeasons() : Promise.resolve(null)), [allTime]);
+  const { data: careerSeasons, error: careerError } = useJsonData<string[] | null>(() => (allTime ? lineupCareerSeasons(league) : Promise.resolve(null)), [allTime, league]);
   // 分けた区分を選べないシーズン（388章から無い）で選んでいるときは、表の代わりに理由を出す。通算で分けた区分は記録のあるシーズン（全シーズン）を読む
   const classBlocked = splitClassificationBlocked(group, allTime ? null : season);
   const splitGroup = splitSeasonsOnly(group);

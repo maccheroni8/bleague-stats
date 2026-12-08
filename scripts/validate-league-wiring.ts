@@ -357,6 +357,7 @@ const S = "2026-27";
 type AnyFn = (...args: unknown[]) => Promise<unknown>;
 const dataFns = Object.entries(data).filter(([name, fn]) => typeof fn === "function" && name.startsWith("fetch")) as [string, AnyFn][];
 let dataChecked = 0;
+let crossChecked = 0;
 for (const [name, fn] of dataFns) {
   const i = leagueFns.get(name);
   if (i === undefined || i < 0) continue;
@@ -365,10 +366,24 @@ for (const [name, fn] of dataFns) {
   while (args.length < i) args.push("1");
   const one = await urlsOf(() => fn(...args, "one"));
   const premier = await urlsOf(() => fn(...args));
+  // 季をまたぐファイル（通算・歴代・個人賞など。506-14章）は、B.ONE は data/one/、B.PREMIER は data/ 直下（one/ を含まない）を読む
+  const isCross = premier.length > 0 && premier.every((u) => !u.includes(`/data/${S}/`));
+  // fetchLeagueSeasons は、両リーグ共通の収録シーズンの一覧（data/seasons.json）を読んでリーグの季に絞る（leagueSeasonList）ので、置き場所は分けない
+  if (isCross && name === "fetchLeagueSeasons") {
+    crossChecked++;
+    check(one.length > 0 && one.every((u) => u.endsWith("/data/seasons.json.gz") || u.endsWith("/data/seasons.json")), `${name}(…, "one") が収録シーズンの一覧を読んでいない: ${one.join(", ")}`);
+    continue;
+  }
+  if (isCross) {
+    crossChecked++;
+    check(one.length > 0 && one.every((u) => u.includes("/data/one/")), `${name}(…, "one") が data/one/ を読んでいない: ${one.join(", ")}`);
+    check(premier.every((u) => !u.includes("/one/")), `${name}(…) が B.ONE の置き場所を読んでいる: ${premier.join(", ")}`);
+    continue;
+  }
   check(one.length > 0 && one.every((u) => u.includes(`/data/${S}/one/`)), `${name}(…, "one") が data/${S}/one/ を読んでいない: ${one.join(", ")}`);
   check(premier.length > 0 && premier.every((u) => u.includes(`/data/${S}/`) && !u.includes(`/data/${S}/one/`)), `${name}(…) が data/${S}/ を読んでいない: ${premier.join(", ")}`);
 }
-console.log(`  data.ts の ${dataChecked}関数`);
+console.log(`  data.ts の ${dataChecked}関数（うち季をまたぐファイル ${crossChecked}関数）`);
 {
   const one = await urlsOf(() => allTimeBaseDate("regular", "one"));
   check(one.length > 0 && one.every((u) => u.includes("/one/")), `allTimeBaseDate（B.ONE）が B.ONE の置き場所だけを読んでいない: ${one.join(", ")}`);
@@ -481,12 +496,13 @@ console.log("9. ランキング（B.ONE のシーズン成績・1試合記録）
   check(ONE_PAGE_AVAILABILITY.rankings.ready === true, "B.ONE でランキングが見られるページになっていない");
   // ランキングの種類の一覧のうち、シーズン成績・1試合記録以外は、B.ONE で選べない理由を持つ
   // B.ONE で見られるランキングの種類（段階1: シーズン成績・1試合記録、段階2-A: 勝負所・アシストペア・達成記録・On/Off。いずれもシーズンだけ）
-  const ONE_READY_KINDS = ["season", "game", "clutch", "assistPair", "threshold", "lineup"];
+  // 506-14章: 旧B2 の季をまたぐ集計を足して、通算記録・1シーズン記録・観客動員も選べる（すべての種類）
+  const ONE_READY_KINDS = ["season", "game", "clutch", "assistPair", "threshold", "lineup", "career", "special", "attendance"];
   const kinds = /const RANKING_KIND_PARAM = enumParam<RankingKind>\("k", \[([^\]]+)\]/.exec(text)?.[1]?.match(/"(\w+)"/g)?.map((v) => v.replace(/"/g, "")) ?? [];
   check(kinds.length >= 9, `ランキングの種類の一覧を読めない（${kinds.join(",")}）`);
   for (const k of kinds) {
     if (ONE_READY_KINDS.includes(k)) check(!ONE_RANKING_KIND_REASONS[k], `${k} は B.ONE で見られるのに選べない理由がある`);
-    else check(!!ONE_RANKING_KIND_REASONS[k], `ランキングの種類 ${k} が B.ONE で選べない理由を持っていない`);
+    else check(false, `ランキングの種類 ${k} が B.ONE で見られる種類の一覧に無い`);
   }
   // 画面の区画は、リーグを受けて、リーグが変わったら作り直す（同じシーズンでリーグだけ変えても別のリーグの値が残らない）
   for (const section of ["TeamRankingSection", "PlayerRankingSection"]) {
@@ -505,22 +521,22 @@ console.log("9. ランキング（B.ONE のシーズン成績・1試合記録）
   const allTimeCalls = allTimeText.match(/use(Player|Team)SeasonRanking\(/g)?.length ?? 0;
   const allTimeWithLeague = allTimeText.match(/use(?:Player|Team)SeasonRanking\([^;]*\{ league(?:, foulIndex)? \}\)/g)?.length ?? 0;
   check(allTimeCalls === 2 && allTimeWithLeague === 2, `歴代: 集計フックの呼び出し ${allTimeCalls}か所のうち、リーグを渡しているのは ${allTimeWithLeague}か所`);
-  // 段階2-A: 勝負所・アシストペア・達成記録・On/Off も、範囲は B.ONE ではシーズンだけ（通算・歴代・1試合〔歴代〕は選べない）。区画はリーグで作り直す
+  // 段階2-A: 勝負所・アシストペア・達成記録・On/Off。区画はリーグで作り直す。506-14章で旧B2 の季をまたぐ集計を足し、範囲（通算・歴代）も B.ONE で選べる
   for (const comp of ["PlayerClutchRanking", "AssistPairRanking", "PlayerThresholdRanking", "PlayerLineupRanking"]) {
     check(new RegExp(`<${comp}\\s+key=\\{`).test(text), `${comp} にリーグの鍵（key）が渡っていない`);
   }
-  check(/league === "one" \? "season" : urlScope/.test(sources.get("src/components/PlayerClutchRanking.tsx")!.getFullText()), "勝負所: B.ONE の範囲がシーズンに固定されていない");
-  check(/league === "one" \? "season" : urlUnit/.test(sources.get("src/components/AssistPairRanking.tsx")!.getFullText()), "アシストペア: B.ONE の範囲がシーズンに固定されていない");
-  check(/league === "one" \? false : /.test(sources.get("src/components/PlayerThresholdRanking.tsx")!.getFullText()), "達成記録: B.ONE の範囲がシーズンに固定されていない");
-  check(/league === "one" \? false : range === "career"/.test(sources.get("src/components/PlayerLineupRanking.tsx")!.getFullText()), "On/Off: B.ONE の範囲がシーズンに固定されていない");
+  check(!/league === "one" \? "season" : urlScope/.test(sources.get("src/components/PlayerClutchRanking.tsx")!.getFullText()), "勝負所: B.ONE の範囲がシーズンに固定されたまま");
+  check(!/league === "one" \? "season" : urlUnit/.test(sources.get("src/components/AssistPairRanking.tsx")!.getFullText()), "アシストペア: B.ONE の範囲がシーズンに固定されたまま");
+  check(!/league === "one" \? false : /.test(sources.get("src/components/PlayerThresholdRanking.tsx")!.getFullText()), "達成記録: B.ONE の範囲がシーズンに固定されたまま");
+  check(!/league === "one" \? false : range === "career"/.test(sources.get("src/components/PlayerLineupRanking.tsx")!.getFullText()), "On/Off: B.ONE の範囲がシーズンに固定されたまま");
   for (const f of ["src/components/PlayerClutchRanking.tsx", "src/components/AssistPairRanking.tsx", "src/components/PlayerThresholdRanking.tsx", "src/components/PlayerLineupRanking.tsx"]) {
     check(/useGameRecordOptions\([^;]*league\)/.test(sources.get(f)!.getFullText()), `${f}: 選択肢の読み込みにリーグが渡っていない`);
   }
   check(/useLineupData\([^;]*league\)/.test(sources.get("src/components/PlayerLineupRanking.tsx")!.getFullText()), "On/Off: 出場区間の読み込みにリーグが渡っていない");
-  // 1試合記録: 範囲は B.ONE ではシーズンだけ
+  // 1試合記録: 範囲（歴代）も B.ONE で選べる（506-14章）
   for (const f of ["src/components/PlayerGameRecordRanking.tsx", "src/components/TeamGameRecordRanking.tsx"]) {
     const t = sources.get(f)!.getFullText();
-    check(/league === "one" \? "season" : urlScope/.test(t), `${f}: B.ONE の範囲がシーズンに固定されていない`);
+    check(!/league === "one" \? "season" : urlScope/.test(t), `${f}: B.ONE の範囲がシーズンに固定されたまま`);
     check(/useGameIndexViews\([^;]*league/.test(t), `${f}: 索引の読み込みにリーグが渡っていない`);
   }
 }

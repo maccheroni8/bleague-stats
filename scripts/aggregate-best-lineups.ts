@@ -16,6 +16,9 @@ import path from "node:path";
 import { existsSync, readdirSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { DATA_DIR, readJson, writeJsonIfChanged } from "./lib/storage.ts";
+import { crossCategory, crossDirOf, crossSeasons, seasonDirOf } from "./lib/crossLeague.ts";
+
+const CATEGORY = crossCategory();
 import { currentSeason } from "./lib/season.ts";
 import { foreignCountInLineup } from "../shared/foreignOnCourt.ts";
 import { makeClassifier, type SeasonRegistrationFile } from "../shared/registration.ts";
@@ -72,11 +75,9 @@ function subsets(n: number, k: number): number[][] {
 }
 
 async function main(): Promise<void> {
-  const seasons = readdirSync(DATA_DIR, { withFileTypes: true })
-    .filter((e) => e.isDirectory() && SEASON_DIR_PATTERN.test(e.name))
-    .map((e) => e.name)
+  const seasons = crossSeasons(CATEGORY)
     .filter((s) => s >= BEST_LINEUP_FIRST_SEASON && s <= currentSeason())
-    .filter((s) => existsSync(path.join(DATA_DIR, s, "team-stints")))
+    .filter((s) => existsSync(path.join(seasonDirOf(s, CATEGORY), "team-stints")))
     .sort();
 
   const master = (await readJson<PlayerMasterEntry[]>(path.join(DATA_DIR, "players-master.json"))) ?? [];
@@ -91,14 +92,14 @@ async function main(): Promise<void> {
   const subsetsBySize = new Map<BestLineupSize, number[][]>(BEST_LINEUP_SIZES.map((s) => [s, subsets(5, s)]));
 
   for (const [si, season] of seasons.entries()) {
-    const summaries = (await readJson<GameSummary[]>(path.join(DATA_DIR, season, "games-summary.json"))) ?? [];
+    const summaries = (await readJson<GameSummary[]>(path.join(seasonDirOf(season, CATEGORY), "games-summary.json"))) ?? [];
     const gameByKey = new Map(summaries.map((g) => [g.scheduleKey, g]));
-    const registrations = await readJson<SeasonRegistrationFile>(path.join(DATA_DIR, season, "registrations.json"));
+    const registrations = await readJson<SeasonRegistrationFile>(path.join(seasonDirOf(season, CATEGORY), "registrations.json"));
     const classifyAt = makeClassifier(season, registrations, masterById);
-    const maxOnCourt = seasonRuleFor(rules, season, "premier")?.maxForeignOnCourt;
-    const seasonPlayers = (await readJson<{ playerId: string; name: string }[]>(path.join(DATA_DIR, season, "players.json"))) ?? [];
+    const maxOnCourt = seasonRuleFor(rules, season, CATEGORY)?.maxForeignOnCourt;
+    const seasonPlayers = (await readJson<{ playerId: string; name: string }[]>(path.join(seasonDirOf(season, CATEGORY), "players.json"))) ?? [];
     const nameOf = new Map(seasonPlayers.map((p) => [p.playerId, p.name]));
-    const seasonTeams = (await readJson<{ teamId: string; teamName: string }[]>(path.join(DATA_DIR, season, "teams.json"))) ?? [];
+    const seasonTeams = (await readJson<{ teamId: string; teamName: string }[]>(path.join(seasonDirOf(season, CATEGORY), "teams.json"))) ?? [];
     const teamNameOf = new Map(seasonTeams.map((t) => [t.teamId, t.teamName]));
     // 選手の番号は「シーズンの表記」ごと（同じIDで同じ名前なら同じ番号）
     const playerNo = (id: string): number => {
@@ -113,7 +114,7 @@ async function main(): Promise<void> {
       return n;
     };
 
-    const dir = path.join(DATA_DIR, season, "team-stints");
+    const dir = path.join(seasonDirOf(season, CATEGORY), "team-stints");
     for (const file of readdirSync(dir).filter((f) => f.endsWith(".json.gz")).sort()) {
       const stints = await readJson<TeamStintsFile>(path.join(dir, file.replace(/\.gz$/, "")));
       if (!stints) continue;
@@ -241,7 +242,7 @@ async function main(): Promise<void> {
     console.log(
       `${size}人: 組 ${groups}（OC で分かれた行 ${mixed}）・行 ${rows.length}・JSON ${(json.length / 1e6).toFixed(3)}MB・圧縮 ${(gzipSync(json).length / 1e6).toFixed(3)}MB`,
     );
-    if (!MEASURE) await writeJsonIfChanged(path.join(DATA_DIR, bestLineupFileName(size).replace(/\.gz$/, "")), file as unknown as Record<string, unknown>, [], false);
+    if (!MEASURE) await writeJsonIfChanged(path.join(crossDirOf(CATEGORY), bestLineupFileName(size).replace(/\.gz$/, "")), file as unknown as Record<string, unknown>, [], false);
   }
 }
 

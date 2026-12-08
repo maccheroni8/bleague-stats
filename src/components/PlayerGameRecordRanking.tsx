@@ -93,8 +93,8 @@ export function PlayerGameRecordRanking({ season, teamColors }: { season: string
   const narrow = useNarrow();
   const league = useLeague();
   const [urlScope] = useUrlState(RECORDS_SCOPE_PARAM, "allTime");
-  // B.ONE は歴代（全シーズンの上位）が無いので、シーズンだけ。URL に歴代と書いてあっても、そのシーズンの記録を出す
-  const scope: RecordsScope = league === "one" ? "season" : urlScope;
+  // B.ONE の歴代は旧B2＋B.ONE の季だけ（data/one/。DESIGN.md 506-14章）
+  const scope: RecordsScope = urlScope;
   const [gameType, setGameType] = useUrlState(GAME_TYPE_PARAM, "regular");
   const [group, setGroup] = useUrlState(PLAYER_GROUP_PARAM, "all");
   const [mode, setMode] = useUrlState(PLAYER_RECORD_MODE_PARAM, "record");
@@ -186,8 +186,8 @@ export function PlayerGameRecordRanking({ season, teamColors }: { season: string
     [allTime, season, useIndex, league],
   );
   const { data: allTimeTable, loading: allTimeTableLoading } = useJsonData(
-    () => (useIndex || !allTime ? Promise.resolve(null) : fetchLeaguePlayerGameRecordTable(partGroup, gameType, def.key).then((entries) => ({ entries }))),
-    [allTime, useIndex, partGroup, gameType, def.key],
+    () => (useIndex || !allTime ? Promise.resolve(null) : fetchLeaguePlayerGameRecordTable(partGroup, gameType, def.key, league).then((entries) => ({ entries }))),
+    [allTime, useIndex, partGroup, gameType, def.key, league],
     { discardStale: true },
   );
   const fileLoading = allTime ? allTimeTableLoading : seasonFileLoading;

@@ -14,6 +14,9 @@
 //   npm run scrape:club-history -- --dry-run     対象の人数だけ表示（問い合わせはしない）
 //   npm run scrape:club-history -- --nightly --budget-min 12
 //                                                深夜実行用。時間の上限（分）で打ち切り、残りは次の夜に回す。失敗は警告にとどめて終了コード0
+//   npm run scrape:club-history -- --one-undeterminable
+//                                                旧B2 のルーキー判定（DESIGN.md 506-14章）で履歴が無く判定できなかった選手（rookie-eligibility.json の oneUndeterminable）を取る。
+//                                                先に npm run build:data を実行する（手で1回実行。深夜実行には入れない）
 
 import path from "node:path";
 import { DATA_DIR, readJson } from "./lib/storage.ts";
@@ -39,7 +42,13 @@ async function main(): Promise<void> {
 
   // ルーキーの判定（B.PREMIER）用なので、今の名簿は B.PREMIER の選手だけを見る（B.ONE の選手は対象外。DESIGN.md 295章）
   const premierRoster = currentRoster ? { ...currentRoster, players: currentRoster.players.filter((p) => (p.league ?? "premier") === "premier") } : null;
-  const targets = clubHistoryTargets(rosters, premierRoster, master);
+  let targets = clubHistoryTargets(rosters, premierRoster, master);
+  if (args.includes("--one-undeterminable")) {
+    const rookie = await readJson<{ oneUndeterminable?: Record<string, string> }>(path.join(DATA_DIR, "rookie-eligibility.json"));
+    targets = Object.entries(rookie?.oneUndeterminable ?? {})
+      .filter(([, reason]) => reason === "no-history")
+      .map(([playerId]) => ({ playerId }) as (typeof targets)[number]);
+  }
   const have = (await readClubHistory()).players;
   const missing = targets.filter((t) => !have[t.playerId]);
   console.log(`[club-history] 取得対象${targets.length}名のうち、履歴が未取得の選手: ${missing.length}名（取得済み${targets.length - missing.length}名）`);

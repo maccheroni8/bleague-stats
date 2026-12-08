@@ -1,4 +1,4 @@
-import { ONE_TEAM_DIVISIONS, TEAM_DIVISIONS, TEAM_NAMES } from "../../scripts/lib/divisions";
+import { ONE_TEAM_DIVISIONS, ONE_TEAM_NAMES, TEAM_DIVISIONS, TEAM_NAMES } from "../../scripts/lib/divisions";
 import type { DivisionHistoryFile } from "../../shared/types";
 
 // TEAM_NAMES（scripts/lib/divisions.ts）は現行B.PREMIER26クラブのみを収録している
@@ -13,7 +13,8 @@ const EXTRA_TEAM_NAMES: Record<string, string> = {
 
 /** 歴代の記録で使う、クラブの名称（名称の履歴に無いときの代わり）。今の名称 */
 export function leagueTeamDisplayName(teamId: string): string {
-  return TEAM_NAMES[teamId] ?? EXTRA_TEAM_NAMES[teamId] ?? teamId;
+  // B.ONE の今のクラブ（旧B2 の記録に出る香川・熊本など）も今の名称で引く（DESIGN.md 506-14章）
+  return TEAM_NAMES[teamId] ?? EXTRA_TEAM_NAMES[teamId] ?? ONE_TEAM_NAMES[teamId] ?? teamId;
 }
 
 // 現在の所属カテゴリ（要件3: 降格済み・退会済みクラブと現行クラブを区別する注記）。
@@ -36,3 +37,22 @@ export function lastPremierSeasonFor(divisionHistory: DivisionHistoryFile | null
   return seasons.sort().at(-1);
 }
 
+
+/** そのリーグのクラブで最後にいたシーズン（B.ONE は旧B2 を含む。DESIGN.md 506-14章） */
+export function lastLeagueSeasonFor(divisionHistory: DivisionHistoryFile | null | undefined, teamId: string, league: "premier" | "one"): string | undefined {
+  if (league === "premier") return lastPremierSeasonFor(divisionHistory, teamId);
+  const byLeague = divisionHistory?.one;
+  if (!byLeague) return undefined;
+  return Object.keys(byLeague).filter((s) => byLeague[s]?.[teamId] !== undefined).sort().at(-1);
+}
+
+/**
+ * 歴代の記録からチーム詳細へのリンク先。今そのリーグにいるクラブは今のシーズン（URL のシーズンを引き継ぐ）、
+ * いないクラブ（昇格・降格・退会）はそのリーグに最後にいたシーズン
+ */
+export function leagueTeamLinkPath(divisionHistory: DivisionHistoryFile | null | undefined, teamId: string, league: "premier" | "one"): string {
+  const current = league === "premier" ? TEAM_DIVISIONS : ONE_TEAM_DIVISIONS;
+  if (teamId in current) return `/teams/${teamId}`;
+  const last = lastLeagueSeasonFor(divisionHistory, teamId, league);
+  return last ? `/teams/${teamId}?season=${last}` : `/teams/${teamId}`;
+}

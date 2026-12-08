@@ -32,6 +32,7 @@ import {
   BUILD_CODE_ENTRIES,
   BUILD_CODE_EXTRA_FILES,
   GLOBAL_DERIVED_ENTRIES,
+  ONE_GLOBAL_DERIVED_ENTRIES,
   SEASON_BUILD_GLOBAL_INPUTS,
   SEASON_DIR_PATTERN,
   SEASON_RAW_ENTRIES,
@@ -222,18 +223,44 @@ function buildSeason(season: string): void {
   if (hasOne(season)) buildOne(season);
 }
 
+/**
+ * B.ONE（旧B2＋B.ONE）の全シーズンをまたぐ集計の1手順（data/one/。DESIGN.md 506-14章）。失敗しても B.PREMIER を止めず、
+ * B.ONE の全体の導出データを消して続け、最後に通知する（今のシーズンの B.ONE の失敗と同じ扱い）
+ */
+function oneCrossStep(label: string, script: string): boolean {
+  const started = Date.now();
+  console.log(`\n▶ ${label}（B.ONE）`);
+  const r = spawnSync(process.execPath, ["--experimental-strip-types", path.join("scripts", script), "--category", "one"], { cwd: ROOT, stdio: "inherit" });
+  timings.push({ label: `${label}（B.ONE）`, seconds: (Date.now() - started) / 1000 });
+  if (r.status === 0) return true;
+  console.error(`✗ 失敗: ${label}（B.ONE。終了コード ${r.status ?? "なし"}）。B.ONE の全体の導出データを消して、B.PREMIER の作成を続けます`);
+  for (const e of ONE_GLOBAL_DERIVED_ENTRIES) rmSync(path.join(DATA, "one", e), { force: true });
+  oneFailures.push("全シーズン");
+  return false;
+}
+
 function buildCross(): void {
   node("収録シーズンの一覧・選手ごとの最新シーズン", "aggregate.ts", "--index-only");
   node("チーム歴代記録", "aggregate-league-rankings.ts");
   node("選手のキャリア", "aggregate-player-careers.ts");
+  // B.ONE（旧B2＋B.ONE）の歴代・キャリア。ルーキーの判定が B.ONE の在籍シーズンを読むので、ルーキーより前に作る
+  const oneOk = oneCrossStep("チーム歴代記録", "aggregate-league-rankings.ts") && oneCrossStep("選手のキャリア", "aggregate-player-careers.ts");
   node("ルーキーの対象シーズン", "aggregate-rookie-eligibility.ts"); // 選手のキャリア・選手の試合ログ・所属履歴から作る（214・215章）
   node("個人歴代記録", "aggregate-league-player-rankings.ts");
   node("選手の1試合の記録（歴代）", "aggregate-league-player-game-records.ts");
   node("歴代最強ラインナップ", "aggregate-best-lineups.ts"); // 2〜5人の組（370章）
+  if (oneOk) {
+    void (
+      oneCrossStep("個人歴代記録", "aggregate-league-player-rankings.ts") &&
+      oneCrossStep("選手の1試合の記録（歴代）", "aggregate-league-player-game-records.ts") &&
+      oneCrossStep("歴代最強ラインナップ", "aggregate-best-lineups.ts")
+    );
+  }
 }
 
 function cleanDerived(): void {
   for (const e of GLOBAL_DERIVED_ENTRIES) rmSync(path.join(DATA, e), { force: true });
+  for (const e of ONE_GLOBAL_DERIVED_ENTRIES) rmSync(path.join(DATA, "one", e), { force: true });
   for (const entry of readdirSync(DATA, { withFileTypes: true })) {
     if (!entry.isDirectory() || !SEASON_DIR_PATTERN.test(entry.name)) continue;
     for (const p of seasonDerivedPaths(DATA, entry.name)) rmSync(p, { recursive: true, force: true });
@@ -426,7 +453,8 @@ async function main(): Promise<void> {
   const crossOnly = args.includes("--cross-only");
   const seasonOnly = args.includes("--season-only");
   if (!crossOnly) for (const s of targets) buildSeason(s);
-  const crossMissing = GLOBAL_DERIVED_ENTRIES.some((e) => !existsSync(path.join(DATA, e)));
+  const crossMissing =
+    GLOBAL_DERIVED_ENTRIES.some((e) => !existsSync(path.join(DATA, e))) || ONE_GLOBAL_DERIVED_ENTRIES.some((e) => !existsSync(path.join(DATA, "one", e)));
   const needCross = !seasonOnly && (!ifMissing || targets.length > 0 || crossMissing);
   if (needCross) buildCross();
   else if (ifMissing) console.log("導出データは作成済みです");

@@ -85,6 +85,25 @@ export const GLOBAL_RAW_ENTRIES = [
   "team-history.json.gz",
 ] as const;
 
+/**
+ * data/one/ の元データ（A）。B.ONE（旧B2＋B.ONE）の王者・地区優勝と個人賞（公式で確かめて手で作る。DESIGN.md 506-14章）。
+ * 全シーズンをまたぐ集計（data/one/ の導出データ）だけが読み、シーズンごとの集計は読まない（保存キーに入らない）
+ */
+export const ONE_GLOBAL_RAW_ENTRIES = ["club-honors.json.gz", "player-awards.json.gz"] as const;
+
+/** data/one/ の導出データ（B）。B.ONE（旧B2＋B.ONE）の全シーズンをまたぐ集計（build-data.ts の buildCross が --category one で作る） */
+export const ONE_GLOBAL_DERIVED_ENTRIES = [
+  "best-lineups-2.json.gz",
+  "best-lineups-3.json.gz",
+  "best-lineups-4.json.gz",
+  "best-lineups-5.json.gz",
+  "league-player-career-top.json.gz",
+  "league-player-game-records.json.gz",
+  "league-player-rankings.json.gz",
+  "league-team-rankings.json.gz",
+  "player-careers.json.gz",
+] as const;
+
 /** data/ 直下の導出データ（B）。全シーズンをまたぐ集計 */
 export const GLOBAL_DERIVED_ENTRIES = [
   "best-lineups-2.json.gz",
@@ -156,6 +175,12 @@ export function classifyDataPath(rel: string): FileKind | "ignored" {
     if (top === "one") return "unknown";
     return "unknown";
   }
+  if (head === "one") {
+    if (rest.length !== 1) return "unknown";
+    if ((ONE_GLOBAL_RAW_ENTRIES as readonly string[]).includes(rest[0]!)) return "raw";
+    if ((ONE_GLOBAL_DERIVED_ENTRIES as readonly string[]).includes(rest[0]!)) return "derived";
+    return "unknown";
+  }
   if ((GLOBAL_RAW_ENTRIES as readonly string[]).includes(head)) return "raw";
   if ((GLOBAL_DERIVED_ENTRIES as readonly string[]).includes(head)) return "derived";
   return "unknown";
@@ -165,6 +190,7 @@ export function classifyDataPath(rel: string): FileKind | "ignored" {
 export function derivedGitignorePatterns(): string[] {
   const patterns: string[] = [];
   for (const e of GLOBAL_DERIVED_ENTRIES) patterns.push(`/data/${e}`);
+  for (const e of ONE_GLOBAL_DERIVED_ENTRIES) patterns.push(`/data/one/${e}`);
   for (const e of SEASON_DERIVED_ENTRIES) {
     const entry = e.endsWith(".gz") ? e : `${e}/`;
     patterns.push(`/data/*/${entry}`);

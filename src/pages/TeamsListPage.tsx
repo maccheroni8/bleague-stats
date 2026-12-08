@@ -39,7 +39,7 @@ import {
   fetchSchedule,
   fetchLeagueTeamRankings,
   fetchSeasonRules,
-  fetchSeasons,
+  fetchLeagueSeasons,
   fetchTeams,
 } from "../lib/data";
 import { LEAGUE_TEAM_ID, LEAGUE_TEAM_NAME } from "../lib/leagueAverage";
@@ -141,7 +141,7 @@ import {
   formatTeamStreak,
   type TeamStreak,
 } from "../../shared/teamRecords";
-import { lastPremierSeasonFor, leagueTeamCurrentCategoryLabel, leagueTeamDisplayName } from "../lib/leagueTeamNames";
+import { leagueTeamCurrentCategoryLabel, leagueTeamDisplayName, leagueTeamLinkPath } from "../lib/leagueTeamNames";
 import { RECORD_MODE_PARAM, teamGameRecordRankingUrl } from "../lib/teamRecordRankingUrl";
 import { CareerLeaderCard } from "../components/CareerLeaderCard";
 import { careerRecordRankingUrl } from "../components/CareerRecordRanking";
@@ -149,7 +149,6 @@ import { TEAM_SEASON_RECORD_ITEMS, teamSeasonRecordEntries, teamSeasonRecordRank
 import { TeamRecordLeaderCard } from "../components/TeamRecordLeaderCard";
 import { TEAM_RECORD_MODE_LABELS, allTimeTeamRecordRows, teamRecordItems, type TeamRecordMode } from "../lib/teamGameRecords";
 import { opponentDivisionChoices } from "../lib/divisionGroups";
-import { TEAM_DIVISIONS } from "../../scripts/lib/divisions";
 import {
   buildAdvancedColumns,
   buildMiscColumns,
@@ -282,8 +281,6 @@ function TeamsListPageInner({ season }: { season: string }) {
           className={`tab-button${tab === "records" ? " active" : ""}`}
           onClick={() => setTab("records")}
           type="button"
-          disabled={league === "one"}
-          title={league === "one" ? ONE_TEAMS_TAB_REASONS.records : undefined}
         >
           記録
         </button>
@@ -291,8 +288,6 @@ function TeamsListPageInner({ season }: { season: string }) {
           className={`tab-button${tab === "champions" ? " active" : ""}`}
           onClick={() => setTab("champions")}
           type="button"
-          disabled={league === "one"}
-          title={league === "one" ? ONE_TEAMS_TAB_REASONS.champions : undefined}
         >
           歴代王者
         </button>
@@ -1857,6 +1852,11 @@ const RECORDS_CATEGORY_LABELS: Record<RecordsCategory, string> = {
   periodRecord: "クォーター別レコード",
 };
 
+/** 記録の種類の名前。B.ONE の「リーグのレコード」は旧B2＋B.ONE の記録（DESIGN.md 506-14章） */
+function recordsCategoryLabel(category: RecordsCategory, league: League): string {
+  return league === "one" && category === "premierRecord" ? "B.ONE（旧B2）レコード" : RECORDS_CATEGORY_LABELS[category];
+}
+
 interface RecordsStatOption {
   key: string;
   label: string;
@@ -1939,16 +1939,9 @@ function TeamNavLink({
   className?: string;
   children: ReactNode;
 }) {
-  if (teamId in TEAM_DIVISIONS) {
-    return (
-      <SeasonLink to={`/teams/${teamId}`} className={className}>
-        {children}
-      </SeasonLink>
-    );
-  }
-  const lastSeason = lastPremierSeasonFor(divisionHistory, teamId);
+  const league = useLeague();
   return (
-    <SeasonLink to={lastSeason ? `/teams/${teamId}?season=${lastSeason}` : `/teams/${teamId}`} className={className}>
+    <SeasonLink to={leagueTeamLinkPath(divisionHistory, teamId, league)} className={className}>
       {children}
     </SeasonLink>
   );
@@ -1997,6 +1990,7 @@ interface LeagueRecordRow {
 }
 
 function LeagueRecordsTab() {
+  const league = useLeague();
   const { data: teamHistory } = useJsonData(() => fetchTeamHistory(), []);
   const seasonName = (teamId: string, season: string) => teamNameInSeason(teamHistory, teamId, season, leagueTeamDisplayName(teamId));
   // クラブ単位の一覧（クラブレコード・シーズン記録）は、記録を出したシーズンの名称。同じ値が名称の違う複数のシーズンにあれば今の名称。
@@ -2009,7 +2003,7 @@ function LeagueRecordsTab() {
     data: rankings,
     loading: rankingsLoading,
     error: rankingsError,
-  } = useJsonData(() => fetchLeagueTeamRankings(), []);
+  } = useJsonData(() => fetchLeagueTeamRankings(league), [league]);
   const { data: divisionHistory } = useJsonData(() => fetchDivisionHistory(), []);
 
   const [category, setCategory] = useUrlState(RECORDS_CATEGORY_PARAM, "career");
@@ -2111,7 +2105,7 @@ function LeagueRecordsTab() {
             label: "カテゴリ",
             options: (Object.keys(RECORDS_CATEGORY_LABELS) as RecordsCategory[]).map((c) => ({
               value: c,
-              label: RECORDS_CATEGORY_LABELS[c],
+              label: recordsCategoryLabel(c, league),
             })),
             value: category,
             onChange: (v) => selectCategory(v as RecordsCategory),
@@ -2141,10 +2135,10 @@ function LeagueRecordsTab() {
       <ConditionTitle
         title={
           isPeriodRecord || isPremierRecord
-            ? `歴代記録 ${RECORDS_CATEGORY_LABELS[category]}`
+            ? `歴代記録 ${recordsCategoryLabel(category, league)}`
             : isCareer
-              ? `歴代記録 ${RECORDS_CATEGORY_LABELS[category]}：各項目の1位`
-            : `歴代記録 ${RECORDS_CATEGORY_LABELS[category]}：${activeLabel}`
+              ? `歴代記録 ${recordsCategoryLabel(category, league)}：各項目の1位`
+            : `歴代記録 ${recordsCategoryLabel(category, league)}：${activeLabel}`
         }
         conditions={composeLabels(
           !isPremierRecord && !isPeriodRecord && leagueVenueLabels(venue),
@@ -2256,13 +2250,15 @@ interface ChampionEntry {
   note?: string;
 }
 
-function championsBySeasonFrom(clubHonors: ClubHonorsFile): Map<string, ChampionEntry> {
-  const map = new Map<string, ChampionEntry>();
+/** シーズンごとの年間優勝クラブ。2クラブが同時に優勝した季（旧B2 の 2024-25）は2つ並ぶ */
+function championsBySeasonFrom(clubHonors: ClubHonorsFile): Map<string, ChampionEntry[]> {
+  const map = new Map<string, ChampionEntry[]>();
   for (const [teamId, honors] of Object.entries(clubHonors)) {
     for (const h of honors) {
-      if (h.category === "overall") map.set(h.season, { teamId, note: h.note });
+      if (h.category === "overall") (map.get(h.season) ?? map.set(h.season, []).get(h.season)!).push({ teamId, note: h.note });
     }
   }
+  for (const list of map.values()) list.sort((a, b) => a.teamId.localeCompare(b.teamId));
   return map;
 }
 
@@ -2281,25 +2277,25 @@ function otherHonorsFrom(clubHonors: ClubHonorsFile): OtherHonorRow[] {
 }
 
 function ChampionsTab() {
+  const league = useLeague();
   const teamText = useTeamText();
   // 優勝・表彰のクラブ名は、そのシーズンの名称（スマホ幅は当時の略称）
   const { data: teamHistory } = useJsonData(() => fetchTeamHistory(), []);
-  const seasonName = (teamId: string, season: string) => teamNameInSeason(teamHistory, teamId, season, leagueTeamDisplayName(teamId));
   const {
     data: seasons,
     loading: seasonsLoading,
     error: seasonsError,
-  } = useJsonData(() => fetchSeasons(), []);
+  } = useJsonData(() => fetchLeagueSeasons(league), [league]);
   const {
     data: clubHonors,
     loading: honorsLoading,
     error: honorsError,
-  } = useJsonData(() => fetchClubHonors(), []);
+  } = useJsonData(() => fetchClubHonors(league), [league]);
   const { data: seasonRules } = useJsonData(() => fetchSeasonRules(), []);
   const { data: divisionHistory } = useJsonData(() => fetchDivisionHistory(), []);
 
   const championsBySeason = useMemo(
-    () => (clubHonors ? championsBySeasonFrom(clubHonors) : new Map<string, ChampionEntry>()),
+    () => (clubHonors ? championsBySeasonFrom(clubHonors) : new Map<string, ChampionEntry[]>()),
     [clubHonors],
   );
   const otherHonors = useMemo(() => (clubHonors ? otherHonorsFrom(clubHonors) : []), [clubHonors]);
@@ -2324,6 +2320,9 @@ function ChampionsTab() {
 
   const [teamsBySeason, setTeamsBySeason] = useState<Map<string, TeamSummary[]> | null>(null);
   const [teamsLoading, setTeamsLoading] = useState(true);
+  // 名称の履歴に無い季（旧B2 の季のクラブなど）は、その季のチームの一覧の名前、それも無ければ今の名称
+  const seasonName = (teamId: string, season: string) =>
+    teamNameInSeason(teamHistory, teamId, season, teamsBySeason?.get(season)?.find((t) => t.teamId === teamId)?.teamName ?? leagueTeamDisplayName(teamId));
 
   useEffect(() => {
     if (neededSeasons.length === 0) {
@@ -2336,7 +2335,7 @@ function ChampionsTab() {
     Promise.all(
       neededSeasons.map(async (s): Promise<readonly [string, TeamSummary[]]> => {
         try {
-          return [s, await fetchTeams(s, "premier")] as const;
+          return [s, await fetchTeams(s, league)] as const;
         } catch {
           return [s, []] as const;
         }
@@ -2351,7 +2350,7 @@ function ChampionsTab() {
     return () => {
       cancelled = true;
     };
-  }, [neededSeasons]);
+  }, [neededSeasons, league]);
 
   if (seasonsLoading || honorsLoading) return <p className="loading">読み込み中...</p>;
   if (seasonsError) return <p className="error-message">{seasonsError}</p>;
@@ -2361,7 +2360,9 @@ function ChampionsTab() {
   return (
     <div>
       <p className="page-subtitle">
-        シーズン別の年間王者（2025-26シーズンまではBリーグチャンピオンシップ〈CS〉、2026-27シーズンからはB.LEAGUE PREMIERプレーオフの優勝クラブ）年表。チーム名クリックでチーム詳細ページへ遷移できる
+        {league === "one"
+          ? "シーズン別の年間王者（2025-26シーズンまではB2プレーオフ、2026-27シーズンからはB.LEAGUE ONEプレーオフの優勝クラブ）年表。チーム名クリックでチーム詳細ページへ遷移できる"
+          : "シーズン別の年間王者（2025-26シーズンまではBリーグチャンピオンシップ〈CS〉、2026-27シーズンからはB.LEAGUE PREMIERプレーオフの優勝クラブ）年表。チーム名クリックでチーム詳細ページへ遷移できる"}
       </p>
 
       {teamsLoading && !teamsBySeason ? (
@@ -2383,14 +2384,16 @@ function ChampionsTab() {
               </tr>
             </thead>
             <tbody>
-              {seasonsDesc.map((season) => {
-                const champion = championsBySeason.get(season);
+              {seasonsDesc.flatMap((season) => {
+                const champions: (ChampionEntry | undefined)[] = championsBySeason.get(season) ?? [undefined];
+                return champions.map((champion) => {
                 const team = champion
                   ? teamsBySeason?.get(season)?.find((t) => t.teamId === champion.teamId)
                   : undefined;
-                const rule = seasonRules?.find((r) => r.season === season);
+                // B.ONE は、そのリーグの規則がある季だけ（旧B2 の季の規則は記録していないので「-」）
+                const rule = seasonRules?.find((r) => r.season === season && (r.league ?? "premier") === league);
                 return (
-                  <tr key={season}>
+                  <tr key={`${season}-${champion?.teamId ?? ""}`}>
                     <td className="align-left">{season}</td>
                     {champion && team ? (
                       <>
@@ -2425,7 +2428,7 @@ function ChampionsTab() {
                       <td className="align-left" colSpan={7}>
                         <span className="rank-sublabel">
                           {season === "2019-20"
-                            ? "優勝チームなし（新型コロナウイルスの影響でチャンピオンシップ中止）"
+                            ? `優勝チームなし（新型コロナウイルスの影響で${league === "one" ? "プレーオフ" : "チャンピオンシップ"}中止）`
                             : "優勝チームなし"}
                         </span>
                       </td>
@@ -2433,13 +2436,14 @@ function ChampionsTab() {
                     <td className="align-left">{rule?.eraLabel ?? "-"}</td>
                   </tr>
                 );
+                });
               })}
             </tbody>
           </table>
         </div>
       )}
 
-      <h2>地区優勝・天皇杯・国際大会</h2>
+      <h2>{league === "one" ? "地区優勝" : "地区優勝・天皇杯・国際大会"}</h2>
       {otherHonors.length === 0 ? (
         <p className="empty-message">記録がありません</p>
       ) : (
@@ -2449,7 +2453,8 @@ function ChampionsTab() {
             if (items.length === 0) return null;
             return (
               <div className="honors-group" key={category}>
-                <h3>{OTHER_HONOR_CATEGORY_LABELS[category]}</h3>
+                {/* B.ONE は地区優勝だけなので、見出し（h2「地区優勝」）と同じ小見出しは出さない */}
+                {league !== "one" && <h3>{OTHER_HONOR_CATEGORY_LABELS[category]}</h3>}
                 <ul>
                   {items.map((h, i) => {
                     const team =

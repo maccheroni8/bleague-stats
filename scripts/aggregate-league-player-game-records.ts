@@ -13,6 +13,9 @@
 import path from "node:path";
 import { readdirSync } from "node:fs";
 import { DATA_DIR, readJson, writeJsonIfChanged } from "./lib/storage.ts";
+import { crossCategory, crossDirOf, crossSeasons, seasonDirOf } from "./lib/crossLeague.ts";
+
+const CATEGORY = crossCategory();
 import { currentPlayerNames } from "../shared/playerName.ts";
 import { buildRecordTables, loadSeasonRecordGames, type RecordGame } from "./lib/playerGameRecordsTop.ts";
 import type { LeaguePlayerGameRecordsFile, PlayerMasterEntry } from "../shared/types.ts";
@@ -20,13 +23,10 @@ import type { LeaguePlayerGameRecordsFile, PlayerMasterEntry } from "../shared/t
 const SEASON_DIR_PATTERN = /^\d{4}-\d{2}$/;
 
 async function main() {
-  const seasons = readdirSync(DATA_DIR, { withFileTypes: true })
-    .filter((e) => e.isDirectory() && SEASON_DIR_PATTERN.test(e.name))
-    .map((e) => e.name)
-    .sort();
+  const seasons = crossSeasons(CATEGORY);
   const games: RecordGame[] = [];
   for (const season of seasons) {
-    const g = await loadSeasonRecordGames(season);
+    const g = await loadSeasonRecordGames(season, CATEGORY);
     games.push(...g);
     console.log(`${season}: ${g.length}件`);
   }
@@ -37,7 +37,7 @@ async function main() {
 
   const { byGameType, byClassification } = buildRecordTables(games, true);
   const file: LeaguePlayerGameRecordsFile = { generatedAt: new Date().toISOString(), byGameType, byClassification };
-  const changed = await writeJsonIfChanged(path.join(DATA_DIR, "league-player-game-records.json"), file as unknown as Record<string, unknown>);
+  const changed = await writeJsonIfChanged(path.join(crossDirOf(CATEGORY), "league-player-game-records.json"), file as unknown as Record<string, unknown>);
   console.log(changed ? "data/league-player-game-records.json に保存しました" : "内容に変化が無いため書き換えませんでした");
 }
 

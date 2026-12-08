@@ -5,7 +5,7 @@ import { GLOSSARY_ANCHORS } from "../lib/glossaryAnchors";
 import { GlossaryNote } from "./GlossaryNote";
 import { filterByGameType } from "../../shared/gameType";
 import { gameTypeAxis, simpleSelectAxis } from "../lib/filterAxes";
-import { fetchSeasons, fetchTeams } from "../lib/data";
+import { fetchLeagueSeasons, fetchTeams } from "../lib/data";
 import { useAllTeamGameLogs } from "../lib/teamRankingData";
 import {
   TEAM_RECORD_MODE_LABELS,
@@ -20,7 +20,7 @@ import { ConditionTitle } from "./ConditionTitle";
 import { FilterBar } from "./FilterBar";
 import { ResponsiveTeamName } from "./ResponsiveTeamName";
 import { ClubPeriodRecords } from "./TeamPeriodRecords";
-import { useLeague } from "../lib/league";
+import { compareSeasonLabel, useLeague } from "../lib/league";
 import { RECORD_MODE_PARAM, teamGameRecordRankingUrl } from "../lib/teamRecordRankingUrl";
 import { TeamRecordLeaderCard } from "./TeamRecordLeaderCard";
 
@@ -36,7 +36,7 @@ export function LeagueSeasonRecords({ defaultSeason }: { defaultSeason: string }
   const [gameType, setGameType] = useUrlState(GAME_TYPE_PARAM, "regular");
   const [mode, setMode] = useUrlState(RECORD_MODE_PARAM, "record");
 
-  const { data: seasons } = useJsonData(() => fetchSeasons(), []);
+  const { data: seasons } = useJsonData(() => fetchLeagueSeasons(league), [league]);
   const { data: teams, loading: teamsLoading } = useJsonData(() => fetchTeams(season, league), [season, league]);
   const { gameLogsByTeam, loading: logsLoading } = useAllTeamGameLogs(season, teams, league);
 
@@ -60,7 +60,7 @@ export function LeagueSeasonRecords({ defaultSeason }: { defaultSeason: string }
   const seasonOptions = [...(seasons ?? [])]
     .map((s) => s.season)
     .sort((a, b) => b.localeCompare(a))
-    .map((s) => ({ value: s, label: `${s}シーズン` }));
+    .map((s) => ({ value: s, label: compareSeasonLabel(s, league) }));
   const loading = teamsLoading || logsLoading;
   const modeLabel = TEAM_RECORD_MODE_LABELS[mode];
 

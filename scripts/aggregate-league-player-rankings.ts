@@ -17,6 +17,9 @@
 import path from "node:path";
 import { existsSync, readdirSync } from "node:fs";
 import { DATA_DIR, readJson, writeJsonIfChanged } from "./lib/storage.ts";
+import { crossCategory, crossDirOf, crossSeasons, seasonDirOf } from "./lib/crossLeague.ts";
+
+const CATEGORY = crossCategory();
 import { currentSeason } from "./lib/season.ts";
 import { currentPlayerNames, normalizePlayerName } from "../shared/playerName.ts";
 import { filterByGameType } from "../shared/gameType.ts";
@@ -44,10 +47,7 @@ const SEASON_DIR_PATTERN = /^\d{4}-\d{2}$/;
 const GAME_TYPES: LeagueRankingGameType[] = ["regular", "playoff", "both"];
 
 function listSeasonDirs(): string[] {
-  return readdirSync(DATA_DIR, { withFileTypes: true })
-    .filter((e) => e.isDirectory() && SEASON_DIR_PATTERN.test(e.name))
-    .map((e) => e.name)
-    .sort();
+  return crossSeasons(CATEGORY);
 }
 
 
@@ -69,9 +69,9 @@ async function loadCareerData(): Promise<{
   const seasonDirs = listSeasonDirs();
 
   for (const season of seasonDirs) {
-    const summary = (await readJson<{ scheduleKey: string; homeTeamId: string; homeTeamName: string; awayTeamId: string; awayTeamName: string }[]>(path.join(DATA_DIR, season, "games-summary.json"))) ?? [];
+    const summary = (await readJson<{ scheduleKey: string; homeTeamId: string; homeTeamName: string; awayTeamId: string; awayTeamName: string }[]>(path.join(seasonDirOf(season, CATEGORY), "games-summary.json"))) ?? [];
     const summaryByKey = new Map(summary.map((g) => [g.scheduleKey, g]));
-    const dir = path.join(DATA_DIR, season, "player-games");
+    const dir = path.join(seasonDirOf(season, CATEGORY), "player-games");
     if (existsSync(dir)) {
       const files = readdirSync(dir).filter((f) => f.endsWith(".json.gz"));
       for (const file of files) {
@@ -99,7 +99,7 @@ async function loadCareerData(): Promise<{
       }
     }
 
-    const players = await readJson<PlayerSummary[]>(path.join(DATA_DIR, season, "players.json"));
+    const players = await readJson<PlayerSummary[]>(path.join(seasonDirOf(season, CATEGORY), "players.json"));
     if (players) {
       for (const p of players) {
         info.set(p.playerId, { name: p.name, teamId: p.teamId, teamName: p.teamName, latestSeason: season });
@@ -259,7 +259,7 @@ async function loadClassifiers(seasons: readonly string[], master: PlayerMasterE
   const masterById = new Map(master.map((p) => [p.playerId, p]));
   const out = new Map<string, ClassifyAt>();
   for (const season of seasons) {
-    const registrations = await readJson<SeasonRegistrationFile>(path.join(DATA_DIR, season, "registrations.json"));
+    const registrations = await readJson<SeasonRegistrationFile>(path.join(seasonDirOf(season, CATEGORY), "registrations.json"));
     out.set(season, makeClassifier(season, registrations, masterById));
   }
   return out;
@@ -291,7 +291,7 @@ async function main() {
 
   // 通算記録の上位だけのファイル（画面はこちらを読む。DESIGN.md 192章）
   const top = { career: topOfCareer(career), careerHome: topOfCareer(careerHome), careerAway: topOfCareer(careerAway) };
-  const careers = await readJson<PlayerCareersFile>(path.join(DATA_DIR, "player-careers.json"));
+  const careers = await readJson<PlayerCareersFile>(path.join(crossDirOf(CATEGORY), "player-careers.json"));
   const careerCounts = topOfCareerCounts(careers, info);
   // 登録区分ごとに、その区分で出場した試合だけの通算で順位をつけ直した上位20位（試合ごとの区分。DESIGN.md 197・298章）。
   // 日本人・外国籍・帰化・アジアのまとめも分けた区分も全シーズン（388章から。試合の日の区分）。
@@ -373,11 +373,11 @@ async function main() {
     bySplitClass,
     byActiveSplitClass,
   };
-  const topChanged = await writeJsonIfChanged(path.join(DATA_DIR, "league-player-career-top.json"), topFile as unknown as Record<string, unknown>);
+  const topChanged = await writeJsonIfChanged(path.join(crossDirOf(CATEGORY), "league-player-career-top.json"), topFile as unknown as Record<string, unknown>);
   console.log(topChanged ? "data/league-player-career-top.jsonに保存しました" : "data/league-player-career-top.jsonは内容に変化が無いため書き換えませんでした");
 
   // 作った時刻以外が前回と同じなら書き換えない（夜間実行で変化の無い日にコミット・デプロイを起こさない。DESIGN.md 143-4）
-  const changed = await writeJsonIfChanged(path.join(DATA_DIR, "league-player-rankings.json"), file as unknown as Record<string, unknown>);
+  const changed = await writeJsonIfChanged(path.join(crossDirOf(CATEGORY), "league-player-rankings.json"), file as unknown as Record<string, unknown>);
   if (!changed) {
     console.log("\n内容に変化が無いため、data/league-player-rankings.jsonは書き換えませんでした");
     return;

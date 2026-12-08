@@ -25,6 +25,9 @@
 import path from "node:path";
 import { existsSync, readdirSync } from "node:fs";
 import { DATA_DIR, readJson, writeJsonIfChanged } from "./lib/storage.ts";
+import { crossCategory, crossDirOf, crossSeasons, seasonDirOf } from "./lib/crossLeague.ts";
+
+const CATEGORY = crossCategory();
 import type {
   ClubHonorsFile,
   GameSummary,
@@ -41,20 +44,25 @@ import { awardCountKeyOf, type AwardCountKey } from "../shared/playerAwardKinds.
 const SEASON_DIR_PATTERN = /^\d{4}-\d{2}$/;
 
 function listSeasonDirs(): string[] {
-  return readdirSync(DATA_DIR, { withFileTypes: true })
-    .filter((e) => e.isDirectory() && SEASON_DIR_PATTERN.test(e.name))
-    .map((e) => e.name)
-    .sort();
+  return crossSeasons(CATEGORY);
 }
 
 /** ファイナルの試合（scheduleKey）。判定できないシーズンは空 */
-function finalsScheduleKeys(summaries: GameSummary[], championTeamId: string | undefined): Set<string> {
+/**
+ * 決勝の試合。優勝クラブが最後に戦ったポストシーズンの試合の2クラブの対戦（旧B2 は決勝のあとに3位決定戦がある季があるので、
+ * ポストシーズン全体の最後の試合ではなく優勝クラブの最後の試合で決める。DESIGN.md 506-14章）。2クラブ同時優勝の季は両方の決勝（同じ対戦）
+ */
+function finalsScheduleKeys(summaries: GameSummary[], championTeamIds: readonly string[]): Set<string> {
   const playoff = summaries.filter((g) => g.gameType === "playoff");
-  if (!championTeamId || playoff.length === 0) return new Set();
-  const last = playoff.reduce((a, b) => (b.date > a.date || (b.date === a.date && Number(b.scheduleKey) > Number(a.scheduleKey)) ? b : a));
-  const pair = new Set([last.homeTeamId, last.awayTeamId]);
-  if (!pair.has(championTeamId)) return new Set();
-  return new Set(playoff.filter((g) => pair.has(g.homeTeamId) && pair.has(g.awayTeamId)).map((g) => g.scheduleKey));
+  const keys = new Set<string>();
+  for (const championTeamId of championTeamIds) {
+    const mine = playoff.filter((g) => g.homeTeamId === championTeamId || g.awayTeamId === championTeamId);
+    if (mine.length === 0) continue;
+    const last = mine.reduce((a, b) => (b.date > a.date || (b.date === a.date && Number(b.scheduleKey) > Number(a.scheduleKey)) ? b : a));
+    const pair = new Set([last.homeTeamId, last.awayTeamId]);
+    for (const g of playoff) if (pair.has(g.homeTeamId) && pair.has(g.awayTeamId)) keys.add(g.scheduleKey);
+  }
+  return keys;
 }
 
 /** 1試合の出場（所属チーム付き） */
@@ -110,18 +118,20 @@ const emptyRunning = (): Running => ({
 
 async function main() {
   const compare = process.argv.includes("--compare");
-  const honors = (await readJson<ClubHonorsFile>(path.join(DATA_DIR, "club-honors.json"))) ?? {};
-  const awards = (await readJson<PlayerAwardsFile>(path.join(DATA_DIR, "player-awards.json"))) ?? {};
-  const rosters = (await readJson<SeasonRostersFile>(path.join(DATA_DIR, "season-rosters.json"))) ?? {};
+  const honors = (await readJson<ClubHonorsFile>(path.join(crossDirOf(CATEGORY), "club-honors.json"))) ?? {};
+  const awards = (await readJson<PlayerAwardsFile>(path.join(crossDirOf(CATEGORY), "player-awards.json"))) ?? {};
+  // シーズン別の選手一覧（名簿）は B.PREMIER（旧B1）だけ。B.ONE（旧B2）はベンチ入り・出場だけで在籍を数える（DESIGN.md 506-14章）
+  const rosters = CATEGORY === "one" ? {} : ((await readJson<SeasonRostersFile>(path.join(DATA_DIR, "season-rosters.json"))) ?? {});
   const master = (await readJson<PlayerMasterEntry[]>(path.join(DATA_DIR, "players-master.json"))) ?? [];
   // 進行中のシーズンの名簿（公式の「在籍中」の一覧。夜間実行で保存）。在籍シーズン・所属クラブの数え方に使う（DESIGN.md 176章）
   const currentRoster = await readJson<CurrentRosterFile>(path.join(DATA_DIR, "current-roster.json"));
   const nameOf = new Map(master.map((p) => [p.playerId, p.name]));
-  const championBySeason = new Map<string, string>();
+  // 年間優勝クラブ（2クラブ同時優勝の季〔旧B2 の 2024-25〕は2つ）
+  const championBySeason = new Map<string, string[]>();
   const divisionWinnersBySeason = new Map<string, Set<string>>();
   for (const [teamId, list] of Object.entries(honors)) {
     for (const h of list) {
-      if (h.category === "overall") championBySeason.set(h.season, teamId);
+      if (h.category === "overall") (championBySeason.get(h.season) ?? championBySeason.set(h.season, []).get(h.season)!).push(teamId);
       if (h.category === "division") {
         const set = divisionWinnersBySeason.get(h.season) ?? new Set<string>();
         set.add(teamId);
@@ -134,7 +144,8 @@ async function main() {
   const awardCountsThrough = (playerId: string, season: string) => {
     const counts: Record<AwardCountKey, number> = { awardMvp: 0, awardBestFive: 0, awardRookie: 0, awardRookieBestFive: 0, awardTitles: 0 };
     for (const a of awards[playerId] ?? []) {
-      if (a.season > season || a.category === "B2") continue;
+      // B.PREMIER の経歴は B2 の賞を数えない。B.ONE の経歴は data/one/player-awards.json（B2 の賞だけ）を数える
+      if (a.season > season || (CATEGORY === "premier" && a.category === "B2")) continue;
       const key = awardCountKeyOf(a.name);
       if (key) counts[key] += 1;
       else if (!unknownAwardNames.has(a.name)) {
@@ -151,10 +162,10 @@ async function main() {
   const championships: PlayerCareersFile["championships"] = {};
 
   for (const season of listSeasonDirs()) {
-    const summaries = (await readJson<GameSummary[]>(path.join(DATA_DIR, season, "games-summary.json"))) ?? [];
+    const summaries = (await readJson<GameSummary[]>(path.join(seasonDirOf(season, CATEGORY), "games-summary.json"))) ?? [];
     const summaryByKey = new Map(summaries.map((g) => [g.scheduleKey, g]));
-    const champion = championBySeason.get(season);
-    const finals = finalsScheduleKeys(summaries, champion);
+    const champions = championBySeason.get(season) ?? [];
+    const finals = finalsScheduleKeys(summaries, champions);
     const divisionWinners = divisionWinnersBySeason.get(season) ?? new Set<string>();
     const listedTeamOf = new Map<string, string>();
     const teamNameOf = new Map<string, string>();
@@ -173,13 +184,20 @@ async function main() {
         addRegisteredTeam(id, entry.teamId);
       }
     }
+    // B.ONE は当時の選手一覧が無いので、チーム名はその季の試合の記録（games-summary）から（DESIGN.md 506-14章）
+    if (CATEGORY === "one") {
+      for (const g of summaries) {
+        if (!teamNameOf.has(g.homeTeamId)) teamNameOf.set(g.homeTeamId, g.homeTeamName);
+        if (!teamNameOf.has(g.awayTeamId)) teamNameOf.set(g.awayTeamId, g.awayTeamName);
+      }
+    }
     // 今の名簿は B.ONE の選手も持つ（league）。B.PREMIER の経歴なので B.PREMIER の選手だけ（DESIGN.md 295章）
-    if (currentRoster?.season === season) for (const p of currentRoster.players) if ((p.league ?? "premier") === "premier") addRegisteredTeam(p.playerId, p.teamId);
+    if (currentRoster?.season === season) for (const p of currentRoster.players) if ((p.league ?? "premier") === CATEGORY) addRegisteredTeam(p.playerId, p.teamId);
 
     // 選手ごとの出場（所属チーム付き）
     const appearancesOf = new Map<string, Appearance[]>();
     const logsOf = new Map<string, PlayerGameLog[]>();
-    const dir = path.join(DATA_DIR, season, "player-games");
+    const dir = path.join(seasonDirOf(season, CATEGORY), "player-games");
     if (!existsSync(dir)) continue;
     for (const file of readdirSync(dir).filter((f) => f.endsWith(".json.gz"))) {
       const playerId = file.replace(/\.json\.gz$/, "");
@@ -223,7 +241,7 @@ async function main() {
         const inLastTwo = mine.filter((a) => lastTwo.has(a.scheduleKey)).length;
         const member = isMemberAtSeasonEnd(last.teamId, listed, apps, lastTwo);
         const name = (t: string) => teamNameOf.get(t) ?? summaries.find((g) => g.homeTeamId === t)?.homeTeamName ?? t;
-        const title = last.teamId === champion ? "優勝" : divisionWinners.has(last.teamId) ? "地区優勝" : "";
+        const title = champions.includes(last.teamId) ? "優勝" : divisionWinners.has(last.teamId) ? "地区優勝" : "";
         console.log(
           `MISMATCH ${season} ${nameOf.get(id) ?? id}: 一覧=${name(listed)} 最後=${name(last.teamId)}（${last.date}）${title ? `【${title}】` : ""} ` +
             `最後のチームで${mine.length}試合・PS${po}・最後の2試合中${inLastTwo} → ${member ? `${name(last.teamId)}の所属` : "どこの所属にもしない"}`,
@@ -232,7 +250,7 @@ async function main() {
     }
 
     // 優勝・地区優勝チームの、レギュラーシーズン終了時の所属選手
-    const titleTeams = new Set([...(champion ? [champion] : []), ...divisionWinners]);
+    const titleTeams = new Set([...champions, ...divisionWinners]);
     const membersOf = new Map<string, Set<string>>();
     for (const teamId of titleTeams) {
       const regular = summaries.filter((g) => g.gameType === "regular" && (g.homeTeamId === teamId || g.awayTeamId === teamId)).sort(byGameOrder);
@@ -245,7 +263,7 @@ async function main() {
       membersOf.set(teamId, members);
       if (compare) {
         const listed = new Set([...listedTeamOf].filter(([, t]) => t === teamId).map(([id]) => id));
-        const label = `${season} ${teamNameOf.get(teamId) ?? teamId}（${teamId === champion ? "優勝" : ""}${divisionWinners.has(teamId) ? "地区優勝" : ""}）`;
+        const label = `${season} ${teamNameOf.get(teamId) ?? teamId}（${champions.includes(teamId) ? "優勝" : ""}${divisionWinners.has(teamId) ? "地区優勝" : ""}）`;
         for (const id of members) if (!listed.has(id)) {
           const apps = (appearancesOf.get(id) ?? []).filter((a) => a.teamId === teamId);
           const po = apps.filter((a) => a.gameType === "playoff").length;
@@ -272,7 +290,7 @@ async function main() {
     // 出場の無い選手も、そのシーズン終了時点までの累計を持たせる
     const registeredIds = new Set<string>();
     for (const file of ["players.json", "registered-players.json"]) {
-      for (const p of (await readJson<{ playerId: string }[]>(path.join(DATA_DIR, season, file))) ?? []) registeredIds.add(p.playerId);
+      for (const p of (await readJson<{ playerId: string }[]>(path.join(seasonDirOf(season, CATEGORY), file))) ?? []) registeredIds.add(p.playerId);
     }
     const playerIds = new Set([
       ...appearancesOf.keys(),
@@ -283,7 +301,8 @@ async function main() {
     for (const playerId of playerIds) {
       const r = running.get(playerId) ?? emptyRunning();
       running.set(playerId, r);
-      if (champion && membersOf.get(champion)?.has(playerId)) {
+      for (const champion of champions) {
+        if (!membersOf.get(champion)?.has(playerId)) continue;
         r.titles.add(season);
         (championships[playerId] ??= []).push({ season, teamId: champion, teamName: teamNameOf.get(champion) ?? champion });
       }
@@ -320,8 +339,9 @@ async function main() {
 
   if (compare) return;
   const file: PlayerCareersFile = { generatedAt: new Date().toISOString(), seasons: out, championships };
-  const changed = await writeJsonIfChanged(path.join(DATA_DIR, "player-careers.json"), file as unknown as Record<string, unknown>);
-  console.log(changed ? "\ndata/player-careers.jsonに保存しました" : "\n内容に変化が無いため data/player-careers.json は書き換えませんでした");
+  const changed = await writeJsonIfChanged(path.join(crossDirOf(CATEGORY), "player-careers.json"), file as unknown as Record<string, unknown>);
+  const shown = path.relative(process.cwd(), path.join(crossDirOf(CATEGORY), "player-careers.json"));
+  console.log(changed ? `\n${shown}に保存しました` : `\n内容に変化が無いため ${shown} は書き換えませんでした`);
 }
 
 main();

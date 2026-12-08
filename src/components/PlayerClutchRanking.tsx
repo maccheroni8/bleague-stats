@@ -72,8 +72,8 @@ export function PlayerClutchRanking({ season, teamColors }: { season: string; te
   const narrow = useNarrow();
   const league = useLeague();
   const [urlScope] = useUrlState(RECORDS_SCOPE_PARAM, "allTime");
-  // B.ONE は通算（全シーズン）が無いので、シーズンだけ。URL に通算と書いてあっても、そのシーズンで出す
-  const scope: RecordsScope = league === "one" ? "season" : urlScope;
+  // B.ONE の通算・歴代は旧B2＋B.ONE の季（DESIGN.md 506-14章）
+  const scope: RecordsScope = urlScope;
   const [gameType, setGameType] = useUrlState(GAME_TYPE_PARAM, "regular");
   const [group, setGroup] = useUrlState(PLAYER_GROUP_PARAM, "all");
   const [measure, setMeasure] = useUrlState(CLUTCH_MEASURE_PARAM, "goAhead");

@@ -521,8 +521,8 @@ console.log(`     日程が60試合に足りないクラブ: ${short.length}（$
 // ---- 5. B.ONE の範囲 ----
 check("B.ONE: ランキングは見られるページ", ONE_PAGE_AVAILABILITY.rankings.ready === true);
 check(
-  "B.ONE: 選べない種類（通算記録・1シーズン記録・観客動員）に理由があり、見られる種類〔シーズン成績・1試合記録・勝負所・アシストペア・達成記録・On/Off〕には無い",
-  ["career", "special", "attendance"].every((k) => !!ONE_RANKING_KIND_REASONS[k]) && ["season", "game", "clutch", "assistPair", "threshold", "lineup"].every((k) => !ONE_RANKING_KIND_REASONS[k]),
+  "B.ONE: ランキングの種類はすべて選べる（旧B2 の季をまたぐ集計。506-14章）",
+  ["season", "game", "clutch", "assistPair", "threshold", "lineup", "career", "special", "attendance"].every((k) => !ONE_RANKING_KIND_REASONS[k]),
 );
 check("B.ONE: 地区は5地区", divisionOrder("one").length === 5, divisionOrder("one").join(","));
 const rules = (await readJson<unknown>(path.join(DATA_DIR, "season-rules.json"))) as Parameters<typeof seasonRuleFor>[0];

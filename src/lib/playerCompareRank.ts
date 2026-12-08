@@ -83,7 +83,7 @@ export function usePlayerCompareRanks(opts: {
         const pool = await loadRegisteredPool(season, league);
         const target = pool.find((p) => p.playerId === playerId);
         if (!target) return;
-        const careers = tab === "career" ? await fetchPlayerCareers() : null;
+        const careers = tab === "career" ? await fetchPlayerCareers(league) : null;
         const careerBySeason = careers?.seasons[season];
         const lines = buildRegisteredRankLines(tab, season, pool, (p) => careerBySeason?.[p.playerId], target);
         if (!cancelled) setState({ key, labels: playerRankLabels(lines, neutral) });

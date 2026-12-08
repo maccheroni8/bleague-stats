@@ -61,34 +61,22 @@ export const ONE_STANDINGS_TAB_REASONS: Partial<Record<string, string>> = {
 export const ONE_PERIOD_REASON = "Q別・前後半は、B.ONE ではまだ選べません（今後対応します）。";
 /** B.ONE のチームのページ（一覧）で選べないタブ */
 export const ONE_TEAMS_TAB_REASONS: Partial<Record<string, string>> = {
-  records: "チームの記録は、B.ONE ではまだ見られません（今後対応します）。",
-  champions: "歴代王者は、B.ONE ではまだ見られません（今後対応します）。",
 };
 /** B.ONE のチーム詳細で選べないタブ（段階3で出す） */
 export const ONE_TEAM_DETAIL_TAB_REASONS: Partial<Record<string, string>> = {
-  career: "通算成績は、B.ONE ではまだ見られません（今後対応します）。",
-  clubRecord: "クラブレコードは、B.ONE ではまだ見られません（今後対応します）。",
 };
 /** B.ONE の個人のページ（一覧）で選べないタブ・項目 */
 export const ONE_PLAYERS_TAB_REASONS: Partial<Record<string, string>> = {
-  records: "個人の記録は、B.ONE ではまだ見られません（今後対応します）。",
-  awards: "歴代アワードは、B.ONE ではまだ見られません（今後対応します）。",
 };
 /** B.ONE の選手詳細で選べないタブ */
 export const ONE_PLAYER_DETAIL_TAB_REASONS: Partial<Record<string, string>> = {
 };
 
-/** B.ONE のランキングで選べない「種類」（種類 → 理由）。シーズン成績・1試合記録・勝負所・アシストペア・達成記録・On/Off（いずれもシーズン）が見られる */
+/** B.ONE のランキングで選べない「種類」（種類 → 理由）。506-14章で、通算・歴代も旧B2＋B.ONE の季で出すようになり、空 */
 export const ONE_RANKING_KIND_REASONS: Partial<Record<string, string>> = {
-  career: "通算記録は、B.ONE ではまだ見られません（今後対応します）。",
-  special: "1シーズン記録は、B.ONE ではまだ見られません（今後対応します）。",
-  attendance: "観客動員は、B.ONE ではまだ見られません（今後対応します）。",
 };
-/** B.ONE の1試合記録で選べない範囲（歴代） */
-export const ONE_RANKING_ALLTIME_REASON = "通算・歴代は、B.ONE ではまだ見られません（今後対応します）。今季のシーズンの記録だけ見られます。";
 /** B.ONE のランキングで選べないカテゴリ・項目の理由 */
 export const ONE_RANKING_SHOOTING_REASON = "Shooting は、B.ONE ではシュートの種類の記録が無いため選べません。";
 export const ONE_RANKING_FORCED_TOV_REASON = "Forced TOV は、B.ONE では強制ターンオーバーの分類の記録が無いため選べません。";
-export const ONE_RANKING_CAREER_REASON = "Career は、B.ONE ではリーグをまたぐ経歴の集計が無いため選べません。";
 /** 掲載基準の「達成可能」を B.ONE で出さない間の理由（日程が60試合に足りないクラブがあるとき） */
 export const ONE_RANKING_ACHIEVABLE_REASON = "「達成可能」は、B.ONE ではクラブの日程が出そろうまで選べません（残り試合数が正しく出せないため）。";

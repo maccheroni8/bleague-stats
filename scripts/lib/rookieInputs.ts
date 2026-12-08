@@ -11,6 +11,8 @@ import { readClubHistory } from "./clubHistory.ts";
 import type { GameSummary, PlayerCareersFile, PlayerGameLog, PlayerMasterEntry } from "../../shared/types.ts";
 import type { RookieInput, RookieSeasonGames } from "../../shared/rookieEligibility.ts";
 import { teamGamesDuringTenure, type PlayerTeamGame } from "../../shared/rookieGames.ts";
+import { crossDirOf, seasonDirOf } from "./crossLeague.ts";
+import type { Category } from "../../shared/types.ts";
 
 interface SeasonFacts {
   /** 最初のベンチ入りがクラブの何試合目か（ベンチ入りが無ければ無し） */
@@ -20,9 +22,9 @@ interface SeasonFacts {
 }
 
 /** シーズン → 選手ID → 最初のベンチ入り・出場試合数・所属チームの試合数 */
-async function seasonFacts(season: string): Promise<Map<string, SeasonFacts>> {
+async function seasonFacts(season: string, category: Category): Promise<Map<string, SeasonFacts>> {
   const result = new Map<string, SeasonFacts>();
-  const summaries = ((await readJson<GameSummary[]>(path.join(DATA_DIR, season, "games-summary.json"))) ?? []).filter(
+  const summaries = ((await readJson<GameSummary[]>(path.join(seasonDirOf(season, category), "games-summary.json"))) ?? []).filter(
     (g) => g.gameType === "regular" && g.gameEndedFlg,
   );
   const byTeam = new Map<string, GameSummary[]>();
@@ -36,7 +38,7 @@ async function seasonFacts(season: string): Promise<Map<string, SeasonFacts>> {
     teamGameDates.set(teamId, games.map((g) => g.date));
   }
   const summaryByKey = new Map(summaries.map((g) => [g.scheduleKey, g]));
-  const dir = path.join(DATA_DIR, season, "player-games");
+  const dir = path.join(seasonDirOf(season, category), "player-games");
   if (!existsSync(dir)) return result;
   for (const file of readdirSync(dir).filter((f) => f.endsWith(".json.gz"))) {
     const playerId = file.replace(/\.json\.gz$/, "");
@@ -69,8 +71,12 @@ export interface RookieInputs {
   historyCount: number;
 }
 
-export async function loadRookieInputs(): Promise<RookieInputs> {
-  const careers = (await readJson<PlayerCareersFile>(path.join(DATA_DIR, "player-careers.json")))?.seasons ?? {};
+/**
+ * category: "premier"（既定）は B.PREMIER（旧B1）の在籍季、"one" は B.ONE（旧B2）の在籍季（data/one/player-careers.json・data/{season}/one/）で、
+ * 同じ判定（shared/rookieEligibility.ts）の入力を作る（DESIGN.md 506-14章）。登録区分・生年月日・所属履歴は共通
+ */
+export async function loadRookieInputs(category: Category = "premier"): Promise<RookieInputs> {
+  const careers = (await readJson<PlayerCareersFile>(path.join(crossDirOf(category), "player-careers.json")))?.seasons ?? {};
   const master = (await readJson<PlayerMasterEntry[]>(path.join(DATA_DIR, "players-master.json"))) ?? [];
   const history = await readClubHistory();
   const masterOf = new Map(master.map((p) => [p.playerId, p]));
@@ -81,7 +87,7 @@ export async function loadRookieInputs(): Promise<RookieInputs> {
 
   const facts = new Map<string, Map<string, SeasonFacts>>(); // 選手ID → シーズン → 最初のベンチ入り・出場試合数・所属チームの試合数
   for (const season of seasons) {
-    for (const [id, f] of await seasonFacts(season)) (facts.get(id) ?? facts.set(id, new Map()).get(id)!).set(season, f);
+    for (const [id, f] of await seasonFacts(season, category)) (facts.get(id) ?? facts.set(id, new Map()).get(id)!).set(season, f);
   }
 
   const players = new Map<string, RookieInput>();

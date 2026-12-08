@@ -453,7 +453,7 @@ export function buildPlayerConditionDefs(
     display: (p: PlayerSummary) => (noGames(p) ? "-" : d.display(p)),
     displayOther: d.displayOther ? (p: PlayerSummary) => (noGames(p) ? "-" : d.displayOther!(p)) : undefined,
   }));
-  return [...statDefs, ...playerProfileConditionDefs(season), ...(league === "one" ? [] : playerCareerConditionDefs(careerOf))];
+  return [...statDefs, ...playerProfileConditionDefs(season), ...playerCareerConditionDefs(careerOf)];
 }
 
 // 公式の選手ページで身長・体重が載っていない選手は 0 で入っているので、0 も値なしとして並べない（DESIGN.md 173章）
@@ -563,10 +563,11 @@ export function usePlayerSeasonRanking(
   const seasonLogsRef = useRef(leagueCacheKey(season, league));
 
   // 「キャリア」カテゴリを開いたときだけ取得する
-  const careersNeeded = enabled && league === "premier" && (category === "career" || conditionNeedsCareers);
+  // B.ONE は旧B2＋B.ONE の経歴（data/one/player-careers.json。DESIGN.md 506-14章）
+  const careersNeeded = enabled && (category === "career" || conditionNeedsCareers);
   const { data: careers, loading: careersLoading } = useJsonData(
-    () => (careersNeeded ? fetchPlayerCareers() : Promise.resolve(null)),
-    [careersNeeded],
+    () => (careersNeeded ? fetchPlayerCareers(league) : Promise.resolve(null)),
+    [careersNeeded, league],
   );
   const careerBySeason = careers?.seasons[season];
   // Profile・Career の対象に加える、試合に一度も名前が無い登録選手（DESIGN.md 173・175章）。どちらかを開いたときだけ取得する

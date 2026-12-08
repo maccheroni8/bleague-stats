@@ -2241,15 +2241,20 @@ async function buildPlayoffRace(
   const asOf = latest?.date ?? null;
 
   if (season < PREMIER_2026_FIRST_SEASON) {
-    const honors = (await readJson<Record<string, { competition: string; season: string }[]>>(
-      path.join(DATA_DIR, "club-honors.json"),
+    // B.ONE（旧B2）は data/one/club-honors.json の年間優勝（2クラブ同時優勝の季もある。DESIGN.md 506-14章）
+    const honors = (await readJson<Record<string, { competition: string; season: string; category?: string }[]>>(
+      path.join(DATA_DIR, ...(category === "one" ? ["one"] : []), "club-honors.json"),
     )) ?? {};
-    const championId = Object.entries(honors).find(([, list]) =>
-      list.some((h) => h.season === season && h.competition.includes("チャンピオンシップ優勝")),
-    )?.[0];
+    const championIds = new Set(
+      Object.entries(honors)
+        .filter(([, list]) =>
+          list.some((h) => h.season === season && (category === "one" ? h.category === "overall" : h.competition.includes("チャンピオンシップ優勝"))),
+        )
+        .map(([teamId]) => teamId),
+    );
     // 確定マーク: 終了済みのシーズンなので、総試合数は各クラブが実際に消化した数
     const types = clinchTypesForSeason(season);
-    const format = postseasonFormat(season) ?? { divisionTop: 2, wildcardSlots: 2 };
+    const format = postseasonFormat(season, category) ?? { divisionTop: 2, wildcardSlots: 2 };
     const finalTeams = (latest?.teams ?? []).filter((t) => t.division);
     const clinchEvents =
       types.length > 0 && finalTeams.length === (latest?.teams.length ?? 0) && finalTeams.length > 0
@@ -2258,7 +2263,7 @@ async function buildPlayoffRace(
             teams: finalTeams.map((t) => ({ teamId: t.teamId, division: t.division!, totalGames: t.wins + t.losses })),
             gamesByTeam: regularGamesByTeam(games),
             // ポストシーズン進出は出場形式を確認できたシーズンだけ（clinchTypesForSeason）
-            types: types.filter((type) => type !== "playoffs" || postseasonFormat(season) !== null),
+            types: types.filter((type) => type !== "playoffs" || postseasonFormat(season, category) !== null),
             format,
             seasonComplete: true,
           })
@@ -2275,7 +2280,7 @@ async function buildPlayoffRace(
         wins: t.wins,
         losses: t.losses,
         remaining: 0,
-        ...(t.teamId === championId ? { champion: true } : {}),
+        ...(championIds.has(t.teamId) ? { champion: true } : {}),
       })),
     };
   }

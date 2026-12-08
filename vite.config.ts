@@ -68,17 +68,20 @@ function leagueRecordParts(): Plugin {
           for (const [key, entries] of Object.entries(byKey ?? {})) write(path(gameType, key), entries ?? []);
         }
       };
-      const player = readGz("league-player-game-records");
-      if (player) {
-        writeTables(player.byGameType as RecordTables | undefined, (g, k) => playerRecordPartPath("all", g, k));
-        const byClass = (player.byClassification ?? {}) as Record<string, RecordTables>;
-        for (const group of ["jp", "intl"] as PlayerRecordPartGroup[]) {
-          if (byClass[group]) writeTables(byClass[group], (g, k) => playerRecordPartPath(group, g, k));
+      // B.PREMIER は data/ 直下、B.ONE（旧B2＋B.ONE）は data/one/ の歴代のファイルを、同じ形で分ける（DESIGN.md 506-14章）
+      for (const prefix of ["", "one/"]) {
+        const player = readGz(`${prefix}league-player-game-records`);
+        if (player) {
+          writeTables(player.byGameType as RecordTables | undefined, (g, k) => `${prefix}${playerRecordPartPath("all", g, k)}`);
+          const byClass = (player.byClassification ?? {}) as Record<string, RecordTables>;
+          for (const group of ["jp", "intl"] as PlayerRecordPartGroup[]) {
+            if (byClass[group]) writeTables(byClass[group], (g, k) => `${prefix}${playerRecordPartPath(group, g, k)}`);
+          }
         }
-      }
-      const team = readGz("league-team-rankings");
-      if (team) {
-        for (const table of TEAM_RECORD_PART_TABLES) writeTables(team[table] as RecordTables | undefined, (g, k) => teamRecordPartPath(table, g, k));
+        const team = readGz(`${prefix}league-team-rankings`);
+        if (team) {
+          for (const table of TEAM_RECORD_PART_TABLES) writeTables(team[table] as RecordTables | undefined, (g, k) => `${prefix}${teamRecordPartPath(table, g, k)}`);
+        }
       }
       console.log(`[league-record-parts] ${count} 個の表のファイルを書いた`);
     },

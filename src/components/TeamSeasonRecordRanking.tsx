@@ -20,6 +20,7 @@ import { FilterBar } from "./FilterBar";
 import { RankedList } from "./RankedList";
 import { ResponsiveTeamName } from "./ResponsiveTeamName";
 import { TeamLogo } from "./TeamLogo";
+import { useLeague } from "../lib/league";
 
 /**
  * ランキング > チーム > 1シーズン記録（DESIGN.md 194章）: 1つのシーズンの記録。過去に在籍した全クラブの、全シーズンの中の上位20位
@@ -64,7 +65,8 @@ export function TeamSeasonRecordRanking({ teamColors }: { teamColors: Record<str
   const exportRef = useRef<HTMLDivElement>(null);
   const [gameType, setGameType] = useUrlState(GAME_TYPE_PARAM, "regular");
   const [statParam, setStatKey] = useUrlState(STAT_PARAM, "wins");
-  const { data: rankings, loading } = useJsonData(() => fetchLeagueTeamRankings(), []);
+  const league = useLeague();
+  const { data: rankings, loading } = useJsonData(() => fetchLeagueTeamRankings(league), [league]);
   const { data: history } = useJsonData(() => fetchTeamHistory(), []);
 
   const item = TEAM_SEASON_RECORD_ITEMS.find((d) => d.key === statParam) ?? TEAM_SEASON_RECORD_ITEMS[0]!;

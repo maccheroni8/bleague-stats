@@ -12,12 +12,11 @@ import { ClassificationNotes } from "./ClassificationNotes";
 import { formatLeaguePlayerRecordValue, formatLeagueTeamCareerValue } from "../lib/careerRecords";
 import { fetchDivisionHistory, fetchLeaguePlayerCareerTop, fetchLeagueTeamRankings } from "../lib/data";
 import { classificationAxis, gameTypeAxis, leagueVenueAxis, statItemAxis } from "../lib/filterAxes";
-import { lastPremierSeasonFor, leagueTeamCurrentCategoryLabel, leagueTeamDisplayName } from "../lib/leagueTeamNames";
+import { leagueTeamCurrentCategoryLabel, leagueTeamDisplayName, leagueTeamLinkPath } from "../lib/leagueTeamNames";
 import type { SeasonGameTypeFilter } from "../lib/playerSeasonBoxscore";
 import { stringParam, useUrlState } from "../lib/urlState";
 import { CLASSIFICATION_PARAM, GAME_TYPE_PARAM, VENUE_PARAM } from "../lib/urlFilterParams";
 import { useJsonData } from "../lib/useJsonData";
-import { TEAM_DIVISIONS } from "../../scripts/lib/divisions";
 import { ConditionTitle } from "./ConditionTitle";
 import { ExportImageButton } from "./ExportImageButton";
 import { ExportTarget } from "./ExportTarget";
@@ -32,6 +31,7 @@ import { ResponsiveTeamName } from "./ResponsiveTeamName";
 import { LastTeamName } from "./LastTeamName";
 import { useLastTeamCheck } from "../lib/lastTeam";
 import { TeamLogo } from "./TeamLogo";
+import { useLeague } from "../lib/league";
 
 /**
  * ランキング > 個人／チーム > 通算記録（DESIGN.md 192章）: 過去に在籍した全選手・全クラブの通算成績（全シーズン合算）の順位。
@@ -82,7 +82,8 @@ export function PlayerCareerRecordRanking({ teamColors }: { teamColors: Record<s
   const [statParam, setStatKey] = useUrlState(PLAYER_STAT_PARAM, "pts");
   const activeOn = activeParam === "active";
   const isLast = useLastTeamCheck(true);
-  const { data: file, loading } = useJsonData(() => fetchLeaguePlayerCareerTop() as Promise<LeaguePlayerCareerTopFileWithSplit>, []);
+  const league = useLeague();
+  const { data: file, loading } = useJsonData(() => fetchLeaguePlayerCareerTop(league) as Promise<LeaguePlayerCareerTopFileWithSplit>, [league]);
 
   const item = PLAYER_ITEMS.find((d) => d.key === statParam) ?? PLAYER_ITEMS[0]!;
   const countDef = PLAYER_COUNT_ITEMS.find((d) => `${CAREER_CONDITION_KEY_PREFIX}${d.key}` === item.key);
@@ -210,7 +211,8 @@ export function TeamCareerRecordRanking({ teamColors }: { teamColors: Record<str
   const [venue, setVenue] = useUrlState(VENUE_PARAM, "total");
   const [gameType, setGameType] = useUrlState(GAME_TYPE_PARAM, "regular");
   const [statParam, setStatKey] = useUrlState(TEAM_STAT_PARAM, "wins");
-  const { data: rankings, loading } = useJsonData(() => fetchLeagueTeamRankings(), []);
+  const league = useLeague();
+  const { data: rankings, loading } = useJsonData(() => fetchLeagueTeamRankings(league), [league]);
   const { data: divisionHistory } = useJsonData(() => fetchDivisionHistory(), []);
 
   const def = CAREER_TOTAL_DEFS.find((d) => d.key === statParam) ?? CAREER_TOTAL_DEFS[0]!;
@@ -269,12 +271,8 @@ export function TeamCareerRecordRanking({ teamColors }: { teamColors: Record<str
               rowKey={(r) => r.teamId}
               name={(r) => <ResponsiveTeamName teamId={r.teamId} name={leagueTeamDisplayName(r.teamId)} />}
               subLabel={(r) => leagueTeamCurrentCategoryLabel(r.teamId)}
-              // 現行のB.PREMIERクラブは今のシーズン、それ以外（B.ONEへ降格済み等）は最後にB.PREMIERにいたシーズンのチーム詳細へ
-              linkTo={(r) => {
-                if (r.teamId in TEAM_DIVISIONS) return `/teams/${r.teamId}`;
-                const last = lastPremierSeasonFor(divisionHistory, r.teamId);
-                return last ? `/teams/${r.teamId}?season=${last}` : `/teams/${r.teamId}`;
-              }}
+              // 今そのリーグにいるクラブは今のシーズン、それ以外（昇格・降格済み等）は最後にそのリーグにいたシーズンのチーム詳細へ
+              linkTo={(r) => leagueTeamLinkPath(divisionHistory, r.teamId, league)}
               teamColor={(r) => teamColors?.[r.teamId]?.primary}
               chipColor={(r) => teamChipColor(r.teamId, teamColors)}
               colorSeason={() => undefined /* 通算は今の色 */}

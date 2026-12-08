@@ -50,9 +50,9 @@ export function usePlayerFigureFilter({ season, category, teams, divisionOf, rat
   const [statConditions, setStatConditions] = useUrlState(statConditionsParam, DEFAULT_STAT_CONDITIONS);
   const [positions, setPositions] = useUrlState(POSITION_PARAM, NO_POSITIONS);
   const presets = usePlayoffZonePresets(season, category);
-  // キャリアの条件を使っているときだけ、選手のキャリアの記録を読む（B.ONE には無い）
-  const careersNeeded = category === 'premier' && statConditions.conditions.some(c => c.key.startsWith(CAREER_CONDITION_KEY_PREFIX));
-  const careers = useJsonData(() => careersNeeded ? fetchPlayerCareers() : Promise.resolve(null), [careersNeeded]).data;
+  // キャリアの条件を使っているときだけ、選手のキャリアの記録を読む（B.ONE は旧B2＋B.ONE の経歴）
+  const careersNeeded = statConditions.conditions.some(c => c.key.startsWith(CAREER_CONDITION_KEY_PREFIX));
+  const careers = useJsonData(() => careersNeeded ? fetchPlayerCareers(category) : Promise.resolve(null), [careersNeeded, category]).data;
   const careerOf = useMemo(() => (p: PlayerSummary) => careers?.seasons[season]?.[p.playerId], [careers, season]);
   // 地区の選択が残っていて、クラブの選択が無いときは、その地区のクラブ
   const clubs = useMemo(() => {

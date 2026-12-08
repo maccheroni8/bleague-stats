@@ -17,6 +17,15 @@ tsconfig.tsbuildinfo
 /data/player-page-seasons.json.gz
 /data/rookie-eligibility.json.gz
 /data/seasons.json.gz
+/data/one/best-lineups-2.json.gz
+/data/one/best-lineups-3.json.gz
+/data/one/best-lineups-4.json.gz
+/data/one/best-lineups-5.json.gz
+/data/one/league-player-career-top.json.gz
+/data/one/league-player-game-records.json.gz
+/data/one/league-player-rankings.json.gz
+/data/one/league-team-rankings.json.gz
+/data/one/player-careers.json.gz
 /data/*/assist-pairs.json.gz
 /data/*/one/assist-pairs.json.gz
 /data/*/foul-points.json.gz

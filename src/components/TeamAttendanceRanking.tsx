@@ -6,7 +6,7 @@ import type { GameSummary, TeamColors } from "../../shared/types";
 import { ATTENDANCE_LIMITED_SEASONS, attendanceRows, attendanceVenueOptions, type AttendanceDay, type AttendanceFilter, type AttendanceGame, type AttendanceRow } from "../lib/attendanceRanking";
 import { baseDateOf } from "../lib/dataBaseDate";
 import { buildExportFilename, composeLabels, gameTypeLabels } from "../lib/conditionLabels";
-import { fetchGameSummaries, fetchSeasons } from "../lib/data";
+import { fetchGameSummaries, fetchLeagueSeasons } from "../lib/data";
 import { gameTypeAxis, simpleSelectAxis, statItemAxis, type FilterAxis } from "../lib/filterAxes";
 import { isWeekdayGame } from "../lib/japaneseHolidays";
 import { leagueTeamDisplayName } from "../lib/leagueTeamNames";
@@ -44,7 +44,7 @@ function formatPeople(n: number): string {
 
 /** 範囲のシーズンの試合の一覧（シーズン内の各試合に season を付ける）。読めないシーズンは飛ばす */
 async function loadGames(allTime: boolean, season: string, league: League): Promise<AttendanceGame[]> {
-  const seasons = allTime ? (await fetchSeasons()).map((s) => s.season) : [season];
+  const seasons = allTime ? (await fetchLeagueSeasons(league)).map((s) => s.season) : [season];
   const lists = await Promise.all(
     seasons.map(async (s) => {
       try {

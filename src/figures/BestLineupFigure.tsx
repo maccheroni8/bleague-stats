@@ -1,4 +1,4 @@
-// 図解（チーム）「歴代ベストラインナップ」（figure=best-lineup。DESIGN.md 370章）。B.PREMIER（旧B1）2016-17〜今季の、1シーズン×1クラブ×同じ組み合わせ（2〜5人）を
+// 図解（チーム）「歴代ベストラインナップ」（figure=best-lineup。DESIGN.md 370章）。B.PREMIER（旧B1）・B.ONE（旧B2）それぞれの 2016-17〜今季の、1シーズン×1クラブ×同じ組み合わせ（2〜5人）を
 // NetRtg・ORtg・DRtg・出場時間の順に並べる。材料は人数ごとの導出データ（data/best-lineups-{人数}.json。選んだ人数の分だけ読む）。計算は src/lib/bestLineups.ts。
 import { useMemo, useRef, type CSSProperties } from 'react';
 import { fetchBestLineups } from '../lib/data';
@@ -92,7 +92,8 @@ export default function BestLineupFigure({ season, category }: FigureProps) {
   const minLabel = bestLineupMinLabel(minPoss, minGames, combine);
   const top = Number(topParam);
   const target = useRef<HTMLDivElement>(null);
-  const request = useJsonData(() => category === 'premier' ? fetchBestLineups(size) : Promise.resolve(null), [size, category], { discardStale: true });
+  // B.ONE は旧B2＋B.ONE の季（data/one/best-lineups-{人数}.json。DESIGN.md 506-14章）
+  const request = useJsonData(() => fetchBestLineups(size, category), [size, category], { discardStale: true });
   const allGroups = useMemo(() => request.data ? bestLineupGroups(request.data) : [], [request.data]);
   const seasons = request.data?.seasons ?? [];
   // 読み込む前は、URL の範囲をそのまま使う。読み込んだあと、ファイルに無いシーズンは歴代に戻す
@@ -148,7 +149,6 @@ export default function BestLineupFigure({ season, category }: FigureProps) {
   const baseDate = rangeSeason === null ? { kind: 'allTime' as const, gameType } : isCurrent ? { kind: 'season' as const, season: rangeSeason, gameType } : undefined;
   const reset = () => { setRange(null); setTeam(null); setSize('5'); setSort('net'); setGameType('regular'); setTop('10'); setMin(null); setGames(null); setCombine('both'); setOc(null); hl.setIds([]); };
 
-  if (category !== 'premier') return <section aria-label="ベストラインナップ"><p className="empty-message">この図は B.PREMIER（旧B1）だけです。</p></section>;
   const card = (r: RankedBestLineup) => <LineupCard key={r.row.group.key} item={r} size={size} sort={sort} highlighted={hlIds.includes(r.row.group.teamId)} color={colorOf(r.row.group.teamId, r.row.group.season)} playerLabel={playerLabel} />;
   return <section aria-label="ベストラインナップ">
     <FilterBar axes={axes} stateKey="figures:best-lineup" onClearAll={reset} />

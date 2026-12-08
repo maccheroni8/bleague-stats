@@ -1069,7 +1069,14 @@ export function StandingsPage({ season }: { season: string }) {
   const wildcardPoolLabel = wcFormat ? `地区${wcFormat.divisionTop + 1}位以下` : "";
   const februaryBiweekGap =
     wildcardApplicable && gameSummaries ? findFebruaryBiweekGap(gameSummaries) : null;
-  const wildcardCutoffDate = februaryBiweekGap?.after ?? null;
+  // 旧B2 の季（B.ONE の 2025-26 以前）は2月の中断が無い季が多いので、中断が無ければ2月15日以降の最初の試合日から（DESIGN.md 506-14章）
+  const formerOneCutoff =
+    !februaryBiweekGap && league === "one" && isFormerOneSeason(season) && gameSummaries
+      ? ([...new Set(gameSummaries.filter((g) => g.gameType === "regular" && g.gameEndedFlg).map((g) => g.date))]
+          .sort()
+          .find((d) => d >= `${Number(season.slice(0, 4)) + 1}-02-15`) ?? null)
+      : null;
+  const wildcardCutoffDate = februaryBiweekGap?.after ?? formerOneCutoff;
   const wildcardCutoffIndex = wildcardCutoffDate
     ? (() => {
         const idx = history.findIndex((s) => s.date >= wildcardCutoffDate);
@@ -1126,7 +1133,9 @@ export function StandingsPage({ season }: { season: string }) {
     composeLabels(
       seasonLabel,
       gameTypeLabels("regular", null),
-      wildcardCutoffDate ? `${wildcardCutoffDate}〜${trendEndLabelAt(playbackIndex)}（2月バイウィーク明け以降）` : null,
+      wildcardCutoffDate
+        ? `${wildcardCutoffDate}〜${trendEndLabelAt(playbackIndex)}（${februaryBiweekGap ? "2月バイウィーク明け以降" : "2月15日以降"}）`
+        : null,
       wcFormat ? `${wildcardPoolLabel}（日ごとに入れ替わり）` : null,
     );
   const trendConditions = trendConditionsAt();

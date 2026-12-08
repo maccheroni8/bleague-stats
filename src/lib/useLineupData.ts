@@ -4,7 +4,7 @@
 import { leagueCacheKey, type League } from "./league";
 import { useCallback, useEffect, useState } from "react";
 import { compactStints, type CompactStints } from "../../shared/onCourtTotals";
-import { fetchSeasons, fetchTeamStints } from "./data";
+import { fetchLeagueSeasons, fetchTeamStints } from "./data";
 import { loadPlayerGameIndex } from "./gameIndexLoad";
 import type { LineupSeasonData } from "./lineupRanking";
 import { lineupSeasonSupported } from "./lineupRanking";
@@ -54,8 +54,8 @@ export interface LineupData {
 }
 
 /** 通算で読むシーズン（出場区間のある、終了した試合のあるシーズン。昇順） */
-export async function lineupCareerSeasons(): Promise<string[]> {
-  return (await fetchSeasons()).filter((s) => s.hasCompletedGames && lineupSeasonSupported(s.season)).map((s) => s.season).sort();
+export async function lineupCareerSeasons(league: League = "premier"): Promise<string[]> {
+  return (await fetchLeagueSeasons(league)).filter((s) => s.hasCompletedGames && lineupSeasonSupported(s.season)).map((s) => s.season).sort();
 }
 
 /**

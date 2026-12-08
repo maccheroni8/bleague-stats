@@ -12,6 +12,7 @@ import { FilterBar } from "./FilterBar";
 import { PlayerNamePool } from "./PlayerNamePool";
 import { playerGameRecordRankingUrl } from "./PlayerGameRecordLine";
 import { PlayerRecordLeaderCard } from "./PlayerRecordLeaderCard";
+import { leagueScopeLabel, useLeague } from "../lib/league";
 
 /**
  * 選手一覧「記録」タブの範囲「歴代」・カテゴリ「B.PREMIER（旧B1）レコード」: 全シーズンの選手の1試合の記録の1位（DESIGN.md 188・190章）。
@@ -20,7 +21,8 @@ import { PlayerRecordLeaderCard } from "./PlayerRecordLeaderCard";
  */
 export function LeaguePlayerGameRecords({ categoryAxis }: { categoryAxis: FilterAxis }) {
   const [gameType, setGameType] = useUrlState(GAME_TYPE_PARAM, "regular");
-  const { data: file, loading } = useJsonData(() => fetchLeaguePlayerGameRecords(), []);
+  const league = useLeague();
+  const { data: file, loading } = useJsonData(() => fetchLeaguePlayerGameRecords(league), [league]);
   const table = file?.byGameType[gameType] ?? {};
   const records = PLAYER_GAME_RECORD_STATS.flatMap((def) => {
     const entries = table[def.key];
@@ -31,7 +33,7 @@ export function LeaguePlayerGameRecords({ categoryAxis }: { categoryAxis: Filter
   return (
     <div>
       <FilterBar simple stateKey="players:records:league" axes={[categoryAxis, gameTypeAxis(gameType, setGameType, null)]} />
-      <ConditionTitle title="歴代記録 B.PREMIER（旧B1）レコード：1試合の記録" conditions={composeLabels(gameTypeLabels(gameType, null))} />
+      <ConditionTitle title={`歴代記録 ${leagueScopeLabel(league, true)}レコード：1試合の記録`} conditions={composeLabels(gameTypeLabels(gameType, null))} />
       {loading ? (
         <p className="loading">読み込み中...</p>
       ) : records.length === 0 ? (

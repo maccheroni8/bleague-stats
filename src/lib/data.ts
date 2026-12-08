@@ -12,6 +12,7 @@
 // gzip圧縮されたバイト列のまま届く。`Content-Encoding`レスポンスヘッダの有無で判定し、
 // 両方の環境に対応する
 
+import { leagueSeasonList } from "./league";
 import type { PlayerTtsFile } from "../../shared/playerTts";
 import type { SeasonRegistrationFile } from "../../shared/registration";
 import type { PlayerGameIndexFile, TeamGameIndexFile } from "../../shared/gameIndex";
@@ -71,6 +72,11 @@ import { playerRecordPartPath, teamRecordPartPath, type PlayerRecordPartGroup, t
 import { replacementGameOf } from "./replacementGames";
 
 const dataBase = `${import.meta.env.BASE_URL}data`;
+
+/** 全シーズンをまたぐ導出データ・リーグごとの王者と個人賞の置き場所（B.PREMIER は data/ 直下、B.ONE は data/one/。DESIGN.md 506-14章） */
+export function crossBase(league: League): string {
+  return league === "one" ? `${dataBase}/one` : dataBase;
+}
 
 /** リーグ（B.PREMIER／B.ONE）。保存の置き場所は shared/types.ts の Category と同じ（B.ONE は data/{season}/one/） */
 export type League = Category;
@@ -296,9 +302,9 @@ export async function fetchPlayerGameRecords(season: string, league: League = "p
 }
 
 /** 全シーズンの選手の1試合の記録の上位（data/league-player-game-records.json、DESIGN.md 188章）。ファイルが無ければ null */
-export async function fetchLeaguePlayerGameRecords(): Promise<LeaguePlayerGameRecordsFile | null> {
+export async function fetchLeaguePlayerGameRecords(league: League = "premier"): Promise<LeaguePlayerGameRecordsFile | null> {
   try {
-    return await fetchJson<LeaguePlayerGameRecordsFile>(`${dataBase}/league-player-game-records.json`);
+    return await fetchJson<LeaguePlayerGameRecordsFile>(`${crossBase(league)}/league-player-game-records.json`);
   } catch {
     return null;
   }
@@ -313,11 +319,12 @@ export async function fetchLeaguePlayerGameRecordTable(
   group: PlayerRecordPartGroup,
   gameType: string,
   key: string,
+  league: League = "premier",
 ): Promise<PlayerGameRecordEntry[] | null> {
   try {
-    return await fetchJson<PlayerGameRecordEntry[]>(`${dataBase}/${playerRecordPartPath(group, gameType, key)}`);
+    return await fetchJson<PlayerGameRecordEntry[]>(`${crossBase(league)}/${playerRecordPartPath(group, gameType, key)}`);
   } catch {
-    const file = await fetchLeaguePlayerGameRecords();
+    const file = await fetchLeaguePlayerGameRecords(league);
     const tables = group === "all" ? file?.byGameType : file?.byClassification?.[group];
     if (!tables) return null;
     return tables[gameType as keyof typeof tables]?.[key] ?? [];
@@ -421,6 +428,11 @@ export function fetchSeasons(): Promise<SeasonEntry[]> {
   return fetchJson<SeasonEntry[]>(`${dataBase}/seasons.json`);
 }
 
+/** そのリーグのシーズン（B.ONE は旧B2＋B.ONE の導出データがあるシーズン。歴代・通算の集計で使う。DESIGN.md 506-14章） */
+export async function fetchLeagueSeasons(league: League): Promise<SeasonEntry[]> {
+  return leagueSeasonList(league, await fetchSeasons());
+}
+
 // 自動抽出した色の中には、ロゴが濃色主体のデザイン等の理由でUIアクセントとしては
 // 視認性が低すぎるものが混ざりうる（DESIGN.md参照）。ここで一括して視認性チェックを通し、
 // 不合格の色はMONO_FALLBACK_COLOR（テーマに追従するモノクロ）に差し替える。
@@ -462,8 +474,8 @@ export function fetchPlayerHistory(): Promise<PlayerHistoryEntry[]> {
   return fetchJson<PlayerHistoryEntry[]>(`${dataBase}/player-history.json`);
 }
 
-export function fetchPlayerAwards(): Promise<PlayerAwardsFile> {
-  return fetchJson<PlayerAwardsFile>(`${dataBase}/player-awards.json`);
+export function fetchPlayerAwards(league: League = "premier"): Promise<PlayerAwardsFile> {
+  return fetchJson<PlayerAwardsFile>(`${crossBase(league)}/player-awards.json`);
 }
 
 /** そのシーズンのリーグ平均（data/{season}/league-average.json。DESIGN.md 149章） */
@@ -477,8 +489,8 @@ export function fetchLeagueCompare(season: string, league: League = "premier"): 
 }
 
 /** 選手のキャリアの回数（ランキングの個人「キャリア」カテゴリ。scripts/aggregate-player-careers.ts） */
-export function fetchPlayerCareers(): Promise<PlayerCareersFile> {
-  return fetchJson<PlayerCareersFile>(`${dataBase}/player-careers.json`);
+export function fetchPlayerCareers(league: League = "premier"): Promise<PlayerCareersFile> {
+  return fetchJson<PlayerCareersFile>(`${crossBase(league)}/player-careers.json`);
 }
 
 /** ルーキー（新人賞の対象要件に準じた推定）のシーズンごとの選手ID（導出データ。scripts/aggregate-rookie-eligibility.ts。DESIGN.md 215・217章） */
@@ -498,8 +510,8 @@ export function fetchPlayersMaster(): Promise<PlayerMasterEntry[]> {
   return fetchJson<PlayerMasterEntry[]>(`${dataBase}/players-master.json`);
 }
 
-export function fetchClubHonors(): Promise<ClubHonorsFile> {
-  return fetchJson<ClubHonorsFile>(`${dataBase}/club-honors.json`);
+export function fetchClubHonors(league: League = "premier"): Promise<ClubHonorsFile> {
+  return fetchJson<ClubHonorsFile>(`${crossBase(league)}/club-honors.json`);
 }
 
 /** レギュレーション（外国籍/帰化選手/アジア特別枠選手のオンザコートルール等）の変遷、
@@ -517,19 +529,19 @@ export function fetchDivisionHistory(): Promise<DivisionHistoryFile> {
 
 /** 通算成績・クラブレコードの歴代クラブ横断順位（Phase H7）。scripts/aggregate-league-rankings.tsが
  * 夜間実行で毎晩作り直す、シーズン非依存の単一ファイル（DESIGN.md 143-4） */
-export function fetchLeagueTeamRankings(): Promise<LeagueTeamRankingsFile> {
-  return fetchJson<LeagueTeamRankingsFile>(`${dataBase}/league-team-rankings.json`);
+export function fetchLeagueTeamRankings(league: League = "premier"): Promise<LeagueTeamRankingsFile> {
+  return fetchJson<LeagueTeamRankingsFile>(`${crossBase(league)}/league-team-rankings.json`);
 }
 
 /**
  * 歴代のクラブ横断順位のうち、1試合記録の1つの表（表・試合区分・項目）だけ（DESIGN.md 355章）。
  * 公開用のビルドが分けた小さなファイルを先に読み、無い・読めないときは元のファイル（fetchLeagueTeamRankings）から取り出す
  */
-export async function fetchLeagueTeamRecordTable(table: TeamRecordPartTable, gameType: string, key: string): Promise<LeagueRecordEntry[]> {
+export async function fetchLeagueTeamRecordTable(table: TeamRecordPartTable, gameType: string, key: string, league: League = "premier"): Promise<LeagueRecordEntry[]> {
   try {
-    return await fetchJson<LeagueRecordEntry[]>(`${dataBase}/${teamRecordPartPath(table, gameType, key)}`);
+    return await fetchJson<LeagueRecordEntry[]>(`${crossBase(league)}/${teamRecordPartPath(table, gameType, key)}`);
   } catch {
-    const file = await fetchLeagueTeamRankings();
+    const file = await fetchLeagueTeamRankings(league);
     const tables = file[table] as Record<string, Record<string, LeagueRecordEntry[]>> | undefined;
     return tables?.[gameType]?.[key] ?? [];
   }
@@ -538,19 +550,19 @@ export async function fetchLeagueTeamRecordTable(table: TeamRecordPartTable, gam
 /** 通算成績の歴代選手横断順位（個人版「歴代記録」タブ）。
  * scripts/aggregate-league-player-rankings.tsが夜間実行で毎晩作り直す、
  * シーズン非依存の単一ファイル */
-export function fetchLeaguePlayerRankings(): Promise<LeaguePlayerRankingsFile> {
-  return fetchJson<LeaguePlayerRankingsFile>(`${dataBase}/league-player-rankings.json`);
+export function fetchLeaguePlayerRankings(league: League = "premier"): Promise<LeaguePlayerRankingsFile> {
+  return fetchJson<LeaguePlayerRankingsFile>(`${crossBase(league)}/league-player-rankings.json`);
 }
 
 /** 図解「歴代ベストラインナップ」の人数ごとの組（data/best-lineups-{人数}.json。scripts/aggregate-best-lineups.ts。DESIGN.md 370章） */
-export function fetchBestLineups(size: BestLineupSize): Promise<BestLineupsFile> {
-  return fetchJson<BestLineupsFile>(`${dataBase}/${bestLineupFileName(size).replace(/\.gz$/, "")}`);
+export function fetchBestLineups(size: BestLineupSize, league: League = "premier"): Promise<BestLineupsFile> {
+  return fetchJson<BestLineupsFile>(`${crossBase(league)}/${bestLineupFileName(size).replace(/\.gz$/, "")}`);
 }
 
 /** 個人の通算成績の上位20位（data/league-player-career-top.json、DESIGN.md 192章）。ファイルが無ければ null */
-export async function fetchLeaguePlayerCareerTop(): Promise<LeaguePlayerCareerTopFile | null> {
+export async function fetchLeaguePlayerCareerTop(league: League = "premier"): Promise<LeaguePlayerCareerTopFile | null> {
   try {
-    return await fetchJson<LeaguePlayerCareerTopFile>(`${dataBase}/league-player-career-top.json`);
+    return await fetchJson<LeaguePlayerCareerTopFile>(`${crossBase(league)}/league-player-career-top.json`);
   } catch {
     return null;
   }

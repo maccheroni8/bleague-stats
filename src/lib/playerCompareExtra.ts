@@ -29,11 +29,11 @@ const EXTRA_TABS: { key: PlayerCompareTabKey; label: string }[] = [
   { key: "career", label: CATEGORY_LABELS.career },
 ];
 
-/** 個人の比較のタブ。B.ONE には、リーグをまたぐ経歴（Career）・シュートの種類（Shooting）の記録が無い（ランキングと同じ） */
+/** 個人の比較のタブ。B.ONE には、シュートの種類（Shooting）の記録が無い（ランキングと同じ）。Career は旧B2＋B.ONE の経歴（506-14章） */
 export function playerCompareTabs(league: League): { key: PlayerCompareTabKey; label: string }[] {
   const tabs: { key: PlayerCompareTabKey; label: string }[] = [...SEASON_BOX_TABS];
   for (const t of EXTRA_TABS) {
-    if (league === "one" && (t.key === "shooting" || t.key === "career")) continue;
+    if (league === "one" && t.key === "shooting") continue;
     tabs.push(t);
   }
   return tabs;
@@ -64,8 +64,8 @@ export function usePlayerCompareExtra(opts: { season: string; league: League; pl
     [active, season, league],
     { discardStale: true },
   );
-  const careerOn = active && needCareer && league === "premier";
-  const { data: careers } = useJsonData(() => (careerOn ? fetchPlayerCareers() : Promise.resolve(null)), [careerOn]);
+  const careerOn = active && needCareer;
+  const { data: careers } = useJsonData(() => (careerOn ? fetchPlayerCareers(league) : Promise.resolve(null)), [careerOn, league], { discardStale: true });
   return useMemo(() => {
     const summary = players?.key === leagueCacheKey(season, league) ? (players.list.find((p) => p.playerId === playerId) ?? null) : null;
     const career = careers?.seasons[season]?.[playerId] ?? null;

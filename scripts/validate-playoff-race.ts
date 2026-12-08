@@ -11,7 +11,7 @@
 import path from "node:path";
 import { DATA_DIR, readJson } from "./lib/storage.ts";
 import { postseasonFormat, postseasonQualifiedTeamIds } from "../shared/postseasonFormat.ts";
-import type { GameSummary, PlayoffRaceFile, StandingsSnapshot } from "../shared/types.ts";
+import type { Category, GameSummary, PlayoffRaceFile, StandingsSnapshot } from "../shared/types.ts";
 import { isMainModule } from "./lib/isMain.ts";
 
 const ALL_SEASONS = [
@@ -28,10 +28,37 @@ const ALL_SEASONS = [
   "2026-27",
 ];
 
-async function validateSeason(season: string): Promise<{ wrong: number; missed: number; badGame: number }> {
-  const race = await readJson<PlayoffRaceFile>(path.join(DATA_DIR, season, "playoff-race.json"));
-  const history = await readJson<StandingsSnapshot[]>(path.join(DATA_DIR, season, "standings-history.json"));
-  const summaries = (await readJson<GameSummary[]>(path.join(DATA_DIR, season, "games-summary.json"))) ?? [];
+/**
+ * B.ONE 側で確かめる旧B2 の季（DESIGN.md 506-14章）。確定マークに加えて、出場形式を最終順位に当てはめたクラブが、
+ * 実際にプレーオフの試合をしたクラブと一致するか（出場形式の表の裏取り）も見る。2019-20 は中止で形式なし
+ */
+const ONE_LEGACY_SEASONS = ["2016-17", "2017-18", "2018-19", "2019-20", "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26"];
+
+async function validateSeason(season: string, category: Category = "premier"): Promise<{ wrong: number; missed: number; badGame: number }> {
+  const dir = path.join(DATA_DIR, season, ...(category === "one" ? ["one"] : []));
+  const race = await readJson<PlayoffRaceFile>(path.join(dir, "playoff-race.json"));
+  const history = await readJson<StandingsSnapshot[]>(path.join(dir, "standings-history.json"));
+  const summaries = (await readJson<GameSummary[]>(path.join(dir, "games-summary.json"))) ?? [];
+  if (category === "one") {
+    // 旧B2 の季はプレーオフ争いの記録（playoff-race）を作らない（506-13章）ので、出場形式の裏取りだけ見る:
+    // 形式を最終順位に当てはめたクラブ＝実際にプレーオフの試合をしたクラブ
+    const final = history?.at(-1)?.teams ?? [];
+    const format = postseasonFormat(season, category);
+    const played = new Set(summaries.filter((g) => g.gameType === "playoff").flatMap((g) => [g.homeTeamId, g.awayTeamId]));
+    if (!format) {
+      const ok = played.size === 0;
+      console.log(`[B.ONE ${season}] 出場形式なし／プレーオフの試合 ${played.size}クラブ${ok ? "" : " ✗ 形式が無いのにプレーオフの試合がある"}`);
+      return { wrong: ok ? 0 : 1, missed: 0, badGame: 0 };
+    }
+    const qualified = postseasonQualifiedTeamIds(final, format);
+    const same = final.length > 0 && played.size === qualified.size && [...played].every((id) => qualified.has(id));
+    const name = (id: string) => final.find((t) => t.teamId === id)?.teamName ?? id;
+    console.log(
+      `[B.ONE ${season}] 出場形式（各地区${format.divisionTop}位以内＋WC${format.wildcardSlots}）${qualified.size}クラブ／実際 ${played.size}クラブ ${same ? "一致" : "✗ 不一致"}` +
+        (same ? "" : `\n  形式=${[...qualified].map(name).join("・")}\n  実際=${[...played].map(name).join("・")}`),
+    );
+    return { wrong: same ? 0 : 1, missed: 0, badGame: 0 };
+  }
   if (!race || !history || history.length === 0) {
     console.log(`[${season}] データなし`);
     return { wrong: 0, missed: 0, badGame: 0 };
@@ -42,7 +69,7 @@ async function validateSeason(season: string): Promise<{ wrong: number; missed: 
   // 進行中のシーズン: 「全クラブが規定の試合数を消化した」ときだけ終了済みとみなす
   const complete = race.format === "legacy" || race.teams.every((t) => t.remaining === 0);
 
-  const format = postseasonFormat(season);
+  const format = postseasonFormat(season, category);
   const qualified = format ? postseasonQualifiedTeamIds(final, format) : new Set<string>();
   const achieved = (teamId: string, type: string): boolean => {
     const t = final.find((x) => x.teamId === teamId);
@@ -105,8 +132,12 @@ async function main(): Promise<void> {
   let wrong = 0;
   let missed = 0;
   let badGame = 0;
-  for (const season of seasons) {
-    const r = await validateSeason(season);
+  const targets: [string, Category][] = [
+    ...seasons.map((s) => [s, "premier"] as [string, Category]),
+    ...ONE_LEGACY_SEASONS.filter((s) => seasons.includes(s)).map((s) => [s, "one"] as [string, Category]),
+  ];
+  for (const [season, category] of targets) {
+    const r = await validateSeason(season, category);
     wrong += r.wrong;
     missed += r.missed;
     badGame += r.badGame;

@@ -21,10 +21,7 @@ import { isPastSeason } from "../lib/season";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { isFormerOneSeason, useLeague, type League } from "../lib/league";
 import {
-  ONE_RANKING_ALLTIME_REASON,
-  ONE_RANKING_CAREER_REASON,
   ONE_RANKING_FORCED_TOV_REASON,
-  ONE_RANKING_KIND_REASONS,
   ONE_RANKING_SHOOTING_REASON,
 } from "../lib/leagueAvailability";
 import { useAchievableSupport } from "../lib/achievableSupport";
@@ -942,8 +939,8 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
   // 復元する（src/lib/pageStateCache.ts参照）
   // カテゴリ・項目・フィルタはURLのクエリに持つ（DESIGN.md 163章）。elig＝掲載基準の出場率（%）、ex＝項目ごとの追加の基準
   const [urlPlayerCategory, setCategory] = useUrlState(PLAYER_CATEGORY_PARAM, "traditional");
-  // B.ONE には、シュートの種類（Shooting）・リーグをまたぐ経歴（Career）の記録が無いので選べない（URL に書いてあっても Traditional で出す）
-  const playerCategoryBlocked = league === "one" && (urlPlayerCategory === "shooting" || urlPlayerCategory === "career");
+  // B.ONE には、シュートの種類（Shooting）の記録が無いので選べない（URL に書いてあっても Traditional で出す）。Career は旧B2＋B.ONE の経歴（506-14章）
+  const playerCategoryBlocked = league === "one" && urlPlayerCategory === "shooting";
   // 歴代（DESIGN.md 494章）は Traditional・Advanced だけ（Misc・Scoring は選手ごとの試合ログを全シーズン分読むので重い。Shooting は 2023-24 以降だけ、Profile・Career はシーズンの成績でない）
   const allTimeCategoryBlocked = allTime && !PLAYER_ALLTIME_CATEGORIES.has(urlPlayerCategory);
   const category: PlayerRankCategory = playerCategoryBlocked || allTimeCategoryBlocked ? "traditional" : urlPlayerCategory;
@@ -1397,13 +1394,13 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
           className={`tab-button${category === "career" ? " active" : ""}`}
           onClick={() => selectCategory("career")}
           type="button"
-          disabled={league === "one" || allTime}
-          title={league === "one" ? ONE_RANKING_CAREER_REASON : allTime ? PLAYER_ALLTIME_OTHER_REASON : undefined}
+          disabled={allTime}
+          title={allTime ? PLAYER_ALLTIME_OTHER_REASON : undefined}
         >
           {CATEGORY_LABELS.career}
         </button>
       </div>
-      {playerCategoryBlocked && <p className="standings-tab-note">{urlPlayerCategory === "shooting" ? ONE_RANKING_SHOOTING_REASON : ONE_RANKING_CAREER_REASON}</p>}
+      {playerCategoryBlocked && <p className="standings-tab-note">{ONE_RANKING_SHOOTING_REASON}</p>}
       {allTimeCategoryBlocked && !playerCategoryBlocked && (
         <p className="standings-tab-note">{CATEGORY_LABELS[urlPlayerCategory as keyof typeof CATEGORY_LABELS] ?? urlPlayerCategory}は{urlPlayerCategory === "misc" || urlPlayerCategory === "scoring" ? ALLTIME_HEAVY_REASON : PLAYER_ALLTIME_OTHER_REASON}。Traditional を出しています。</p>
       )}
@@ -1572,24 +1569,21 @@ export function RankingsPage({ season }: { season: string }) {
   // チーム/個人はURLのクエリ（m=player）に持つ。切り替えたら前の側のフィルタのクエリは消す（DESIGN.md 163章）
   const [mode, setModeParam] = useUrlState(RANKING_MODE_PARAM, "team");
   const [urlKindParam, setKindParam] = useUrlState(RANKING_KIND_PARAM, "season");
-  // B.ONE で見られるのは、シーズン成績と1試合記録（シーズン）だけ。ほかの種類が URL に書いてあれば、シーズン成績で出して理由を添える
-  const kindBlockedReason = league === "one" ? ONE_RANKING_KIND_REASONS[urlKindParam] : undefined;
-  const kindParam: RankingKind = kindBlockedReason ? "season" : urlKindParam;
+  // B.ONE も B.PREMIER と同じ種類を選べる（通算・歴代は旧B2＋B.ONE の季だけで数える。DESIGN.md 506-14章）
+  const kindParam: RankingKind = urlKindParam;
   const [urlScope, setScopeParam] = useUrlState(RECORDS_SCOPE_PARAM, "allTime");
-  // B.ONE の1試合記録は、シーズンだけ（歴代は無い）
-  const scope = league === "one" ? "season" : urlScope;
+  const scope = urlScope;
   const [attendanceScope] = useUrlState(ATTENDANCE_SCOPE_PARAM, "season");
   const [seasonSpan, setSeasonSpanParam] = useUrlState(SEASON_SPAN_PARAM, "season");
   // 個人には1シーズン記録が無く、チームには勝負所・アシストペアが無いので、URLにそのkがあっても通常のシーズン成績にする
   const kind: RankingKind =
     (mode === "player" && (kindParam === "special" || kindParam === "attendance")) || (mode === "team" && (kindParam === "clutch" || kindParam === "assistPair" || kindParam === "threshold" || kindParam === "lineup")) ? "season" : kindParam;
   const [urlPairUnit, setPairUnit] = useUrlState(PAIR_UNIT_PARAM, "season");
-  // B.ONE の勝負所・アシストペア・達成記録・On/Off は、シーズン（そのシーズンの試合）だけ
-  const pairUnit = league === "one" ? "season" : urlPairUnit;
+  const pairUnit = urlPairUnit;
   const [thresholdUnit, setThresholdUnit] = useUrlState(THRESHOLD_UNIT_PARAM, "count");
   const [lineupUnit, setLineupUnit] = useUrlState(LINEUP_UNIT_PARAM, "onoff");
   const [urlLineupRange, setLineupRange] = useUrlState(LINEUP_RANGE_PARAM, "season");
-  const lineupRange = league === "one" ? "season" : urlLineupRange;
+  const lineupRange = urlLineupRange;
   const setMode = (next: Mode) => {
     if (next === mode) return;
     clearUrlParams();
@@ -1621,7 +1615,7 @@ export function RankingsPage({ season }: { season: string }) {
     (kind === "attendance" && attendanceScope === "allTime") ||
     ((gameRecords || kind === "clutch") && scope === "allTime") ||
     (kind === "assistPair" && pairUnit !== "season") ||
-    (kind === "threshold" && league === "premier" && (thresholdUnit !== "count" || scope === "allTime")) ||
+    (kind === "threshold" && (thresholdUnit !== "count" || scope === "allTime")) ||
     (kind === "lineup" && lineupRange === "career");
 
   return (
@@ -1645,15 +1639,12 @@ export function RankingsPage({ season }: { season: string }) {
               type="button"
               className={kind === k ? "active" : ""}
               onClick={() => setKind(k)}
-              disabled={league === "one" && !!ONE_RANKING_KIND_REASONS[k]}
-              title={league === "one" ? ONE_RANKING_KIND_REASONS[k] : undefined}
             >
               {RANKING_KIND_LABELS[k]}
             </button>
           ))}
         </div>
       )}
-      {kindBlockedReason && <p className="standings-tab-note">{kindBlockedReason}</p>}
       {kind === "season" && (
         <div className="mode-toggle records-scope-toggle">
           {(
@@ -1681,8 +1672,6 @@ export function RankingsPage({ season }: { season: string }) {
               type="button"
               className={scope === key ? "active" : ""}
               onClick={() => setScopeParam(key)}
-              disabled={league === "one" && key === "allTime"}
-              title={league === "one" && key === "allTime" ? ONE_RANKING_ALLTIME_REASON : undefined}
             >
               {label}
             </button>
@@ -1697,8 +1686,6 @@ export function RankingsPage({ season }: { season: string }) {
               type="button"
               className={pairUnit === u ? "active" : ""}
               onClick={() => setPairUnit(u)}
-              disabled={league === "one" && u !== "season"}
-              title={league === "one" && u !== "season" ? ONE_RANKING_ALLTIME_REASON : undefined}
             >
               {PAIR_UNIT_LABELS[u]}
             </button>
@@ -1727,8 +1714,6 @@ export function RankingsPage({ season }: { season: string }) {
                   type="button"
                   className={scope === key ? "active" : ""}
                   onClick={() => setScopeParam(key)}
-                  disabled={league === "one" && key === "allTime"}
-                  title={league === "one" && key === "allTime" ? ONE_RANKING_ALLTIME_REASON : undefined}
                 >
                   {label}
                 </button>
@@ -1758,8 +1743,6 @@ export function RankingsPage({ season }: { season: string }) {
                 type="button"
                 className={lineupRange === key ? "active" : ""}
                 onClick={() => setLineupRange(key)}
-                disabled={league === "one" && key === "career"}
-                title={league === "one" && key === "career" ? ONE_RANKING_ALLTIME_REASON : undefined}
               >
                 {label}
               </button>
@@ -1780,8 +1763,6 @@ export function RankingsPage({ season }: { season: string }) {
               type="button"
               className={scope === key ? "active" : ""}
               onClick={() => setScopeParam(key)}
-              disabled={league === "one" && key === "allTime"}
-              title={league === "one" && key === "allTime" ? ONE_RANKING_ALLTIME_REASON : undefined}
             >
               {label}
             </button>

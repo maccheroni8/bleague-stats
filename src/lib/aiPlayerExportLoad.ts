@@ -60,8 +60,8 @@ export async function loadPlayerExport(season: string, playerId: string, choice:
   const [history, division, cur, prev, careers, histories, awardsAll] = await Promise.all([
     source.fetchTeamHistory(), source.fetchDivisionHistory(), loadPlayerSeason(source, season, playerId, league, hooks.signal),
     prevKnown ? loadPlayerSeason(source, prevName!, playerId, league, hooks.signal).catch(() => null) : Promise.resolve(null),
-    league === 'premier' ? source.fetchPlayerCareers().catch(() => null) : Promise.resolve(null),
-    source.fetchPlayerHistory().catch(() => []), source.fetchPlayerAwards().catch(() => ({})),
+    source.fetchPlayerCareers(league).catch(() => null),
+    source.fetchPlayerHistory().catch(() => []), source.fetchPlayerAwards(league).catch(() => ({})),
   ]);
   if (!cur) throw new Error('この選手のこのシーズンの記録がありません。');
   const awards = [...((awardsAll as Record<string, { season: string; name: string; category?: string }[]>)[playerId] ?? [])].sort((a, b) => a.season.localeCompare(b.season));
@@ -107,8 +107,8 @@ export async function loadPlayerExport(season: string, playerId: string, choice:
   const [assistPairs, seasonRecords, allTimeRecords, careerTop] = await Promise.all([
     source.fetchAssistPairs(season, league).catch(() => null),
     source.fetchPlayerGameRecords(season, league).catch(() => null),
-    league === 'premier' ? source.fetchLeaguePlayerGameRecords().catch(() => null) : Promise.resolve(null),
-    league === 'premier' ? source.fetchLeaguePlayerCareerTop().catch(() => null) : Promise.resolve(null),
+    source.fetchLeaguePlayerGameRecords(league).catch(() => null),
+    source.fetchLeaguePlayerCareerTop(league).catch(() => null),
   ]);
   const extra: AiPlayerExtra = { stints, assistPairs, seasonRecords, allTimeRecords, careerTop };
   // 前季全体との比較（チェックを入れたときだけ）

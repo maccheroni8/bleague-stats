@@ -804,9 +804,12 @@ export function PlayerDetailPage({ season }: { season: string }) {
   // ヘッダーのリーグのシーズン（B.ONE は旧B2 の季を含む ONE_DATA_SEASONS。seasons.json は B.PREMIER の一覧。スポーツナビの記録は B.PREMIER だけ）
   const seasons = useMemo(() => (allSeasons ? leagueSeasonList(league, allSeasons) : allSeasons), [allSeasons, league]);
   const { data: playerHistory } = useJsonData(() => fetchPlayerHistory(), []);
-  const { data: playerAwards } = useJsonData(() => fetchPlayerAwards(), []);
+  // 個人賞・優勝は選手の経歴なので、見ているリーグによらず両リーグのものを出す（B.ONE 側は旧B2 の MVP・B2 の優勝。DESIGN.md 506-14章）
+  const { data: playerAwards } = useJsonData(() => fetchPlayerAwards("premier"), []);
+  const { data: onePlayerAwards } = useJsonData(() => fetchPlayerAwards("one").catch(() => null), []);
+  const { data: onePlayerCareers } = useJsonData(() => fetchPlayerCareers("one").catch(() => null), []);
   // 優勝回数: レギュラーシーズン終了時に優勝チームに所属していたシーズン（data/player-careers.json。DESIGN.md 147章）
-  const { data: playerCareers, error: playerCareersError } = useJsonData(() => fetchPlayerCareers(), []);
+  const { data: playerCareers, error: playerCareersError } = useJsonData(() => fetchPlayerCareers("premier"), []);
   // B.PREMIER で在籍（登録）していたことが分かっているシーズン。通算成績などで全シーズンの試合ログを順に問い合わせると、在籍していないシーズンが 404 になるため、
   // 在籍が分かっているシーズンだけを読む。履歴が読み込めない・この選手の履歴が無いときは null（従来どおり全シーズンを試す）。
   // careersSettled＝履歴の読み込みが終わった（成功か失敗）。終わるまでは全シーズンの取得を始めない
@@ -2138,9 +2141,19 @@ export function PlayerDetailPage({ season }: { season: string }) {
 
   const accentColor = teamColors?.[player.teamId]?.primary;
   const nameHistory = playerHistory?.find((h) => h.playerId === player.playerId)?.names ?? [];
-  const playerAwardList = [...(playerAwards?.[player.playerId] ?? [])].sort((a, b) =>
-    b.season.localeCompare(a.season),
-  );
+  // 両リーグの個人賞（B.ONE 側の年間表彰〔B2 レギュラーシーズンMVP〕は「(B2)」を添える。部門別表彰は両方のファイルにあるので1つにまとめる）
+  const playerAwardList = (() => {
+    const seen = new Set<string>();
+    const list: { season: string; name: string; category?: string }[] = [];
+    const oneAwards = (onePlayerAwards?.[player.playerId] ?? []).map((a) => ({ ...a, category: a.category ?? (a.season < "2026-27" ? "B2" : "B.ONE") }));
+    for (const a of [...(playerAwards?.[player.playerId] ?? []), ...oneAwards]) {
+      const key = `${a.season}|${a.name}|${a.category ?? ""}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      list.push(a);
+    }
+    return list.sort((a, b) => b.season.localeCompare(a.season));
+  })();
 
   // 優勝回数: レギュラーシーズン終了時に優勝チームに所属していたシーズン（出場0試合を含む）。判定はランキングの Career と同じ
   // （scripts/aggregate-player-careers.ts の championships。DESIGN.md 147章）
@@ -2148,6 +2161,8 @@ export function PlayerDetailPage({ season }: { season: string }) {
     ...(playerCareers?.championships[player.playerId] ?? []),
   ];
   championshipSeasons.sort((a, b) => b.season.localeCompare(a.season));
+  // B.ONE 側（旧B2 のプレーオフ・B.ONE のプレーオフ）の優勝。B.PREMIER（旧B1）の優勝とは別の欄
+  const oneChampionshipSeasons = [...(onePlayerCareers?.championships[player.playerId] ?? [])].sort((a, b) => b.season.localeCompare(a.season));
 
   // レーダーチャートのパーセンタイル算出対象は、所属チーム試合数の85%以上に出場した選手のみに
   // 絞り込む（出場が少なく数値が振れやすい選手を母集団から除くため。DESIGN.md参照）。
@@ -2779,6 +2794,19 @@ export function PlayerDetailPage({ season }: { season: string }) {
                 {championshipSeasons.map((c) => (
                   <li key={c.season}>
                     {c.season} <ResponsiveTeamName teamId={c.teamId} name={c.teamName} chip season={c.season} />優勝
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {oneChampionshipSeasons.length > 0 && (
+            <div className="player-awards">
+              <div className="player-awards-title">B2・B.ONE 優勝回数（{oneChampionshipSeasons.length}回）</div>
+              <ul className="player-awards-list">
+                {oneChampionshipSeasons.map((c) => (
+                  <li key={`${c.season}-${c.teamId}`}>
+                    {c.season} <ResponsiveTeamName teamId={c.teamId} name={c.teamName} chip season={c.season} />
+                    {c.season < "2026-27" ? "B2優勝" : "B.ONE優勝"}
                   </li>
                 ))}
               </ul>

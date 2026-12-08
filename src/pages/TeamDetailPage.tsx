@@ -2384,7 +2384,8 @@ export function TeamDetailPage({ season }: { season: string }) {
   // そのシーズンのチームカラー（シーズンで変わる色を重ねる。行ごとにシーズンが違う表は teamColorOf で行のシーズンを渡す）
   const teamColors = teamColorsForSeason(currentTeamColors, season);
   const { data: teamHistory } = useJsonData(() => fetchTeamHistory(), []);
-  const { data: clubHonors } = useJsonData(() => fetchClubHonors(), []);
+  // 王者・地区優勝はリーグごと（B.ONE は旧B2＋B.ONE。data/one/club-honors.json。DESIGN.md 506-14章）
+  const { data: clubHonors } = useJsonData(() => fetchClubHonors(league), [league]);
   const { data: divisionHistory } = useJsonData(() => fetchDivisionHistory(), []);
   // 「当該シーズン成績」「シチュエーション別成績」のBENCH PTS等（Batch 1）の国籍区分別集計用。
   // 季非依存の単一ファイルのため、クラブ・シーズンを問わず1回だけ取得する
@@ -2424,8 +2425,8 @@ export function TeamDetailPage({ season }: { season: string }) {
   const [leagueRankingsWanted, setLeagueRankingsWanted] = useState(false);
   if (!leagueRankingsWanted && (tab === "career" || tab === "clubRecord")) setLeagueRankingsWanted(true);
   const { data: leagueRankings } = useJsonData(
-    () => (leagueRankingsWanted ? fetchLeagueTeamRankings() : Promise.resolve(null)),
-    [leagueRankingsWanted],
+    () => (leagueRankingsWanted ? fetchLeagueTeamRankings(league) : Promise.resolve(null)),
+    [leagueRankingsWanted, league],
   );
   // 「対戦成績」「ラインナップ」タブはURLにも載せる（?tab=h2h&vs=相手のID、?tab=lineups。DESIGN.md 185章・207章）。そのURLを開いたときはこのタブから始める
   const [urlTab, setUrlTab] = useUrlState(enumParam<"" | "h2h" | "lineups">("tab", ["", "h2h", "lineups"], ""), "");
@@ -2487,23 +2488,25 @@ export function TeamDetailPage({ season }: { season: string }) {
   const [careerGameTypeFilter, setCareerGameTypeFilter] = usePageState<SeasonGameTypeFilter>(pk("careerGameTypeFilter"), "regular");
 
   // 別クラブへ移ったら前のクラブの試合ログを捨てる（残すと通算成績・クラブレコード等に前のクラブの値が出る）
+  // リーグを切り替えたときも同じ（同じクラブでも B.PREMIER と B.ONE で数える季が違う。DESIGN.md 506-14章）
   useEffect(() => {
     careerFetchTeamIdRef.current = null;
     setCareerData(null);
     setCareerError(null);
     setCareerLoading(false);
-  }, [teamId]);
+  }, [teamId, league]);
 
   useEffect(() => {
     if (
       (tab !== "teamStats" && tab !== "career" && tab !== "clubRecord" && tab !== "compare") ||
       !teamId ||
       !seasons ||
-      careerFetchTeamIdRef.current === teamId
+      careerFetchTeamIdRef.current === `${league}:${teamId}`
     )
       return;
     const fetchTeamId = teamId;
-    careerFetchTeamIdRef.current = fetchTeamId;
+    const fetchKey = `${league}:${teamId}`;
+    careerFetchTeamIdRef.current = fetchKey;
     setCareerLoading(true);
     setCareerError(null);
     // B.ONE は旧B2 のシーズン（ONE_DATA_SEASONS）も読む（比較タブ・通算で旧B2 の季を選べるように。506-7章）
@@ -2520,13 +2523,13 @@ export function TeamDetailPage({ season }: { season: string }) {
     )
       // 取得中に別クラブへ移った場合、前のクラブの結果は捨てる
       .then((results) => {
-        if (careerFetchTeamIdRef.current === fetchTeamId) setCareerData(results.filter((r) => r.logs.length > 0));
+        if (careerFetchTeamIdRef.current === fetchKey) setCareerData(results.filter((r) => r.logs.length > 0));
       })
       .catch(() => {
-        if (careerFetchTeamIdRef.current === fetchTeamId) setCareerError("通算成績の取得に失敗しました");
+        if (careerFetchTeamIdRef.current === fetchKey) setCareerError("通算成績の取得に失敗しました");
       })
       .finally(() => {
-        if (careerFetchTeamIdRef.current === fetchTeamId) setCareerLoading(false);
+        if (careerFetchTeamIdRef.current === fetchKey) setCareerLoading(false);
       });
   }, [tab, teamId, seasons, league]);
 

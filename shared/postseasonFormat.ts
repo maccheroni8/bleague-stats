@@ -40,14 +40,26 @@ const FORMATS: Record<string, PostseasonFormat> = {
 /**
  * B.ONE のプレーオフ出場形式（DESIGN.md 295章）。2026-27: 5地区の各1・2位（出場順位1〜10）＋残り15クラブの上位6（ワイルドカード、11〜16）の16クラブ。
  * 全ラウンド2試合で、1勝1敗なら別日に3試合目。すべて出場順位の上位のホーム。3位決定戦なし（りそなグループ B.LEAGUE ONE PLAYOFFS 2026-27、
- * bleague.jp/regulation/?tab=2 を2026-10-25に確認）。旧B2（2025-26 以前）の形式は登録していない（null）
+ * bleague.jp/regulation/?tab=2 を2026-10-25に確認）。
+ * 旧B2（2016-17〜2025-26）の B2 PLAYOFFS は公式の大会概要・規程で確かめた（根拠の URL は DESIGN.md 506-14章）。
+ * 2016-17〜2018-19 は3地区の各1位＋ワイルドカード1の4クラブ、2020-21〜2025-26 は2地区の各1〜3位＋ワイルドカード2の8クラブ。
+ * 2019-20 はプレーオフ中止のため形式なし（B.PREMIER の2019-20 と同じ）。年間優勝の判定（finalWinsNeeded）は旧B1 と同じく持たない
  */
 const ONE_FORMATS: Record<string, PostseasonFormat> = {
+  "2016-17": { divisionTop: 1, wildcardSlots: 1, source: "公式（B.LEAGUE SEASON REPORT 2016-17・B2 PLAYOFFS 2016-17 特設ページ）" },
+  "2017-18": { divisionTop: 1, wildcardSlots: 1, source: "公式（B2 PLAYOFFS 2017-18 REGULATION）" },
+  "2018-19": { divisionTop: 1, wildcardSlots: 1, source: "公式（B2 PLAYOFFS 2018-19 REGULATION）" },
+  "2020-21": { divisionTop: 3, wildcardSlots: 2, source: "公式（B.LEAGUE 2020-21 POSTSEASON概要発表）" },
+  "2021-22": { divisionTop: 3, wildcardSlots: 2, source: "公式（B.LEAGUE 2021-22 POSTSEASON概要発表）" },
+  "2022-23": { divisionTop: 3, wildcardSlots: 2, source: "公式（B2 PLAYOFFS 2022-23 大会概要）" },
+  "2023-24": { divisionTop: 3, wildcardSlots: 2, source: "公式（B2 PLAYOFFS 2023-24 大会概要）" },
+  "2024-25": { divisionTop: 3, wildcardSlots: 2, source: "公式（りそなグループ B2 PLAYOFFS 2024-25 大会概要）" },
+  "2025-26": { divisionTop: 3, wildcardSlots: 2, source: "公式（りそなグループ B2 PLAYOFFS 2025-26 大会概要）" },
   "2026-27": { divisionTop: 2, wildcardSlots: 6, finalWinsNeeded: 2, source: "公式（B.LEAGUE フォーマット B.ONE、2026-27 PLAYOFFS）" },
 };
 
 /**
- * そのシーズン・リーグのポストシーズン出場形式。形式が無いシーズン（CS中止の2019-20、旧B2）はnull。
+ * そのシーズン・リーグのポストシーズン出場形式。形式が無いシーズン（CS・プレーオフ中止の2019-20）はnull。
  * 2027-28以降は2026-27の形式が続く前提で2026-27の値を返す（変わったらFORMATSに追記する）
  */
 export function postseasonFormat(season: string, category: Category = "premier"): PostseasonFormat | null {

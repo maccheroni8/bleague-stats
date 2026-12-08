@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { teamShortName } from "../../shared/teamNames";
 import type { Division, DivisionHistoryFile, RookieEligibilityFile } from "../../shared/types";
-import { fetchDivisionHistory, fetchPlayerCareers, fetchRookieEligibility, fetchSeasons, fetchTeams } from "./data";
+import { fetchDivisionHistory, fetchLeagueSeasons, fetchPlayerCareers, fetchRookieEligibility, fetchTeams } from "./data";
 import { DIVISION_ORDER, divisionOrder, seasonDivisions } from "./divisionGroups";
 import type { PlayerGameIndexView, TeamGameIndexView } from "./gameIndex";
 import { loadAssistPairs, loadPlayerGameIndex, loadTeamGameIndex } from "./gameIndexLoad";
@@ -59,7 +59,7 @@ export function useGameIndexViews<S extends IndexSubject>(
       const seasons =
         scope === "season"
           ? [season]
-          : (await fetchSeasons()).filter((s) => s.hasCompletedGames && (!fromSeason || s.season >= fromSeason)).map((s) => s.season).sort();
+          : (await fetchLeagueSeasons(league)).filter((s) => s.hasCompletedGames && (!fromSeason || s.season >= fromSeason)).map((s) => s.season).sort();
       const loaded = await Promise.all(seasons.map((s) => (subject === "player" ? loadPlayerGameIndex(s, league) : loadTeamGameIndex(s, league))));
       const missing = seasons.filter((_, i) => loaded[i] === null);
       if (missing.length > 0) throw new Error(`${missing.join("・")}の試合のデータを読み込めませんでした`);
@@ -140,7 +140,7 @@ export function useAssistPairData(singleSeason: boolean, season: string, league:
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const seasons = singleSeason ? [season] : (await fetchSeasons()).filter((s) => s.hasCompletedGames).map((s) => s.season).sort();
+      const seasons = singleSeason ? [season] : (await fetchLeagueSeasons(league)).filter((s) => s.hasCompletedGames).map((s) => s.season).sort();
       const loaded = await Promise.all(seasons.map(async (s) => ({ pairs: await loadAssistPairs(s, league), index: await loadPlayerGameIndex(s, league) })));
       const missing = seasons.filter((_, i) => !loaded[i]!.pairs || !loaded[i]!.index);
       if (missing.length > 0) throw new Error(`${missing.join("・")}の試合のデータを読み込めませんでした`);
@@ -185,8 +185,8 @@ export function useGameRecordOptions(scope: RecordsScope, season: string, league
     const divisions = new Set<Division>();
     const latest: Record<string, Division> = {};
     // シーズンの古い順に並べて、後のシーズンの地区で上書きする（歴代は最後にいたシーズンの地区）
-    for (const season of Object.keys(history?.premier ?? {}).sort()) {
-      for (const [teamId, division] of Object.entries(history!.premier![season]!)) {
+    for (const season of Object.keys(history?.[league] ?? {}).sort()) {
+      for (const [teamId, division] of Object.entries(history![league]![season]!)) {
         ids.add(teamId);
         divisions.add(division);
         latest[teamId] = division;
@@ -212,7 +212,7 @@ export function useRookieFile(enabled: boolean, league: League = "premier", kind
  * シーズンごとの、B.PREMIERの名簿にいた選手（出場0試合の登録選手を含む）。達成記録の連続記録が、名簿外のシーズンをはさむ連続を途切れさせるのに使う
  * （player-careers.json の seasons。約38KB。DESIGN.md 223章）。enabled のときだけ読む
  */
-export function useSeasonRosters(enabled: boolean): {
+export function useSeasonRosters(enabled: boolean, league: League = "premier"): {
   rosters: Readonly<Record<string, Readonly<Record<string, unknown>>>> | null;
   loading: boolean;
   error: string | null;
@@ -220,6 +220,6 @@ export function useSeasonRosters(enabled: boolean): {
 } {
   const [attempt, setAttempt] = useState(0);
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
-  const { data, loading, error } = useJsonData(async () => (enabled ? (await fetchPlayerCareers()).seasons : null), [enabled, attempt]);
+  const { data, loading, error } = useJsonData(async () => (enabled ? (await fetchPlayerCareers(league)).seasons : null), [enabled, attempt, league]);
   return { rosters: enabled ? data : null, loading: enabled && loading, error: enabled && error ? `シーズンごとの名簿を読み込めませんでした（${error}）` : null, retry };
 }

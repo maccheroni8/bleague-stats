@@ -45,8 +45,6 @@ const EMPTY_POSITIONS: string[] = [];
  * しきい値は1試合記録のスタッツの条件と同じ部品（項目・以上/以下・値。複数なら「すべて／どれか」）。試合の条件・登録区分・ポジション・現役も1試合記録と同じ。
  * 1試合行の索引（219章）を読んで集計する（画面だけの処理）。前後半5分の特別な試合は、既定で数えない
  */
-/** B.ONE の連続記録に渡す名簿の一覧。そのシーズンの中だけを数えるので、名簿外のシーズンをはさむ判定は起きない（索引の選手がそのシーズンの名簿） */
-const ONE_SEASON_ONLY_ROSTERS: { rosters: Readonly<Record<string, Readonly<Record<string, unknown>>>>; loading: false; error: null; retry: () => void } = { rosters: {}, loading: false, error: null, retry: () => undefined };
 
 export function PlayerThresholdRanking({ season, teamColors }: { season: string; teamColors: Record<string, TeamColors> | undefined }) {
   const exportRef = useRef<HTMLDivElement>(null);
@@ -82,8 +80,8 @@ export function PlayerThresholdRanking({ season, teamColors }: { season: string;
   const gameType = unit === "streak" && gameTypeParam === "both" ? "regular" : gameTypeParam;
   const ongoingOnly = unit === "streak" && ongoingParam === "ongoing";
   // 達成試合数だけ、通算（全シーズン）かシーズン（選んでいるシーズン）かを選べる。ほかは全シーズン
-  // B.ONE は全シーズンの表が無いので、どの表もそのシーズンの試合だけで出す（連続記録・達成年齢も、そのシーズンの中だけ）
-  const allTime = league === "one" ? false : unit !== "count" || scope === "allTime";
+  // B.ONE の全シーズンの表は旧B2＋B.ONE の季（DESIGN.md 506-14章）
+  const allTime = unit !== "count" || scope === "allTime";
   // 現役の絞り込みは全シーズンの表だけ（過去の選手が混ざる範囲）
   const activeOn = allTime && activeParamValue === "active";
   const seasonForTitle = allTime ? null : season;
@@ -100,9 +98,8 @@ export function PlayerThresholdRanking({ season, teamColors }: { season: string;
   const rookies = useRookieFile(ready && isRookieFilter(group), league, rookieKindOf(group) ?? "rookie");
   // 今季の名簿は、現役の絞り込みと、連続記録の「継続中」の判定に使う
   const active = useActivePlayerIds(activeOn || (ready && unit === "streak"));
-  // 連続記録が名簿外のシーズンをはさんで途切れる判定は、B.PREMIER の登録季の一覧を使う。B.ONE はそのシーズンの中だけを数えるので、一覧は要らない
-  const premierRosters = useSeasonRosters(ready && unit === "streak" && league === "premier");
-  const rosters = league === "one" ? ONE_SEASON_ONLY_ROSTERS : premierRosters;
+  // 連続記録が名簿外のシーズンをはさんで途切れる判定は、そのリーグの登録季の一覧（player-careers の seasons。B.ONE は旧B2＋B.ONE）を使う
+  const rosters = useSeasonRosters(ready && unit === "streak", league);
   // 全シーズンの表は、選手名を今の登録名にそろえる
   const current = useCurrentPlayerNames(allTime);
 

@@ -94,8 +94,8 @@ export function AssistPairRanking({ season, teamColors }: { season: string; team
   const narrow = useNarrow();
   const league = useLeague();
   const [urlUnit] = useUrlState(PAIR_UNIT_PARAM, "season");
-  // B.ONE は歴代の1試合・通算が無いので、シーズンだけ（URL に書いてあっても、そのシーズンで出す）
-  const unit: PairUnit = league === "one" ? "season" : urlUnit;
+  // B.ONE の通算・歴代は旧B2＋B.ONE の季（DESIGN.md 506-14章）
+  const unit: PairUnit = urlUnit;
   const [gameType, setGameType] = useUrlState(GAME_TYPE_PARAM, "regular");
   const [conditions, setConditions] = useUrlState(gameRecordConditionsParam, DEFAULT_GAME_RECORD_CONDITIONS);
   const [activeParam, setActive] = useUrlState(ACTIVE_PARAM, "all");
