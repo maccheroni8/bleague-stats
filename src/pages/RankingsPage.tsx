@@ -135,7 +135,7 @@ import {
   type TurnoverDirection,
 } from "../lib/teamSeasonRanking";
 import {
-  CAREER_NOTE,
+  careerNote,
   DDTD_PERIOD_REASON,
   ON_COURT_SHARE_LEGACY_REASON,
   ON_COURT_SHARE_STAT_KEYS,
@@ -1543,7 +1543,7 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
             {((category === "profile" && selectedItem.key === "age") || conditionKeys.includes("age")) && (
               <p className="rule-change-footnote">※ {AGE_BASE_NOTE}</p>
             )}
-            {category === "career" && <p className="rule-change-footnote">※ {CAREER_NOTE}</p>}
+            {category === "career" && <p className="rule-change-footnote">※ {careerNote(league)}</p>}
             {category === "misc" && isRuleChangeStatKey(selectedItem.key) && <RuleChangeFootnote seasons={[season]} />}
             {rookieKindOf(selectedClassification) === "rookie" && <p className="rule-change-footnote">※ {rookieNote(league)}</p>}
             <ClassificationNotes filter={selectedClassification} scope="season" />

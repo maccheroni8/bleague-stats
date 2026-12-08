@@ -339,7 +339,7 @@ export function buildProfileItems(season: string): PlayerRankItem[] {
 
 /**
  * 「キャリア」カテゴリの項目（DESIGN.md 145章）。値は data/player-careers.json の、選んだシーズンの終了時点までの累計
- * （Bリーグ 2016-17 以降、B1／B.PREMIER の記録だけ）。0 の選手はランキングに並べない（rows の useMemo 参照）。
+ * （Bリーグ 2016-17 以降。B.PREMIER・B1 は B1／B.PREMIER の記録、B.ONE・B2 は B2／B.ONE の記録）。0 の選手はランキングに並べない（rows の useMemo 参照）。
  * 項目の一覧（CAREER_ITEM_DEFS）はスタッツの条件と共通（src/lib/playerConditionItems.ts）
  */
 export function buildCareerItems(careerOf: (p: PlayerSummary) => PlayerCareerCounts | undefined): PlayerRankItem[] {
@@ -351,8 +351,9 @@ export function buildCareerItems(careerOf: (p: PlayerSummary) => PlayerCareerCou
   }));
 }
 
-export const CAREER_NOTE =
-  "回数はBリーグ（2016-17シーズン）以降、B1・B.PREMIERの記録から数えた、このシーズン終了時点までの累計です（進行中のシーズンは現時点まで）。対象はこのシーズンに登録していた選手です（出場の有無は問いません）";
+/** 「キャリア」カテゴリの注記。数えている記録はリーグで違う（DESIGN.md 509章） */
+export const careerNote = (league: League): string =>
+  `回数はBリーグ（2016-17シーズン）以降、${league === "one" ? "B2・B.ONE" : "B1・B.PREMIER"}の記録から数えた、このシーズン終了時点までの累計です（進行中のシーズンは現時点まで）。対象はこのシーズンに登録していた選手です（出場の有無は問いません）`;
 
 /**
  * スタッツの条件に使うと、選手の試合ログの読み込みが要る項目（Misc・Scoringのカテゴリにだけある項目）。

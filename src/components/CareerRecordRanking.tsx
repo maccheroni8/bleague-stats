@@ -31,7 +31,7 @@ import { ResponsiveTeamName } from "./ResponsiveTeamName";
 import { LastTeamName } from "./LastTeamName";
 import { useLastTeamCheck } from "../lib/lastTeam";
 import { TeamLogo } from "./TeamLogo";
-import { useLeague } from "../lib/league";
+import { useLeague, type League } from "../lib/league";
 
 /**
  * ランキング > 個人／チーム > 通算記録（DESIGN.md 192章）: 過去に在籍した全選手・全クラブの通算成績（全シーズン合算）の順位。
@@ -48,8 +48,8 @@ const PLAYER_ITEMS = [
   ...PLAYER_COUNT_ITEMS.map((d) => ({ key: `${CAREER_CONDITION_KEY_PREFIX}${d.key}`, label: d.label, group: COUNT_GROUP })),
 ];
 const PLAYER_STAT_PARAM = stringParam("stat", "pts", (v) => PLAYER_ITEMS.some((d) => d.key === v));
-const COUNT_NOTE =
-  "回数・在籍は、Bリーグ（2016-17シーズン）以降のB1・B.PREMIERの記録から数えた、各選手の最新の累計です（進行中のシーズンは現時点まで）。会場・試合区分は選べません。個人賞（MVP・ベストファイブ・最優秀新人賞・新人賞ベストファイブ・個人タイトル）は種類ごとの受賞数で、B2の賞は数えません。個人タイトルは、得点王・リバウンド王・アシスト王・スティール王・ブロック王・ベスト3P成功率賞・ベストFT成功率賞の受賞数の合計です。";
+const countNote = (league: League) =>
+  `回数・在籍は、Bリーグ（2016-17シーズン）以降の${league === "one" ? "B2・B.ONE" : "B1・B.PREMIER"}の記録から数えた、各選手の最新の累計です（進行中のシーズンは現時点まで）。会場・試合区分は選べません。個人賞（MVP・ベストファイブ・最優秀新人賞・新人賞ベストファイブ・個人タイトル）は種類ごとの受賞数で、${league === "one" ? "B2の賞を数えます（B1・B.PREMIERの賞は数えません。B2の年間表彰はMVPだけです）" : "B2の賞は数えません"}。個人タイトルは、得点王・リバウンド王・アシスト王・スティール王・ブロック王・ベスト3P成功率賞・ベストFT成功率賞の受賞数の合計です。`;
 const TEAM_STAT_PARAM = stringParam("stat", "wins", (v) => CAREER_TOTAL_DEFS.some((d) => d.key === v));
 const PLAYER_RANK_TOP_N = 20;
 /** 分けた区分 → 通算記録の上位のファイルの鍵 */
@@ -194,7 +194,7 @@ export function PlayerCareerRecordRanking({ teamColors }: { teamColors: Record<s
               />
               {activeOn && <p className="rule-change-footnote">※ {activeNote()}</p>}
               <ClassificationNotes filter={classification} scope="allTime" />
-              {countDef && <p className="rule-change-footnote">※ {COUNT_NOTE}</p>}
+              {countDef && <p className="rule-change-footnote">※ {countNote(league)}</p>}
               {!countDef && def.key === "astedPct" && (
                 <p className="rule-change-footnote">※ 通算得点が{PLAYER_CAREER_ASTED_MIN_POINTS.toLocaleString()}点以上の選手が対象です。得点のうち、アシストされた得点（アシストされた2P×2＋3P×3＋FT）の割合です。</p>
               )}

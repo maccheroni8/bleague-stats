@@ -18202,3 +18202,10 @@ B.LEAGUE 公式の用語集（bleague.jp/glossary）の書き方に合わせる�
 - 507-2章の決定待ちを実施。`figurePlayerVenn.ts` の `playerVennConditionDefs` で、キャリアの項目を全リーグに出す。値はランキングと同じ `data/one/player-careers.json`（B2 と B.ONE をつないだ、選んだ季の終了時点までの累計。`usePlayerFigureFilter` はもともと `fetchPlayerCareers(category)` で読む）。
 - 詳細フィルターを使う図解（選手）の全部（トップスコアラー・散布図・ベン図・シュート成功率）に効く。シューティングは今までどおり B.ONE・B2 では選べない。
 - 検証は `validate:player-figure-filter`（B.ONE 2026-27 と B2 2018-19 のキャリアを元の値と照らす）。
+
+## 509. キャリアの回数の説明文を、数えているリーグの記録に合わせた（2026-12-09。**画面だけの変更でキー不変**）
+
+- 直した所: ランキング（個人・キャリア）の注記（`careerNote(league)`）、通算記録の回数・在籍の注記（`countNote(league)`）、用語集の「キャリアの回数」。B2・B.ONE を選んでいるときだけ文を変え、B1・B.PREMIER の文は同じ。
+- B2・B.ONE の個人賞は `data/one/player-awards.json`（B2 の MVP と部門別表彰7つ）を数えている（`aggregate-player-careers.ts`）。B1・B.PREMIER の賞は数えない。数え方は変えていない。
+- B2・B.ONE には終了した季の選手一覧が無いので、用語集の在籍と優勝・地区優勝の説明も出場の記録で数える書き方にした（506-14章の数え方）。
+- 残り: 項目名に重ねて出る説明（`statDescriptions.ts` の MVP などの「B2の賞は数えない」、リーグ優勝・地区優勝の「出場0試合を含む」）はリーグで分けていない。
