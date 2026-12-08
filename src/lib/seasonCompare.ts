@@ -9,7 +9,7 @@ import type { SituationalFilter } from "./situational";
 import type { SeasonGameTypeFilter } from "./playerSeasonBoxscore";
 import type { PeriodRangeValue } from "./periodRange";
 import { enumParam } from "./urlState";
-import { postseasonLabel } from "../../shared/gameType";
+import { postseasonLabel } from "./postseasonLabels";
 import { ONE_DATA_SEASONS, isFormerOneSeason } from "./league";
 
 /**
@@ -57,7 +57,7 @@ export interface CompareSupportInput {
  * 前季にポストシーズンがあったか。B.PREMIER（旧B1）は出場形式の表で決める。B.ONE の前季が旧B2（2025-26 以前）のときは、
  * 旧B2 のプレーオフは 2019-20（全試合中止）を除いて毎季開催された（出場形式の表には旧B2 を載せていない）
  */
-function prevPostseasonHeld(prev: string, league: "premier" | "one"): boolean {
+export function prevPostseasonHeld(prev: string, league: "premier" | "one"): boolean {
   if (league === "one" && prev < ONE_FIRST_SEASON) return prev !== "2019-20";
   return postseasonFormat(prev, league) !== null;
 }

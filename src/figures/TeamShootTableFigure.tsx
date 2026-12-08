@@ -1,6 +1,7 @@
 import { useMemo, useRef } from "react";
 import type { Division } from "../../shared/types";
-import { seasonGameTypeLabels, type SeasonGameTypeFilter } from "../../shared/gameType";
+import { type SeasonGameTypeFilter } from "../../shared/gameType";
+import { seasonGameTypeLabels } from "../lib/postseasonLabels";
 import { divisionListParam, enumParam, situationalParam, useUrlState, type UrlCodec } from "../lib/urlState";
 import { divisionMultiAxis, gameTypeAxis, situationalAxes, type FilterAxis } from "../lib/filterAxes";
 import type { SituationalFilter } from "../lib/situational";

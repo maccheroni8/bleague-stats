@@ -5,7 +5,8 @@ import { classificationAxis, gameTypeAxis, situationalAxes, type FilterAxis } fr
 import { CLASSIFICATION_PARAM, GAME_TYPE_PARAM } from '../lib/urlFilterParams';
 import { enumParam } from '../lib/urlState';
 import type { SituationalFilter } from '../lib/situational';
-import { seasonGameTypeLabels, type SeasonGameTypeFilter } from '../../shared/gameType';
+import { type SeasonGameTypeFilter } from '../../shared/gameType';
+import { seasonGameTypeLabels } from '../lib/postseasonLabels';
 import { situationalFilterLabels } from '../lib/conditionLabels';
 import { figureClassTitle, splitClassificationBlocked, SPLIT_CLASSIFICATION_UNAVAILABLE_REASON } from '../lib/classificationFilter';
 import { figureClassGroup } from '../lib/figureAge';

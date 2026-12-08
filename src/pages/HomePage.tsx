@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { postseasonLabel } from "../../shared/gameType";
+import { postseasonLabel } from "../lib/postseasonLabels";
 import { SeasonLink as Link } from "../components/SeasonLink";
 import { fetchGameSummaries, fetchPlayers, fetchStandingsHistory, fetchTeamColors, fetchTeams } from "../lib/data";
 import { teamColorsForSeason } from "../lib/teamSeasonColors";

@@ -1,6 +1,6 @@
 import { PageTitleRow } from "../components/HeaderActions";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { postseasonLabel } from "../../shared/gameType";
+import { postseasonLabel } from "../lib/postseasonLabels";
 import { SeasonLink as Link } from "../components/SeasonLink";
 import { TeamLogo } from "../components/TeamLogo";
 import { usePageState, useSkipFirstEffectRun } from "../lib/pageStateCache";

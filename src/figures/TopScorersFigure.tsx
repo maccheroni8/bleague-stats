@@ -10,7 +10,7 @@ import { divisionListParam, enumParam, numberParam, situationalParam, useUrlStat
 import { classificationAxis, divisionMultiAxis, gameTypeAxis, situationalAxes, type FilterAxis } from '../lib/filterAxes';
 import type { SituationalFilter } from '../lib/situational';
 import type { SeasonGameTypeFilter } from '../../shared/gameType';
-import { seasonGameTypeLabels } from '../../shared/gameType';
+import { seasonGameTypeLabels } from '../lib/postseasonLabels';
 import { figureClassGroup } from '../lib/figureAge';
 import { CLASSIFICATION_PARAM } from '../lib/urlFilterParams';
 import { figureClassTitle, splitClassificationBlocked, splitClassificationSeason, SPLIT_CLASSIFICATION_UNAVAILABLE_REASON } from '../lib/classificationFilter';

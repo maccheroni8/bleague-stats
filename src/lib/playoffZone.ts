@@ -1,6 +1,6 @@
 // 「プレーオフ圏内」（CS開催のシーズンは「CS圏内」）の一括選択。順位表の条件別順位表・日程・星取り表・図解の「対象クラブ」が同じ決め方を使う。
 // 決め方は shared/postseasonFormat.ts（各地区の上位＋ワイルドカード）で、その時点＝最新の順位（終了したシーズンは最終順位）で決まる。
-import { postseasonLabel } from "../../shared/gameType";
+import { postseasonLabel } from "./postseasonLabels";
 import { postseasonFormat, postseasonQualifiedTeamIds } from "../../shared/postseasonFormat";
 import type { StandingsTeamSnapshot } from "../../shared/types";
 import { fetchStandingsHistory } from "./data";

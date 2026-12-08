@@ -11,7 +11,7 @@ import {
 } from "../lib/data";
 import { teamColorsForSeason } from "../lib/teamSeasonColors";
 import { useJsonData } from "../lib/useJsonData";
-import { useLeague, type League } from "../lib/league";
+import { isFormerOneSeason, useLeague, type League } from "../lib/league";
 import { ONE_STANDINGS_TAB_REASONS } from "../lib/leagueAvailability";
 import { useAllTeamGameLogs } from "../lib/teamRankingData";
 import { useTrendPlayback, type TrendPlayback } from "../lib/trendPlayback";
@@ -830,8 +830,11 @@ function MetricTrendTab(props: TrendTabProps) {
 export function StandingsPage({ season }: { season: string }) {
   const league = useLeague();
   const [urlTab, setTab] = useUrlState(enumParam("tab", Object.keys(TAB_LABELS) as StandingsTab[], "standings"), "standings");
+  // B.ONE で見られないタブ（タブ名 → 理由）。旧B2 の季は B.PREMIER の旧B1 の季と同じに出す（年間スケジュールは試合から作る・
+  // マジックナンバーはプレーオフ争いの記録が無いので出さない。DESIGN.md 506-13章）
+  const oneTabReason = (t: string): string | undefined => (league === "one" && !isFormerOneSeason(season) ? ONE_STANDINGS_TAB_REASONS[t] : undefined);
   // B.ONE で見られないタブが URL にあるときは順位表タブにする（タブのボタンには理由を出す）
-  const tab: StandingsTab = league === "one" && ONE_STANDINGS_TAB_REASONS[urlTab] ? "standings" : urlTab;
+  const tab: StandingsTab = oneTabReason(urlTab) ? "standings" : urlTab;
   // 勝ち星・勝率・貯金の推移グラフの横軸（日付／試合数）
   const [trendXAxis, setTrendXAxis] = useUrlState(enumParam("xa", ["date", "games"] as const, "date"), "date");
   const { data: history, loading, error } = useJsonData(() => fetchStandingsHistory(season, league), [season, league]);
@@ -921,9 +924,9 @@ export function StandingsPage({ season }: { season: string }) {
     <>
       <div className="tab-bar">
         {(Object.keys(TAB_LABELS) as StandingsTab[])
-          .filter((t) => t !== "magic" || magicShown || league === "one")
+          .filter((t) => t !== "magic" || magicShown || (league === "one" && !isFormerOneSeason(season)))
           .map((t) => {
-            const reason = league === "one" ? ONE_STANDINGS_TAB_REASONS[t] : undefined;
+            const reason = oneTabReason(t);
             return (
               <button
                 key={t}
@@ -938,7 +941,7 @@ export function StandingsPage({ season }: { season: string }) {
             );
           })}
       </div>
-      {league === "one" && ONE_STANDINGS_TAB_REASONS[urlTab] && <p className="standings-tab-note">{ONE_STANDINGS_TAB_REASONS[urlTab]}</p>}
+      {oneTabReason(urlTab) && <p className="standings-tab-note">{oneTabReason(urlTab)}</p>}
     </>
   );
   // 読み込み中・エラー時もv2の範囲に入れ、ヘッダー・ナビの見た目が切り替わらないようにする

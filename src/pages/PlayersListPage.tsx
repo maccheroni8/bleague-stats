@@ -14,7 +14,7 @@ import { foulColumnsSplit } from "../lib/ruleChange";
 import { teamTotalsForPlayedGames } from "../../shared/playedTeamTotals";
 import { GLOSSARY_ANCHORS } from "../lib/glossaryAnchors";
 import { GlossaryNote } from "../components/GlossaryNote";
-import { postseasonLabel } from "../../shared/gameType";
+import { postseasonLabel } from "../lib/postseasonLabels";
 import { Navigate, useLocation } from "react-router-dom";
 import { SeasonLink as Link } from "../components/SeasonLink";
 import { useLeague, type League } from "../lib/league";

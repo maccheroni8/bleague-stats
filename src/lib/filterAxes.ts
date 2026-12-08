@@ -39,13 +39,8 @@ import {
   type SituationalAndFilters,
   type SituationalFilter,
 } from "./situational";
-import {
-  SEASON_DISPLAY_MODE_LABELS,
-  SEASON_GAME_TYPE_KEYS,
-  seasonGameTypeLabels,
-  type SeasonDisplayMode,
-  type SeasonGameTypeFilter,
-} from "./playerSeasonBoxscore";
+import { SEASON_DISPLAY_MODE_LABELS, SEASON_GAME_TYPE_KEYS, type SeasonDisplayMode, type SeasonGameTypeFilter } from "./playerSeasonBoxscore";
+import { seasonGameTypeLabels } from "./postseasonLabels";
 import { TEAM_PERSPECTIVE_LABELS, type TeamPerspective } from "./teamStatsColumns";
 import { statJa, type StatNameScope } from "./statNames";
 

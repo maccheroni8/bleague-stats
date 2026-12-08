@@ -3,7 +3,7 @@ import { seasonStreakSummary } from "../lib/streakRecords";
 import { SeasonLink } from "./SeasonLink";
 import type { ClinchEvent, ClinchType, GameSummary, UpcomingGameEntry } from "../../shared/types";
 import { teamShortName } from "../../shared/teamNames";
-import { postseasonLabel } from "../../shared/gameType";
+import { postseasonLabel } from "../lib/postseasonLabels";
 import { formatDateHeading } from "../lib/format";
 import { TeamLogo } from "./TeamLogo";
 import { statDescription } from "../lib/statDescriptions";

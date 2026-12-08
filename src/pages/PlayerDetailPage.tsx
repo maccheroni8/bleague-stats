@@ -36,10 +36,10 @@ import {
   useSeasonPeriodSources,
   type SeasonPeriodSource,
 } from "../lib/seasonPeriod";
-import { postseasonLabel } from "../../shared/gameType";
+import { postseasonLabel } from "../lib/postseasonLabels";
 import { useParams } from "react-router-dom";
 import { SeasonLink as RouterLink } from "../components/SeasonLink";
-import { LEAGUE_LABELS, ONE_DATA_SEASONS, ONE_SEASONS, compareSeasonLabel, formerSeasonSuffix, isLeagueCompareSeason, useLeague, type League } from "../lib/league";
+import { LEAGUE_LABELS, ONE_DATA_SEASONS, ONE_SEASONS, compareSeasonLabel, formerSeasonSuffix, isLeagueCompareSeason, leagueSeasonList, useLeague, type League } from "../lib/league";
 import { ONE_PLAYER_DETAIL_TAB_REASONS } from "../lib/leagueAvailability";
 import {
   PolarAngleAxis,
@@ -801,11 +801,8 @@ export function PlayerDetailPage({ season }: { season: string }) {
     [notInThisLeague, season, otherLeague],
   );
   const playerInOtherLeague = !!otherLeaguePlayers?.some((p) => p.playerId === playerId);
-  // ヘッダーのリーグのシーズン（B.ONE は 2026-27 だけ。seasons.json は B.PREMIER の一覧。スポーツナビの記録は B.PREMIER だけ）
-  const seasons = useMemo(
-    () => (allSeasons && league === "one" ? allSeasons.filter((s) => ONE_SEASONS.includes(s.season)).map((s) => ({ ...s, yahooPbp: false })) : allSeasons),
-    [allSeasons, league],
-  );
+  // ヘッダーのリーグのシーズン（B.ONE は旧B2 の季を含む ONE_DATA_SEASONS。seasons.json は B.PREMIER の一覧。スポーツナビの記録は B.PREMIER だけ）
+  const seasons = useMemo(() => (allSeasons ? leagueSeasonList(league, allSeasons) : allSeasons), [allSeasons, league]);
   const { data: playerHistory } = useJsonData(() => fetchPlayerHistory(), []);
   const { data: playerAwards } = useJsonData(() => fetchPlayerAwards(), []);
   // 優勝回数: レギュラーシーズン終了時に優勝チームに所属していたシーズン（data/player-careers.json。DESIGN.md 147章）

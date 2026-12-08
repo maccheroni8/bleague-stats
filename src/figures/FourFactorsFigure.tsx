@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Division } from "../../shared/types";
-import { seasonGameTypeLabels, type SeasonGameTypeFilter } from "../../shared/gameType";
+import { type SeasonGameTypeFilter } from "../../shared/gameType";
+import { seasonGameTypeLabels } from "../lib/postseasonLabels";
 import { FilterBar } from "../components/FilterBar";
 import { ExportTarget } from "../components/ExportTarget";
 import { ConditionTitle } from "../components/ConditionTitle";

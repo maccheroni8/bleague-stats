@@ -26,7 +26,7 @@ import {
 import { useJsonData } from "../lib/useJsonData";
 import { enumParam, useUrlState } from "../lib/urlState";
 import { GAME_TYPE_PARAM, PERSPECTIVE_PARAM } from "../lib/urlFilterParams";
-import { postseasonLabel } from "../../shared/gameType";
+import { postseasonLabel } from "../lib/postseasonLabels";
 import { safeDiv } from "../../shared/formulas";
 import type { SeasonEntry, TeamGameLog, TeamSummary } from "../../shared/types";
 import type { Column } from "./SortableTable";

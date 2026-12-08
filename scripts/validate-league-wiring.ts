@@ -412,10 +412,12 @@ eq(withSeasonAndLeague("/players/1?season=2024-25", S, "one"), "/players/1?seaso
 eq(withSeasonAndLeague("/players/1?league=premier", S, "one"), `/players/1?season=${S}`, "B.ONE の画面から B.PREMIER の画面へのリンク");
 eq(withSeasonAndLeague("/", null, "premier"), "/", "season も league も無いリンク");
 const seasons: SeasonEntry[] = ["2024-25", "2025-26", "2026-27"].map((season) => ({ season, coverage: "full", yahooPbp: true, hasCompletedGames: true }) as unknown as SeasonEntry);
-eq(isLeagueSeason("one", "2025-26", seasons), false, "B.ONE の 2025-26（旧B2）は選べない");
+eq(isLeagueSeason("one", "2025-26", seasons), true, "B.ONE の 2025-26（旧B2）も選べる（DESIGN.md 506-13章）");
+eq(isLeagueSeason("one", "2015-16", seasons), false, "B.ONE のデータが無いシーズンは選べない");
 eq(isLeagueSeason("one", "2026-27", seasons), true, "B.ONE の 2026-27 は選べる");
 eq(latestLeagueSeason("one", seasons), ONE_SEASONS[ONE_SEASONS.length - 1], "B.ONE の初期のシーズン");
-eq(leagueSwitchUrl("/teams/701", "2024-25", seasons, "one"), "/teams?season=2026-27&league=one", "チーム詳細で切り替えたら一覧へ（B.ONE に無いシーズンは初期のシーズン）");
+eq(leagueSwitchUrl("/teams/701", "2024-25", seasons, "one"), "/teams?season=2024-25&league=one", "チーム詳細で切り替えたら一覧へ（旧B2 の季はそのまま。506-13章）");
+eq(leagueSwitchUrl("/teams/701", "2015-16", seasons, "one"), "/teams?season=2026-27&league=one", "チーム詳細で切り替えたら一覧へ（B.ONE に無いシーズンは初期のシーズン）");
 eq(leagueSwitchUrl("/games/507275", S, seasons, "premier"), `/schedule?season=${S}`, "試合詳細で切り替えたら日程へ");
 eq(leagueSwitchUrl("/players/30436", S, seasons, "one"), `/players/30436?season=${S}&league=one`, "選手詳細はそのまま");
 eq(leagueSwitchUrl("/teams/stats", S, seasons, "one"), `/teams/stats?season=${S}&league=one`, "/teams/stats はチーム詳細ではない");

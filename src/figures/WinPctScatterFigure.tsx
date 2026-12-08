@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { useTeamLogoUrl } from "../lib/useTeamLogoUrl";
 import type { Division } from "../../shared/types";
 import { teamShortName } from "../../shared/teamNames";
-import { seasonGameTypeLabels, type SeasonGameTypeFilter } from "../../shared/gameType";
+import { type SeasonGameTypeFilter } from "../../shared/gameType";
+import { seasonGameTypeLabels } from "../lib/postseasonLabels";
 import { FilterBar } from "../components/FilterBar";
 import { SortableTable, type Column } from "../components/SortableTable";
 import { ExportTarget } from "../components/ExportTarget";

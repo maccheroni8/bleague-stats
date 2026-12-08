@@ -1,5 +1,6 @@
 import { useMemo, useRef } from "react";
-import { seasonGameTypeLabels, type SeasonGameTypeFilter } from "../../shared/gameType";
+import { type SeasonGameTypeFilter } from "../../shared/gameType";
+import { seasonGameTypeLabels } from "../lib/postseasonLabels";
 import { teamShortName } from "../../shared/teamNames";
 import { TeamChip } from "../components/TeamChip";
 import { enumParam, numberParam, situationalParam, useUrlState, type UrlCodec } from "../lib/urlState";

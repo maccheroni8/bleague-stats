@@ -6,7 +6,8 @@ import { useJsonData } from '../lib/useJsonData';
 import { enumParam, useUrlState, type UrlCodec } from '../lib/urlState';
 import { gameTypeAxis, type FilterAxis } from '../lib/filterAxes';
 import { GAME_TYPE_PARAM } from '../lib/urlFilterParams';
-import { seasonGameTypeLabels, type SeasonGameTypeFilter } from '../../shared/gameType';
+import { type SeasonGameTypeFilter } from '../../shared/gameType';
+import { seasonGameTypeLabels } from '../lib/postseasonLabels';
 import { BEST_LINEUP_FIRST_SEASON, BEST_LINEUP_MIN_POSS_DEFAULT, BEST_LINEUP_SIZES, type BestLineupSize } from '../../shared/bestLineups';
 import {
   BEST_LINEUP_COMBINES, BEST_LINEUP_COMBINE_LABELS, BEST_LINEUP_GAMES_SLIDER, BEST_LINEUP_SLIDER, BEST_LINEUP_SORTS, BEST_LINEUP_SORT_LABELS, bestLineupGroups, bestLineupGroupsInSeason, bestLineupMinLabel, clampBestLineupGames, clampBestLineupMin, highlightedBest, ocChoices, queryBestLineups, topBestLineups, type BestLineupCombine, type BestLineupSort, type RankedBestLineup,

@@ -1,7 +1,8 @@
 import { useMemo, useRef, useState } from 'react';
 import { teamShortName } from '../../shared/teamNames';
 import { TeamChipList } from '../components/TeamChip';
-import { seasonGameTypeLabels, type SeasonGameTypeFilter } from '../../shared/gameType';
+import { type SeasonGameTypeFilter } from '../../shared/gameType';
+import { seasonGameTypeLabels } from '../lib/postseasonLabels';
 import { canonicalStatKey } from '../lib/statKeyAliases';
 import { enumParam, numberParam, situationalParam, useUrlState, type UrlCodec } from '../lib/urlState';
 import { venueAxis, venueCodec, venueConditionLabel } from '../lib/figureVenue';

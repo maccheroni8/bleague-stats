@@ -1,6 +1,7 @@
 // 図解「ファウル」（チーム・選手）の共通部分。読むのはファウルの導出データ（data/{season}/fouls.json）だけ。説明は用語集（図解：ファウル）
 import { useMemo, useRef, type ReactNode } from "react";
-import { seasonGameTypeLabels, type SeasonGameTypeFilter } from "../../shared/gameType";
+import { type SeasonGameTypeFilter } from "../../shared/gameType";
+import { seasonGameTypeLabels } from "../lib/postseasonLabels";
 import { enumParam, situationalParam, useUrlState, type UrlCodec } from "../lib/urlState";
 import { gameTypeAxis, situationalAxes, type FilterAxis } from "../lib/filterAxes";
 import type { SituationalFilter } from "../lib/situational";

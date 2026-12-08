@@ -35,13 +35,13 @@ export function leagueScopeLabel(league: League, multiSeason: boolean): string {
 }
 
 /**
- * B.ONE を選んだときに選べるシーズン（新しい順でなく古い順）。B.ONE の導出データは 2025-26（旧B2）からあるが、
- * 画面に出すのは 2026-27 から（旧B2 2025-26 は選手詳細の通算成績・キャリアハイの「B2」だけ）。シーズンを足すときはここに足す
+ * B.ONE になってからのシーズン（古い順）。これより前は旧B2（isFormerOneSeason）。B.ONE の新しいシーズンはここに足す
+ * （画面で選べるシーズンは ONE_DATA_SEASONS。旧B2 の季も選べる。DESIGN.md 506-13章）
  */
 export const ONE_SEASONS: readonly string[] = ["2026-27"];
 
 /**
- * B.ONE の導出データがあるシーズン（画面のシーズンの選択肢には出さない旧B2 を含む）。前季比較・md の前季に使う。
+ * B.ONE の導出データがあるシーズン（旧B2 を含む）。B.ONE の画面で選べるシーズン（ヘッダーの選択肢・前季比較・md の前季）。
  * 旧B2 の過去シーズンを取り込んだら、ここに足す
  */
 export const ONE_DATA_SEASONS: readonly string[] = ["2016-17", "2017-18", "2018-19", "2019-20", "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", ...ONE_SEASONS];
@@ -67,31 +67,28 @@ export function useLeague(): League {
   return leagueFromParams(params);
 }
 
-/** ヘッダーのシーズンの選択肢（古い順）。B.PREMIER は seasons.json のとおり、B.ONE は ONE_SEASONS */
+/**
+ * ヘッダーのシーズンの選択肢（古い順）。B.PREMIER は seasons.json のとおり（旧B1 の季を含む）、B.ONE は ONE_DATA_SEASONS（旧B2 の季を含む。
+ * B.PREMIER で旧B1 の季を選べるのと同じ形。DESIGN.md 506-13章）
+ */
 export function leagueSeasonEntries(league: League, seasons: readonly SeasonEntry[] | null | undefined): { season: string; hasCompletedGames: boolean }[] {
   if (league === "premier") return [...(seasons ?? [])];
-  return ONE_SEASONS.map((season) => ({ season, hasCompletedGames: true }));
+  return ONE_DATA_SEASONS.map((season) => ({ season, hasCompletedGames: true }));
 }
 
-/** そのリーグで選べるシーズンか（B.PREMIER は seasons.json が読めていないときは判定しない＝true） */
+/** そのリーグで選べるシーズンか（B.ONE は旧B2 の季を含む。B.PREMIER は seasons.json が読めていないときは判定しない＝true） */
 export function isLeagueSeason(league: League, season: string, seasons: readonly SeasonEntry[] | null | undefined): boolean {
-  if (league === "one") return ONE_SEASONS.includes(season);
+  if (league === "one") return ONE_DATA_SEASONS.includes(season);
   return !seasons || seasons.some((s) => s.season === season);
 }
 
 /**
- * B.ONE の旧B2 のシーズン（ONE_DATA_SEASONS のうち ONE_SEASONS でないもの）でも開けるページ。試合詳細と日程だけ
- * （キャリアハイ・クラブの記録などのリンクから旧B2 の試合へたどれるようにするため。ヘッダーの選択肢には出さず、
- * URL に書いてあるときだけ。B.PREMIER の旧B1 のシーズンの試合詳細・日程と同じ形で開く）
+ * そのリーグのシーズンの一覧（seasons.json の形）。B.ONE は ONE_DATA_SEASONS に絞り、スポーツナビの記録（yahooPbp）は無しにする
+ * （seasons.json は B.PREMIER の一覧。データの範囲 coverage はシーズンで決まるのでそのまま使う）
  */
-export function isFormerOneViewPath(pathname: string): boolean {
-  return pathname.startsWith("/games/") || pathname === "/schedule";
-}
-
-/** そのページで使えるシーズンか（isLeagueSeason に、B.ONE の旧B2 のシーズンの試合詳細・日程を足したもの） */
-export function isLeagueViewSeason(league: League, season: string, seasons: readonly SeasonEntry[] | null | undefined, pathname: string): boolean {
-  if (isLeagueSeason(league, season, seasons)) return true;
-  return league === "one" && isFormerOneViewPath(pathname) && ONE_DATA_SEASONS.includes(season);
+export function leagueSeasonList(league: League, seasons: readonly SeasonEntry[]): SeasonEntry[] {
+  if (league === "premier") return [...seasons];
+  return seasons.filter((s) => ONE_DATA_SEASONS.includes(s.season)).map((s) => ({ ...s, yahooPbp: false }));
 }
 
 /**

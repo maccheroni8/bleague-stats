@@ -16,7 +16,7 @@ import { noGamesRanking, teamRecordText, yahooRecordByTeam } from "../lib/teamRa
 import type { AllTeamsRow } from "../lib/teamStatsColumns";
 import { useCompareCleanup, useFoulConditionCleanup, useFoulStatKeyCleanup, useRookieFilterCleanup, useSeasonFilterCleanup } from "../lib/seasonFilterCleanup";
 import { COMPARE_LABEL, COMPARE_PARAM, buildCompare, compareUnsupportedReason, oneCompareReason, previousSeason } from "../lib/seasonCompare";
-import { postseasonLabel } from "../../shared/gameType";
+import { postseasonLabel } from "../lib/postseasonLabels";
 import { isPastSeason } from "../lib/season";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { isFormerOneSeason, useLeague, type League } from "../lib/league";

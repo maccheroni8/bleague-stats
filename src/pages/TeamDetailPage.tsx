@@ -9,9 +9,9 @@ import { TTS_CATEGORY_LABEL, type TtsPeriodValue } from "../lib/teamTts";
 import { gameWithClutchView } from "../../shared/clutchGame";
 import { GlossaryNote } from "../components/GlossaryNote";
 import { EMPTY_TEAM_SEASON_MISC, sumTeamSeasonMisc, type TeamSeasonMiscTotals } from "../../shared/teamSeasonMisc";
-import { postseasonLabel } from "../../shared/gameType";
+import { postseasonLabel } from "../lib/postseasonLabels";
 import { useParams } from "react-router-dom";
-import { LEAGUE_LABELS, ONE_DATA_SEASONS, ONE_SEASONS, compareSeasonLabel, formerSeasonSuffix, isLeagueCompareSeason, useLeague, type League } from "../lib/league";
+import { LEAGUE_LABELS, ONE_DATA_SEASONS, ONE_SEASONS, compareSeasonLabel, formerSeasonSuffix, isLeagueCompareSeason, leagueSeasonList, useLeague, type League } from "../lib/league";
 import { seasonRuleFor } from "../../shared/seasonRules";
 import { opponentDivisionChoices } from "../lib/divisionGroups";
 import { buildTeamSituationGroupDefs, opponentDivisionRows, type TeamSituationGroupDef as TeamSituationalGroupDef } from "../lib/teamSituationGroups";
@@ -1833,7 +1833,7 @@ function OtherLeagueSeasonLinks({
 }) {
   const other: League = league === "one" ? "premier" : "one";
   const seasons = Object.entries(divisionHistory?.[other] ?? {})
-    .filter(([season, byTeam]) => !!byTeam[teamId] && (other === "premier" || ONE_SEASONS.includes(season)))
+    .filter(([season, byTeam]) => !!byTeam[teamId] && (other === "premier" || ONE_DATA_SEASONS.includes(season)))
     .map(([season]) => season)
     .sort()
     .reverse();
@@ -2394,8 +2394,8 @@ export function TeamDetailPage({ season }: { season: string }) {
   // 夜間実行で作り直す単一ファイル。ファイルが未生成でもfetchJsonが
   // エラーを投げるだけでページ全体は壊れない（leagueRankingsがnullのまま＝順位バッジ非表示になる）
   const { data: allSeasons } = useJsonData(() => fetchSeasons(), []);
-  // このリーグのシーズン（B.ONE は 2026-27 だけ。seasons.json は B.PREMIER の一覧）。通算・シーズン別の取得はこの一覧を使う
-  const seasons = useMemo(() => (allSeasons && league === "one" ? allSeasons.filter((s) => ONE_SEASONS.includes(s.season)) : allSeasons), [allSeasons, league]);
+  // このリーグのシーズン（B.ONE は旧B2 の季を含む ONE_DATA_SEASONS。seasons.json は B.PREMIER の一覧）。通算・シーズン別の取得はこの一覧を使う
+  const seasons = useMemo(() => (allSeasons ? leagueSeasonList(league, allSeasons) : allSeasons), [allSeasons, league]);
   // GameSummary自体にはseasonが無いため、どのシーズンの取得結果かをここで付けておく。useJsonDataは
   // 依存（season）が変わっても新しい取得が終わるまで古いdataを保持するため、その間に走る副作用が
   // 旧シーズンのsummariesを新シーズンのものと取り違えないよう、副作用側でsummariesSeasonを照合する

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { GLOSSARY_ANCHORS } from "../lib/glossaryAnchors";
 import { GlossaryNote } from "./GlossaryNote";
-import { postseasonLabel } from "../../shared/gameType";
+import { postseasonLabel } from "../lib/postseasonLabels";
 import { postseasonFormat } from "../../shared/postseasonFormat";
 import { playoffZonePreset } from "../lib/playoffZone";
 import { SortableTable, type Column } from "./SortableTable";

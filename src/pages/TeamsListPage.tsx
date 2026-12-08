@@ -23,7 +23,7 @@ import {
   mergedStatConditionsTitle,
 } from "../lib/statConditions";
 import { buildTeamConditionDefs } from "../lib/teamConditionItems";
-import { postseasonLabel } from "../../shared/gameType";
+import { postseasonLabel } from "../lib/postseasonLabels";
 import { Navigate, useLocation } from "react-router-dom";
 import { useLeague, type League } from "../lib/league";
 import { ONE_RANKING_FORCED_TOV_REASON, ONE_RANKING_SHOOTING_REASON, ONE_TEAMS_TAB_REASONS } from "../lib/leagueAvailability";

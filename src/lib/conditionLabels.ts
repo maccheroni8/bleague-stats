@@ -18,13 +18,8 @@ import { opponentStrengthLabel } from "./opponentStrength";
 import { ratioRangeLabel } from "./gamesPlayedRatio";
 import type { PeriodRangeOption } from "./periodRange";
 import { MARGIN_CONDITION_LABELS, type SeasonHalfBoundary, type ShotChartGameFilters, type SituationalAndFilters, type SituationalFilter } from "./situational";
-import {
-  SEASON_DISPLAY_MODE_LABELS,
-  postseasonLabel,
-  seasonGameTypeLabels,
-  type SeasonDisplayMode,
-  type SeasonGameTypeFilter,
-} from "./playerSeasonBoxscore";
+import { SEASON_DISPLAY_MODE_LABELS, type SeasonDisplayMode, type SeasonGameTypeFilter } from "./playerSeasonBoxscore";
+import { postseasonLabel, seasonGameTypeLabels } from "./postseasonLabels";
 import { TEAM_PERSPECTIVE_LABELS, type TeamPerspective } from "./teamStatsColumns";
 import { classificationFilterLabel, classPartOf, isRookieFilter, rookieKindOf, type PlayerGroupFilter } from "./classificationFilter";
 import { CATEGORY_LABELS } from "./categoryLabels";

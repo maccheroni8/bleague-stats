@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, type Dispatch, type SetStateAction } from "react";
-import { postseasonFormat } from "../../shared/postseasonFormat";
 import type { SeasonGameTypeFilter } from "../../shared/gameType";
 import { fetchDivisionHistory, fetchGameSummaries, fetchSchedule, fetchTeams, type League } from "./data";
 import { useJsonData } from "./useJsonData";
@@ -8,7 +7,7 @@ import { foulColumnsSplit, foulKeyVisible } from "./ruleChange";
 import type { StatConditionsState } from "./statConditions";
 import { rookieSupportedSeason } from "./rookieFilter";
 import { isRookieFilter, type PlayerGroupFilter } from "./classificationFilter";
-import { previousSeason } from "./seasonCompare";
+import { prevPostseasonHeld, previousSeason } from "./seasonCompare";
 
 /**
  * シーズンを変えたとき（とURLを直接開いたとき）に、そのシーズンでは意味が変わるフィルタを外す（DESIGN.md 164章）。
@@ -61,7 +60,8 @@ export function useSeasonScope(season: string, league: League = "premier"): Seas
       months: new Set(dates.map((d) => Number(d.slice(5, 7)))),
       divisions: seasonDivisions ? new Set<string>(Object.values(seasonDivisions)) : null,
       teamIds: teams.length > 0 ? new Set(teams.map((t) => t.teamId)) : null,
-      postseasonHeld: postseasonFormat(season, league) !== null,
+      // 旧B2 の季は出場形式の表に載せていないが、プレーオフは 2019-20 を除いて毎季あった（seasonCompare.ts と同じ判定）
+      postseasonHeld: prevPostseasonHeld(season, league),
     };
   }, [season, data, league]);
 }

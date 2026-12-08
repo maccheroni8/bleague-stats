@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { GameType, TeamStintsFile } from "../../shared/types";
-import { seasonGameTypeLabels, SEASON_GAME_TYPE_KEYS, type SeasonGameTypeFilter } from "../../shared/gameType";
+import { SEASON_GAME_TYPE_KEYS, type SeasonGameTypeFilter } from "../../shared/gameType";
+import { seasonGameTypeLabels } from "../lib/postseasonLabels";
 import { composeLabels, displayModeLabels, gameTypeLabels, joinLabels, periodLabels, perspectiveLabels, visibleConditionLabels } from "../lib/conditionLabels";
 import { CATEGORY_LABELS } from "../lib/categoryLabels";
 import { formatDecimal, formatSigned } from "../lib/format";

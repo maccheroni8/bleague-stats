@@ -7,7 +7,8 @@ import { FIGURE_PERIOD_PARAM, figurePeriodActive, figurePeriodAxis, figurePeriod
 import { gameTypeAxis, inSecondRow, situationalAxes, type FilterAxis } from '../lib/filterAxes';
 import { GAME_TYPE_PARAM } from '../lib/urlFilterParams';
 import type { SituationalFilter } from '../lib/situational';
-import { seasonGameTypeLabels, type SeasonGameTypeFilter } from '../../shared/gameType';
+import { type SeasonGameTypeFilter } from '../../shared/gameType';
+import { seasonGameTypeLabels } from '../lib/postseasonLabels';
 import { situationalFilterLabels } from '../lib/conditionLabels';
 import { DIVISION_RATING_COLORS } from '../lib/figureRatings';
 import {
