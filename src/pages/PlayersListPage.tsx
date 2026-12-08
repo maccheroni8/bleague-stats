@@ -1328,7 +1328,7 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
     setTab(original.tab);
     window.setTimeout(() => window.scrollTo({ top: original.scrollY }), 50);
   };
-  const shootingUnavailable = !yahooPbpSupported ? (league === "one" ? "B2・B.ONE では、まだ見られません。" : "このシーズンのデータには対応していません。") : undefined;
+  const shootingUnavailable = !yahooPbpSupported ? (league === "one" ? "B2・B.ONE には、シュートの種類の記録が無いため見られません。" : "このシーズンのデータには対応していません。") : undefined;
   const saveChoices: ExportChoice[] = TAB_LABELS.flatMap((t) => {
     const make = (key: string, label: string, part: string | null): ExportChoice => ({
       key,
@@ -1605,7 +1605,7 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
           </>
         )
       ) : tab === "shooting" && !yahooPbpSupported ? (
-        <p className="empty-message">{league === "one" ? "B2・B.ONE では、まだ見られません（今後対応します）。" : "このシーズンのデータには対応していません"}</p>
+        <p className="empty-message">{league === "one" ? "B2・B.ONE には、シュートの種類の記録が無いため見られません。" : "このシーズンのデータには対応していません"}</p>
       ) : periodFailed ? (
         <PeriodIndexFailure onRetry={retryPeriodSource} />
       ) : gameDataLoading || teamDataLoading || careersDataLoading || rookies.loading || classScope.loading ? (

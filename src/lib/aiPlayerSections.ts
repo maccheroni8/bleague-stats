@@ -7,7 +7,7 @@ import { PLAYER_GAME_RECORD_STATS } from '../../shared/playerGameRecords';
 import { ownTeamMap, type PlayerMdInput, type PlayerScope } from './aiPlayerScope';
 import { ctxForLogs, mdTable, statsRows, UsedLabels, diffText, prevCtxOf, prevLogsOf } from './aiPlayerCommon';
 import { buildShotEvents } from './shotChart';
-import { leagueName } from './league';
+import { leagueName, LEAGUE_SPAN_LABELS } from './league';
 import { buildZoneStats } from './shotChart';
 import { playerShots, playerShootingColumns } from './aiDetailedYahoo';
 import { sortShotTypeKeys } from './shotTypeBreakdown';
@@ -318,8 +318,7 @@ export function sectionRankRecords(i: PlayerMdInput): string[] {
     return rows;
   };
   const season = rowsOf(ex.seasonRecords?.byGameType.regular, `${i.season}シーズンの1試合`);
-  const allTime = rowsOf(ex.allTimeRecords?.byGameType.regular, '歴代の1試合（B1・B.PREMIER）');
-  if (i.league === 'one') out.push('- B.ONE には歴代・通算のランキングが無いため、載っているのは今季の1試合記録だけ。', '');
+  const allTime = rowsOf(ex.allTimeRecords?.byGameType.regular, `歴代の1試合（${LEAGUE_SPAN_LABELS[i.league]}）`);
   out.push('- ランキング > 個人 > 1試合記録（レギュラーシーズン・全選手・上位20位まで。同じ値は同順位でまとめて載る）に、この選手の名前が載っているもの。成功率の項目には、ランキングと同じ成功数の基準がある（FG 5本・2P 5本・3P 3本・FT 8本以上成功した試合だけが対象）。同じ値（100%など）の試合は全部同順位で載るので、同じ順位が何件も並ぶ。', '',
     season.length || allTime.length ? mdTable(['記録', '項目', '順位', '値', '試合'], [...season, ...allTime]) : '- 該当なし（上位20位に載っている記録はありません）。', '');
   const career: string[][] = [];
@@ -327,8 +326,8 @@ export function sectionRankRecords(i: PlayerMdInput): string[] {
   if (top) for (const group of [top.career?.regular, top.careerCounts?.regular] as (Record<string, { playerId: string; value: number; rank: number }[]> | undefined)[]) {
     for (const [key, list] of Object.entries(group ?? {})) for (const e of list) if (e.playerId === i.playerId) career.push([CAREER_LABEL[key] ?? key, `${e.rank}位`, key === 'minMinutes' ? formatMinutesFromSeconds(Math.round(e.value * 60)) : key === 'astedPct' ? `${e.value.toFixed(2)}%` : String(Math.round(e.value * 100) / 100)]);
   }
-  out.push('#### 通算記録の上位（ランキング > 個人 > 通算。B1・B.PREMIER・レギュラーシーズン・上位20位まで）', '',
-    top ? (career.length ? mdTable(['項目（通算の合計）', '順位', '値'], career) : '- 該当なし') : i.league === 'one' ? '- 出せません：B.ONE には通算記録・歴代記録のランキングが無い。' : '- 通算記録のファイルを読み込めなかったため出せません。', '');
+  out.push('#### 通算記録の上位（ランキング > 個人 > 通算。${LEAGUE_SPAN_LABELS[i.league]}・レギュラーシーズン・上位20位まで）', '',
+    top ? (career.length ? mdTable(['項目（通算の合計）', '順位', '値'], career) : '- 該当なし') : '- 通算記録のファイルを読み込めなかったため出せません。', '');
   void (null as unknown as PlayerSummary);
   return out;
 }

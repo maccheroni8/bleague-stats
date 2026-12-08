@@ -18188,3 +18188,11 @@ B.LEAGUE 公式の用語集（bleague.jp/glossary）の書き方に合わせる�
 | 用語集（比較・B.ONE のランキング・レコード・最強ラインナップ・キャリアの賞） | 旧B1・旧B2・B1（B.PREMIER）、古くなった「B.ONE ではまだ見られません」 | B1・B.PREMIER／B2・B.ONE、今の状態に書き直し |
 
 変えていない所: 2026-27 だけの話（on4 は B.PREMIER の2026-27だけ・B.ONE の達成可能・年間スケジュール・マジックナンバー・現役の名簿・「36勝まで」）、チーム名の下の「現在の所属カテゴリ」（今の所属）、個人賞の札（すでに B2／B.ONE）、`shared/gameType.ts` などキー対象のファイル。検証は `validate:league-wiring`（切り替え・呼び名・見出し）・`validate:ai-export-detailed`・`validate:season-compare` を新しい呼び名に直した。
+
+### 507-2. 旧B2 の取り込み前の前提が残っていた文の直し（2026-12-09。**画面だけの変更でキー不変**）
+
+- 選手 md（`aiPlayerSections.ts`）: 「B.ONE には歴代・通算のランキングが無い」の2か所を消し、歴代の1試合・通算記録の見出しをリーグの「B1・B.PREMIER」「B2・B.ONE」（`LEAGUE_SPAN_LABELS`）に。前季の理由（`aiPlayerExportLoad.ts`）の「旧B2 の記録はサイトに入っていません」を外した。
+- 全選手スタッツの Shooting（B2・B.ONE）: 「まだ見られません（今後対応します）」→「シュートの種類の記録が無いため見られません」（元の記録が無く、今後も出せないため）。
+- 用語集: 登録区分の台帳は「2025-26シーズン以前（B1・B2）」、ルーキーに B2 の決まり、達成記録の連続は B2 と B.ONE の試合をつなぐ（`useSeasonRosters` が `data/one/player-careers.json` を読む）、図解「ファウル」は B1・B.PREMIER と B2・B.ONE の 2016-17 以降。
+- コメント: `playerSeasonRanking.ts` の「B.ONE にはリーグをまたぐ経歴が無い」を直した。図解（選手）の詳細フィルターのキャリアは、データ（B2＋B.ONE の経歴）があるが B.ONE ではまだ選べない（`figurePlayerVenn.ts` の `league !== "one"`）。直すかは決定待ち。
+- 変えていない所: `leagueAvailability.ts` の「B.ONE ではまだ見られません」（年間スケジュール・マジックナンバーなど、2026-27 の B.ONE だけの話）。

@@ -434,7 +434,7 @@ export function buildPlayerConditionDefs(
   const cellText = (c: Column<PlayerSummary>, p: PlayerSummary) => (c.format ? c.format(p) : String(c.sortValue(p)));
   const shootingShown = mode === "total" ? shootingTotal : shootingPerGame;
   const shootingOther = mode === "total" ? shootingPerGame : shootingTotal;
-  // B.ONE にはシュートの種類・リーグをまたぐ経歴の記録が無いので、これらは条件に選べない
+  // B.ONE にはシュートの種類の記録が無いので、条件に選べない（キャリアは B2＋B.ONE の経歴で選べる。506-14章）
   (league === "one" ? [] : shootingShown).forEach((c, i) => {
     const o = shootingOther[i];
     defs.push({
@@ -513,7 +513,7 @@ export function usePlayerSeasonRanking(
 ) {
   const enabled = opts.enabled ?? true;
   const league: League = opts.league ?? "premier";
-  // B.ONE には、リーグをまたぐ経歴（Career）・シュートの種類（Shooting）の記録が無い。画面で選べないが、URL から来ても使わない
+  // B.ONE には、シュートの種類（Shooting）の記録が無い。画面で選べないが、URL から来ても使わない（Career は B2＋B.ONE の経歴。506-14章）
   const { category, statKey, gamesRatio, gamesRatioMax, achievable, extraThreshold, group, rookieIds, positions, filter, gameType, displayMode, period, statConditions } = params;
   const role: RoleFilter = params.role ?? "both";
   const rolePercent = params.rolePercent ?? 50;
