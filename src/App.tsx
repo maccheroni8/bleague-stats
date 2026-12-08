@@ -9,7 +9,7 @@ import { PageErrorBoundary } from "./components/PageErrorBoundary";
 import { currentSeason } from "./lib/season";
 import { fetchSeasons } from "./lib/data";
 import { useJsonData } from "./lib/useJsonData";
-import { LEAGUES, LEAGUE_LABELS, isLeagueSeason, latestLeagueSeason, leagueFromParams, leagueSeasonEntries, leagueSwitchUrl, writeLeagueParam, type League } from "./lib/league";
+import { LEAGUES, LEAGUE_LABELS, ONE_DATA_SEASONS, formerSeasonSuffix, isFormerOneViewPath, isLeagueViewSeason, latestLeagueSeason, leagueFromParams, leagueSeasonEntries, leagueSwitchUrl, writeLeagueParam, type League } from "./lib/league";
 import { LeagueGate } from "./components/LeagueGate";
 import { lazyPage } from "./lib/lazyPage";
 import { TeamColorSeasonContext } from "./lib/teamSeasonColors";
@@ -75,9 +75,14 @@ function AppShell() {
   // リーグ（URL の league=one。書かなければ B.PREMIER。DESIGN.md 297章）ごとに、選べるシーズンと初期のシーズンが違う
   const league = leagueFromParams(searchParams);
   const latestSeason = seasons ? latestLeagueSeason(league, seasons) : null;
-  // B.ONE で選べないシーズンが URL に書いてあるとき（B.ONE は 2026-27 から）は、B.ONE の初期のシーズンにする
-  const seasonUsable = explicitSeason !== null && isLeagueSeason(league, explicitSeason, seasons);
+  // B.ONE で選べないシーズンが URL に書いてあるとき（B.ONE は 2026-27 から）は、B.ONE の初期のシーズンにする。
+  // ただし試合詳細・日程は、旧B2 のシーズン（B.ONE の導出データがあるシーズン）でも開く（キャリアハイなどのリンクから旧B2 の試合へたどるため）
+  const seasonUsable = explicitSeason !== null && isLeagueViewSeason(league, explicitSeason, seasons, location.pathname);
   const season = (seasonUsable ? explicitSeason : null) ?? latestSeason ?? currentSeason();
+  // B.ONE の日程・試合詳細では、ヘッダーのシーズンの選択肢に旧B2 の季も出す（B.PREMIER で旧B1 の季の日程を選べるのと同じ。「（旧B2）」を添える）
+  const headerSeasonEntries = league === "one" && isFormerOneViewPath(location.pathname)
+    ? ONE_DATA_SEASONS.map((s) => ({ season: s, hasCompletedGames: true }))
+    : leagueSeasonEntries(league, seasons);
   const navigate = useNavigate();
 
   // ?season=が無いURL（素のルートアクセス・外部リンク・ブックマーク等）で解決したフォールバック値を
@@ -142,9 +147,9 @@ function AppShell() {
             })
           }
         >
-          {[...leagueSeasonEntries(league, seasons)].reverse().map((s) => (
+          {[...headerSeasonEntries].reverse().map((s) => (
             <option key={s.season} value={s.season}>
-              {s.season}シーズン
+              {s.season}シーズン{formerSeasonSuffix(s.season, league)}
             </option>
           ))}
         </select>

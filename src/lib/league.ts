@@ -80,6 +80,21 @@ export function isLeagueSeason(league: League, season: string, seasons: readonly
 }
 
 /**
+ * B.ONE の旧B2 のシーズン（ONE_DATA_SEASONS のうち ONE_SEASONS でないもの）でも開けるページ。試合詳細と日程だけ
+ * （キャリアハイ・クラブの記録などのリンクから旧B2 の試合へたどれるようにするため。ヘッダーの選択肢には出さず、
+ * URL に書いてあるときだけ。B.PREMIER の旧B1 のシーズンの試合詳細・日程と同じ形で開く）
+ */
+export function isFormerOneViewPath(pathname: string): boolean {
+  return pathname.startsWith("/games/") || pathname === "/schedule";
+}
+
+/** そのページで使えるシーズンか（isLeagueSeason に、B.ONE の旧B2 のシーズンの試合詳細・日程を足したもの） */
+export function isLeagueViewSeason(league: League, season: string, seasons: readonly SeasonEntry[] | null | undefined, pathname: string): boolean {
+  if (isLeagueSeason(league, season, seasons)) return true;
+  return league === "one" && isFormerOneViewPath(pathname) && ONE_DATA_SEASONS.includes(season);
+}
+
+/**
  * 比較（比較ページ・詳細の比較タブ）で選べるシーズン。そのリーグのシーズンに加えて、B.ONE は旧B2 の導出データがあるシーズン
  * （ONE_DATA_SEASONS）も選べる（前季と比べるため。ヘッダーのシーズンの選択肢には出さない）
  */
