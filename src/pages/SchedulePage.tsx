@@ -25,7 +25,7 @@ import {
 } from "../lib/schedulePeriod";
 import { divisionPresets } from "../lib/divisionGroups";
 import { fetchDivisionHistory, fetchGameAsStored, fetchGameSummaries, fetchSchedule, fetchTeamColors, fetchTeamHistory, fetchTeams } from "../lib/data";
-import { REPLACEMENT_LABEL, replacementGameOf, replacementGamesFor, type ReplacementKind } from "../lib/replacementGames";
+import { replacementBadgeLabel, replacementGameOf, replacementGamesFor, type ReplacementKind } from "../lib/replacementGames";
 import { teamColorsForSeason } from "../lib/teamSeasonColors";
 import { teamDivisionForSeason } from "../../scripts/lib/divisions";
 import { useJsonData } from "../lib/useJsonData";
@@ -1017,7 +1017,7 @@ function ScheduleRowView({ row, teamColors, emphasize }: { row: ScheduleRow; tea
               <span className="upcoming-badge">予定</span>
             ))}
           {row.gameType === "playoff" && <span className="playoff-badge">PO</span>}
-          {row.replacement && <span className="playoff-badge" title={`${row.replacement}（レギュラーシーズン・プレーオフの成績には入りません）`}>{REPLACEMENT_LABEL}</span>}
+          {row.replacement && <span className="playoff-badge" title={`${row.replacement}（レギュラーシーズン・プレーオフの成績には入りません）`}>{replacementBadgeLabel(row.replacement)}</span>}
         </MaybeLink>
       </td>
       <td className={`align-right schedule-team-cell${sideClass(row, "away", emphasize)}`}>

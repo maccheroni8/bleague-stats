@@ -4,7 +4,7 @@
 // - 一覧の試合の生データがある・季と ScheduleKey が生データと同じ・終了した試合
 // - 置き場所にある生データは、すべて一覧に載っている（載せ忘れると日程にも試合詳細にも出ない）
 // - 大会名（ConventionNameJ）が一覧の種類（B1・B2／B2・B3）と合う
-// - 出すリーグが決まりどおり（B1・B2 入替戦＝B.PREMIER と B.ONE の両方〔案A〕、B2・B3 入替戦＝B.ONE だけ）
+// - 出すリーグが決まりどおり（B1・B2 入替戦＝B.PREMIER と B.ONE の両方〔案A〕、B2・B3 入替戦＝B.ONE だけ、B1残留プレーオフ＝B.PREMIER だけ。506-12章）
 // - 同じ試合が集計の置き場所（games/・one/games/）に混ざっていない（混ざると成績に入る）
 //
 // 使い方: npm run validate:replacement-games
@@ -31,10 +31,10 @@ for (const g of REPLACEMENT_GAMES) {
   if (game.season !== g.season || String(game.scheduleKey) !== g.scheduleKey) errors.push(`${id}: 生データの季・ScheduleKey が違う（${game.season}:${game.scheduleKey}）`);
   if (!game.gameEndedFlg) errors.push(`${id}: 終了していない試合`);
   const name: string = game.raw?.Game?.ConventionNameJ ?? "";
-  const kindOk = g.kind === "B1・B2入替戦" ? /B1・B2/.test(name) : /B2・B3/.test(name);
+  const kindOk = g.kind === "B1・B2入替戦" ? /B1・B2/.test(name) : g.kind === "B2・B3入替戦" ? /B2・B3/.test(name) : /B1 REMAINING PLAYOFFS/.test(name);
   if (!kindOk) errors.push(`${id}: 大会名「${name}」が種類「${g.kind}」と合わない`);
   const leagues = [...g.leagues].sort().join(",");
-  const expected = g.kind === "B1・B2入替戦" ? "one,premier" : "one";
+  const expected = g.kind === "B1・B2入替戦" ? "one,premier" : g.kind === "B2・B3入替戦" ? "one" : "premier";
   if (leagues !== expected) errors.push(`${id}: 出すリーグが ${leagues}（決まりは ${expected}）`);
   for (const dir of ["games", path.join("one", "games")]) {
     if (existsSync(path.join(DATA, g.season, dir, `${g.scheduleKey}.json.gz`))) errors.push(`${id}: 集計の置き場所 ${dir}/ にも同じ試合がある`);
@@ -56,4 +56,4 @@ if (errors.length > 0) {
   for (const e of errors) console.error(`  - ${e}`);
   process.exit(1);
 }
-console.log(`OK: 入替戦 ${REPLACEMENT_GAMES.length}試合（一覧・生データ・出すリーグ・集計の置き場所に混ざっていない）`);
+console.log(`OK: 入替戦・残留プレーオフ ${REPLACEMENT_GAMES.length}試合（一覧・生データ・出すリーグ・集計の置き場所に混ざっていない）`);

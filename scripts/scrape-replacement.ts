@@ -5,6 +5,9 @@
 // 置き場所は元データ（A）として残すが、保存キーには含めない（scripts/lib/dataLayout.ts の SEASON_HELD_RAW_ENTRIES）。
 //
 // 使い方: node --experimental-strip-types scripts/scrape-replacement.ts --season 2018-19
+//         node --experimental-strip-types scripts/scrape-replacement.ts --season 2016-17 --keys 1310,1311
+//         （--keys: 日程の問い合わせで出ない試合〔2016-17 の B1残留プレーオフ。大会の event 番号が分からない〕を、試合番号を指定して取る。
+//          試合の無い番号は no-data で何も書かない。DESIGN.md 506-12章）
 // 日程の問い合わせ: tab=1（B1）の event=11（B1・B2入替戦）、tab=2（B2）の event=11 と event=17（B2・B3入替戦）。同じ試合は1回だけ取る。
 // 問い合わせは scrape-schedule.ts・scrape-boxscore.ts と同じ間隔を空けた直列（createThrottledFetch）。
 
@@ -25,6 +28,18 @@ async function main(): Promise<void> {
   const i = args.indexOf("--season");
   const season = i !== -1 ? args[i + 1] : undefined;
   if (!season || !/^\d{4}-\d{2}$/.test(season)) throw new Error("--season 2018-19 の形で指定してください");
+
+  const keysIndex = args.indexOf("--keys");
+  if (keysIndex !== -1) {
+    const given = (args[keysIndex + 1] ?? "").split(",").filter((k) => /^\d+$/.test(k));
+    if (given.length === 0) throw new Error("--keys 1310,1311 の形で指定してください");
+    for (const key of given) {
+      const result = await scrapeAndSaveGame(key, REPLACEMENT_HOLD_DIR as Category);
+      console.log(`[replacement ${season}] ${key}: ${result.outcome}${"season" in result && result.season ? ` (${result.season})` : ""}`);
+      if ("season" in result && result.season && result.season !== season) console.warn(`  ⚠ ${key} は ${result.season} の試合`);
+    }
+    return;
+  }
 
   const keys = new Set<string>();
   const cancelled = new Set<string>();
