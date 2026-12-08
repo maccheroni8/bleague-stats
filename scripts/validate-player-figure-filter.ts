@@ -15,7 +15,7 @@ import { DEFAULT_STAT_CONDITIONS, mergedStatConditionLabels, type StatConditions
 
 const read = <T,>(p: string): T => { const f = existsSync(p) ? p : `${p}.gz`; return JSON.parse((f.endsWith(".gz") ? gunzipSync(readFileSync(f)) : readFileSync(f)).toString()) as T; };
 const divisionHistory = read<DivisionHistoryFile>("data/division-history.json");
-const careers = read<{ seasons: Record<string, Record<string, PlayerCareerCounts>> }>("data/player-careers.json");
+type Careers = { seasons: Record<string, Record<string, PlayerCareerCounts>> };
 // 年齢の基準日: そのシーズンの6月30日（シーズンが終わる年）と今日（日本時間）の早い方。元の生年月日から別に数える
 const jst = new Date(Date.now() + 9 * 3600 * 1000), today = [jst.getUTCFullYear(), jst.getUTCMonth() + 1, jst.getUTCDate()] as const;
 const ageOf = (birth: string, season: string) => {
@@ -25,8 +25,9 @@ const ageOf = (birth: string, season: string) => {
   return base[0] - y - (base[1] < m || (base[1] === m && base[2] < d) ? 1 : 0);
 };
 let scenarios = 0, people = 0;
-for (const [season, category] of [["2026-27", "premier"], ["2026-27", "one"], ["2025-26", "premier"]] as const) {
+for (const [season, category] of [["2026-27", "premier"], ["2026-27", "one"], ["2025-26", "premier"], ["2018-19", "one"]] as const) {
   const dir = `data/${season}${category === "one" ? "/one" : ""}`;
+  const careers = read<Careers>(`data/${category === "one" ? "one/" : ""}player-careers.json`);
   if (!existsSync(`${dir}/players.json.gz`) && !existsSync(`${dir}/players.json`)) continue;
   const players = read<PlayerSummary[]>(`${dir}/players.json`), teams = read<ScorerData["teams"]>(`${dir}/teams.json`);
   const data: ScorerData = { players, teams, playerLogs: new Map(players.map(p => [p.playerId, read<PlayerGameLog[]>(`${dir}/player-games/${p.playerId}.json`)])), teamLogs: new Map(teams.map(t => [t.teamId, read<TeamGameLog[]>(`${dir}/team-games/${t.teamId}.json`)])), divisions: divisionHistory, registrations: existsSync(`${dir}/registrations.json`) ? read(`${dir}/registrations.json`) : null };
@@ -137,8 +138,15 @@ for (const [season, category] of [["2026-27", "premier"], ["2026-27", "one"], ["
   const posAge = ids2(run("age", "lte", "26", ["PG", "SG"]));
   assert.deepEqual(posAge, ratioPassed.filter(p => ["PG", "SG"].includes(norm(p.summary.position) ?? "") && !!p.summary.birthDate && ageOf(p.summary.birthDate, season) <= 26).map(p => p.id), `${season} ${category} ポジション×年齢`);
   scenarios++;
+  // キャリア（B.ONE・B2 は data/one の B2・B.ONE をつないだ経歴）
+  for (const [key, thr] of [["titles", 1], ["seasons", 5], ["games", 100]] as const) {
+    const rc = run(`career_${key}`, "gte", String(thr));
+    assert.deepEqual(ids2(rc), ratioPassed.filter(p => (careerOf(p.summary)?.[key] ?? -1) >= thr).map(p => p.id), `${season} ${category} キャリア ${key}`);
+    assert.ok(season === "2026-27" || (season === "2018-19" && key !== "games") || rc.eligible.length > 0, "キャリアで絞れる");
+    people += rc.eligible.length; scenarios++;
+  }
   if (category === "premier") {
-    // シューティング（シーズン通算の1試合平均）・キャリア
+    // シューティング（シーズン通算の1試合平均）
     const shotKeys = new Set(ratioPassed.flatMap(p => Object.keys(p.summary.shotTypes ?? {})));
     assert.ok(shotKeys.size > 0, `${season} ${category} シュートの種類がある`);
     const shot = [...shotKeys][0]!;
@@ -146,17 +154,12 @@ for (const [season, category] of [["2026-27", "premier"], ["2026-27", "one"], ["
     const r = run(`${shot}_2pa`, "gte", "1");
     assert.deepEqual(ids2(r), ratioPassed.filter(p => { const v = per(p); return v !== null && v >= 1; }).map(p => p.id), `${season} ${category} シューティング ${shot} 2PA`);
     people += r.eligible.length; scenarios++;
-    for (const [key, thr] of [["titles", 1], ["seasons", 5], ["games", 100]] as const) {
-      const rc = run(`career_${key}`, "gte", String(thr));
-      assert.deepEqual(ids2(rc), ratioPassed.filter(p => (careerOf(p.summary)?.[key] ?? -1) >= thr).map(p => p.id), `${season} ${category} キャリア ${key}`);
-      assert.ok(season !== "2025-26" || rc.eligible.length > 0, "キャリアで絞れる");
-      people += rc.eligible.length; scenarios++;
-    }
   } else {
-    // B.ONE: シュートの種類・リーグをまたぐ経歴の記録が無いので、シューティング・キャリアは選べない（年齢・身長・体重は選べる）
+    // B.ONE・B2: シュートの種類の記録が無いので、シューティングは選べない（年齢・身長・体重・キャリアは選べる）
     const keys = filterPlayerFigurePoints(ratioPassed, [], DEFAULT_STAT_CONDITIONS, season, ex).items.map(i => i.key);
     assert.ok(keys.includes("age") && keys.includes("height") && keys.includes("weight"));
-    assert.ok(!keys.some(k => k.startsWith("career_") || k.endsWith("_2pa") && k.includes("ショット")), `${season} ${category} シューティング・キャリアは選べない`);
+    assert.ok(keys.includes("career_seasons"), `${season} ${category} キャリアは選べる`);
+    assert.ok(!keys.some(k => k.endsWith("_2pa")), `${season} ${category} シューティングは選べない`);
     scenarios++;
   }
   // トップスコアラー: 絞った選手の中から各チーム上位3人

@@ -180,7 +180,7 @@ export function playerVennConditionDefs(season: string, league: "premier" | "one
       }
     }
   }
-  // ランキング（個人・シーズン成績）と同じ、シューティング・プロフィール・キャリアの項目（値はシーズン通算。B.ONE にはシュートの種類の記録が無いのでシューティングは選べない。キャリアは B2＋B.ONE の経歴〔506-14章〕があるが、図解では B.ONE はまだ選べないまま）
+  // ランキング（個人・シーズン成績）と同じ、シューティング・プロフィール・キャリアの項目（値はシーズン通算。B.ONE・B2 にはシュートの種類の記録が無いのでシューティングは選べない。キャリアは、B.ONE・B2 では B2・B.ONE をつないだ経歴〔506-14章・508章〕）
   const pick = (p: PlayerFigurePoint) => p.summary;
   if (league !== "one") {
     for (const c of shotTypeEntityColumns(SHOT_TYPE_DISPLAY_ORDER, (p: PlayerSummary) => p.shotTypes, "perGame", (p) => p.gamesPlayed)) {
@@ -190,6 +190,6 @@ export function playerVennConditionDefs(season: string, league: "premier" | "one
     }
   }
   defs.push(...mapConditionDefs(playerProfileConditionDefs(season), pick));
-  if (league !== "one") defs.push(...mapConditionDefs(playerCareerConditionDefs(careerOf), pick));
+  defs.push(...mapConditionDefs(playerCareerConditionDefs(careerOf), pick));
   return defs;
 }

@@ -18196,3 +18196,9 @@ B.LEAGUE 公式の用語集（bleague.jp/glossary）の書き方に合わせる�
 - 用語集: 登録区分の台帳は「2025-26シーズン以前（B1・B2）」、ルーキーに B2 の決まり、達成記録の連続は B2 と B.ONE の試合をつなぐ（`useSeasonRosters` が `data/one/player-careers.json` を読む）、図解「ファウル」は B1・B.PREMIER と B2・B.ONE の 2016-17 以降。
 - コメント: `playerSeasonRanking.ts` の「B.ONE にはリーグをまたぐ経歴が無い」を直した。図解（選手）の詳細フィルターのキャリアは、データ（B2＋B.ONE の経歴）があるが B.ONE ではまだ選べない（`figurePlayerVenn.ts` の `league !== "one"`）。直すかは決定待ち。
 - 変えていない所: `leagueAvailability.ts` の「B.ONE ではまだ見られません」（年間スケジュール・マジックナンバーなど、2026-27 の B.ONE だけの話）。
+
+## 508. 図解（選手）の詳細フィルターのキャリアを B.ONE・B2 でも選べるようにした（2026-12-09。**画面だけの変更でキー不変**）
+
+- 507-2章の決定待ちを実施。`figurePlayerVenn.ts` の `playerVennConditionDefs` で、キャリアの項目を全リーグに出す。値はランキングと同じ `data/one/player-careers.json`（B2 と B.ONE をつないだ、選んだ季の終了時点までの累計。`usePlayerFigureFilter` はもともと `fetchPlayerCareers(category)` で読む）。
+- 詳細フィルターを使う図解（選手）の全部（トップスコアラー・散布図・ベン図・シュート成功率）に効く。シューティングは今までどおり B.ONE・B2 では選べない。
+- 検証は `validate:player-figure-filter`（B.ONE 2026-27 と B2 2018-19 のキャリアを元の値と照らす）。
