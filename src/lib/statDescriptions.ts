@@ -5,6 +5,7 @@
 // 同じ項目名でもチームと選手で意味が違う項目（%3PM等: 選手はチーム内のシェア、チームはシュート選択の構成比）は
 // { player, team } で両方を持ち、表の側がどちらの表か（scope）を渡す。
 // チームでは意味を持たず表に出さない項目（%PTS・%FGM・%FGA・%FTM・%FTA）も、team 側に出さない理由を書く。
+import type { League } from "./league";
 import { SHOT_TYPE_LABELS } from "./shotTypeBreakdown";
 import { canonicalStatLabel, isStatAbbr, statJa } from "./statNames";
 
@@ -424,6 +425,23 @@ export const STAT_DESCRIPTIONS: Record<string, StatDescription> = {
 const SHOT_TYPE_BY_LABEL = new Map(Object.entries(SHOT_TYPE_LABELS).map(([ja, en]) => [en, ja]));
 
 /**
+ * B2・B.ONE の画面で言い換える説明（キャリアの回数。数え方は用語集の「キャリアの回数」と同じ。DESIGN.md 510章）。
+ * B2・B.ONE は終了したシーズンの選手一覧が無く、個人賞は B2 の賞を数える
+ */
+const ONE_DESCRIPTIONS: Record<string, string> = {
+  リーグ優勝: "レギュラーシーズン終了時に優勝チームに所属していた回数（出場の記録で判定。ポストシーズンか、レギュラーシーズン最後の2試合に出場した選手）",
+  地区優勝: "レギュラーシーズン終了時に地区1位のチームに所属していた回数（出場の記録で判定。ポストシーズンか、レギュラーシーズン最後の2試合に出場した選手）",
+  ポストシーズン出場: "ポストシーズン（プレーオフ）に出場したシーズンの数",
+  MVP: "B2のレギュラーシーズン最優秀選手賞の受賞数。B1・B.PREMIERの賞は数えない",
+  ベストファイブ: "B2にはレギュラーシーズンベストファイブの表彰が無いため0回。B1・B.PREMIERの賞は数えない",
+  最優秀新人賞: "B2には最優秀新人賞の表彰が無いため0回。B1・B.PREMIERの賞は数えない",
+  新人賞ベストファイブ: "B2には新人賞ベストファイブの表彰が無いため0回。B1・B.PREMIERの賞は数えない",
+  個人タイトル: "得点王・リバウンド王・アシスト王・スティール王・ブロック王・ベスト3P成功率賞・ベストFT成功率賞の受賞数の合計。B2の賞を数え、B1・B.PREMIERの賞は数えない",
+  在籍シーズン: "ベンチ入りした・1試合以上出場した・（進行中のシーズンは）在籍中の選手一覧に載っている、のどれかに当てはまるシーズンの数（出場0試合のシーズンも数える）",
+  所属クラブ: "ベンチ入りした・1試合以上出場した・（進行中のシーズンは）在籍中の選手一覧に載っている、のどれかに当てはまるクラブの数（出場0試合のクラブも数える）",
+};
+
+/**
  * 項目名の説明。scope はチームの表か選手の表か（チームと選手で意味が違う項目だけ使い分ける）。辞書に無い項目名は undefined
  * （title 属性に渡すと属性自体が付かない）。略称の項目は先頭に「日本語名（略称）：」を付ける（名前の定義は statNames.ts）。
  * 旧い別表記（REB・NETRtg 等）は略称に読み替えて引く
@@ -451,4 +469,12 @@ function statDescriptionBody(label: string, scope: StatScope): string | undefine
     return m[2] ? `シュート種別「${shotType}」の${statDescriptionBody(m[2], scope) ?? m[2]}` : `シュート種別「${shotType}」（公式記録の分類）`;
   }
   return undefined;
+}
+
+/**
+ * リーグで説明が変わる項目（キャリアの回数）も出る表の部品（RankedList・SortableTable・ComparisonTable）で使う。
+ * ほかの項目と B1・B.PREMIER は statDescription と同じ
+ */
+export function leagueStatDescription(label: string, scope: StatScope | undefined, league: League): string | undefined {
+  return (league === "one" ? ONE_DESCRIPTIONS[label] : undefined) ?? statDescription(label, scope);
 }

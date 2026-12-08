@@ -367,11 +367,11 @@ export function PlayerThresholdRanking({ season, teamColors }: { season: string;
                   {ongoingOnly ? "今続いている連続（継続中）だけを並べています。" : "1選手につき最長の連続を1つ出しています。"}
                 </p>
                 <p className="rule-change-footnote export-hide">
-                  ※ 条件に当てはまる試合だけを順に見て、途切れずに続いた試合数です。出場しなかった試合では途切れません。シーズンをまたいでも、移籍しても続きます（B.PREMIERの名簿に載っていないシーズンをはさむと途切れます）。レギュラーシーズンとポストシーズンは別に数えます。
+                  ※ 条件に当てはまる試合だけを順に見て、途切れずに続いた試合数です。出場しなかった試合では途切れません。シーズンをまたいでも、移籍しても続きます（{league === "one" ? "B2・B.ONE" : "B.PREMIER"}の名簿に載っていないシーズンをはさむと途切れます）。レギュラーシーズンとポストシーズンは別に数えます。
                 </p>
                 <p className="rule-change-footnote export-hide">
                   ※ {ongoingOnly ? "今続いている連続（継続中）だけを、長い順に並べています。" : "1選手につき、最長の連続を1つ出しています（同じ長さが複数あるときは新しい方）。"}
-                  継続中は、今季（{season0}シーズン）のB.PREMIERの名簿の選手で、最後に出場した試合まで記録が続いているものです。
+                  継続中は、今季（{season0}シーズン）の{league === "one" ? "B.ONE" : "B.PREMIER"}の名簿の選手で、最後に出場した試合まで記録が続いているものです。
                 </p>
               </>
             ) : (
@@ -393,9 +393,9 @@ export function PlayerThresholdRanking({ season, teamColors }: { season: string;
             )}
             {result.excludedSpecial > 0 && (
               <>
-                <p className="rule-change-footnote export-only">※ 前後半5分ずつで行った特別な試合（2016-17・2017-18のCS。4試合）は数えていません。</p>
+                <p className="rule-change-footnote export-only">※ 前後半5分ずつで行った特別な試合（{league === "one" ? "2016-17・2017-18のプレーオフ。2試合" : "2016-17・2017-18のCS。4試合"}）は数えていません。</p>
                 <p className="rule-change-footnote export-hide">
-                  ※ 前後半5分ずつで行った特別な試合（2016-17・2017-18のチャンピオンシップ。4試合）は、数えていません。詳細フィルタの「前後半5分の特別試合」で含められます。
+                  ※ 前後半5分ずつで行った特別な試合（{league === "one" ? "2016-17・2017-18のプレーオフ。2試合" : "2016-17・2017-18のチャンピオンシップ。4試合"}）は、数えていません。詳細フィルタの「前後半5分の特別試合」で含められます。
                 </p>
               </>
             )}

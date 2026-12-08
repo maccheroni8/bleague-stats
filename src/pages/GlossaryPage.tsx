@@ -1,3 +1,4 @@
+import { useLeague } from "../lib/league";
 import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import { GlossaryGuides } from "../components/GlossaryGuides";
@@ -54,6 +55,7 @@ function groupByCategory(rows: GlossaryRow[]): Map<StatCategory, GlossaryRow[]> 
 }
 
 export function GlossaryPage() {
+  const one = useLeague() === "one";
   const { hash } = useLocation();
   // 各ページの表の下のリンク（/glossary#節のid）から来たときは、その節まで送る
   useEffect(() => {
@@ -210,10 +212,11 @@ export function GlossaryPage() {
 
       <section className="glossary-section">
         <h2>試合種別の表記</h2>
-        <h3>CS・プレーオフ・ポストシーズン</h3>
+        <h3>{one ? "プレーオフ・ポストシーズン" : "CS・プレーオフ・ポストシーズン"}</h3>
         <p>
-          レギュラーシーズン後の優勝決定戦の名称はシーズンによって異なります。2025-26シーズンまでは「CS（チャンピオンシップ）」、
-          2026-27シーズンからは「プレーオフ」（公式名称「B.LEAGUE PREMIER PLAYOFFS」）と表記します。
+          {one
+            ? "レギュラーシーズン後の優勝決定戦は、B2（2025-26シーズンまで）もB.ONEも「プレーオフ」と表記します。"
+            : "レギュラーシーズン後の優勝決定戦の名称はシーズンによって異なります。2025-26シーズンまでは「CS（チャンピオンシップ）」、2026-27シーズンからは「プレーオフ」（公式名称「B.LEAGUE PREMIER PLAYOFFS」）と表記します。"}
           通算成績・歴代記録・シーズン別成績など複数シーズンをまたぐ表示では、両方を含む中立の表記として「ポストシーズン」を使います。
         </p>
       </section>

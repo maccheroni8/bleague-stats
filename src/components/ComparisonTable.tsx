@@ -8,7 +8,7 @@ import { StatHeaderLabel } from "./StatHeaderLabel";
 import { PAINT2_COMPARE_NOTE } from "../lib/teamPaint2";
 import { useMediaQuery } from "../lib/useMediaQuery";
 import { defsWithAnyValue } from "../lib/compareShared";
-import { statDescription, type StatScope } from "../lib/statDescriptions";
+import { leagueStatDescription, type StatScope } from "../lib/statDescriptions";
 import { statJa } from "../lib/statNames";
 import { RESULT_ONLY_MARK } from "../lib/recordFormat";
 import { formerSeasonSuffix, useLeague } from "../lib/league";
@@ -196,7 +196,7 @@ export function ComparisonTable<T>({
                     <td
                       key={`label-${ci}`}
                       className={`compare-label-col${interleaved ? " align-center" : " align-left"}`}
-                      title={statDescription(def.label, statScope)}
+                      title={leagueStatDescription(def.label, statScope, league)}
                     >
                       <StatHeaderLabel label={def.label} />
                       {/* 略称の下に日本語名を小さく添える（DESIGN.md 239・240章） */}

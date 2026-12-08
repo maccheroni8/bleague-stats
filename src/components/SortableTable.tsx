@@ -1,8 +1,9 @@
+import { useLeague } from "../lib/league";
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { SeasonLink as Link } from "./SeasonLink";
 import { ExternalLinkIcon } from "./ExternalLinkIcon";
 import { StatHeaderLabel } from "./StatHeaderLabel";
-import { statDescription, type StatScope } from "../lib/statDescriptions";
+import { leagueStatDescription, type StatScope } from "../lib/statDescriptions";
 
 export interface Column<T> {
   key: string;
@@ -76,6 +77,7 @@ export function SortableTable<T>({
   rowNumbers,
   onSortChange,
 }: SortableTableProps<T>) {
+  const league = useLeague();
   const [sortKey, setSortKey] = useState(defaultSortKey);
   const [sortDir, setSortDir] = useState<"asc" | "desc">(defaultSortDir);
   const sortLabel = columns.find((c) => c.key === sortKey)?.label ?? "";
@@ -126,7 +128,7 @@ export function SortableTable<T>({
               key={col.key}
               data-col={col.key}
               className={col.align === "left" ? "align-left" : "align-right"}
-              title={statDescription(col.label, statScope)}
+              title={leagueStatDescription(col.label, statScope, league)}
               onClick={() => handleHeaderClick(col.key)}
               aria-sort={sortKey === col.key ? (sortDir === "asc" ? "ascending" : "descending") : undefined}
             >

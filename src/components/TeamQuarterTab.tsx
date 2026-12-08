@@ -19,7 +19,7 @@ import { statDescription } from "../lib/statDescriptions";
 import { seasonPeriodCell, seasonPeriodFormatters } from "../lib/teamSeasonPeriod";
 import { buildQuarterRows, formatPeriodRecord, periodWinPct, quarterScoreCells } from "../lib/teamQuarterSplit";
 import { useTeamPeriodSource } from "../lib/teamPeriodTotals";
-import { OVERTIME_GAMES_NOTE, SHORT_GAMES_PERIOD_NOTE, MANUAL_BOXSCORE_PERIOD_NOTE, hasManualBoxscoreSeason, hasShortGameSeason } from "../lib/seasonPeriod";
+import { OVERTIME_GAMES_NOTE, shortGamesPeriodNote, MANUAL_BOXSCORE_PERIOD_NOTE, hasManualBoxscoreSeason, hasShortGameSeason } from "../lib/seasonPeriod";
 import type { League } from "../lib/league";
 import { filterByGameType, type SeasonGameTypeFilter } from "../../shared/gameType";
 import type { TeamGameLog } from "../../shared/types";
@@ -147,7 +147,7 @@ export function TeamQuarterTab({
     const overtimeNote = `${OVERTIME_GAMES_NOTE}ORtg・DRtg・時間帯勝敗・時間帯勝率の数え方は用語集に書いてあります。${otRow?.status === "empty" ? "延長のあった試合はありません。" : ""}`;
     const periodNotes = (
       <>
-        {hasShortGameSeason([season]) && <p className="page-subtitle">{SHORT_GAMES_PERIOD_NOTE}</p>}
+        {hasShortGameSeason([season]) && <p className="page-subtitle">{shortGamesPeriodNote(league)}</p>}
         {hasManualBoxscoreSeason([season]) && <p className="page-subtitle">{MANUAL_BOXSCORE_PERIOD_NOTE}</p>}
       </>
     );

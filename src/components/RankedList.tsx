@@ -1,9 +1,10 @@
+import { useLeague } from "../lib/league";
 import { NameText } from "./NameText";
 import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { SeasonLink as Link } from "./SeasonLink";
 import { ExternalLinkIcon } from "./ExternalLinkIcon";
 import { StatHeaderLabel } from "./StatHeaderLabel";
-import { statDescription, type StatScope } from "../lib/statDescriptions";
+import { leagueStatDescription, type StatScope } from "../lib/statDescriptions";
 import { teamChipStyle } from "../lib/teamChipColors";
 import { rankPositions } from "../lib/seasonCompare";
 import { EXPORT_TOP_10, tieCutoff } from "../lib/exportFormat";
@@ -175,6 +176,7 @@ export function RankedList<T>({
   onSortReversedChange,
   onSortDirChange,
 }: RankedListProps<T>) {
+  const league = useLeague();
   const unit = unitProp ?? (statScope === "team" ? "チーム" : "人");
   // 呼び出し側が文字列を渡す表（シーズン成績など）も、名前の共通の改行を通す。
   const renderName = (row: T): ReactNode => {
@@ -297,7 +299,7 @@ export function RankedList<T>({
               </th>}
             <th
               className={`align-right${compare ? " rank-cur-head" : ""}${teamCol ? " rank-val-head" : ""}`}
-              title={statDescription(def.label, statScope)}
+              title={leagueStatDescription(def.label, statScope, league)}
               onClick={sortable ? toggleSortDir : undefined}
               aria-sort={sortable && !bySortDiff ? (sortDir === "asc" ? "ascending" : "descending") : undefined}
             >

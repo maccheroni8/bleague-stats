@@ -85,7 +85,8 @@ export function subsetEligibilityReason(period: string): string | null {
 /** 延長の平均の分母の説明（表の下の注記） */
 export const OVERTIME_GAMES_NOTE = "延長は、延長に出た試合だけで割っています（すべての延長の合計）。";
 /** 前後半5分の特別な試合の注記（2016-17・2017-18 のときだけ出す） */
-export const SHORT_GAMES_PERIOD_NOTE = "前後半5分の特別な試合（チャンピオンシップ）は、クォーターが無いため、Q別・前後半には含めていません。";
+export const shortGamesPeriodNote = (league: League): string =>
+  `前後半5分の特別な試合（${league === "one" ? "プレーオフ" : "チャンピオンシップ"}）は、クォーターが無いため、Q別・前後半には含めていません。`;
 export function hasShortGameSeason(seasons: readonly string[]): boolean {
   return seasons.some((s) => s === "2016-17" || s === "2017-18");
 }

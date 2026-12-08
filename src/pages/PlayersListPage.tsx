@@ -90,7 +90,7 @@ import {
   OVERTIME_GAMES_NOTE,
   OVERTIME_MIN_GAMES,
   SEASON_PERIOD_OPTIONS,
-  SHORT_GAMES_PERIOD_NOTE,
+  shortGamesPeriodNote,
   hasManualBoxscoreSeason,
   hasShortGameSeason,
   overtimeCandidates,
@@ -1648,7 +1648,7 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
             </>
           )}
           {periodActive && period === "ot" && <p className="rule-change-footnote">※ {OVERTIME_GAMES_NOTE}</p>}
-          {periodActive && period !== "clutch" && gameType !== "regular" && hasShortGameSeason([season]) && <p className="rule-change-footnote">※ {SHORT_GAMES_PERIOD_NOTE}</p>}
+          {periodActive && period !== "clutch" && gameType !== "regular" && hasShortGameSeason([season]) && <p className="rule-change-footnote">※ {shortGamesPeriodNote(league)}</p>}
           {periodActive && period !== "clutch" && gameType !== "playoff" && hasManualBoxscoreSeason([season]) && <p className="rule-change-footnote">※ {MANUAL_BOXSCORE_PERIOD_NOTE}</p>}
           {periodActive && <p className="rule-change-footnote">※ G と平均の分母は、{subsetPeriod ? "その区間に出た試合" : "出場した試合"}の数です。DD2・TD3・PTS10 は試合全体でしか判定できないので「-」です。</p>}
           {rookieKindOf(classificationFilter) === "rookie" && <p className="rule-change-footnote">※ {rookieNote(league)}</p>}

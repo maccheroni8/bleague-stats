@@ -10,7 +10,7 @@ import { CLASSIFICATION_PARAM, DISPLAY_MODE_PARAM, GAME_TYPE_PARAM, PERSPECTIVE_
 import { classificationFilterLabel } from "../lib/classificationFilter";
 import { classPeriodAvailable, hasUnclassifiedRows, maskClassSplitColumns, splitClassOfFilter, sumClassTotals, withOppMinutes, type TeamClassSelection } from "../lib/teamClassSplit";
 import { useClassSplitSource } from "../lib/teamClassSplitLoad";
-import { SEASON_PERIOD_OPTIONS, SHORT_GAMES_PERIOD_NOTE, MANUAL_BOXSCORE_PERIOD_NOTE, hasManualBoxscoreSeason, hasShortGameSeason, seasonPeriodOption } from "../lib/seasonPeriod";
+import { SEASON_PERIOD_OPTIONS, shortGamesPeriodNote, MANUAL_BOXSCORE_PERIOD_NOTE, hasManualBoxscoreSeason, hasShortGameSeason, seasonPeriodOption } from "../lib/seasonPeriod";
 import { sumTeamPeriodTotals, useTeamPeriodSource, type TeamPeriodSource, type TeamPeriodValue } from "../lib/teamPeriodTotals";
 import { FOREIGN_COUNTS, hasForeignColumns, logsHaveForeignSeconds, sumForeignCourt, type ForeignPeriodValue } from "../lib/teamForeignCourt";
 import { formatMinutesFromSeconds } from "../lib/boxscoreAggregate";
@@ -1520,7 +1520,7 @@ function AllTeamsStatsTab({ season, league }: { season: string; league: League }
                 <p className="page-subtitle">延長は、延長のあった試合だけの値です（すべての延長の合計）。G は延長のあった試合数で、平均はその試合数で割っています。</p>
               )}
               {foreignPeriod !== "all" && foreignPeriod !== "ot" && foreignPeriod !== "clutch" && gameType !== "regular" && hasShortGameSeason([season]) && (
-                <p className="page-subtitle">{SHORT_GAMES_PERIOD_NOTE}</p>
+                <p className="page-subtitle">{shortGamesPeriodNote(league)}</p>
               )}
               {foreignPeriod !== "all" && foreignPeriod !== "ot" && foreignPeriod !== "clutch" && gameType !== "playoff" && hasManualBoxscoreSeason([season]) && (
                 <p className="page-subtitle">{MANUAL_BOXSCORE_PERIOD_NOTE}</p>
@@ -1654,7 +1654,7 @@ function AllTeamsStatsTab({ season, league }: { season: string; league: League }
           {periodActive && period === "ot" && (
             <p className="page-subtitle">延長は、延長のあった試合だけの値です（すべての延長の合計）。右端の得点・失点は、延長のあった試合で割った1試合平均です。</p>
           )}
-          {periodActive && period !== "ot" && period !== "clutch" && gameType !== "regular" && hasShortGameSeason([season]) && <p className="page-subtitle">{SHORT_GAMES_PERIOD_NOTE}</p>}
+          {periodActive && period !== "ot" && period !== "clutch" && gameType !== "regular" && hasShortGameSeason([season]) && <p className="page-subtitle">{shortGamesPeriodNote(league)}</p>}
           {periodActive && period !== "ot" && period !== "clutch" && gameType !== "playoff" && hasManualBoxscoreSeason([season]) && <p className="page-subtitle">{MANUAL_BOXSCORE_PERIOD_NOTE}</p>}
         </>
       ) : gameLogsLoading || !gameLogsByTeam || boxTab === "scoringComposition" ? (
@@ -1797,7 +1797,7 @@ function AllTeamsStatsTab({ season, league }: { season: string; league: League }
             <p className="page-subtitle">延長は、延長のあった試合だけの値です（すべての延長の合計）。G は延長のあった試合数で、平均はその試合数で割っています。勝敗は試合の勝敗です。</p>
           )}
           {periodActive && period !== "ot" && <p className="page-subtitle">区間を選んだときも、勝敗は試合の勝敗です。</p>}
-          {periodActive && period !== "clutch" && gameType !== "regular" && hasShortGameSeason([season]) && <p className="page-subtitle">{SHORT_GAMES_PERIOD_NOTE}</p>}
+          {periodActive && period !== "clutch" && gameType !== "regular" && hasShortGameSeason([season]) && <p className="page-subtitle">{shortGamesPeriodNote(league)}</p>}
           {periodActive && period !== "clutch" && gameType !== "playoff" && hasManualBoxscoreSeason([season]) && <p className="page-subtitle">{MANUAL_BOXSCORE_PERIOD_NOTE}</p>}
           <GlossaryNote anchor={GLOSSARY_ANCHORS.boxscoreColumns} label="全チームスタッツ" scope="各チームの試合ログから、選んだ条件で集計し直した値です。" />
         </>

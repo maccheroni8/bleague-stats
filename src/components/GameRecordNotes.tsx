@@ -40,7 +40,7 @@ export function GameRecordNotes({
     <>
       {excludedSpecial > 0 && (
         <p className="rule-change-footnote">
-          ※ 前後半5分ずつで行った特別な試合（2016-17・2017-18のチャンピオンシップ。{excludedSpecial}件）は、
+          ※ 前後半5分ずつで行った特別な試合（2016-17・2017-18の{league === "one" ? "プレーオフ" : "チャンピオンシップ"}。{excludedSpecial}件）は、
           {ascendingDefault ? "少ない方から並べるため、" : ""}除いています。
           {ascendingDefault ? "詳細フィルタの「前後半5分の特別試合」で含められます。" : ""}
         </p>
@@ -55,7 +55,7 @@ export function GameRecordNotes({
       {period?.overtime && <p className="rule-change-footnote">※ 延長は、延長のあった試合の、すべての延長の合計です。</p>}
       {period && period.shortGames > 0 && (
         <p className="rule-change-footnote">
-          ※ 前後半5分ずつで行った特別な試合（2016-17・2017-18のチャンピオンシップ。{period.shortGames}件）は、1Q〜4Qが無く、Q別・前半・後半の記録が無いため、含めていません。
+          ※ 前後半5分ずつで行った特別な試合（2016-17・2017-18の{league === "one" ? "プレーオフ" : "チャンピオンシップ"}。{period.shortGames}件）は、1Q〜4Qが無く、Q別・前半・後半の記録が無いため、含めていません。
         </p>
       )}
       {period && (period.noRecordGames ?? 0) > 0 && (

@@ -127,7 +127,7 @@ import {
   SEASON_PERIOD_OPTIONS,
   SEASON_PERIOD_OPTIONS_NO_CLUTCH,
   SHOOTING_CLUTCH_UNSUPPORTED_REASON,
-  SHORT_GAMES_PERIOD_NOTE, MANUAL_BOXSCORE_PERIOD_NOTE, hasManualBoxscoreSeason,
+  shortGamesPeriodNote, MANUAL_BOXSCORE_PERIOD_NOTE, hasManualBoxscoreSeason,
   buildTeamSplitRowsFromPeriodSource,
   hasShortGameSeason,
   seasonPeriodOption,
@@ -4319,7 +4319,7 @@ export function TeamDetailPage({ season }: { season: string }) {
                     <p className="rule-change-footnote">※ 延長は、延長のあった{lineupOcFromIndex.games}試合のすべての延長の合計です。</p>
                   )}
                   {lineupOcFromIndex && lineupOcPeriodValue !== "all" && lineupOcPeriodValue !== "ot" && lineupOcPeriodValue !== "clutch" && lineupOcGameType !== "regular" && hasShortGameSeason([season]) && (
-                    <p className="rule-change-footnote">※ {SHORT_GAMES_PERIOD_NOTE}</p>
+                    <p className="rule-change-footnote">※ {shortGamesPeriodNote(league)}</p>
                   )}
                   {lineupOcFromIndex && lineupOcPeriodValue !== "all" && lineupOcPeriodValue !== "ot" && lineupOcPeriodValue !== "clutch" && lineupOcGameType !== "playoff" && hasManualBoxscoreSeason([season]) && (
                     <p className="rule-change-footnote">※ {MANUAL_BOXSCORE_PERIOD_NOTE}</p>
@@ -5993,7 +5993,7 @@ export function TeamDetailPage({ season }: { season: string }) {
             situationalTeamPeriod !== "clutch" &&
             situationalTeamBoxTab !== "periods" &&
             situationalTeamGameType !== "regular" &&
-            hasShortGameSeason([season]) && <p className="page-subtitle">{SHORT_GAMES_PERIOD_NOTE}</p>}
+            hasShortGameSeason([season]) && <p className="page-subtitle">{shortGamesPeriodNote(league)}</p>}
           {situationalTeamPeriod !== "all" &&
             situationalTeamPeriod !== "ot" &&
             situationalTeamPeriod !== "clutch" &&
@@ -6119,7 +6119,7 @@ export function TeamDetailPage({ season }: { season: string }) {
                   playerStatsPeriod2 !== "ot" &&
                   playerStatsPeriod2 !== "clutch" &&
                   playerStatsGameType !== "regular" &&
-                  hasShortGameSeason([season]) && <p className="page-subtitle">{SHORT_GAMES_PERIOD_NOTE}</p>}
+                  hasShortGameSeason([season]) && <p className="page-subtitle">{shortGamesPeriodNote(league)}</p>}
                 {playerStatsRows.length > 0 &&
                   playerStatsPeriod2 !== "all" &&
                   playerStatsPeriod2 !== "ot" &&

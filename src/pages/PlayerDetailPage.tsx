@@ -28,7 +28,7 @@ import {
   SEASON_PERIOD_OPTIONS,
   SEASON_PERIOD_OPTIONS_NO_CLUTCH,
   SHOOTING_CLUTCH_UNSUPPORTED_REASON,
-  SHORT_GAMES_PERIOD_NOTE, MANUAL_BOXSCORE_PERIOD_NOTE, hasManualBoxscoreSeason,
+  shortGamesPeriodNote, MANUAL_BOXSCORE_PERIOD_NOTE, hasManualBoxscoreSeason,
   buildTeamSplitRowsFromPeriodSource,
   hasShortGameSeason,
   periodRawTotalsFromSources,
@@ -2921,7 +2921,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
             <p className="rule-change-footnote">※ {OVERTIME_GAMES_NOTE}</p>
           )}
           {seasonBreakdownPeriod !== "all" && seasonBreakdownPeriod !== "clutch" && gameTypeFilter !== "regular" && seasonBreakdownTab !== "shooting" && seasonBreakdownTab !== "scoringComposition" && hasShortGameSeason(careerSeasons) && (
-            <p className="rule-change-footnote">※ {SHORT_GAMES_PERIOD_NOTE}</p>
+            <p className="rule-change-footnote">※ {shortGamesPeriodNote(league)}</p>
           )}
           {seasonBreakdownPeriod !== "all" && seasonBreakdownPeriod !== "clutch" && gameTypeFilter !== "playoff" && seasonBreakdownTab !== "shooting" && seasonBreakdownTab !== "scoringComposition" && hasManualBoxscoreSeason(careerSeasons) && (
             <p className="rule-change-footnote">※ {MANUAL_BOXSCORE_PERIOD_NOTE}</p>
@@ -3154,7 +3154,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
 
           {situationalStatsPeriod === "ot" && situationalStatsTab !== "shooting" && <p className="rule-change-footnote">※ {OVERTIME_GAMES_NOTE}</p>}
           {situationalStatsPeriod !== "all" && situationalStatsPeriod !== "clutch" && situationalStatsGameType !== "regular" && situationalStatsTab !== "shooting" && hasShortGameSeason([situationalStatsSeason]) && (
-            <p className="rule-change-footnote">※ {SHORT_GAMES_PERIOD_NOTE}</p>
+            <p className="rule-change-footnote">※ {shortGamesPeriodNote(league)}</p>
           )}
           {situationalStatsPeriod !== "all" && situationalStatsPeriod !== "clutch" && situationalStatsGameType !== "playoff" && situationalStatsTab !== "shooting" && hasManualBoxscoreSeason([situationalStatsSeason]) && (
             <p className="rule-change-footnote">※ {MANUAL_BOXSCORE_PERIOD_NOTE}</p>

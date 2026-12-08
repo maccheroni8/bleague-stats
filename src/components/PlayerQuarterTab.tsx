@@ -17,7 +17,7 @@ import { foulColumnsSplit } from "../lib/ruleChange";
 import {
   MANUAL_BOXSCORE_PERIOD_NOTE,
   OVERTIME_GAMES_NOTE,
-  SHORT_GAMES_PERIOD_NOTE,
+  shortGamesPeriodNote,
   hasManualBoxscoreSeason,
   hasShortGameSeason,
   useSeasonPeriodSources,
@@ -192,7 +192,7 @@ export function PlayerQuarterTab({
           {rows.some((r) => r.isCombined) ? "シーズンの途中で移籍した選手は、区間ごとに所属チームごとの行と、複数チームの合計の行を出しています。" : ""}
         </p>
       )}
-      {showNotes && gameType !== "regular" && hasShortGameSeason([season]) && <p className="page-subtitle">{SHORT_GAMES_PERIOD_NOTE}</p>}
+      {showNotes && gameType !== "regular" && hasShortGameSeason([season]) && <p className="page-subtitle">{shortGamesPeriodNote(league)}</p>}
       {showNotes && gameType !== "playoff" && hasManualBoxscoreSeason([season]) && <p className="page-subtitle">{MANUAL_BOXSCORE_PERIOD_NOTE}</p>}
     </div>
   );

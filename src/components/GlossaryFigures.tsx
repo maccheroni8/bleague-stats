@@ -1,8 +1,10 @@
+import { useLeague } from "../lib/league";
 import { GLOSSARY_ANCHORS as A } from "../lib/glossaryAnchors";
 import { AGE_BASE_NOTE } from "../lib/age";
 
 /** 用語集の「表・グラフの見方」のうち、図解ページ（チーム・選手の図）の数字の意味・数え方の説明。図解ページの画面には長い説明を置かない */
 export function GlossaryFigures() {
+  const one = useLeague() === "one";
   return (
     <>
       <section className="glossary-section" id={A.figureAge}>
@@ -191,7 +193,7 @@ export function GlossaryFigures() {
         <h2>図解：ベストラインナップ</h2>
         <p>
           B1・B.PREMIER の 2016-17シーズン以降（B2・B.ONE を選んでいるときは B2・B.ONE の 2016-17シーズン以降）（「範囲」で歴代、または1つのシーズンだけを選べます）で、同じ組み合わせ（2人・3人・4人・5人）がコートに一緒にいた時間の成績を並べます。1行は「1シーズン×1クラブ×同じ組み合わせ」で、同じ組み合わせでもシーズンが違えば別の行です。
-          今季は途中経過で、図の下の基準日までの試合を数えます。前後半5分の特別な試合（2016-17・2017-18 の4試合）は入れていません。B1・B.PREMIER と B2・B.ONE は別に数えます。
+          今季は途中経過で、図の下の基準日までの試合を数えます。前後半5分の特別な試合（2016-17・2017-18 の{one ? 2 : 4}試合）は入れていません。B1・B.PREMIER と B2・B.ONE は別に数えます。
         </p>
         <h3>数え方</h3>
         <p>

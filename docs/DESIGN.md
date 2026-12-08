@@ -18209,3 +18209,9 @@ B.LEAGUE 公式の用語集（bleague.jp/glossary）の書き方に合わせる�
 - B2・B.ONE の個人賞は `data/one/player-awards.json`（B2 の MVP と部門別表彰7つ）を数えている（`aggregate-player-careers.ts`）。B1・B.PREMIER の賞は数えない。数え方は変えていない。
 - B2・B.ONE には終了した季の選手一覧が無いので、用語集の在籍と優勝・地区優勝の説明も出場の記録で数える書き方にした（506-14章の数え方）。
 - 残り: 項目名に重ねて出る説明（`statDescriptions.ts` の MVP などの「B2の賞は数えない」、リーグ優勝・地区優勝の「出場0試合を含む」）はリーグで分けていない。
+
+## 510. 項目名の短い説明と、B2・B.ONE の画面に残っていた B1 前提の注記を直した（2026-12-09。**画面だけの変更でキー不変**）
+
+- 項目名に重ねて出る説明: `leagueStatDescription(label, scope, league)` が、B2・B.ONE のときキャリアの回数の10項目を `ONE_DESCRIPTIONS` に置き換える（ほかは `statDescription` と同じ）。使うのは `RankedList`・`SortableTable`・`ComparisonTable`。B1・B.PREMIER の文は同じ。
+- 前後半5分の特別な試合: B2 にあるのは 2016-17・2017-18 のプレーオフの2試合（B1 はチャンピオンシップの4試合）。注記（`shortGamesPeriodNote(league)`・`GameRecordNotes`・達成記録・用語集）を出し分け。
+- 達成記録の連続の注記の「B.PREMIERの名簿」、用語集の Profile の対象（B2・B.ONE は終了した季の選手一覧が無い）と試合種別の表記も出し分け。
