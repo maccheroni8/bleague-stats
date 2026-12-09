@@ -77,6 +77,7 @@ const FORMER_NAME_SHORT_NAMES: Record<string, string> = {
   サンロッカーズ渋谷: "SR渋谷",
   西宮ストークス: "西宮",
   兵庫ストークス: "兵庫",
+  東京エクセレンス: "東京EX",
 };
 
 /**
