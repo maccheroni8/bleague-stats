@@ -32,8 +32,9 @@ export const TEAM_COLOR_OVERRIDES: Record<string, { primary?: string; secondary?
   // クラブカラーの帯）の色と違い、公式の色は自動抽出の副の色に近かった2クラブ。主の色を公式の色にし、副の色は自動抽出の主の色にする
   "695": { primary: "#EA5404", secondary: "#0040a0" }, // 新潟アルビレックスBB（自動抽出は青が主・オレンジが副）
   "745": { primary: "#811B2E", secondary: "#d0b080" }, // 越谷アルファーズ（自動抽出はベージュが主・えんじが副）
-  // ライジングゼファー福岡は、公式のクラブ一覧の紺（#0b318f。FE名古屋と同じ値）をユーザーの判断で主の色にした（自動抽出は赤が主・紺が副）
-  "753": { primary: "#0b318f", secondary: "#e00020" },
+  // ライジングゼファー福岡は、公式のクラブ一覧の紺をユーザーの判断で主の色にした（自動抽出は赤が主・紺が副）。
+  // 2026-12-09 ユーザー指定で #0b318f → #0A318F（2018-19 から。2017-18 までは季で変わる色 #1E2073）
+  "753": { primary: "#0A318F", secondary: "#e00020" },
   // 名古屋ダイヤモンドドルフィンズ: 公式のメインはドルフィンズレッド。ユーザー指定で #CD1B2F（自動抽出は橙 #f0a000 が主。DESIGN.md 369章）。
   // 保存画像の塗り（teamChipColors.ts の TEAM_CHIP_OVERRIDES）と同じ値。副の色は自動抽出（赤 #e00010）のまま
   "729": { primary: "#CD1B2F" },
@@ -47,6 +48,9 @@ export const TEAM_COLOR_OVERRIDES: Record<string, { primary?: string; secondary?
   "1363": { primary: "#000000", skipLegibilityCheck: true }, // 岐阜スゥープス（黒）
   "1639": { primary: "#00479D" }, // トライフープ岡山（札の文字は白）
   "2727": { primary: "#0D3F98" }, // 立川ダイス（札の文字は白）
+  // 2026-12-09 ユーザー指定（DESIGN.md 511章）: 今の色。古い季の色は TEAM_SEASON_COLOR_OVERRIDES
+  "722": { primary: "#FFC40F" }, // 香川ファイブアローズ（2020-21 から）
+  "724": { primary: "#C80112" }, // 熊本ヴォルターズ（2024-25 から）
 };
 
 /**
@@ -67,6 +71,12 @@ export const TEAM_SEASON_COLOR_OVERRIDES: Record<string, { through: string; prim
   "698": [{ through: "2021-22", primary: "#18519D", note: "滋賀レイクスターズ・滋賀レイクス 2021-22 までの青" }],
   "713": [{ through: "2020-21", primary: "#FFD602", note: "群馬クレインサンダーズ 2020-21 までの黄色" }],
   "699": [{ through: "2022-23", primary: "#33A6B8", note: "京都ハンナリーズ 2022-23 までの青緑" }],
+  // 以下 2026-12-09 ユーザー指定（B2 の季。DESIGN.md 511章）
+  "750": [{ through: "2025-26", primary: "#C09A34", note: "金沢サムライズ 2025-26 までの金色" }],
+  "722": [{ through: "2019-20", primary: "#FFFF00", note: "香川ファイブアローズ 2019-20 までの黄色" }],
+  "718": [{ through: "2022-23", primary: "#004732", note: "西宮ストークス 2022-23 までの緑" }],
+  "753": [{ through: "2017-18", primary: "#1E2073", note: "ライジングゼファー福岡 2017-18 までの紺" }],
+  "724": [{ through: "2023-24", primary: "#FE0109", note: "熊本ヴォルターズ 2023-24 までの赤" }],
 };
 
 /**
