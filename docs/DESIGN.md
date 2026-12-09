@@ -17930,7 +17930,7 @@ B.LEAGUE 公式の用語集（bleague.jp/glossary）の書き方に合わせる�
   選ぶ処理は `src/lib/teamSeasonLogos.ts` の `seasonLogoPath`、URL は `teamLogoUrl(teamId, season)`（`src/lib/data.ts`）。
 - 画面のロゴの季は色（498章）と同じく、表示中のシーズン（`App.tsx` の `TeamColorSeasonContext`）→ 行のシーズン（`RankedList` の `colorSeason`）。部品は `TeamLogo`・`TeamListLogo` の `season`（省くと画面・行のシーズン、`null` で今のロゴ）、
   URL を直接使う場所は `useTeamLogoUrl()`（図解の散布図・ベン図・地区間の対戦・年齢分布・順位推移の再生）。グラフの保存画像の埋め込み（`logoDataUrl.ts`）と動画（`TrendVideoSaver`）は画面のシーズン、試合の保存画像（`gameImages`）は試合のシーズン。比較ページのアバターは行のシーズン。
-- **今のチームを表す場所は今のロゴ**: チーム詳細の見出し（`TeamDetailPublicLogo`・`PublicMediaImage` の今の画像は `season={null}`）。通算の表（`CareerRecordRanking`）も今のロゴ。
+- ~~今のチームを表す場所は今のロゴ: チーム詳細の見出し（`TeamDetailPublicLogo`・`PublicMediaImage` の今の画像は `season={null}`）~~ → 512章で**チーム詳細の見出しも選んでいる季のロゴ**に変えた。通算の表（`CareerRecordRanking`）は今のロゴのまま。
 - 画像の取り先（2026-12-05 調べ）:
   - 公式の年ごとの置き場所 `files/user/common/img/logo/{年}/m/{コード}.png`（年 Y のフォルダが Y-(Y+1) シーズン）。2016・2017 年のフォルダは無く、2018 年は16クラブ分が無い。
   - それより前は Wayback Machine の `www.bleague.jp/common/img/logo/m/{旧コード}.png` の保存（2015-10〜2018-02）。当時のクラブコードは今と違う（`rt`＝栃木、`tk`＝川崎〔東芝〕、`ht`＝SR渋谷〔日立〕、`kh`＝京都、`hd`＝広島 など）。
@@ -18249,3 +18249,15 @@ B.LEAGUE 公式の用語集（bleague.jp/glossary）の書き方に合わせる�
 - **色**: B2・B.ONE の全クラブ（39）・全季で色はある（抜けなし）。季で変える色の台帳（498章）は、仙台・群馬・FE名古屋・信州・島根の区切りが B2 の季にもそのまま効く。ロゴを変えた7クラブで、変わる前のロゴの主な色が今の色と大きく違うのは香川の ≤2021-22（紺が主・今は黄）だけ。候補として報告したあと、**ユーザーの指定（2026-12-09）で次の色にした**（`teamColorOverrides.ts`。今の色は `TEAM_COLOR_OVERRIDES`、古い季は `TEAM_SEASON_COLOR_OVERRIDES`）: 金沢（750）≤2025-26 #C09A34／香川（722）≤2019-20 #FFFF00・2020-21〜 #FFC40F／西宮（718）≤2022-23 #004732（2023-24〜 今のまま）／福岡（753）≤2017-18 #1E2073・2018-19〜 #0A318F（前は #0b318f）／熊本（724）≤2023-24 #FE0109・2024-25〜 #C80112。
 - 横浜エクセレンス（714）は 2016-17〜2020-21 が東京エクセレンス（2026-12-09 ユーザー確認）。クラブ名の変遷 `data/team-history.json.gz` に「東京エクセレンス ≤2020-21・横浜エクセレンス 2021-22〜」を足した（元データ。保存キーに入らない）。当時の正式名は試合の生データ・teams.json にもともと「東京エクセレンス」とあり、「横浜EX」と出ていたのは略称（チームIDの略称）。略称を当時の「東京EX」にするには `shared/teamNames.ts` の `FORMER_NAME_SHORT_NAMES` に足す必要があり、**このファイルは保存キーの対象**（足すと allKey が変わる）なので、別のコミットに分けた（足したあとの allKey は `de33df389ac90ff12422cf4e840b8cd7`。全シーズンの作り直しが1回起きる）。
 
+## 512. チーム詳細の見出しなど、季を見ていなかったロゴを直した（2026-12-10。**画面だけの変更でキー不変**。allKey `de33df389ac90ff12422cf4e840b8cd7` のまま）
+
+- 起きていたこと: B2 2016-17 のホームの順位表から東京エクセレンス（714）のチーム詳細へ移ると、名前は当時の「東京エクセレンス」なのにロゴが今の横浜エクセレンスのロゴだった。
+- 原因: 499章で「チーム詳細の見出しは今のロゴ（`season={null}`）」と決めていたため。季ごとの名前（511章）と食い違うので、ユーザーの指示（2026-12-10）で選んでいる季のロゴにした。
+- 直した場所（4ファイル）:
+  - `TeamDetailPublicMedia.tsx` の `TeamDetailPublicLogo`（見出し。台帳 `ledger.json` の季のロゴ）。
+  - `PublicMediaImage.tsx` の今の画像のロゴ（要求に季があればその季、無ければ画面の季）。
+  - `BestLineupFigure.tsx` の歴代（行のシーズン `g.season`）。
+  - `TeamsListPage.tsx` の歴代王者の表（優勝したシーズン）。
+- 調べて直さなかった場所（もともと季を通していた）: ランキング（1季・歴代とも `colorSeason`）、比較ページ・比較の表、選手詳細の季の行、図解（`useTeamLogoUrl`）、日程・年間スケジュール・対戦成績・対戦相手別・試合詳細（画面の季）、保存画像（`logoDataUrl.ts`・`gameImages`）と動画。色もすべて `teamColorsForSeason`／`teamColorOf` で季を通していた。
+- クラブ単位の通算の表（`CareerRecordRanking`、チーム一覧のクラブの記録、歴代の観客数）は今のロゴ・色のまま。
+- **ロゴを出す新しい場所は必ず季を通す**（`season={null}` はクラブ単位の通算だけ）。

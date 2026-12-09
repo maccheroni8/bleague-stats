@@ -2400,7 +2400,7 @@ function ChampionsTab() {
                         <td className="align-left">
                           <TeamNavLink teamId={champion.teamId} divisionHistory={divisionHistory} className="cell-link">
                             <span className="team-name-cell">
-                              <TeamLogo teamId={champion.teamId} size={20} />
+                              <TeamLogo teamId={champion.teamId} season={season} size={20} />
                               <ResponsiveTeamName teamId={champion.teamId} name={seasonName(champion.teamId, season)} />
                             </span>
                           </TeamNavLink>
@@ -2419,7 +2419,7 @@ function ChampionsTab() {
                     ) : champion ? (
                       <td className="align-left" colSpan={7}>
                         <span className="team-name-cell">
-                          <TeamLogo teamId={champion.teamId} size={20} />
+                          <TeamLogo teamId={champion.teamId} season={season} size={20} />
                           <ResponsiveTeamName teamId={champion.teamId} name={seasonName(champion.teamId, season)} />
                         </span>
                         <span className="honor-note">（成績データ取得中/未対応）</span>

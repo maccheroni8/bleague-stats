@@ -41,7 +41,8 @@ function CurrentImage({ request, ...appearance }: Appearance & { request: Player
   return request.kind === "player"
     // 対応表に無いときは、季ごとの写真の台帳（374章）のその季の写真、それも無ければ今の写真（DESIGN.md 500章）
     ? <PlayerPhoto playerId={request.playerId} season={request.season ?? null} teamId={request.teamId ?? null} {...appearance} />
-    : <TeamLogo teamId={request.teamId} {...appearance} season={null} />;
+    // ロゴもその季の台帳（499章）。季の無い要求は画面の季（DESIGN.md 512章）
+    : <TeamLogo teamId={request.teamId} {...appearance} season={request.season ?? undefined} />;
 }
 function CatalogImage({ selected, request, size, className, placeholder }: Appearance & {
   selected: Extract<PublicMediaSelection, { source: "catalog" }>;

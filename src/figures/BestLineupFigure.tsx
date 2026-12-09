@@ -179,7 +179,7 @@ function LineupCard({ item, size, sort, highlighted, color, playerLabel }: {
   return <li className={`best-lineup-card${highlighted ? ' is-highlighted' : ''}`} style={highlighted ? { '--hl-color': color } as CSSProperties : undefined}>
     <span className="best-lineup-rank">{rank}</span>
     <span className="best-lineup-club">
-      <span className="best-lineup-club-name"><TeamLogo teamId={g.teamId} size={20} /><TeamChip teamId={g.teamId} season={g.season}>{teamShortName(g.teamId, g.teamName)}</TeamChip><span className="best-lineup-season">{g.season}</span></span>
+      <span className="best-lineup-club-name"><TeamLogo teamId={g.teamId} season={g.season} size={20} /><TeamChip teamId={g.teamId} season={g.season}>{teamShortName(g.teamId, g.teamName)}</TeamChip><span className="best-lineup-season">{g.season}</span></span>
       <span className={`best-lineup-sub${sort === 'min' ? ' is-active' : ''}`}>{formatMinutesFromSeconds(row.seconds)}・{row.games}試合・POSS {row.ownPoss}／{row.oppPoss}</span>
     </span>
     <span className="best-lineup-players" style={{ '--bl-size': size } as CSSProperties}>
