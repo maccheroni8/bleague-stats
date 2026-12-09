@@ -93,6 +93,14 @@
         "source": "B.LEAGUE 公式（files/user/common/img/logo/2020/m/gc.png）"
       }
     ],
+    "714": [
+      {
+        "through": "2020-21",
+        "file": "714_2020-21.png",
+        "note": "東京エクセレンスのロゴ（2021-22 から横浜エクセレンス）",
+        "source": "B.LEAGUE 公式（files/user/common/img/logo/2020/m/ex.png）"
+      }
+    ],
     "716": [
       {
         "through": "2025-26",
@@ -110,6 +118,12 @@
       }
     ],
     "718": [
+      {
+        "through": "2016-17",
+        "file": "718_2016-17.png",
+        "note": "西宮ストークス 2016-17 の白地のロゴ（2017-06 の保存から緑の円のロゴ。白地から緑に変わった時期は保存の間で、2016-17 の途中の可能性がある）",
+        "source": "Wayback Machine（www.bleague.jp/common/img/logo/m/ns.png の 2016-09-09 の保存）"
+      },
       {
         "through": "2022-23",
         "file": "718_2022-23.png",
@@ -137,6 +151,28 @@
         "file": "721_2021-22.png",
         "note": "広島ドラゴンフライズ 2022 の刷新より前のロゴ",
         "source": "B.LEAGUE 公式（files/user/common/img/logo/2021/m/hd.png）"
+      }
+    ],
+    "722": [
+      {
+        "through": "2021-22",
+        "file": "722_2021-22.png",
+        "note": "香川ファイブアローズ 2022 の刷新より前のロゴ",
+        "source": "B.LEAGUE 公式（files/user/common/img/logo/2021/m/fa.png）"
+      },
+      {
+        "through": "2024-25",
+        "file": "722_2024-25.png",
+        "note": "香川ファイブアローズ 文字が黒のロゴ（2025-26 から文字も黄色）",
+        "source": "B.LEAGUE 公式（files/user/common/img/logo/2024/m/fa.png）"
+      }
+    ],
+    "724": [
+      {
+        "through": "2023-24",
+        "file": "724_2023-24.png",
+        "note": "熊本ヴォルターズ 2024 の刷新より前のロゴ",
+        "source": "B.LEAGUE 公式（files/user/common/img/logo/2023/m/kv.png）"
       }
     ],
     "726": [
@@ -167,6 +203,22 @@
         "file": "745_2023-24.png",
         "note": "越谷アルファーズ 2024 の刷新より前のロゴ（B2 の季）",
         "source": "B.LEAGUE 公式（files/user/common/img/logo/2023/m/ka.png）"
+      }
+    ],
+    "750": [
+      {
+        "through": "2025-26",
+        "file": "750_2025-26.png",
+        "note": "金沢武士団のロゴ（2026-27 から金沢サムライズの新しいロゴ）",
+        "source": "B.LEAGUE 公式（files/user/common/img/logo/2025/m/ks.png）"
+      }
+    ],
+    "753": [
+      {
+        "through": "2017-18",
+        "file": "753_2017-18.png",
+        "note": "ライジングゼファー福岡 2018 の刷新より前のロゴ",
+        "source": "Wayback Machine（www.bleague.jp/common/img/logo/m/rf.png の 2017-08-09 の保存）"
       }
     ]
   }

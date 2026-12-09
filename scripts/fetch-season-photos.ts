@@ -11,14 +11,16 @@
 // - 問い合わせは createThrottledFetch（ホストごとに直列・3秒間隔）。取得済みと「取れなかった」と記録した組は飛ばすので、途中で止めても続きから取れる
 //
 // 使い方:
-//   node --experimental-strip-types scripts/fetch-season-photos.ts --seasons 2021-22,2022-23 [--source official|wayback|both] [--dry-run] [--limit N] [--retry-missing]
+//   node --experimental-strip-types scripts/fetch-season-photos.ts --seasons 2021-22,2022-23 [--source official|wayback|both] [--league premier|one|both] [--dry-run] [--limit N] [--retry-missing]
+//   --league one は B2（B.ONE）の組だけ（試合の生データ data/{season}/one/games/ に出た選手。台帳は B1 と同じファイル）
 //   --seasons を省くと、終わったシーズンすべて。--source の既定は both（2021-22 以降は公式→無ければ Wayback、2020-21 以前は Wayback だけ）
 
 import path from "node:path";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
+import { execFile } from "node:child_process";
 import sharp from "sharp";
 import { createThrottledFetch, formatRequestCounts } from "./lib/throttle.ts";
 import { DATA_DIR } from "./lib/storage.ts";
@@ -38,10 +40,55 @@ const CDX_CACHE = path.join(ROOT, "node_modules", ".cache", "season-photos-cdx.t
 const FIRST_OFFICIAL_SEASON = "2021-22";
 const IMG_HOST = "https://bleague.bl.kuroco-img.app";
 const USER_AGENT = "Mozilla/5.0 (bleague-stats personal research; read-only)";
-export const throttledFetch = createThrottledFetch(3000, USER_AGENT);
+const baseThrottledFetch = createThrottledFetch(3000, USER_AGENT);
+const WAYBACK_INTERVAL_MS = 3000;
+let lastWaybackAt = 0;
+
+/**
+ * Wayback Machine は node の fetch を断る（2026-12-09 に確かめた。同じ URL・同じ User-Agent でも 429 が返り、curl なら 200）ので、
+ * web.archive.org への問い合わせだけ curl で取る（リダイレクトを追う・1回60秒まで・前の問い合わせから3秒空ける・直列）。
+ * ほかのホストは createThrottledFetch のまま
+ */
+async function curlFetch(url: string): Promise<Response> {
+  const wait = lastWaybackAt + WAYBACK_INTERVAL_MS - Date.now();
+  if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+  lastWaybackAt = Date.now();
+  const marker = "\n__CURL_STATUS__ ";
+  const run = () =>
+    new Promise<Buffer>((resolve, reject) =>
+      execFile(
+        "curl",
+        ["-sL", "-m", "60", "-A", USER_AGENT, "-o", "-", "-w", `${marker}%{http_code} %{content_type}`, url],
+        { encoding: "buffer", maxBuffer: 64 * 1024 * 1024 },
+        (err, stdout) => (err ? reject(err) : resolve(stdout)),
+      ),
+    );
+  // つながらない・時間切れ（Wayback の一時的な不調）は60秒ずつ待って6回まで続ける
+  let out: Buffer | null = null;
+  for (let attempt = 1; out === null; attempt += 1) {
+    try {
+      out = await run();
+    } catch (err) {
+      if (attempt >= 6) throw err;
+      console.warn(`[wayback] つながらないので60秒待って続けます（${attempt}回目）: ${url}`);
+      await new Promise((r) => setTimeout(r, 60_000));
+      lastWaybackAt = Date.now();
+    }
+  }
+  const at = out.lastIndexOf(Buffer.from(marker));
+  if (at < 0) throw new Error(`curl の応答を読めませんでした: ${url}`);
+  const [status, type = ""] = out.subarray(at + marker.length).toString("utf8").trim().split(" ");
+  return new Response(new Uint8Array(out.subarray(0, at)), { status: Number(status) || 599, headers: type ? { "content-type": type } : {} });
+}
+
+export const throttledFetch = (url: string): Promise<Response> =>
+  /^https:\/\/web\.archive\.org\//.test(url) ? curlFetch(url) : baseThrottledFetch(url);
 const SAVE_EVERY = 25;
 
 type Pair = { teamId: string; playerId: string };
+
+/** どちらのリーグの組か（premier＝B1・B.PREMIER の名簿と出場した選手／one＝B2・B.ONE の試合の記録に出た選手） */
+export type PhotoLeague = "premier" | "one";
 
 function readJsonMaybeGz<T>(file: string): T | null {
   if (existsSync(file)) return JSON.parse(readFileSync(file, "utf8")) as T;
@@ -49,8 +96,58 @@ function readJsonMaybeGz<T>(file: string): T | null {
   return null;
 }
 
-/** そのシーズンの（チーム・選手）の組。名簿の順 → 出場した選手で名簿に無い組 */
-export function seasonPairs(season: string): Pair[] {
+/**
+ * B2（B.ONE）のそのシーズンの（チーム・選手）の組。B2 は当時の名簿（season-rosters）を持たないので、
+ * 試合の生データ（data/{season}/one/games/）のボックススコアに出た選手（出場しなかった選手を含む）を、試合の順に並べる。
+ * チームは行の TeamID（無い古い形式は、ホーム／アウェイの側のチーム）
+ */
+export function oneSeasonPairs(season: string): Pair[] {
+  const dir = path.join(DATA_DIR, season, "one", "games");
+  if (!existsSync(dir)) return [];
+  const files = readdirSync(dir)
+    .filter((f) => /^\d+\.json(\.gz)?$/.test(f))
+    .sort((a, b) => Number.parseInt(a, 10) - Number.parseInt(b, 10));
+  const seen = new Set<string>();
+  const pairs: Pair[] = [];
+  for (const f of files) {
+    const buf = readFileSync(path.join(dir, f));
+    const game = JSON.parse((f.endsWith(".gz") ? gunzipSync(buf) : buf).toString("utf8")) as {
+      homeTeam?: { id?: string };
+      awayTeam?: { id?: string };
+      raw?: { HomeBoxscores?: { TeamID?: string | number; PlayerID?: string | number }[]; AwayBoxscores?: { TeamID?: string | number; PlayerID?: string | number }[] };
+    };
+    for (const [rows, sideTeam] of [
+      [game.raw?.HomeBoxscores, game.homeTeam?.id],
+      [game.raw?.AwayBoxscores, game.awayTeam?.id],
+    ] as const) {
+      for (const row of rows ?? []) {
+        const teamId = String(row.TeamID ?? sideTeam ?? "");
+        const playerId = String(row.PlayerID ?? "");
+        if (!/^\d+$/.test(teamId) || !/^\d+$/.test(playerId)) continue;
+        const key = `${teamId}|${playerId}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        pairs.push({ teamId, playerId });
+      }
+    }
+  }
+  return pairs;
+}
+
+/**
+ * そのシーズンの（チーム・選手）の組。B1（B.PREMIER）の組のあとに B2（B.ONE）の組を足す（台帳は同じファイル。1つのシーズンに
+ * 1つのクラブは1つのリーグにしかいないので、チームIDで分かれる）。league を渡すとそのリーグの組だけ
+ */
+export function seasonPairs(season: string, league?: PhotoLeague): Pair[] {
+  if (league === "one") return oneSeasonPairs(season);
+  const premier = premierSeasonPairs(season);
+  if (league === "premier") return premier;
+  const seen = new Set(premier.map((p) => `${p.teamId}|${p.playerId}`));
+  return [...premier, ...oneSeasonPairs(season).filter((p) => !seen.has(`${p.teamId}|${p.playerId}`))];
+}
+
+/** B1（B.PREMIER）のそのシーズンの（チーム・選手）の組。名簿の順 → 出場した選手で名簿に無い組 */
+function premierSeasonPairs(season: string): Pair[] {
   const rosters = readJsonMaybeGz<Record<string, { teamId: string; playerIds: string[] }[]>>(path.join(DATA_DIR, "season-rosters.json")) ?? {};
   const seen = new Set<string>();
   const pairs: Pair[] = [];
@@ -187,6 +284,9 @@ async function main() {
   const limitArg = args.includes("--limit") ? Number(args[args.indexOf("--limit") + 1]) : Infinity;
   const useOfficial = sourceArg === "official" || sourceArg === "both";
   const useWayback = sourceArg === "wayback" || sourceArg === "both";
+  const leagueArg = args.includes("--league") ? args[args.indexOf("--league") + 1] : "both";
+  if (leagueArg !== "premier" && leagueArg !== "one" && leagueArg !== "both") throw new Error(`--league は premier・one・both のどれか（${leagueArg}）`);
+  const targetLeague: PhotoLeague | undefined = leagueArg === "both" ? undefined : leagueArg;
   const seasons = seasonsFromArgs(args);
   if (seasons.length === 0) throw new Error("対象のシーズンがありません（進行中のシーズンは対象外）");
 
@@ -196,9 +296,10 @@ async function main() {
   let done = 0;
   for (const season of seasons) {
     const pairs = seasonPairs(season);
+    const targets = targetLeague ? seasonPairs(season, targetLeague) : pairs;
     const { sources } = loadState(season);
     const have = new Set(sources.photos.map((p) => `${p.teamId}|${p.playerId}`));
-    const todo = pairs.filter((p) => {
+    const todo = targets.filter((p) => {
       const key = `${p.teamId}|${p.playerId}`;
       if (have.has(key)) return false;
       if (!retryMissing && sources.missing[key]) return false;
@@ -206,7 +307,7 @@ async function main() {
       return official || captures.has(`${p.teamId}|${season}|${p.playerId}`);
     });
     const waybackOnly = todo.filter((p) => !(useOfficial && season >= FIRST_OFFICIAL_SEASON)).length;
-    console.log(`[${season}] 組 ${pairs.length}・取得済み ${have.size}・取れなかった記録 ${Object.keys(sources.missing).length}・これから ${todo.length}（Wayback だけ ${waybackOnly}）`);
+    console.log(`[${season}]${targetLeague ? `（${targetLeague}）` : ""} 組 ${targets.length}・取得済み ${have.size}・取れなかった記録 ${Object.keys(sources.missing).length}・これから ${todo.length}（Wayback だけ ${waybackOnly}）`);
     if (dryRun) continue;
 
     let sinceSave = 0;

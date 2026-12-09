@@ -2269,6 +2269,2085 @@
    "snapshot": "20190402003803",
    "fetchedAt": "2026-11-11",
    "sha256": "2ea025d39281932b7785e207359a9830e32ec13f1adc4112f46aad5a88c83e54"
+  },
+  {
+   "teamId": "708",
+   "playerId": "10824",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/708/2018-19/10824_01.jpg",
+   "snapshot": "20181210225746",
+   "fetchedAt": "2026-12-09",
+   "sha256": "c1753c7e83d157903fd1cf92d8c81f48524fdb9bbd219cfca062748b95dafbd7"
+  },
+  {
+   "teamId": "708",
+   "playerId": "18400",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/708/2018-19/18400_01.jpg?v=1536267882",
+   "snapshot": "20190405222611",
+   "fetchedAt": "2026-12-09",
+   "sha256": "b9649e4db7d774f71c67e492aa50f258a83b2334bebdc20615e3ec206468a3ab"
+  },
+  {
+   "teamId": "708",
+   "playerId": "9396",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/708/2018-19/9396_01.jpg",
+   "snapshot": "20190403132154",
+   "fetchedAt": "2026-12-09",
+   "sha256": "d52cc91958a03bcf3b61310f8e9527662656cffa96a4fcb470f7a7cf0feae1ff"
+  },
+  {
+   "teamId": "708",
+   "playerId": "10874",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/708/2018-19/10874_01.jpg?v=1536267882",
+   "snapshot": "20190405125938",
+   "fetchedAt": "2026-12-09",
+   "sha256": "11bfce4ae072460edf1d6e1f620d1409b6362337ff7ad1365755c1fa8a7f3000"
+  },
+  {
+   "teamId": "708",
+   "playerId": "10299",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/708/2018-19/10299_01.jpg",
+   "snapshot": "20190403134405",
+   "fetchedAt": "2026-12-09",
+   "sha256": "b96273ea79c74cd6421ed2d73489626cb933159a33ef2468b8589715899ffd88"
+  },
+  {
+   "teamId": "708",
+   "playerId": "8742",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/708/2018-19/8742_01.jpg",
+   "snapshot": "20181210230024",
+   "fetchedAt": "2026-12-09",
+   "sha256": "15d3f4e3251427c4d5785efe7e0922738c00e1917d06d4d4ebb92694639051b0"
+  },
+  {
+   "teamId": "708",
+   "playerId": "9459",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/708/2018-19/9459_01.jpg",
+   "snapshot": "20190403145650",
+   "fetchedAt": "2026-12-09",
+   "sha256": "8bb0eaa5ee4edaa97655a1ad7a2e610c623904fd95908726efa15d721935bc1f"
+  },
+  {
+   "teamId": "708",
+   "playerId": "10877",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/708/2018-19/10877_01.jpg",
+   "snapshot": "20181210225746",
+   "fetchedAt": "2026-12-09",
+   "sha256": "ce79778f06708740f08f1a3ad97f4ad19835a0c0367cfc2ee18f47203087f573"
+  },
+  {
+   "teamId": "708",
+   "playerId": "18401",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/708/2018-19/18401_01.jpg",
+   "snapshot": "20181210225748",
+   "fetchedAt": "2026-12-09",
+   "sha256": "0b1d0e01b5c29a809431b0a3de7b3ed19b90a5b9b2209145c4cf63162cb9bef5"
+  },
+  {
+   "teamId": "708",
+   "playerId": "18170",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/708/2018-19/18170_01.jpg",
+   "snapshot": "20181210225837",
+   "fetchedAt": "2026-12-09",
+   "sha256": "d4b1deb0bd62f093353f6147460845d3fe977bb31922fc569ae8926c3fcb7f62"
+  },
+  {
+   "teamId": "717",
+   "playerId": "8836",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/717/2018-19/8836_01.jpg",
+   "snapshot": "20190202051158",
+   "fetchedAt": "2026-12-09",
+   "sha256": "8c2136ba9a34f90932a9910e21664bb6de6f3932c4fd29b576d1647e6299689e"
+  },
+  {
+   "teamId": "717",
+   "playerId": "12597",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/717/2018-19/12597_01.jpg?v=1536267886",
+   "snapshot": "20190405124013",
+   "fetchedAt": "2026-12-09",
+   "sha256": "2a588b6a9623825321c89a65b02e4ac2c1e7c980c152531e88a0a61c7cd3dd66"
+  },
+  {
+   "teamId": "717",
+   "playerId": "8527",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/717/2018-19/8527_01.jpg",
+   "snapshot": "20190409102239",
+   "fetchedAt": "2026-12-09",
+   "sha256": "5be91140289ec5a316ab836e96f4633ec092427afd676c6000f560ae2abba4d2"
+  },
+  {
+   "teamId": "717",
+   "playerId": "15853",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/717/2018-19/15853_01.jpg",
+   "snapshot": "20190202095957",
+   "fetchedAt": "2026-12-09",
+   "sha256": "eba24748d9793faf95c1daf0e24f46fe7346be29f3a93c96b809413ca94119cb"
+  },
+  {
+   "teamId": "717",
+   "playerId": "9218",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/717/2018-19/9218_01.jpg",
+   "snapshot": "20190128220232",
+   "fetchedAt": "2026-12-09",
+   "sha256": "c9067f6865c18d0662b35f2237e005f00d29330ad95d52a3f8de0ba095d648b9"
+  },
+  {
+   "teamId": "717",
+   "playerId": "8523",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/717/2018-19/8523_01.jpg",
+   "snapshot": "20190409102241",
+   "fetchedAt": "2026-12-09",
+   "sha256": "771d8f8dae985717a6d7c4f7d8e2a2fe9a0dd721fcdd0f498e215398e0eb6638"
+  },
+  {
+   "teamId": "717",
+   "playerId": "12598",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/717/2018-19/12598_01.jpg?v=1536267886",
+   "snapshot": "20190405104003",
+   "fetchedAt": "2026-12-09",
+   "sha256": "afe45c2dcad4a1e8dd9cfaea125ada905ec4233ca93157badcae8b8d7126a542"
+  },
+  {
+   "teamId": "717",
+   "playerId": "12641",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/717/2018-19/12641_01.jpg?v=1536267886",
+   "snapshot": "20190406015424",
+   "fetchedAt": "2026-12-09",
+   "sha256": "b65f9ad6d38aa523171415ce780289f54925ef069a494a15387dbb534f743322"
+  },
+  {
+   "teamId": "717",
+   "playerId": "15759",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/717/2018-19/15759_01.jpg",
+   "snapshot": "20190409102244",
+   "fetchedAt": "2026-12-09",
+   "sha256": "36f3628a12e004a65a7d042a33f0988a4e4cab22e0d54acd71735fcd19d4300b"
+  },
+  {
+   "teamId": "717",
+   "playerId": "9353",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/717/2018-19/9353_01.jpg",
+   "snapshot": "20190409102240",
+   "fetchedAt": "2026-12-09",
+   "sha256": "167319f60d97e51077afafd6b2989197a63c1ba085c9b4699334c86e0df0995d"
+  },
+  {
+   "teamId": "711",
+   "playerId": "8666",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/711/2018-19/8666_01.jpg",
+   "snapshot": "20190402185153",
+   "fetchedAt": "2026-12-09",
+   "sha256": "2feee110621e4ec52fa73275b396a1a01aa7e08ddb86cef8af31624a0fb62e06"
+  },
+  {
+   "teamId": "711",
+   "playerId": "9330",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/711/2018-19/9330_01.jpg",
+   "snapshot": "20190402200612",
+   "fetchedAt": "2026-12-09",
+   "sha256": "4eea0cee5414c32f5e8b6a9788ea76455e22a49364d4376a83810f75ae99ec1b"
+  },
+  {
+   "teamId": "711",
+   "playerId": "8674",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/711/2018-19/8674_01.jpg?v=1536267883",
+   "snapshot": "20190405211629",
+   "fetchedAt": "2026-12-09",
+   "sha256": "1f358701117a51ffd2cc06bc6fc2ced5693eb0899e99ffcdfeeab83d4d2b5cfc"
+  },
+  {
+   "teamId": "711",
+   "playerId": "9349",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/711/2018-19/9349_01.jpg?v=1536267883",
+   "snapshot": "20190405123948",
+   "fetchedAt": "2026-12-09",
+   "sha256": "bb0954def73c1e8e56b6033df293edc9eb4a62df0ca540d9ed8fa6442c0db33d"
+  },
+  {
+   "teamId": "711",
+   "playerId": "8566",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/711/2018-19/8566_01.jpg",
+   "snapshot": "20190402213016",
+   "fetchedAt": "2026-12-09",
+   "sha256": "a85d8b20c9fbc733881c496d23841a2a6e28fee3bd7e3f4bc11733b9a85a885d"
+  },
+  {
+   "teamId": "711",
+   "playerId": "8671",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/711/2018-19/8671_01.jpg",
+   "snapshot": "20190402192620",
+   "fetchedAt": "2026-12-09",
+   "sha256": "02bade66a8d7bd658c603e22a692ad349165604c8be3d9c47e1f0787cdf39662"
+  },
+  {
+   "teamId": "711",
+   "playerId": "10823",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/711/2018-19/10823_01.jpg?v=1536267883",
+   "snapshot": "20190405123537",
+   "fetchedAt": "2026-12-09",
+   "sha256": "2b6115b4122c4d6d1d71c81814b373d9d165c8f6489cd1dc2f72bf79142a35b8"
+  },
+  {
+   "teamId": "711",
+   "playerId": "8526",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/711/2018-19/8526_01.jpg",
+   "snapshot": "20190211161322",
+   "fetchedAt": "2026-12-09",
+   "sha256": "270c2cb3b614ab4c5b868eba657c6c78985933fb18db63c06316d10759da6253"
+  },
+  {
+   "teamId": "711",
+   "playerId": "8605",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/711/2018-19/8605_01.jpg",
+   "snapshot": "20190402185749",
+   "fetchedAt": "2026-12-09",
+   "sha256": "b303886f39c91ee8e076d8ecf0def639aeb1bb3b246df6af8bb696395405aa00"
+  },
+  {
+   "teamId": "711",
+   "playerId": "18402",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/711/2018-19/18402_01.jpg?v=1536267883",
+   "snapshot": "20190405214333",
+   "fetchedAt": "2026-12-09",
+   "sha256": "f2217d1864ad46576950bc558f7f83095c24a2747d5c96d37ad044f0389a9b0f"
+  },
+  {
+   "teamId": "711",
+   "playerId": "9410",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/711/2018-19/9410_01.jpg",
+   "snapshot": "20190402193847",
+   "fetchedAt": "2026-12-09",
+   "sha256": "1c95bfd755d33efd5f873a30465b35bb36cde92e8192649ae935536312e315b5"
+  },
+  {
+   "teamId": "692",
+   "playerId": "18438",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/692/2018-19/18438_01.jpg",
+   "snapshot": "20190322141223",
+   "fetchedAt": "2026-12-09",
+   "sha256": "7da2ca2ca2c4f40afadc56bd974ecbf4437f757474f6a2ea4fde1c2beec80bc1"
+  },
+  {
+   "teamId": "692",
+   "playerId": "9392",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/692/2018-19/9392_01.jpg?v=1536354093",
+   "snapshot": "20190405132217",
+   "fetchedAt": "2026-12-09",
+   "sha256": "dad727aca935c41d89429a046e6aa6ec8521b266b71aac1934ba312a4fe154f1"
+  },
+  {
+   "teamId": "692",
+   "playerId": "15831",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/692/2018-19/15831_01.jpg",
+   "snapshot": "20190201133055",
+   "fetchedAt": "2026-12-09",
+   "sha256": "3516669b93071216ce7c672145acbe753de6d749a0a016c71474ef093df87110"
+  },
+  {
+   "teamId": "692",
+   "playerId": "10263",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/692/2018-19/10263_01.jpg",
+   "snapshot": "20190201133153",
+   "fetchedAt": "2026-12-09",
+   "sha256": "068d86b3b3ce43fc70595bed9105b1585d5f35d4375b4aca3cde4797a552051f"
+  },
+  {
+   "teamId": "692",
+   "playerId": "9268",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/692/2018-19/9268_01.jpg",
+   "snapshot": "20190201133145",
+   "fetchedAt": "2026-12-09",
+   "sha256": "27a469c6cafea3c887bd4a37b8b9e26025b7c171193b36a5e07238f3fa3efb77"
+  },
+  {
+   "teamId": "692",
+   "playerId": "8469",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/692/2018-19/8469_01.jpg",
+   "snapshot": "20190322141224",
+   "fetchedAt": "2026-12-09",
+   "sha256": "6fbac44259b07b295b875b32bf177abb235394def91cdbdb1bfeda94b36c02c4"
+  },
+  {
+   "teamId": "692",
+   "playerId": "15832",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/692/2018-19/15832_01.jpg",
+   "snapshot": "20190201133046",
+   "fetchedAt": "2026-12-09",
+   "sha256": "e417d50a9369cea90ab9550d4d613c830b80c49f35f10d6cbe6fe2add84b6743"
+  },
+  {
+   "teamId": "692",
+   "playerId": "9454",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/692/2018-19/9454_01.jpg",
+   "snapshot": "20190322141226",
+   "fetchedAt": "2026-12-09",
+   "sha256": "af58bcc6ee3af64291b9bda0a4cdab5047217b4df8755d34406e551ea43d55e9"
+  },
+  {
+   "teamId": "692",
+   "playerId": "15833",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/692/2018-19/15833_01.jpg",
+   "snapshot": "20190322141224",
+   "fetchedAt": "2026-12-09",
+   "sha256": "0cf58d459fd8311652f7223aed7774433f2802f50ba296b77ef556fe89511b96"
+  },
+  {
+   "teamId": "692",
+   "playerId": "8838",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/692/2018-19/8838_01.jpg?v=1536267885",
+   "snapshot": "20190405123946",
+   "fetchedAt": "2026-12-09",
+   "sha256": "73885d56966ead050e444e670121e8921769c21613bf2a59dc09637e9580fb08"
+  },
+  {
+   "teamId": "712",
+   "playerId": "9044",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/712/2018-19/9044_01.jpg?v=1536267883",
+   "snapshot": "20190405163002",
+   "fetchedAt": "2026-12-09",
+   "sha256": "b5c68607a1c70e073efe6856e007675015421c872cc5259b6d1ce2cf762d95c0"
+  },
+  {
+   "teamId": "712",
+   "playerId": "8673",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/712/2018-19/8673_01.jpg",
+   "snapshot": "20190402160241",
+   "fetchedAt": "2026-12-09",
+   "sha256": "320793059c47c537a374704da56e56c7bf87a0cdfe4b237b5841132516dcf616"
+  },
+  {
+   "teamId": "712",
+   "playerId": "15843",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/712/2018-19/15843_01.jpg",
+   "snapshot": "20190401235420",
+   "fetchedAt": "2026-12-09",
+   "sha256": "dd9745af401bbb5e9068b8a353678e2b0eb571429e43e9665ec3e8b61ef6d0f2"
+  },
+  {
+   "teamId": "712",
+   "playerId": "12635",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/712/2018-19/12635_01.jpg",
+   "snapshot": "20190214040250",
+   "fetchedAt": "2026-12-09",
+   "sha256": "d92869853f411a409ff2e3ce605427069eeee2a242b740e375f37a4bba4f5a74"
+  },
+  {
+   "teamId": "712",
+   "playerId": "8621",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/712/2018-19/8621_01.jpg",
+   "snapshot": "20190210050625",
+   "fetchedAt": "2026-12-09",
+   "sha256": "74748eb359a7549418eb39a6ea4a9fe6a7d3bfa7e1069be5ac560d5706fcb3f4"
+  },
+  {
+   "teamId": "712",
+   "playerId": "8682",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/712/2018-19/8682_01.jpg",
+   "snapshot": "20190402141520",
+   "fetchedAt": "2026-12-09",
+   "sha256": "7b95a1506b673b3d173fa61a8d899ad306b3862fa7e4450dcc04e12db55191ee"
+  },
+  {
+   "teamId": "712",
+   "playerId": "9089",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/712/2018-19/9089_01.jpg",
+   "snapshot": "20190402155051",
+   "fetchedAt": "2026-12-09",
+   "sha256": "ba6b695ab6cb6ee3e33abd1b2be2056138ea60bfbb23faf86ec4b7bb82933b06"
+  },
+  {
+   "teamId": "712",
+   "playerId": "8561",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/712/2018-19/8561_01.jpg",
+   "snapshot": "20190213232029",
+   "fetchedAt": "2026-12-09",
+   "sha256": "63f624356903037631375aa8a74b3215af4da3ed8392f1471695a9a153746167"
+  },
+  {
+   "teamId": "712",
+   "playerId": "8604",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/712/2018-19/8604_01.jpg?v=1536267883",
+   "snapshot": "20190405123330",
+   "fetchedAt": "2026-12-09",
+   "sha256": "3ac46bc5d78a6db87d6a63c8240d5beb254ec8a1fbe2f855efb5d26afac0f363"
+  },
+  {
+   "teamId": "712",
+   "playerId": "18378",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/712/2018-19/18378_01.jpg",
+   "snapshot": "20190402141522",
+   "fetchedAt": "2026-12-09",
+   "sha256": "a47831d992e5c02976504ee9aeebb4fa6f07855e8cb178c9c6052cb2582cec58"
+  },
+  {
+   "teamId": "718",
+   "playerId": "18175",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/718/2018-19/18175_01.jpg",
+   "snapshot": "20190402215148",
+   "fetchedAt": "2026-12-09",
+   "sha256": "379f8c2a125ad7e6459454bcfd9e98b0629b802adca116978cf94400a7d0fc3e"
+  },
+  {
+   "teamId": "718",
+   "playerId": "10256",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/718/2018-19/10256_01.jpg?v=1536267884",
+   "snapshot": "20190405123328",
+   "fetchedAt": "2026-12-09",
+   "sha256": "9916d12d3cf55454e96f3438b95b743cd3dd8d88db21fad47e48e9edf74cead9"
+  },
+  {
+   "teamId": "718",
+   "playerId": "8535",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/718/2018-19/8535_01.jpg",
+   "snapshot": "20190402230733",
+   "fetchedAt": "2026-12-09",
+   "sha256": "3608c352eadd928faefceb0ef09602c0c100209750360984935c4f8c5e3f295b"
+  },
+  {
+   "teamId": "718",
+   "playerId": "8518",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/718/2018-19/8518_01.jpg",
+   "snapshot": "20190402214748",
+   "fetchedAt": "2026-12-09",
+   "sha256": "423eba71889983122c36401cbf8fc64250d594b818d7868035cc397cdd09cac7"
+  },
+  {
+   "teamId": "718",
+   "playerId": "8536",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/718/2018-19/8536_01.jpg?v=1536267884",
+   "snapshot": "20190406010800",
+   "fetchedAt": "2026-12-09",
+   "sha256": "226349787bed12774de9b1fdd859cba9963a0101bb0044d55c11ee6542b88196"
+  },
+  {
+   "teamId": "718",
+   "playerId": "8538",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/718/2018-19/8538_01.jpg",
+   "snapshot": "20190131194628",
+   "fetchedAt": "2026-12-09",
+   "sha256": "5c8e731872f3dc9cf865620227c2443c2f91621910f21b7976cbca6ea9da722b"
+  },
+  {
+   "teamId": "718",
+   "playerId": "9068",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/718/2018-19/9068_01.jpg",
+   "snapshot": "20190403013551",
+   "fetchedAt": "2026-12-09",
+   "sha256": "01710bdafb1edefc833215f8a9e61669541d3e9e11605664484f3c3dc0c150e0"
+  },
+  {
+   "teamId": "718",
+   "playerId": "8539",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/718/2018-19/8539_01.jpg",
+   "snapshot": "20190403021941",
+   "fetchedAt": "2026-12-09",
+   "sha256": "4d0fd04e3e01585b17b5a2639a57b7f16bb63d2e816f6124c7f9b1f307ee540d"
+  },
+  {
+   "teamId": "718",
+   "playerId": "10257",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/718/2018-19/10257_01.jpg",
+   "snapshot": "20190402232802",
+   "fetchedAt": "2026-12-09",
+   "sha256": "30e81055c062396410df47d7f33a1a5cdb80e937ac3812365b70bee3d162e793"
+  },
+  {
+   "teamId": "718",
+   "playerId": "10258",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/718/2018-19/10258_01.jpg",
+   "snapshot": "20190403015709",
+   "fetchedAt": "2026-12-09",
+   "sha256": "3cc5e36c0ac0f5074935a55f44bdf07c770a153a7acaccefcf8fe18aa4dcc589"
+  },
+  {
+   "teamId": "718",
+   "playerId": "8640",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/718/2018-19/8640_01.jpg",
+   "snapshot": "20190403015809",
+   "fetchedAt": "2026-12-09",
+   "sha256": "44ae586df3b32457a8d35b1896a4ff5bbcdb88b298003974d95c417891e39531"
+  },
+  {
+   "teamId": "713",
+   "playerId": "8607",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/713/2018-19/8607_01.jpg?v=1536267883",
+   "snapshot": "20190405123951",
+   "fetchedAt": "2026-12-09",
+   "sha256": "f534c30ad967a295389511514759cd4da3e92230104fe811f19952be973f29a0"
+  },
+  {
+   "teamId": "713",
+   "playerId": "8608",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/713/2018-19/8608_01.jpg?v=1536267883",
+   "snapshot": "20190405200731",
+   "fetchedAt": "2026-12-09",
+   "sha256": "511958f57b1fa77b498388daa56b46a35902a5cdd49bc25c1ea1135d767b290a"
+  },
+  {
+   "teamId": "713",
+   "playerId": "15856",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/713/2018-19/15856_01.jpg",
+   "snapshot": "20190402223813",
+   "fetchedAt": "2026-12-09",
+   "sha256": "d03ce496c81c51ad3dffcc93b5718111029365b1471fa68ac08c29bc735cdc43"
+  },
+  {
+   "teamId": "713",
+   "playerId": "12500",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/713/2018-19/12500_01.jpg",
+   "snapshot": "20190403010855",
+   "fetchedAt": "2026-12-09",
+   "sha256": "092edf2f2d7effadceb7f96bd0b33ce5dbaba2b3199f667a57f5faba880d5fb7"
+  },
+  {
+   "teamId": "713",
+   "playerId": "15824",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/713/2018-19/15824_01.jpg",
+   "snapshot": "20190403011735",
+   "fetchedAt": "2026-12-09",
+   "sha256": "34c4c33877d18e5ac343dee91edd1d3f8861654a75c69dfe206fb2db64e02e4e"
+  },
+  {
+   "teamId": "713",
+   "playerId": "8609",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/713/2018-19/8609_01.jpg",
+   "snapshot": "20190402215346",
+   "fetchedAt": "2026-12-09",
+   "sha256": "daab5191c8e03aaaf3c875b6e3f3e849a45505ba85c27afd08121d0e67680e71"
+  },
+  {
+   "teamId": "713",
+   "playerId": "8480",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/713/2018-19/8480_01.jpg",
+   "snapshot": "20190130055916",
+   "fetchedAt": "2026-12-09",
+   "sha256": "685a1a82678e9e7ccdbed03103d0e6ef10761760c495ec5001c0ad8e613cf5a7"
+  },
+  {
+   "teamId": "713",
+   "playerId": "9054",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/713/2018-19/9054_01.jpg",
+   "snapshot": "20190403012850",
+   "fetchedAt": "2026-12-09",
+   "sha256": "be2fdfcc7e4efb82ce08e58fa39c61b793b4d4ae9b05f053bbf85eb5138a4ffe"
+  },
+  {
+   "teamId": "713",
+   "playerId": "10892",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/713/2018-19/10892_01.jpg",
+   "snapshot": "20190402224110",
+   "fetchedAt": "2026-12-09",
+   "sha256": "37272e37a9c95d9e8781540c22375f95df64a2593c24ae8e5bfc44feb3f2f7bf"
+  },
+  {
+   "teamId": "713",
+   "playerId": "9411",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/713/2018-19/9411_01.jpg?v=1536267883",
+   "snapshot": "20190405131109",
+   "fetchedAt": "2026-12-09",
+   "sha256": "e8940728a4456980120e3d99d6af03060d5d55987ba9acafe277ae708c5f35da"
+  },
+  {
+   "teamId": "713",
+   "playerId": "8711",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/713/2018-19/8711_01.jpg",
+   "snapshot": "20190402215736",
+   "fetchedAt": "2026-12-09",
+   "sha256": "17ff47bd477ce460609389f88c0530abc515a4e99387aa6765078f560011bdc8"
+  },
+  {
+   "teamId": "713",
+   "playerId": "8613",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/713/2018-19/8613_01.jpg",
+   "snapshot": "20190127074103",
+   "fetchedAt": "2026-12-09",
+   "sha256": "dc255733bf0eaf051c6593dca4745fb5bc89bc2060d931ae3029e147b4c7f345"
+  },
+  {
+   "teamId": "710",
+   "playerId": "8767",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/710/2018-19/8767_01.jpg?v=1537736428",
+   "snapshot": "20190405220101",
+   "fetchedAt": "2026-12-09",
+   "sha256": "3e665a4d8a74e3f51d2b4e4fe95606795f42f429407fca46aa3528a2410f4257"
+  },
+  {
+   "teamId": "710",
+   "playerId": "9269",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/710/2018-19/9269_01.jpg",
+   "snapshot": "20190322130837",
+   "fetchedAt": "2026-12-09",
+   "sha256": "234cb845237adff332e2d97f3ff267899b2107bb3ffbbf267bc40cd015078219"
+  },
+  {
+   "teamId": "710",
+   "playerId": "8669",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/710/2018-19/8669_01.jpg",
+   "snapshot": "20190209024638",
+   "fetchedAt": "2026-12-09",
+   "sha256": "b79b0db979df16c55fc0b70a360f753255bc075abbe4e3e6af0d2c7f2d914759"
+  },
+  {
+   "teamId": "710",
+   "playerId": "8620",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/710/2018-19/8620_01.jpg",
+   "snapshot": "20190322130837",
+   "fetchedAt": "2026-12-09",
+   "sha256": "ef40aec664723edd4dce90b4904b6450c97655f2ab395b1cbdfe677609dab2ec"
+  },
+  {
+   "teamId": "710",
+   "playerId": "15839",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/710/2018-19/15839_01.jpg",
+   "snapshot": "20190322130839",
+   "fetchedAt": "2026-12-09",
+   "sha256": "de88ad8e2258b44391b756fda167c86240c5ed9c97486341709e5bf64df30f5e"
+  },
+  {
+   "teamId": "710",
+   "playerId": "9351",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/710/2018-19/9351_01.jpg",
+   "snapshot": "20190322130835",
+   "fetchedAt": "2026-12-09",
+   "sha256": "a9fb31cd0783ed1f2a80c19ec4f5fcbb0557c46e3f8884d710dc16df1c2e7d71"
+  },
+  {
+   "teamId": "710",
+   "playerId": "18176",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/710/2018-19/18176_01.jpg",
+   "snapshot": "20190211211535",
+   "fetchedAt": "2026-12-09",
+   "sha256": "c59af6d7d7937b221d47b86eef92f9f592c42faba66aef27c6701800b618947a"
+  },
+  {
+   "teamId": "710",
+   "playerId": "8606",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/710/2018-19/8606_01.jpg",
+   "snapshot": "20190212103856",
+   "fetchedAt": "2026-12-09",
+   "sha256": "161b56fb06bce4cd942fec541ef233473f99190f145b2a42a2da3294b697dfc6"
+  },
+  {
+   "teamId": "710",
+   "playerId": "8622",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/710/2018-19/8622_01.jpg",
+   "snapshot": "20190322130833",
+   "fetchedAt": "2026-12-09",
+   "sha256": "c4f6746b36be93cae0a1a1cf66c889c1832bbd5002a18906938be96a4c32d987"
+  },
+  {
+   "teamId": "710",
+   "playerId": "10884",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/710/2018-19/10884_01.jpg",
+   "snapshot": "20190322130836",
+   "fetchedAt": "2026-12-09",
+   "sha256": "51a8fbd1f8a5491da095c1fb47b1c953ae03aaa7c18a61e607866fc5ffc36cb5"
+  },
+  {
+   "teamId": "749",
+   "playerId": "9249",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/749/2018-19/9249_01.jpg",
+   "snapshot": "20181218193121",
+   "fetchedAt": "2026-12-09",
+   "sha256": "e19975d82062ab484ed04b765c3254b31671e28ff5f8b6982169b68f45fc3e18"
+  },
+  {
+   "teamId": "749",
+   "playerId": "10854",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/749/2018-19/10854_01.jpg",
+   "snapshot": "20190407142410",
+   "fetchedAt": "2026-12-09",
+   "sha256": "4747190d19714d7d99154200d9c72afbc8b00da281156aba3c4264d2e86a4a82"
+  },
+  {
+   "teamId": "749",
+   "playerId": "9241",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/749/2018-19/9241_01.jpg",
+   "snapshot": "20181209233318",
+   "fetchedAt": "2026-12-09",
+   "sha256": "824f545ea898093844ab57bcba1282037e099d4390ffee77cf3f510d528ea16c"
+  },
+  {
+   "teamId": "749",
+   "playerId": "18403",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/749/2018-19/18403_01.jpg",
+   "snapshot": "20190407030146",
+   "fetchedAt": "2026-12-09",
+   "sha256": "e137b7acbf8d21171861de04fd9466f5f1a08b82c8796d54defb1069efc8ebaa"
+  },
+  {
+   "teamId": "749",
+   "playerId": "9027",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/749/2018-19/9027_01.jpg",
+   "snapshot": "20190407071010",
+   "fetchedAt": "2026-12-09",
+   "sha256": "d42e0ce2e42c7671a601cc220d4e2c8255ca5c17071c892a359ac5ac33b2b5a9"
+  },
+  {
+   "teamId": "749",
+   "playerId": "18404",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/749/2018-19/18404_01.jpg",
+   "snapshot": "20190407093134",
+   "fetchedAt": "2026-12-09",
+   "sha256": "a09f55802da192eb4329d43a2d027fd83a78be4721591c0570615e7355944f90"
+  },
+  {
+   "teamId": "749",
+   "playerId": "9254",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/749/2018-19/9254_01.jpg",
+   "snapshot": "20181209081227",
+   "fetchedAt": "2026-12-09",
+   "sha256": "63c9eaada2647c1f3fa2da112838235e41d8a30de11072e112d39dfddc0fea15"
+  },
+  {
+   "teamId": "749",
+   "playerId": "9261",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/749/2018-19/9261_01.jpg?v=1537736432",
+   "snapshot": "20190516205126",
+   "fetchedAt": "2026-12-09",
+   "sha256": "c1416823ca8949a544eaced86f38abde345c56e49d3d0bfff560edbbdefa0f95"
+  },
+  {
+   "teamId": "749",
+   "playerId": "9262",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/749/2018-19/9262_01.jpg",
+   "snapshot": "20181205224239",
+   "fetchedAt": "2026-12-09",
+   "sha256": "60c6537fbc05e49a858e69fe3294d3f7bf609617d92898f8184383e88903fdd9"
+  },
+  {
+   "teamId": "715",
+   "playerId": "9064",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/715/2018-19/9064_01.jpg",
+   "snapshot": "20181130082538",
+   "fetchedAt": "2026-12-09",
+   "sha256": "b782abff80098451f1cc5520c7fb10a853675f3ed3c3d462462c7b317fa1520d"
+  },
+  {
+   "teamId": "715",
+   "playerId": "9071",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/715/2018-19/9071_01.jpg",
+   "snapshot": "20181130082517",
+   "fetchedAt": "2026-12-09",
+   "sha256": "e2e05586c9094dfce28c26fbc71417b03179f41a33dc266f974fa77a4b327a79"
+  },
+  {
+   "teamId": "715",
+   "playerId": "8759",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/715/2018-19/8759_01.jpg",
+   "snapshot": "20190130231609",
+   "fetchedAt": "2026-12-09",
+   "sha256": "d117839b99244779796cf2f03704a0a0c359f2bf20a3f9cfcd309334b0d785ab"
+  },
+  {
+   "teamId": "715",
+   "playerId": "9332",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/715/2018-19/9332_01.jpg",
+   "snapshot": "20181130082516",
+   "fetchedAt": "2026-12-09",
+   "sha256": "c070443b14480625bae67bfe82d903c2625ed8f6ec73e4bd60a138bb205fcfb6"
+  },
+  {
+   "teamId": "715",
+   "playerId": "10894",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/715/2018-19/10894_01.jpg?v=1536267883",
+   "snapshot": "20190405120326",
+   "fetchedAt": "2026-12-09",
+   "sha256": "3c0614019b178f223bbd1daab5bb5d5f178a7b5afdf1e2df25c0858f821286a9"
+  },
+  {
+   "teamId": "715",
+   "playerId": "9045",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/715/2018-19/9045_01.jpg",
+   "snapshot": "20181130082537",
+   "fetchedAt": "2026-12-09",
+   "sha256": "e4ce4c2d5dfc961976e7a6598850cecef3ba459f90ad5ea02ae810fcadecb9cb"
+  },
+  {
+   "teamId": "715",
+   "playerId": "8547",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/715/2018-19/8547_01.jpg",
+   "snapshot": "20190403005730",
+   "fetchedAt": "2026-12-09",
+   "sha256": "e745dd2b93b8c78ca5039f9a82e500abd0ba1d607805fcd5b0bc22ec2066240f"
+  },
+  {
+   "teamId": "715",
+   "playerId": "8556",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/715/2018-19/8556_01.jpg",
+   "snapshot": "20190126121211",
+   "fetchedAt": "2026-12-09",
+   "sha256": "b6825b53c597d9ee8519f5afa7877df28fd7e2c61de9ef732e5b9915620a8458"
+  },
+  {
+   "teamId": "715",
+   "playerId": "8679",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/715/2018-19/8679_01.jpg",
+   "snapshot": "20190403002337",
+   "fetchedAt": "2026-12-09",
+   "sha256": "9f3b568e3164e02595adf24aa9f08b3a1643be52f1fd47601e53162493568db8"
+  },
+  {
+   "teamId": "715",
+   "playerId": "8557",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/715/2018-19/8557_01.jpg",
+   "snapshot": "20190201230836",
+   "fetchedAt": "2026-12-09",
+   "sha256": "1e209bccb66d208c3bfde656e4dcb448d165efcf163673b847e5b6ceb7bfab3f"
+  },
+  {
+   "teamId": "750",
+   "playerId": "18435",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/750/2018-19/18435_01.jpg",
+   "snapshot": "20190411110201",
+   "fetchedAt": "2026-12-09",
+   "sha256": "0022183a0e9a26039db36ddd9c47814035c0312acb42ecb1e98afe4353011f34"
+  },
+  {
+   "teamId": "750",
+   "playerId": "8472",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/750/2018-19/8472_01.jpg?v=1536267884",
+   "snapshot": "20190513153413",
+   "fetchedAt": "2026-12-09",
+   "sha256": "74fd78980a813a650b7bc6021da4465271fee9e883a288647fe225b8fbf4287e"
+  },
+  {
+   "teamId": "750",
+   "playerId": "8845",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/750/2018-19/8845_01.jpg",
+   "snapshot": "20190210221945",
+   "fetchedAt": "2026-12-09",
+   "sha256": "445caeba8d10f77f209b434b1c9e63c1ef18edaf34d60e7f9f0c24e1711d5937"
+  },
+  {
+   "teamId": "750",
+   "playerId": "8478",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/750/2018-19/8478_01.jpg",
+   "snapshot": "20190204203020",
+   "fetchedAt": "2026-12-09",
+   "sha256": "4b257f3572888ab8cf54292a4d2c54438559e3ce2c8167def45cd8d1c5d71b6f"
+  },
+  {
+   "teamId": "750",
+   "playerId": "15750",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/750/2018-19/15750_01.jpg",
+   "snapshot": "20190411110315",
+   "fetchedAt": "2026-12-09",
+   "sha256": "f515263fa628319c97fc9dd717fb8af50c61c55ccb0a27c097fd8878dcf5b240"
+  },
+  {
+   "teamId": "750",
+   "playerId": "9267",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/750/2018-19/9267_01.jpg",
+   "snapshot": "20190216230750",
+   "fetchedAt": "2026-12-09",
+   "sha256": "7e4a7e0d0eec56e1336335729badb0f96fa6877dfe2f92b48f40809e2e185476"
+  },
+  {
+   "teamId": "750",
+   "playerId": "8473",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/750/2018-19/8473_01.jpg",
+   "snapshot": "20190403182328",
+   "fetchedAt": "2026-12-09",
+   "sha256": "81b7c7b89c1ced87e42bdacfd5d44519b193446745fd2d7a87a680b8b8857594"
+  },
+  {
+   "teamId": "750",
+   "playerId": "9273",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/750/2018-19/9273_01.jpg",
+   "snapshot": "20190404024050",
+   "fetchedAt": "2026-12-09",
+   "sha256": "421ff66b41b0fd26dc0d1c1a1a7798b3c7e8277b809dea24928f24323513f1ab"
+  },
+  {
+   "teamId": "750",
+   "playerId": "9244",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/750/2018-19/9244_01.jpg",
+   "snapshot": "20190403234921",
+   "fetchedAt": "2026-12-09",
+   "sha256": "c139e34abcd5f51088a9731c390bbd91fe8c6c074d9565cde7738390dadadd35"
+  },
+  {
+   "teamId": "750",
+   "playerId": "9275",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/750/2018-19/9275_01.jpg",
+   "snapshot": "20190210094709",
+   "fetchedAt": "2026-12-09",
+   "sha256": "c0f23f60f751affd3fa5992c7c0117e712524351be381d32775b30387498dcb9"
+  },
+  {
+   "teamId": "716",
+   "playerId": "8455",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/716/2018-19/8455_01.jpg",
+   "snapshot": "20190404040520",
+   "fetchedAt": "2026-12-09",
+   "sha256": "d6c78e840d1bd9fd94ea7c28b6cd7f54c844879f9c040e75c4e214311fca99fb"
+  },
+  {
+   "teamId": "716",
+   "playerId": "8667",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/716/2018-19/8667_01.jpg",
+   "snapshot": "20190403115618",
+   "fetchedAt": "2026-12-09",
+   "sha256": "2ea7034b883c2667c6c66bb2962aa7fa3506b7eb235b08717134f8c92156c979"
+  },
+  {
+   "teamId": "716",
+   "playerId": "8668",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/716/2018-19/8668_01.jpg",
+   "snapshot": "20190404002747",
+   "fetchedAt": "2026-12-09",
+   "sha256": "0347dd13ecd392bef96622fb2e0ef481272212f416e6a23b43b30a336fade153"
+  },
+  {
+   "teamId": "716",
+   "playerId": "8722",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/716/2018-19/8722_01.jpg?v=1536267886",
+   "snapshot": "20190405110336",
+   "fetchedAt": "2026-12-09",
+   "sha256": "9beace3c8d7d6d8c757742001e25e2a6d00a87c22e56170470360c36e0de0ef6"
+  },
+  {
+   "teamId": "716",
+   "playerId": "8458",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/716/2018-19/8458_01.jpg",
+   "snapshot": "20190403164940",
+   "fetchedAt": "2026-12-09",
+   "sha256": "9604efb54c9b2afae2404fa6ed5f6b7cbbf5750185b9d26fd005a836d46701a8"
+  },
+  {
+   "teamId": "716",
+   "playerId": "15826",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/716/2018-19/15826_01.jpg",
+   "snapshot": "20190403195122",
+   "fetchedAt": "2026-12-09",
+   "sha256": "407af68089042c43e5c53883b6ae0d84bcf361439285f26dad8bca59d055abf1"
+  },
+  {
+   "teamId": "716",
+   "playerId": "18429",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/716/2018-19/18429_01.jpg",
+   "snapshot": "20190130221505",
+   "fetchedAt": "2026-12-09",
+   "sha256": "673dbab99bf8c2a3dab89c2127fd3c131678f7cee3e210459fb8ec832076594d"
+  },
+  {
+   "teamId": "716",
+   "playerId": "8672",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/716/2018-19/8672_01.jpg",
+   "snapshot": "20190404040916",
+   "fetchedAt": "2026-12-09",
+   "sha256": "f3477c00e90f1aa417d1674939c81a3210e54bcd4ab840967d69ebf037be6738"
+  },
+  {
+   "teamId": "716",
+   "playerId": "10842",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/716/2018-19/10842_01.jpg",
+   "snapshot": "20190403164942",
+   "fetchedAt": "2026-12-09",
+   "sha256": "6ca946b5fe5be615bd5e706a4da137825d8f7ef4cc22ee8fa1516cf8feafbf2f"
+  },
+  {
+   "teamId": "716",
+   "playerId": "8843",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/716/2018-19/8843_01.jpg?v=1536267886",
+   "snapshot": "20190406032413",
+   "fetchedAt": "2026-12-09",
+   "sha256": "74ff3344317047989e36923cbbb82d3c285ac46fa4ad5dbfb4722897014c963b"
+  },
+  {
+   "teamId": "716",
+   "playerId": "8651",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/716/2018-19/8651_01.jpg",
+   "snapshot": "20190130235201",
+   "fetchedAt": "2026-12-09",
+   "sha256": "6e920f4d0d4b85c620d12562ee1acf7ae1a04792dd9f561c681598bad1c8cce0"
+  },
+  {
+   "teamId": "719",
+   "playerId": "9074",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/719/2018-19/9074_01.jpg",
+   "snapshot": "20190404151925",
+   "fetchedAt": "2026-12-09",
+   "sha256": "f0a8b9727d58c955ca455250cfabd46d9b9371986fde69b0e144a65b281b050e"
+  },
+  {
+   "teamId": "719",
+   "playerId": "9456",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/719/2018-19/9456_01.jpg?v=1536267882",
+   "snapshot": "20190405132219",
+   "fetchedAt": "2026-12-09",
+   "sha256": "2712eb3f4602d1b0a6f31408fb3b6e3827c12020521f207f7d5dd8bb1a16ee30"
+  },
+  {
+   "teamId": "719",
+   "playerId": "8495",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/719/2018-19/8495_01.jpg",
+   "snapshot": "20190404175102",
+   "fetchedAt": "2026-12-09",
+   "sha256": "46eaa5d1a0b4c815c2ee3765ac1ab633bac1c17db00e2e0f9d501e788f1d5bd2"
+  },
+  {
+   "teamId": "719",
+   "playerId": "9398",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/719/2018-19/9398_01.jpg?v=1536958829",
+   "snapshot": "20190405222613",
+   "fetchedAt": "2026-12-09",
+   "sha256": "0cb56391bdae67bd97dbd8f60052ecc7267b431bde54b9f7930723f7c4619125"
+  },
+  {
+   "teamId": "719",
+   "playerId": "10881",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/719/2018-19/10881_01.jpg",
+   "snapshot": "20190404020934",
+   "fetchedAt": "2026-12-09",
+   "sha256": "d3b424e7b33c105e73080cd4db326d0f1800cbeb0d92e4c185356ac79132418e"
+  },
+  {
+   "teamId": "719",
+   "playerId": "8610",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/719/2018-19/8610_01.jpg",
+   "snapshot": "20190404071343",
+   "fetchedAt": "2026-12-09",
+   "sha256": "5aaa0513f56519d7828ce057178622842c102eeaf22b47121ee6615714290ee1"
+  },
+  {
+   "teamId": "719",
+   "playerId": "8562",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/719/2018-19/8562_01.jpg",
+   "snapshot": "20190404092709",
+   "fetchedAt": "2026-12-09",
+   "sha256": "3ecc636f11c328afa4ce1b4769ac247e25750154ae6e433220142739f7784446"
+  },
+  {
+   "teamId": "719",
+   "playerId": "8461",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/719/2018-19/8461_01.jpg",
+   "snapshot": "20190404073321",
+   "fetchedAt": "2026-12-09",
+   "sha256": "a9cf4efb4b9b0d69ad5d1f8b875ea4cc688aa411a06fe6f6f6b3954ea48b090d"
+  },
+  {
+   "teamId": "719",
+   "playerId": "8558",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/719/2018-19/8558_01.jpg",
+   "snapshot": "20190404175100",
+   "fetchedAt": "2026-12-09",
+   "sha256": "80b4442c452ce95a141381c0ba7fe82b88b2ed8de6aa9628e275b3b3e5c659e1"
+  },
+  {
+   "teamId": "719",
+   "playerId": "10893",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/719/2018-19/10893_01.jpg",
+   "snapshot": "20190404082143",
+   "fetchedAt": "2026-12-09",
+   "sha256": "696dadb9c9a2ad7e4b3d0522e7b3523e559472fc96b39f1eec4a2f0cd36cb480"
+  },
+  {
+   "teamId": "719",
+   "playerId": "9070",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/719/2018-19/9070_01.jpg",
+   "snapshot": "20190404092707",
+   "fetchedAt": "2026-12-09",
+   "sha256": "9a800151c8bc8f486f39d88d95cb3851f0b02f972660e0a873bd284049cf4875"
+  },
+  {
+   "teamId": "722",
+   "playerId": "9336",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/722/2018-19/9336_01.jpg?v=1536267886",
+   "snapshot": "20190505145531",
+   "fetchedAt": "2026-12-09",
+   "sha256": "d1f2b4d0426e41f9de470ad8940d072be7bf71d90df258f56e506ca85b31aa79"
+  },
+  {
+   "teamId": "722",
+   "playerId": "9388",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/722/2018-19/9388_01.jpg?v=1536267886",
+   "snapshot": "20190505130414",
+   "fetchedAt": "2026-12-09",
+   "sha256": "4f03453ba5c6de94327a60f184420cf7bb5fcf82f904d32303c2f885fe9f6e9a"
+  },
+  {
+   "teamId": "722",
+   "playerId": "8710",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/722/2018-19/8710_01.jpg?v=1536267886",
+   "snapshot": "20190505130512",
+   "fetchedAt": "2026-12-09",
+   "sha256": "d877f68981c735b2d4b5f1a582a5c3010aa62a3d1534df4bea2cbed7c317203d"
+  },
+  {
+   "teamId": "722",
+   "playerId": "12605",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/722/2018-19/12605_01.jpg?v=1536267886",
+   "snapshot": "20190505150246",
+   "fetchedAt": "2026-12-09",
+   "sha256": "6589b8ac31a172d4062d292b48523c90f9ec893fa1e2e01e0a77138c1f06ad3b"
+  },
+  {
+   "teamId": "722",
+   "playerId": "9077",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/722/2018-19/9077_01.jpg?v=1536267886",
+   "snapshot": "20190505082303",
+   "fetchedAt": "2026-12-09",
+   "sha256": "66e4f25c30931aa273c702e1aa95d4b856fcee0e0cbdc4c005450e5daccca8b0"
+  },
+  {
+   "teamId": "722",
+   "playerId": "10836",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/722/2018-19/10836_01.jpg?v=1536267886",
+   "snapshot": "20190505073157",
+   "fetchedAt": "2026-12-09",
+   "sha256": "72baf180befb287f415b28d0f3eedaed29c564513ff21977d183f80e357501fd"
+  },
+  {
+   "teamId": "722",
+   "playerId": "10831",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/722/2018-19/10831_01.jpg?v=1536267886",
+   "snapshot": "20181214115335",
+   "fetchedAt": "2026-12-09",
+   "sha256": "42f9b04502185ea6ce2fa3082de6846e01ed65ae839e656c967d35f525244214"
+  },
+  {
+   "teamId": "722",
+   "playerId": "9346",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/722/2018-19/9346_01.jpg?v=1536267886",
+   "snapshot": "20190505125311",
+   "fetchedAt": "2026-12-09",
+   "sha256": "95a3ec5ff8d13644440b157389c82af44aae54a56e667ec1d751cbeb6d74ac67"
+  },
+  {
+   "teamId": "722",
+   "playerId": "8744",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/722/2018-19/8744_01.jpg?v=1536267886",
+   "snapshot": "20190505145533",
+   "fetchedAt": "2026-12-09",
+   "sha256": "b925253db7c0c264210810f16cbb23a51e62eda9f578e1f7297f73153bf815a8"
+  },
+  {
+   "teamId": "722",
+   "playerId": "8618",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/722/2018-19/8618_01.jpg?v=1541106301",
+   "snapshot": "20190505101137",
+   "fetchedAt": "2026-12-09",
+   "sha256": "598fd29262a9be21de6b9a0248b8d370ebea80d22cb59c9c20b1838043628bfd"
+  },
+  {
+   "teamId": "722",
+   "playerId": "18463",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/722/2018-19/18463_01.jpg?v=1541106301",
+   "snapshot": "20190505203256",
+   "fetchedAt": "2026-12-09",
+   "sha256": "27736ad5423d2b3b75a81999a0e04e6061f570ca179b3e5136c780a2274f8613"
+  },
+  {
+   "teamId": "723",
+   "playerId": "8725",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/723/2018-19/8725_01.jpg?v=1536267885",
+   "snapshot": "20190505192355",
+   "fetchedAt": "2026-12-09",
+   "sha256": "3eb8d25f18879da28006373066618ab5eca5898569c7c09260bba1cf63fde371"
+  },
+  {
+   "teamId": "723",
+   "playerId": "9314",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/723/2018-19/9314_01.jpg",
+   "snapshot": "20190417142542",
+   "fetchedAt": "2026-12-09",
+   "sha256": "3a2857f215c5e87b947298053388c223cea0d0a407981ab163bc31dbeb107562"
+  },
+  {
+   "teamId": "723",
+   "playerId": "18377",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/723/2018-19/18377_01.jpg",
+   "snapshot": "20190417164210",
+   "fetchedAt": "2026-12-09",
+   "sha256": "502832dedeab02013658a0cdb5b171d6c5b5a73aa3a388c275f8f9f250217834"
+  },
+  {
+   "teamId": "723",
+   "playerId": "9086",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/723/2018-19/9086_01.jpg",
+   "snapshot": "20190417132420",
+   "fetchedAt": "2026-12-09",
+   "sha256": "7f816a82072dc6354bb58a948533afea7e39ef61b1f6d53a85d27a4ce0748af1"
+  },
+  {
+   "teamId": "723",
+   "playerId": "9413",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/723/2018-19/9413_01.jpg?v=1536267885",
+   "snapshot": "20190506001359",
+   "fetchedAt": "2026-12-09",
+   "sha256": "c7b41acc12213a0151ff8cc5e54d78334fa05345d6d79d1a4cbf21e66f963c9a"
+  },
+  {
+   "teamId": "723",
+   "playerId": "9433",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/723/2018-19/9433_01.jpg",
+   "snapshot": "20190207013119",
+   "fetchedAt": "2026-12-09",
+   "sha256": "37afcc5f1c0ad28f40d1d817e1b4f6544b4e0d0c5856dc1259afcb33f33069ea"
+  },
+  {
+   "teamId": "723",
+   "playerId": "9402",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/723/2018-19/9402_01.jpg",
+   "snapshot": "20190417134356",
+   "fetchedAt": "2026-12-09",
+   "sha256": "6958b110e965104207b18be5d5b9945f8733961e88fb0548fb3774b413707927"
+  },
+  {
+   "teamId": "723",
+   "playerId": "8757",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/723/2018-19/8757_01.jpg",
+   "snapshot": "20190417132416",
+   "fetchedAt": "2026-12-09",
+   "sha256": "c647273bddad940bfd6876038ebc15878e19fe8833abd13082634ae7f100c47c"
+  },
+  {
+   "teamId": "723",
+   "playerId": "8766",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/723/2018-19/8766_01.jpg",
+   "snapshot": "20190131221255",
+   "fetchedAt": "2026-12-09",
+   "sha256": "e6546149bcfed5a89ce664b06a1d9edc97931a0270c6a84ed4ed22d69085d173"
+  },
+  {
+   "teamId": "723",
+   "playerId": "8600",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/723/2018-19/8600_01.jpg",
+   "snapshot": "20190417132641",
+   "fetchedAt": "2026-12-09",
+   "sha256": "2cdd3b41bbeb77f88de6b9646b1338713e49cb8fe69dfea0d3c754b7eb64d063"
+  },
+  {
+   "teamId": "723",
+   "playerId": "8842",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/723/2018-19/8842_01.jpg",
+   "snapshot": "20190205235546",
+   "fetchedAt": "2026-12-09",
+   "sha256": "4e4fdec206426d4c3aa3d77423c48f3aba3a76458291eb68f5b5ac2c759031c2"
+  },
+  {
+   "teamId": "721",
+   "playerId": "15852",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/721/2018-19/15852_01.jpg?v=1536267883",
+   "snapshot": "20190405132221",
+   "fetchedAt": "2026-12-09",
+   "sha256": "a593da76fa60dc89530e9452e67b3e80d03385b77a15605e88c6bd046d23d8fc"
+  },
+  {
+   "teamId": "721",
+   "playerId": "8615",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/721/2018-19/8615_01.jpg",
+   "snapshot": "20181030090629",
+   "fetchedAt": "2026-12-09",
+   "sha256": "ee0b8811427119f9711db489606b16272f92309b1c7f93b2f0a0a3eb50989e95"
+  },
+  {
+   "teamId": "721",
+   "playerId": "8534",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/721/2018-19/8534_01.jpg?v=1536354091",
+   "snapshot": "20190405120324",
+   "fetchedAt": "2026-12-09",
+   "sha256": "72f97f442124e4455672e4d9b48e976c0c710d3a7da0d63fcc5da8513e91556f"
+  },
+  {
+   "teamId": "721",
+   "playerId": "8839",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/721/2018-19/8839_01.jpg?v=1536267883",
+   "snapshot": "20190405130435",
+   "fetchedAt": "2026-12-09",
+   "sha256": "7405a0b5ac45774479a7c5c492fa1779051080edbba6c009901cad9779c545b2"
+  },
+  {
+   "teamId": "721",
+   "playerId": "8471",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/721/2018-19/8471_01.jpg",
+   "snapshot": "20181030090618",
+   "fetchedAt": "2026-12-09",
+   "sha256": "1612982ac818aa7dc74bb3984d1f0e4e70191c0f1e0a6a98c46413d0ec2f48b5"
+  },
+  {
+   "teamId": "721",
+   "playerId": "8723",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/721/2018-19/8723_01.jpg",
+   "snapshot": "20181030090607",
+   "fetchedAt": "2026-12-09",
+   "sha256": "626997811b13bd312f006128ef73d76ec12bcef715e45a595a3a8428b2beec9d"
+  },
+  {
+   "teamId": "721",
+   "playerId": "10871",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/721/2018-19/10871_01.jpg",
+   "snapshot": "20181030090639",
+   "fetchedAt": "2026-12-09",
+   "sha256": "f91cc027e0d3fffb41a91f73ccad5ccfdbf644d7c6a2c5724dbcaa2fb4eb4cde"
+  },
+  {
+   "teamId": "721",
+   "playerId": "8537",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/721/2018-19/8537_01.jpg",
+   "snapshot": "20181030170346",
+   "fetchedAt": "2026-12-09",
+   "sha256": "cfc6554b7188941e83a41ca0ed80fbf3bd0a226efd9ad08861a43221925fecba"
+  },
+  {
+   "teamId": "721",
+   "playerId": "18434",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/721/2018-19/18434_01.jpg",
+   "snapshot": "20181030090753",
+   "fetchedAt": "2026-12-09",
+   "sha256": "1e843758f29d926a8ea9a839a012caf6a58d733b3ba6d08d47fc32d72d3d7088"
+  },
+  {
+   "teamId": "721",
+   "playerId": "8454",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/721/2018-19/8454_01.jpg",
+   "snapshot": "20181030170400",
+   "fetchedAt": "2026-12-09",
+   "sha256": "0b9ee029692cee28c711be96b084f5109d5947f0456dcb7854dfd996672d507a"
+  },
+  {
+   "teamId": "721",
+   "playerId": "8528",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/721/2018-19/8528_01.jpg?v=1536267883",
+   "snapshot": "20190405134352",
+   "fetchedAt": "2026-12-09",
+   "sha256": "c76cd37afcc9c9748dbafd2185b00029cce7718dde8f59bfd6a0bd497b383479"
+  },
+  {
+   "teamId": "724",
+   "playerId": "9347",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/724/2018-19/9347_01.jpg",
+   "snapshot": "20181212100851",
+   "fetchedAt": "2026-12-09",
+   "sha256": "844cf380a3fec9dad02aa346a9e86145a0437f1fd2ca4cb2c5eef78465ff0635"
+  },
+  {
+   "teamId": "724",
+   "playerId": "9348",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/724/2018-19/9348_01.jpg?v=1536267884",
+   "snapshot": "20190405101033",
+   "fetchedAt": "2026-12-09",
+   "sha256": "d46f0cbe8aa1943ade6577fd1a54e9fd475094bc63e362fe0d7dcd361d5896b1"
+  },
+  {
+   "teamId": "724",
+   "playerId": "10883",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/724/2018-19/10883_01.jpg",
+   "snapshot": "20190403035317",
+   "fetchedAt": "2026-12-09",
+   "sha256": "559a3b76c5c85fa6406fe6ec89696997f4d6d591bb5f9c868637fc43d6278910"
+  },
+  {
+   "teamId": "724",
+   "playerId": "9350",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/724/2018-19/9350_01.jpg",
+   "snapshot": "20190403034447",
+   "fetchedAt": "2026-12-09",
+   "sha256": "3243aee2ed8eda8b6f9b8a88e214b368733d16881b3e6de8ecbdd652c4d63a8a"
+  },
+  {
+   "teamId": "724",
+   "playerId": "12590",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/724/2018-19/12590_01.jpg",
+   "snapshot": "20181205213308",
+   "fetchedAt": "2026-12-09",
+   "sha256": "a7911287ef4845335d207c778561bf93ff02458d761b20984dc0c0e40d2b4b5a"
+  },
+  {
+   "teamId": "724",
+   "playerId": "9352",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/724/2018-19/9352_01.jpg",
+   "snapshot": "20190403092832",
+   "fetchedAt": "2026-12-09",
+   "sha256": "0bd914f2531be6b2b3bbbbe4ee25913799e887208d989e2ac0dfab0f97ff1860"
+  },
+  {
+   "teamId": "724",
+   "playerId": "8599",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/724/2018-19/8599_01.jpg?v=1536267884",
+   "snapshot": "20190405131644",
+   "fetchedAt": "2026-12-09",
+   "sha256": "2ef8ef58ffb87a7aa3b307b8682a27a811fd185f4914d2790116272be6a49baa"
+  },
+  {
+   "teamId": "724",
+   "playerId": "8560",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/724/2018-19/8560_01.jpg",
+   "snapshot": "20190403071322",
+   "fetchedAt": "2026-12-09",
+   "sha256": "b9960fe85578b37f95bb1d37d5296605e7f9c4d066cbd8530782bb5f1fb7b5e0"
+  },
+  {
+   "teamId": "724",
+   "playerId": "8704",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/724/2018-19/8704_01.jpg",
+   "snapshot": "20190403073249",
+   "fetchedAt": "2026-12-09",
+   "sha256": "2c75d9e9ec8f3936073ff0a71f14190977ee94728018d39c3dc3e1c615e8b433"
+  },
+  {
+   "teamId": "724",
+   "playerId": "9340",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/724/2018-19/9340_01.jpg?v=1542229250",
+   "snapshot": "20190405105434",
+   "fetchedAt": "2026-12-09",
+   "sha256": "2feab701d41d9699c8ef46c208b49b79a8c636a08755207f0c043ac88c42fbf3"
+  },
+  {
+   "teamId": "724",
+   "playerId": "8570",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/724/2018-19/8570_01.jpg",
+   "snapshot": "20190403035320",
+   "fetchedAt": "2026-12-09",
+   "sha256": "68cf14e23e66e48384718fac8bee22a905b6fa5064b079d38e77c7f7f32d8c5d"
+  },
+  {
+   "teamId": "720",
+   "playerId": "8475",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/720/2018-19/8475_01.jpg",
+   "snapshot": "20190402230704",
+   "fetchedAt": "2026-12-09",
+   "sha256": "937fdf9fe9cd5539c45b6112699efcb0a13aef3398ce44d4ee01f6da1e349341"
+  },
+  {
+   "teamId": "720",
+   "playerId": "8665",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/720/2018-19/8665_01.jpg",
+   "snapshot": "20190402225417",
+   "fetchedAt": "2026-12-09",
+   "sha256": "51ae0e0244541d4f38cd407c054802114be2ea355e52e3660052b21d411567f5"
+  },
+  {
+   "teamId": "720",
+   "playerId": "8532",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/720/2018-19/8532_01.jpg?v=1536267886",
+   "snapshot": "20190405122103",
+   "fetchedAt": "2026-12-09",
+   "sha256": "36953eb69265c34742167827496e7322a085893f67badf0d09627a382cea66e2"
+  },
+  {
+   "teamId": "720",
+   "playerId": "18432",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/720/2018-19/18432_01.jpg?v=1537736428",
+   "snapshot": "20190405122101",
+   "fetchedAt": "2026-12-09",
+   "sha256": "9475e5163b825b153d71250d3482b77d021c9972e4dea020ed8b046d2837707b"
+  },
+  {
+   "teamId": "720",
+   "playerId": "9264",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/720/2018-19/9264_01.jpg",
+   "snapshot": "20190402230709",
+   "fetchedAt": "2026-12-09",
+   "sha256": "d4c48bccc235237393ad9d2ff25265e1b83418c3b0b85cc314fa3d3b6e5cb136"
+  },
+  {
+   "teamId": "720",
+   "playerId": "15756",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/720/2018-19/15756_01.jpg",
+   "snapshot": "20190402225409",
+   "fetchedAt": "2026-12-09",
+   "sha256": "285ad08ca79d83d9833e03be36967790d7b5659ab631d1bb91e6cc8128f8532b"
+  },
+  {
+   "teamId": "720",
+   "playerId": "8683",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/720/2018-19/8683_01.jpg?v=1536267886",
+   "snapshot": "20190405222615",
+   "fetchedAt": "2026-12-09",
+   "sha256": "3c5c0afb148cfac6641d4b8e5fc7ecd7a6331d095cfaaefeab9ac87781f10c3d"
+  },
+  {
+   "teamId": "720",
+   "playerId": "9283",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/720/2018-19/9283_01.jpg",
+   "snapshot": "20190208224425",
+   "fetchedAt": "2026-12-09",
+   "sha256": "0591f32f59961de4230c65a1dc0c40009e32525ccab6b7c4123be7a52b1aa036"
+  },
+  {
+   "teamId": "720",
+   "playerId": "18174",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/720/2018-19/18174_01.jpg",
+   "snapshot": "20190403021052",
+   "fetchedAt": "2026-12-09",
+   "sha256": "c1fe2d56e488aa6a89671acf334ca5e0391df861454de0ac6202c33a36fba3d1"
+  },
+  {
+   "teamId": "720",
+   "playerId": "12600",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/720/2018-19/12600_01.jpg",
+   "snapshot": "20190402230706",
+   "fetchedAt": "2026-12-09",
+   "sha256": "9761e4d121814c068e6262c839d26e948d576319ee25e38d612b2201ef618d06"
+  },
+  {
+   "teamId": "710",
+   "playerId": "10896",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/710/2018-19/10896_01.jpg",
+   "snapshot": "20190322130833",
+   "fetchedAt": "2026-12-09",
+   "sha256": "5367838f81060ae76995b449eaee152d6ef6d9439145812b9a2be0246acae09d"
+  },
+  {
+   "teamId": "710",
+   "playerId": "9432",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/710/2018-19/9432_01.jpg?v=1537736428",
+   "snapshot": "20190406002337",
+   "fetchedAt": "2026-12-09",
+   "sha256": "9e24ceb29d6d9b8bb767de5903fd9f92adf134756a263ac64edc9b7cafcd91f8"
+  },
+  {
+   "teamId": "716",
+   "playerId": "18428",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/716/2018-19/18428_01.jpg",
+   "snapshot": "20190211132839",
+   "fetchedAt": "2026-12-09",
+   "sha256": "ac68d1185e335f6d773a8f2f654517cec96e0c70020db564837a71eaa0cf6073"
+  },
+  {
+   "teamId": "717",
+   "playerId": "8520",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/717/2018-19/8520_01.jpg",
+   "snapshot": "20190330055121",
+   "fetchedAt": "2026-12-09",
+   "sha256": "f780cfbe271f24191c1d4c06a084812662fa3125f2ea3b7f89828ecf8ede55fc"
+  },
+  {
+   "teamId": "749",
+   "playerId": "18462",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/749/2018-19/18462_01.jpg",
+   "snapshot": "20190407124618",
+   "fetchedAt": "2026-12-09",
+   "sha256": "3c21c8186aad9682904bccdfac0c0e7c49c116528895e11f28342a92706b5bf6"
+  },
+  {
+   "teamId": "724",
+   "playerId": "9369",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/724/2018-19/9369_01.jpg",
+   "snapshot": "20190403092618",
+   "fetchedAt": "2026-12-09",
+   "sha256": "9c6de04953469d9b2e1eb1593b79eff04d70e92e95d1841fcf3ae4e6f4415f30"
+  },
+  {
+   "teamId": "720",
+   "playerId": "18433",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/720/2018-19/18433_01.jpg",
+   "snapshot": "20190403021200",
+   "fetchedAt": "2026-12-09",
+   "sha256": "91077fba62c1f9e930d59ed9375c264e561890034b51d5676d5083ca4968f818"
+  },
+  {
+   "teamId": "712",
+   "playerId": "10834",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/712/2018-19/10834_01.jpg",
+   "snapshot": "20190402193614",
+   "fetchedAt": "2026-12-09",
+   "sha256": "db93e65cf5ba87af1f8ea69f87ee1df2ce76d5b39294de6fc08de233a9b27311"
+  },
+  {
+   "teamId": "717",
+   "playerId": "8550",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/717/2018-19/8550_01.jpg",
+   "snapshot": "20190409102240",
+   "fetchedAt": "2026-12-09",
+   "sha256": "bbdaf93393c5d430f050f9fced2916376cc944e389b7084012babf42a892c761"
+  },
+  {
+   "teamId": "749",
+   "playerId": "8732",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/749/2018-19/8732_01.jpg",
+   "snapshot": "20190407080704",
+   "fetchedAt": "2026-12-09",
+   "sha256": "1705584dbe6476319f8437ec0011a22ecac887b0f8ea8ad937d9245d3ebb24e7"
+  },
+  {
+   "teamId": "692",
+   "playerId": "9382",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/692/2018-19/9382_01.jpg",
+   "snapshot": "20190322141229",
+   "fetchedAt": "2026-12-09",
+   "sha256": "9825b3c99b080c8c7f256237bca5bf151945861b5b96e1a84318259f1075a464"
+  },
+  {
+   "teamId": "717",
+   "playerId": "8522",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/717/2018-19/8522_01.jpg",
+   "snapshot": "20190409102240",
+   "fetchedAt": "2026-12-09",
+   "sha256": "1f515484907282b256cb8d3245e0a9297a8f418ed85f4a89742180d1aec680e2"
+  },
+  {
+   "teamId": "715",
+   "playerId": "18478",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/715/2018-19/18478_01.jpg",
+   "snapshot": "20190402211025",
+   "fetchedAt": "2026-12-09",
+   "sha256": "8100800497e59c725d088f20e4a84eb0aabba27b03a50fc145e8910e75180c19"
+  },
+  {
+   "teamId": "749",
+   "playerId": "8603",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/749/2018-19/8603_01.jpg",
+   "snapshot": "20190407030148",
+   "fetchedAt": "2026-12-09",
+   "sha256": "9f8891033604b5f9a9e8d4363bd0eedcf76ca517e8b55332f199165b9f79c961"
+  },
+  {
+   "teamId": "749",
+   "playerId": "18843",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/749/2018-19/18843_01.jpg",
+   "snapshot": "20190407054112",
+   "fetchedAt": "2026-12-09",
+   "sha256": "5b9987e175b6166e26c34887df7dade5453e99d16842483a5fcc001aa193ad08"
+  },
+  {
+   "teamId": "692",
+   "playerId": "8598",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/692/2018-19/8598_01.jpg",
+   "snapshot": "20190322141227",
+   "fetchedAt": "2026-12-09",
+   "sha256": "fae71c9d2bd1c262790f1317d139b67a345b425641ceaf2d0d826387f20e1e15"
+  },
+  {
+   "teamId": "718",
+   "playerId": "18847",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/718/2018-19/18847_01.jpg",
+   "snapshot": "20190402222508",
+   "fetchedAt": "2026-12-09",
+   "sha256": "26a1afa0369bb74393485e09f611d8e3cb5eaf771835f31579c025562b5d71cb"
+  },
+  {
+   "teamId": "722",
+   "playerId": "18848",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/722/2018-19/18848_01.jpg?v=1551992434",
+   "snapshot": "20190505182421",
+   "fetchedAt": "2026-12-09",
+   "sha256": "5e16cc9cea6606ac45a3e16085cee62fb650e263f8c0c543850d3cc4e3a4cc2b"
+  },
+  {
+   "teamId": "723",
+   "playerId": "15751",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/723/2018-19/15751_01.jpg?v=1543957228",
+   "snapshot": "20190506025250",
+   "fetchedAt": "2026-12-09",
+   "sha256": "ac051e485e3b0ae4e0e4ee78b5fa9a6d2192b8b175ef4d43e80e4a37cf528aa1"
+  },
+  {
+   "teamId": "749",
+   "playerId": "19954",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/749/2018-19/19954_01.jpg",
+   "snapshot": "20190407080701",
+   "fetchedAt": "2026-12-09",
+   "sha256": "f7ab4102f8dde94e5721544754a9ff107bcc61e2f802915128426d6d58e2a4f7"
+  },
+  {
+   "teamId": "722",
+   "playerId": "9221",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/722/2018-19/9221_01.jpg?v=1536267886",
+   "snapshot": "20190505082304",
+   "fetchedAt": "2026-12-09",
+   "sha256": "afae8317491ad7eb74cfc827edc65971747b501e89e240f60c3d88490fac37ec"
+  },
+  {
+   "teamId": "715",
+   "playerId": "20001",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/715/2018-19/20001_01.jpg",
+   "snapshot": "20190402224132",
+   "fetchedAt": "2026-12-09",
+   "sha256": "0fba3dffbea925ffe47b2a54945cedb8a9bf392a63d1dfacbbb9fa3c69162f50"
+  },
+  {
+   "teamId": "708",
+   "playerId": "20000",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/708/2018-19/20000_01.jpg",
+   "snapshot": "20190403125954",
+   "fetchedAt": "2026-12-09",
+   "sha256": "57a757ef9835019343fd844735cd33f38fe228fe1c55565df8a57ed75e1d8fd1"
+  },
+  {
+   "teamId": "708",
+   "playerId": "19999",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/708/2018-19/19999_01.jpg",
+   "snapshot": "20190403184001",
+   "fetchedAt": "2026-12-09",
+   "sha256": "23878d85daef48fd36d2ef9b338bea7067488dc4e97661a6aaef5534474aeb67"
+  },
+  {
+   "teamId": "717",
+   "playerId": "20004",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/717/2018-19/20004_01.jpg",
+   "snapshot": "20190409102244",
+   "fetchedAt": "2026-12-09",
+   "sha256": "7866853cb96838e5aae52d0d874a0864f4dde7d3954d196081e03d3a934918a8"
+  },
+  {
+   "teamId": "720",
+   "playerId": "8531",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/720/2018-19/8531_01.jpg",
+   "snapshot": "20190403024706",
+   "fetchedAt": "2026-12-09",
+   "sha256": "51d8fbbc5a53ffc0d669154352c6ecb254698f30e353a45814490ea01a62779b"
+  },
+  {
+   "teamId": "715",
+   "playerId": "20015",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/715/2018-19/20015_01.jpg",
+   "snapshot": "20190402212243",
+   "fetchedAt": "2026-12-09",
+   "sha256": "4ae48bde56ffb9aa56b0315763f6dfb07d40bc865acdb2ccbced27f1af2eb3c4"
+  },
+  {
+   "teamId": "721",
+   "playerId": "20016",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/721/2018-19/20016_01.jpg",
+   "snapshot": "20190402102939",
+   "fetchedAt": "2026-12-09",
+   "sha256": "e7962c99d7ba4d4aa2a4ae7484cadb47d620b1b6e46b5f55b64f2445cff2d2ab"
+  },
+  {
+   "teamId": "708",
+   "playerId": "20026",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/708/2018-19/20026_01.jpg",
+   "snapshot": "20190403200744",
+   "fetchedAt": "2026-12-09",
+   "sha256": "a1da73960841f6c387fd8d5fd1e6a0c4ae07cc620567fd8bdff2f8efaa6d11da"
+  },
+  {
+   "teamId": "719",
+   "playerId": "15797",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/719/2018-19/15797_01.jpg",
+   "snapshot": "20190404070305",
+   "fetchedAt": "2026-12-09",
+   "sha256": "115c06a3fbc9870d5631c49208b5f404983e603bc0a1649fb85bc5958189720f"
+  },
+  {
+   "teamId": "721",
+   "playerId": "20028",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/721/2018-19/20028_01.jpg",
+   "snapshot": "20190402091109",
+   "fetchedAt": "2026-12-09",
+   "sha256": "5e430cc5125ed88ed383a3508cc11a96db5b203a68356d31d159178c7940c90f"
+  },
+  {
+   "teamId": "722",
+   "playerId": "18434",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/722/2018-19/18434_01.jpg?v=1551992434",
+   "snapshot": "20190505155809",
+   "fetchedAt": "2026-12-09",
+   "sha256": "701077f8db04ac08ddeda9711fa5c41d2a49570c266107c91b631559863794b4"
+  },
+  {
+   "teamId": "710",
+   "playerId": "9266",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/710/2018-19/9266_01.jpg",
+   "snapshot": "20190322130832",
+   "fetchedAt": "2026-12-09",
+   "sha256": "dc7d5c5a381cab3247f2e33107215b5d2185f4e3b735f676d888b35aa81fb16c"
+  },
+  {
+   "teamId": "718",
+   "playerId": "20027",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/718/2018-19/20027_01.jpg?v=1549659694",
+   "snapshot": "20190519065858",
+   "fetchedAt": "2026-12-09",
+   "sha256": "64421a7d1c1f49fabe0d475a715454967e423ab8ed38e1e0963d2981be7be1c3"
+  },
+  {
+   "teamId": "715",
+   "playerId": "9488",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/715/2018-19/9488_01.jpg",
+   "snapshot": "20190402211236",
+   "fetchedAt": "2026-12-09",
+   "sha256": "57b22e4b7092cc0c72a80f35388ada82ce89b57c0c4c6136f7ce9a45b43025d8"
+  },
+  {
+   "teamId": "710",
+   "playerId": "9071",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/710/2018-19/9071_01.jpg",
+   "snapshot": "20190322130833",
+   "fetchedAt": "2026-12-09",
+   "sha256": "3b0966836ef739ec5e0e80d8c120cf99e4e262a7f784e0c8e52a057be29067b5"
+  },
+  {
+   "teamId": "715",
+   "playerId": "22404",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/715/2018-19/22404_01.jpg",
+   "snapshot": "20190403002747",
+   "fetchedAt": "2026-12-09",
+   "sha256": "dd267cfc1454076213ff77fc9c27673f6de0cd059647ee709e49eb94de19cb75"
+  },
+  {
+   "teamId": "712",
+   "playerId": "22405",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/712/2018-19/22405_01.jpg",
+   "snapshot": "20190402130346",
+   "fetchedAt": "2026-12-09",
+   "sha256": "f607f5aa4250e8a598ed126a887773ba745842eaccb4ce996e904b3a3b5fddad"
+  },
+  {
+   "teamId": "720",
+   "playerId": "9274",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/720/2018-19/9274_01.jpg?v=1551992434",
+   "snapshot": "20190523045817",
+   "fetchedAt": "2026-12-09",
+   "sha256": "7879ec7722236a7836e0064c4e7161e3756a8b4b0336c0d9bae84d4333c59a84"
+  },
+  {
+   "teamId": "708",
+   "playerId": "18446",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/708/2018-19/18446_01.jpg",
+   "snapshot": "20190403234729",
+   "fetchedAt": "2026-12-09",
+   "sha256": "0bff6e7e639fe6ab82a0d9a704126a83f7ad1576af38ca352a64e321d4b3c98d"
+  },
+  {
+   "teamId": "724",
+   "playerId": "9075",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/724/2018-19/9075_01.jpg",
+   "snapshot": "20190403034653",
+   "fetchedAt": "2026-12-09",
+   "sha256": "6c3d3fe07f8875065733e57b11b9fb44bfb23e0cde9cfad8770b6f82e998c6bb"
+  },
+  {
+   "teamId": "719",
+   "playerId": "22391",
+   "origin": "wayback",
+   "url": "https://www.bleague.jp/files/user/roster/719/2018-19/22391_01.jpg",
+   "snapshot": "20190404033416",
+   "fetchedAt": "2026-12-09",
+   "sha256": "fd73af5f2db9cdcdd8c6b59cb445999e64c80f439e19fa5620d84af2bb462e94"
   }
  ],
  "missing": {}

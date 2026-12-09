@@ -2729,9 +2729,1789 @@
    "url": "https://bleague.bl.kuroco-img.app/files/user/roster/721/2022-23/8534_03.png",
    "fetchedAt": "2026-11-11",
    "sha256": "213a94fd6525db9fccb14f2e081c9bbc8f62b3ddd1fb29e297fb20a9c99b6ffb"
+  },
+  {
+   "teamId": "708",
+   "playerId": "10824",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/708/2022-23/10824_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "9fa96a1927d9a4833a9abac081f0deb2cf0e764254bbc89dc80a7ea321bec035"
+  },
+  {
+   "teamId": "708",
+   "playerId": "33045",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/708/2022-23/33045_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "dd5c51195f326df1a283a1d1c5f431daf87f25d62782b9abfa77f136aed0f2f2"
+  },
+  {
+   "teamId": "708",
+   "playerId": "51000181",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/708/2022-23/51000181_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "1db2f3856e48ef7e26b807a882e584ee96eba7746d857e838204b059c3ae2ccf"
+  },
+  {
+   "teamId": "708",
+   "playerId": "8542",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/708/2022-23/8542_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "492edcc9d864fafa493f33baced744e4eb208a2c9973816b52371d2d173485e5"
+  },
+  {
+   "teamId": "708",
+   "playerId": "10299",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/708/2022-23/10299_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "9dfc77e5215335f989818b3a6f2c31a6b3fb78bf1aeed38c38dda738ff96ac54"
+  },
+  {
+   "teamId": "708",
+   "playerId": "9352",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/708/2022-23/9352_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "5d79b031184b8cfd956dd3f2b5223cf31c625736c5ebc8dd3dcd52f160f37c2e"
+  },
+  {
+   "teamId": "708",
+   "playerId": "5100000006",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/708/2022-23/5100000006_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "b5e66822d633481e9329fd8ba0a81f86626616cb74f48d975357f2ce77b666c3"
+  },
+  {
+   "teamId": "708",
+   "playerId": "22394",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/708/2022-23/22394_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "57a458550126f07b7ee23d718e84840c0ac6a88a81b95bfa3cce345ed28d2117"
+  },
+  {
+   "teamId": "708",
+   "playerId": "5100000040",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/708/2022-23/5100000040_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "ae87eb37e4fe3ea6b02e858d3d7b35ae1dc0f10841fd47e4683b7fb54072a2b8"
+  },
+  {
+   "teamId": "708",
+   "playerId": "51000100",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/708/2022-23/51000100_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "364fa6ef51b65fab61fdb6e5b7064c92dd52c662610d9852b38f85ed3db25e20"
+  },
+  {
+   "teamId": "708",
+   "playerId": "26926",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/708/2022-23/26926_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "0313d9b313a314fb1d584d0e47ec72cd19f6e8100a2a3cf741beb609e1ca0931"
+  },
+  {
+   "teamId": "708",
+   "playerId": "32985",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/708/2022-23/32985_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "2ebb461fa241468805a442fc10cef504c4cb713947b8f65961b9872a7b6f6307"
+  },
+  {
+   "teamId": "2486",
+   "playerId": "5100000082",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/2486/2022-23/5100000082_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "7618d66f2ff93e43a9c8de0f7c53ddef79e3db74921700c0057067d51737a065"
+  },
+  {
+   "teamId": "2486",
+   "playerId": "9311",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/2486/2022-23/9311_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "a67ab113d0a4675dafdd2a701d3936430093c379defb58432bcbf1364c602a6b"
+  },
+  {
+   "teamId": "2486",
+   "playerId": "18171",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/2486/2022-23/18171_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "2eb924c93567ce0c03573b1604a210e16a16e886b69a459aa7b860bfa8a82131"
+  },
+  {
+   "teamId": "2486",
+   "playerId": "5100000010",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/2486/2022-23/5100000010_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "217dfb3070b8f1c10eedf51ee029a82e3524aa9b9fde6cc52a5361694c235e80"
+  },
+  {
+   "teamId": "2486",
+   "playerId": "8729",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/2486/2022-23/8729_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "e47025b491b22a95dc038c8d7d1a3974c126054403d7ede849877269d6cea8ea"
+  },
+  {
+   "teamId": "2486",
+   "playerId": "8520",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/2486/2022-23/8520_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "e30ed351f2f1e789a7f584e652ca6ddf86a6a0e2b0b8281dc1ea9858848c26c5"
+  },
+  {
+   "teamId": "2486",
+   "playerId": "10897",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/2486/2022-23/10897_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "0cfdb65822f48be93d386feeceaf1060b0dfe296d642cd3c0f55799a4df75dce"
+  },
+  {
+   "teamId": "2486",
+   "playerId": "20019",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/2486/2022-23/20019_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "e56dd958dcad77da9692ea702608d702d6620accaa352cf0fd66684918754a0a"
+  },
+  {
+   "teamId": "2486",
+   "playerId": "18429",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/2486/2022-23/18429_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "4d011ab707b3c9f1d3f18e1a0bfdf36537de341aaa46405f757187cd48555aa8"
+  },
+  {
+   "teamId": "2486",
+   "playerId": "51000189",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/2486/2022-23/51000189_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "2260a80a1babfa0d12f66239a1e295a6046129049e13d73c47b27d2e5de383ec"
+  },
+  {
+   "teamId": "2486",
+   "playerId": "8449",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/2486/2022-23/8449_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "d04061fee689e169c49e139822e9b32644493520b37604f0360027e8fa9b5e9f"
+  },
+  {
+   "teamId": "2486",
+   "playerId": "10823",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/2486/2022-23/10823_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "d8ffbb74fb4ce7c12405fd2c5d9176eec64d0230ad01887c6da328703dea1260"
+  },
+  {
+   "teamId": "711",
+   "playerId": "32997",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/711/2022-23/32997_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "183c5ce2cc03b94af2168faf8e5586481eae9e2d70365a79d7f054b2274f06b7"
+  },
+  {
+   "teamId": "711",
+   "playerId": "9330",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/711/2022-23/9330_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "3bcfbb9c5290731405f46c5113cc97731198ce648b6ae459174d4916869bffbf"
+  },
+  {
+   "teamId": "711",
+   "playerId": "8673",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/711/2022-23/8673_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "54a875fc50cfdab22f32c1ea6a3713ff8784729fea29e90a5affc2fc2f180d36"
+  },
+  {
+   "teamId": "711",
+   "playerId": "8577",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/711/2022-23/8577_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "89f35da73a8bb911bab8d362672120ca68618aba02be9ce878701e3f098b4f01"
+  },
+  {
+   "teamId": "711",
+   "playerId": "51000152",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/711/2022-23/51000152_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "0a617796e6a673fd0f766f119e40998d4a08cca3843b2460898c8a8e092bdc33"
+  },
+  {
+   "teamId": "711",
+   "playerId": "8674",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/711/2022-23/8674_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "9ecff2125859504ed96ad778de591f34b68d7bfa122f56d11079298c3cab4508"
+  },
+  {
+   "teamId": "711",
+   "playerId": "30461",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/711/2022-23/30461_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "df0394c5f81a7831c11df4add03b28d3279e9d380feb7ff62d9ff12a1b19a733"
+  },
+  {
+   "teamId": "711",
+   "playerId": "8621",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/711/2022-23/8621_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "b01cec92f9a77229af9dd6e004a86aa3b484305efa1e686e1fc6cd1860a60a36"
+  },
+  {
+   "teamId": "711",
+   "playerId": "8684",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/711/2022-23/8684_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "47d334da5b4f8c417ab2e676d1e153feda4204bec8b95e01698d068ab386a778"
+  },
+  {
+   "teamId": "711",
+   "playerId": "8677",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/711/2022-23/8677_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "1beb186c3f5b35481387149fe4bf3186c82d3ba6c73585d2004a7bca1fc35cf0"
+  },
+  {
+   "teamId": "711",
+   "playerId": "9063",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/711/2022-23/9063_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "2c501065d7453bca869302ab184098e91d8dcee38c58921d13552182117af529"
+  },
+  {
+   "teamId": "711",
+   "playerId": "18432",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/711/2022-23/18432_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "11ac836fefb341aa3fdb1fe44ad172ea5a1e09495447acb9f501248e91c1dd29"
+  },
+  {
+   "teamId": "1638",
+   "playerId": "9321",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/1638/2022-23/9321_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "40a6478151d16b984335beb621fed75e596131a9748cfc41816bfee53c140c30"
+  },
+  {
+   "teamId": "1638",
+   "playerId": "33100",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/1638/2022-23/33100_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "352da4648a6aae17b1ebad95de205779c3327607077b4eb8e345d802cc591b8e"
+  },
+  {
+   "teamId": "1638",
+   "playerId": "9310",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/1638/2022-23/9310_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "44f04e71b1c6db026a8c86ced2b76e5a6bdc6f392d0b94d40ae4f3f07c2d64d6"
+  },
+  {
+   "teamId": "1638",
+   "playerId": "8510",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/1638/2022-23/8510_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "6573ecf45d7e3a3b02cfb9c88e790ab407ee4954471db8805b8e6a09cc618933"
+  },
+  {
+   "teamId": "1638",
+   "playerId": "9400",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/1638/2022-23/9400_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "0db3942f9e2c6db02e303133fdf15c1363e0fc2f78982b1c001e2c6457b437d1"
+  },
+  {
+   "teamId": "1638",
+   "playerId": "8666",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/1638/2022-23/8666_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "f2a67151a597292df60774ee0747bd15d85692c81d1ef6dae16e0b0339e2a3e5"
+  },
+  {
+   "teamId": "1638",
+   "playerId": "18461",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/1638/2022-23/18461_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "c330c5ecd43165c3e7fb861c480461f9a624a63b69022761297db00affac5998"
+  },
+  {
+   "teamId": "1638",
+   "playerId": "51000149",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/1638/2022-23/51000149_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "e958fc1a0eac1d25420cdf3a648393b0b245e3ea6da7cc2c2ce54dbe76d25011"
+  },
+  {
+   "teamId": "1638",
+   "playerId": "51000111",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/1638/2022-23/51000111_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "6e85c75d2c5d569ab216908e985e54243fcae6ade1b19c8c7fe02f8bd294ddd7"
+  },
+  {
+   "teamId": "1638",
+   "playerId": "8662",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/1638/2022-23/8662_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "ee2780d74b5e5dc3f7d8734b625a817790862557e4b28bb1b1433ee853dba376"
+  },
+  {
+   "teamId": "1638",
+   "playerId": "26888",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/1638/2022-23/26888_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "d7d6c278b88f7743ddd8261853fd3a30a6dd8b7f81876632919e55430fde47df"
+  },
+  {
+   "teamId": "1638",
+   "playerId": "5100000079",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/1638/2022-23/5100000079_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "7aff8107474d025ef08abf83fc43291230820134b953d8b268d4304946d0b59f"
+  },
+  {
+   "teamId": "745",
+   "playerId": "8643",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/745/2022-23/8643_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "8bb3e7c6ea2112837979606e130cb1cf55902c8c872516961337e3530bf1c153"
+  },
+  {
+   "teamId": "745",
+   "playerId": "51000151",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/745/2022-23/51000151_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "c4eac3a7d7c2f22decfa35d5ecb362ba126c30e32f70a18e11c8d751370d8c8b"
+  },
+  {
+   "teamId": "745",
+   "playerId": "9030",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/745/2022-23/9030_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "fc1317da018b046f532468afdd673d5a44a5f883c7f10ffc6bcee8e56be0a4af"
+  },
+  {
+   "teamId": "745",
+   "playerId": "8591",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/745/2022-23/8591_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "e17cc16b2965ca26617f88bd45f003cc616c38a38373d8c769aa9de7700ad1dc"
+  },
+  {
+   "teamId": "745",
+   "playerId": "20023",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/745/2022-23/20023_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "3f28bc439d453f8e0da6d705351b7731a8ea72bb0287c16f00707e9f12adf339"
+  },
+  {
+   "teamId": "745",
+   "playerId": "8594",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/745/2022-23/8594_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "acb6f24438760744fa15247771b8ec42e5e420cbdd44f10e565535b74b9d10e6"
+  },
+  {
+   "teamId": "745",
+   "playerId": "51000180",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/745/2022-23/51000180_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "3e7ec5da3e36d90562414261c5a6a9ead43c6bb9ce368a5ca327a0ef95015a87"
+  },
+  {
+   "teamId": "745",
+   "playerId": "5100000032",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/745/2022-23/5100000032_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "3b5336be51d5eb7fafeb8f6bf3fe98821cfff48345df88aabd597f9fb89e965d"
+  },
+  {
+   "teamId": "745",
+   "playerId": "9032",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/745/2022-23/9032_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "0f1361173b30d91ee5833ca8e2bcb7124075929080dcbd075c2a7ecdf931a57d"
+  },
+  {
+   "teamId": "745",
+   "playerId": "9220",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/745/2022-23/9220_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "179ed9b74959eb540d6cb89f4d9beb9cc1d69b3ad64e1c74f71056d749e7f109"
+  },
+  {
+   "teamId": "745",
+   "playerId": "22486",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/745/2022-23/22486_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "7e2dc8d9b5820d2335ad03c565fae52b71ac6001a1fa55c46a42fbb7504a2383"
+  },
+  {
+   "teamId": "745",
+   "playerId": "33032",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/745/2022-23/33032_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "6cb8a9f6077bace5bc6ea5bc7a133cef00df0be9906adc605b04616437e6b232"
+  },
+  {
+   "teamId": "718",
+   "playerId": "9347",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/718/2022-23/9347_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "71626c6be4ef6c03c9d148feecb90550049cd6dfcc0628521eaabe8beafada2b"
+  },
+  {
+   "teamId": "718",
+   "playerId": "8535",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/718/2022-23/8535_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "febecf48e0ec399c982ddf91b44a478a0bed657a5db38960220950f4171b0b28"
+  },
+  {
+   "teamId": "718",
+   "playerId": "20000",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/718/2022-23/20000_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "c2e9da996e792606397732454055b9a52b8842149ae69d8625b0d034d5b1a0dd"
+  },
+  {
+   "teamId": "718",
+   "playerId": "20027",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/718/2022-23/20027_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "fd9d12e58b190853f200f3d4ad6e81d36d4c68a9172eeb0b56f572804880a887"
+  },
+  {
+   "teamId": "718",
+   "playerId": "8536",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/718/2022-23/8536_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "2e8c9bccbda014b0512430e1d53aaf6016d906c0b34fb6a4011c7197d04a9adb"
+  },
+  {
+   "teamId": "718",
+   "playerId": "51000115",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/718/2022-23/51000115_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "0f2fc6ff486cb905c7b50e5be8903d15aac9ab8e6830c984519c545dbd7e340f"
+  },
+  {
+   "teamId": "718",
+   "playerId": "8538",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/718/2022-23/8538_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "6d48272c7ff8c51df3570bd3e02d0ae84ba04af2381399f64ce2949082da45af"
+  },
+  {
+   "teamId": "718",
+   "playerId": "51000192",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/718/2022-23/51000192_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "a2071817f575fc83b772db0b72d76f49ede57f251fd2fc6d93a99349ede61ed4"
+  },
+  {
+   "teamId": "718",
+   "playerId": "33042",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/718/2022-23/33042_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "12aa3b4c3b974edd692a81875cee202ba350685380dbab558067166157b36352"
+  },
+  {
+   "teamId": "715",
+   "playerId": "51000182",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/715/2022-23/51000182_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "c8306491670a81bb8aee7fab0d23519966842488c4c74c46b3a8d32fd7cda53d"
+  },
+  {
+   "teamId": "715",
+   "playerId": "30397",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/715/2022-23/30397_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "acfdd1346bcb99b689c6f618f339105b2e4b4f24c84f175e4c5937ed2231ada0"
+  },
+  {
+   "teamId": "715",
+   "playerId": "32978",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/715/2022-23/32978_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "5c1eaadf160f2e2c44c737c381574e194fc7fa14bc728cdd6893c87e00d87de1"
+  },
+  {
+   "teamId": "715",
+   "playerId": "8618",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/715/2022-23/8618_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "d0ab5fc633f82bf7908cec747b9c47ef099dbee04647c4992e3efa3e4243c83b"
+  },
+  {
+   "teamId": "715",
+   "playerId": "26915",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/715/2022-23/26915_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "b151fb900cc9a7d6618e42ca0fbf5003903900403512f1583c48f7303f2b1b85"
+  },
+  {
+   "teamId": "715",
+   "playerId": "51000133",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/715/2022-23/51000133_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "90cbe6aaf145745d80fb1fe665cbd5454514180f7690b5e159898766b2b5ff53"
+  },
+  {
+   "teamId": "715",
+   "playerId": "51000200",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/715/2022-23/51000200_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "1d1fda401ca43a31d7fce52cc377e07eeb0e9eef33e91bb5b5f4be4adf428515"
+  },
+  {
+   "teamId": "715",
+   "playerId": "51000155",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/715/2022-23/51000155_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "e8a6d346652b3e268bedcccbebcd4c03ab043751b401be3a203f4ae8383deaa2"
+  },
+  {
+   "teamId": "715",
+   "playerId": "8731",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/715/2022-23/8731_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "87d80e3e3e75d8b0fe2e30ce3cba9bf647244f4f47f9416e6a72f49c2b241f29"
+  },
+  {
+   "teamId": "715",
+   "playerId": "8569",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/715/2022-23/8569_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "f09a8e4b7c3de382cf0bbf9a5ae05cac14da7b04134ddc5d94b754c1aab73af4"
+  },
+  {
+   "teamId": "715",
+   "playerId": "51000154",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/715/2022-23/51000154_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "523850662de47e1380e4d6c647d279a53424b03ffc68bee56ccc44afa617451f"
+  },
+  {
+   "teamId": "715",
+   "playerId": "8744",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/715/2022-23/8744_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "3b3085880040277b1eae1a02a5078d35f4e93636f730db0f2935f300bab07239"
+  },
+  {
+   "teamId": "710",
+   "playerId": "32987",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/710/2022-23/32987_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "75e115ccb10486b637794ef085af554c7f4077323316dc46a4cbfce58450161f"
+  },
+  {
+   "teamId": "710",
+   "playerId": "51000172",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/710/2022-23/51000172_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "da87d1001abbac6b7c72cd3d961a1f0981123a6929d90c1f303e190cc9c55f46"
+  },
+  {
+   "teamId": "710",
+   "playerId": "8478",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/710/2022-23/8478_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "7506765df1b58a894164c1864a2a4ac66444ad168dbf18313fb402c5f9537d27"
+  },
+  {
+   "teamId": "710",
+   "playerId": "20022",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/710/2022-23/20022_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "09f73e18a24f6e0c47c52d37a5248451188d40bb66f41aa4626c9e8c87b0792a"
+  },
+  {
+   "teamId": "710",
+   "playerId": "30522",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/710/2022-23/30522_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "9e5ec4c13b355fda7166dceb1db9cc8ffce30366de9eac499f1387cf7b495f8a"
+  },
+  {
+   "teamId": "710",
+   "playerId": "10297",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/710/2022-23/10297_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "c95be07ff624a8b1eb8056119d2d1a5341795612bebadd1144c2dc98388b41d8"
+  },
+  {
+   "teamId": "710",
+   "playerId": "8615",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/710/2022-23/8615_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "827c673ea56b0d313ce1c80dd2b83147f37417660b05bc86f4ec1289282b6e4c"
+  },
+  {
+   "teamId": "710",
+   "playerId": "8671",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/710/2022-23/8671_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "ebc001baba6261c17f9b655b71716162a5943d4e2981072ca7ba37b4036b1484"
+  },
+  {
+   "teamId": "710",
+   "playerId": "8604",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/710/2022-23/8604_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "0f69d031157d83cbd9bccca6fbb6eadb23b0f888db1af802241864f0dd872824"
+  },
+  {
+   "teamId": "710",
+   "playerId": "25267",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/710/2022-23/25267_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "8cb746fc399212f577f19902bc810e7dd738a499e82ff79307206f4a23d793a6"
+  },
+  {
+   "teamId": "710",
+   "playerId": "51000171",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/710/2022-23/51000171_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "816b8b0f89178028fba95595d98a062bdb6fc44198639756b4e2462601986b58"
+  },
+  {
+   "teamId": "710",
+   "playerId": "15822",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/710/2022-23/15822_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "6bda26d7931e9c600dbe78642e3a531252f3d9d42b4c76dc794e4cd496350948"
+  },
+  {
+   "teamId": "719",
+   "playerId": "8451",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/719/2022-23/8451_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "98d4b5c8420b7c8e2d757ae434108e112bfc14697bb4309b12d2b0f0329d8204"
+  },
+  {
+   "teamId": "719",
+   "playerId": "12500",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/719/2022-23/12500_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "e122b56c3f855ca6e1245048575c5fec54bcfd5895618c4d27cd990206cc3880"
+  },
+  {
+   "teamId": "719",
+   "playerId": "9313",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/719/2022-23/9313_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "8eb69b114decb49eb2061cbdd64fce66b22cd06bcf90a39daa6deb9a3f057478"
+  },
+  {
+   "teamId": "719",
+   "playerId": "5100000038",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/719/2022-23/5100000038_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "61c5c4cea97c7bd60876dcb6b3841ed3359caadf9b6227dde6f1964e4d773531"
+  },
+  {
+   "teamId": "719",
+   "playerId": "51000129",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/719/2022-23/51000129_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "63e1d8436deafd05af2788d845b70aae70fb55aa8228747cdcac9c7dd41c5416"
+  },
+  {
+   "teamId": "719",
+   "playerId": "8503",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/719/2022-23/8503_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "ac4db48898cab93eaf9de20de9eb12754da9300ce1ad9fc0890fb28b9f5308a6"
+  },
+  {
+   "teamId": "719",
+   "playerId": "5100000029",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/719/2022-23/5100000029_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "8c789b476909a5b2ed9ae53aac8f845100c45f7e03f969eb7873b86d8ab4b8c7"
+  },
+  {
+   "teamId": "719",
+   "playerId": "5100000019",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/719/2022-23/5100000019_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "b6f8b774c3b04d81ec5624b46e02b04bad67517c26d74a3796f66292eff29621"
+  },
+  {
+   "teamId": "719",
+   "playerId": "51000183",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/719/2022-23/51000183_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "bb12f319a9bf2c424dd8a99c13b8a78e13a00156013d114307b6e3d412e474d6"
+  },
+  {
+   "teamId": "719",
+   "playerId": "51000128",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/719/2022-23/51000128_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "0ed2a9503d32673dab2cfe9b6646b06abc1cf2bd6fd52348be227dddb369feda"
+  },
+  {
+   "teamId": "719",
+   "playerId": "5100000037",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/719/2022-23/5100000037_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "96d0889ae70effde37887125de4e4ef7f2d9674fb176350a5c1072ad51b40c83"
+  },
+  {
+   "teamId": "753",
+   "playerId": "8578",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/753/2022-23/8578_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "401cebf91aed2be0fb30a7c4db54e36c5ed2c820797602a98c49e13713a36b86"
+  },
+  {
+   "teamId": "753",
+   "playerId": "8518",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/753/2022-23/8518_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "ba591eb8c7a05f908683ba56b9567121b6007acf67acca062c8fda67b3c3de68"
+  },
+  {
+   "teamId": "753",
+   "playerId": "5100000007",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/753/2022-23/5100000007_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "f93644b9a45d6eb418bf36194c8644eace3d1239407ff3f1b809e4506894ff72"
+  },
+  {
+   "teamId": "753",
+   "playerId": "15832",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/753/2022-23/15832_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "666d0eadf915bf86948b5704b0601806a6b53bf293db4b78a9a0aed7d375eb68"
+  },
+  {
+   "teamId": "753",
+   "playerId": "51000121",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/753/2022-23/51000121_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "fea457e9015715893eca556204c5251dc926dd7f31fd22645d68253cd06c8671"
+  },
+  {
+   "teamId": "753",
+   "playerId": "8742",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/753/2022-23/8742_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "06f9a665239e988d44875dae54bc8678693b11970265accf700a3f09636f3cbe"
+  },
+  {
+   "teamId": "753",
+   "playerId": "51000122",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/753/2022-23/51000122_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "013870eec6053adbcac01b5c367a2c9ea2671ce953039ba297915bc8f6fbd550"
+  },
+  {
+   "teamId": "753",
+   "playerId": "32996",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/753/2022-23/32996_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "7f0867a8702c5d8012be3abb2c20d8d22e67f8cda9421ee10a369cda3c14fb36"
+  },
+  {
+   "teamId": "753",
+   "playerId": "8558",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/753/2022-23/8558_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "54fd275d51861f2d78fe78c18c041b4cde6a4de7c1378dcb8ce66e496b58b8d4"
+  },
+  {
+   "teamId": "753",
+   "playerId": "51000186",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/753/2022-23/51000186_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "075abf09f27fc3d7d365d5561f5de425ce04ad9d102303d27a0b46349b4f3317"
+  },
+  {
+   "teamId": "753",
+   "playerId": "8493",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/753/2022-23/8493_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "b29a5f08c16df8737922adc95ccc37365e5edb402c1e52c2e294e05aa92f6915"
+  },
+  {
+   "teamId": "753",
+   "playerId": "5100000076",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/753/2022-23/5100000076_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "85c0c5fb98a17cc6d0101c20b2a82b5982d18e0c1c4f085aba8baec9c3f10e77"
+  },
+  {
+   "teamId": "723",
+   "playerId": "9348",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/723/2022-23/9348_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "48a7212ba357dd205f18dc7a4301c8850cf80ef746194b6738ece48595059f19"
+  },
+  {
+   "teamId": "723",
+   "playerId": "27051",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/723/2022-23/27051_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "60393987a347722565cb70d5ec5bf9cf5a2b1f22c439f0152cd232d608bc8919"
+  },
+  {
+   "teamId": "723",
+   "playerId": "8531",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/723/2022-23/8531_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "ab9969a2f9c18381662d93e792b41ff84c21fe3f4bc4d4280177e4b587c2ae96"
+  },
+  {
+   "teamId": "723",
+   "playerId": "8472",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/723/2022-23/8472_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "a976148e6ac79bb5ac2518b27f79d6b962f2e025ca943d231915ebd77aaf9638"
+  },
+  {
+   "teamId": "723",
+   "playerId": "9433",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/723/2022-23/9433_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "3b48cadfbff73498e5d41a43a8bde759cf074329e8b752a6a14e623bb94a88bf"
+  },
+  {
+   "teamId": "723",
+   "playerId": "8599",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/723/2022-23/8599_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "6ea51061baf8a3fe913d89ad06451bdd23cd53db0aef12b30fe14a8a3a88474b"
+  },
+  {
+   "teamId": "723",
+   "playerId": "15757",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/723/2022-23/15757_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "be0cca7d1aa152bceac5475e55a15e2079381599baabe67af916e8aa60830c0f"
+  },
+  {
+   "teamId": "723",
+   "playerId": "51000101",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/723/2022-23/51000101_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "cbdde5846643c8429d1ed691e0f70a00add4e99df5124899227db72adff8182e"
+  },
+  {
+   "teamId": "723",
+   "playerId": "8550",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/723/2022-23/8550_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "4aa6c8e4ed592f90f05e70765d1dcdb8eaafca462d3b6ae148dd9deb65947bea"
+  },
+  {
+   "teamId": "723",
+   "playerId": "8606",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/723/2022-23/8606_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "1d0baea8e6ef7dda1f799d6b9ecafe2dc85b9fa44ef31db19eb270c56ae13dd1"
+  },
+  {
+   "teamId": "722",
+   "playerId": "9221",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/722/2022-23/9221_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "c5959695e1a141faf217f84bf86c7b14f91b44e052b1910b42d357245174ea47"
+  },
+  {
+   "teamId": "722",
+   "playerId": "9413",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/722/2022-23/9413_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "c9a67b6372a0ef206c192972350f47a086512c8705bef402ad0a21b9aa1d7661"
+  },
+  {
+   "teamId": "722",
+   "playerId": "33039",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/722/2022-23/33039_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "ded01490ac6e40a78f5a0b07703f17071f197c14ab37f2bdc0842c0407baac8f"
+  },
+  {
+   "teamId": "722",
+   "playerId": "18478",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/722/2022-23/18478_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "8630da8dcc6e5102356a93ef8873186cb8255af0bb2cd5fd678d63691f65a386"
+  },
+  {
+   "teamId": "722",
+   "playerId": "15826",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/722/2022-23/15826_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "ef5db53c69090473b707f17f8629a21819c0a0459f98a352b4db6ac0fb7c5002"
+  },
+  {
+   "teamId": "722",
+   "playerId": "5100000077",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/722/2022-23/5100000077_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "dfe1f8abeb65ff763a0f4f4e1c6f72d884ed731eda82b45a382f77fd6e96ed1d"
+  },
+  {
+   "teamId": "722",
+   "playerId": "33027",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/722/2022-23/33027_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "f85a037289e38d959ff3d6f5935d21f2b575f71e6dcf295679b0fdffe8f6b491"
+  },
+  {
+   "teamId": "722",
+   "playerId": "9283",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/722/2022-23/9283_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "0694eb07457d4c9d8e2bf45dc64b2d9fb8469bdc4a8f065c4d82899d7b9485e6"
+  },
+  {
+   "teamId": "722",
+   "playerId": "9218",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/722/2022-23/9218_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "0780819d0a0717a4b39a54fa5a7ce61d1e376ac1002c46e4d920ad5ddf9588fe"
+  },
+  {
+   "teamId": "722",
+   "playerId": "51000135",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/722/2022-23/51000135_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "1fbba89666a289b6f3d779448a2f21f719037461bf22c131e8c31535fc01ddec"
+  },
+  {
+   "teamId": "722",
+   "playerId": "30444",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/722/2022-23/30444_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "39f8da2ad0fba49ca14befc1838f1756ef315b97b3bbb942bd5d78471487000d"
+  },
+  {
+   "teamId": "724",
+   "playerId": "51000156",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/724/2022-23/51000156_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "c476228453b0b7c483ba95086abbd3c5dcc6f39a0ed087cdd5a99f60fd2639d5"
+  },
+  {
+   "teamId": "724",
+   "playerId": "30515",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/724/2022-23/30515_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "2f99b02bcdb4ef5b0bfdccdce12c5e468389364beb81d50a8031657a03362267"
+  },
+  {
+   "teamId": "724",
+   "playerId": "30462",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/724/2022-23/30462_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "002b018078a03802b18c83ae129292bcca73468ec8ca84640862bd4e31806051"
+  },
+  {
+   "teamId": "724",
+   "playerId": "8469",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/724/2022-23/8469_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "ab23e089c9c75ecddb446d7fc286ffbcbf5e8ad2b4df69debd4ea581ecad75cf"
+  },
+  {
+   "teamId": "724",
+   "playerId": "22395",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/724/2022-23/22395_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "07df0d222fb4d4ef214e5ff4a49054eb95e50be3b579b0d916dc044434f21934"
+  },
+  {
+   "teamId": "724",
+   "playerId": "20036",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/724/2022-23/20036_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "a14987b5eac770e999ee352ea939f6dc273443c0eec1eb2cfc0d214f938ae467"
+  },
+  {
+   "teamId": "724",
+   "playerId": "8488",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/724/2022-23/8488_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "0e002b79934a1a897393f5dda258aebfc364497ed16fad79472666444be16a86"
+  },
+  {
+   "teamId": "724",
+   "playerId": "8522",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/724/2022-23/8522_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "551bcda43ee51bc704aac3aee74311313da68fa35c959b99cece6e5959497663"
+  },
+  {
+   "teamId": "724",
+   "playerId": "12454",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/724/2022-23/12454_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "4be69c614feb6df5e235f1bcddeb4d7f10370c34ea4975028b16090b8c2c62a4"
+  },
+  {
+   "teamId": "724",
+   "playerId": "10831",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/724/2022-23/10831_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "6ef62f501a777198da0e573f50e8feff8cd5217841464a6d29fe8dfe6f50a4a2"
+  },
+  {
+   "teamId": "724",
+   "playerId": "18442",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/724/2022-23/18442_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "8c42ac98f4af5bbc6675c9dd7943238559114593f84d1f76a4bf714d9e0bd2da"
+  },
+  {
+   "teamId": "724",
+   "playerId": "15855",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/724/2022-23/15855_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "fcc29fb32c06b9d93ce8f87fc6da6b119fb5df5d9b6cfc35faf64401d29babae"
+  },
+  {
+   "teamId": "2488",
+   "playerId": "10893",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/2488/2022-23/10893_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "1d03add876b0c7bed2a10d86f3377a5aec18619e274a5ff2ba566b0a75a2418a"
+  },
+  {
+   "teamId": "2488",
+   "playerId": "8836",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/2488/2022-23/8836_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "4ff037e8688a9ba12044ee1db223ed55c3f265c8c4ec030846b40bd574b438cb"
+  },
+  {
+   "teamId": "2488",
+   "playerId": "8590",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/2488/2022-23/8590_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "47fcf492394d0218e8c94608ee80246868b5ee8c590d7474b96b2017be2406dd"
+  },
+  {
+   "teamId": "2488",
+   "playerId": "26886",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/2488/2022-23/26886_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "a24fc746e27bf1a7ffb21e23acc9a81fcd03217a2896e2836dbe21596525d0e5"
+  },
+  {
+   "teamId": "2488",
+   "playerId": "32952",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/2488/2022-23/32952_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "b9ca39de33d939cfe03db9203fcaf766e4f630f5b3d3a749f0012d0333144c1d"
+  },
+  {
+   "teamId": "2488",
+   "playerId": "51000178",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/2488/2022-23/51000178_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "418c7528497457b8c60264c22831e27ba1f5f989c325ff39ae1bd106b51d0078"
+  },
+  {
+   "teamId": "2488",
+   "playerId": "12605",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/2488/2022-23/12605_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "9157d76a16c962d4b47214efaf568e2680d18bf4f42f72894a7ea7c3262d9b97"
+  },
+  {
+   "teamId": "2488",
+   "playerId": "51000179",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/2488/2022-23/51000179_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "947938cee7fcd7cfd86c2f17d4c06a9f32fb46797da3140320cae97ea9f3c8f8"
+  },
+  {
+   "teamId": "2488",
+   "playerId": "8512",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/2488/2022-23/8512_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "9b81959b58b9db45c8181364928e843e1afd71d196e8977fa93636785c24ee57"
+  },
+  {
+   "teamId": "2488",
+   "playerId": "30443",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/2488/2022-23/30443_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "3d48934d58027854b8176cb71e4120a7ed67bfca1ff9f6937e77329edc4068ae"
+  },
+  {
+   "teamId": "2488",
+   "playerId": "8835",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/2488/2022-23/8835_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "ff94cd9bf00218b77bb6de972e45e458f2a97035a719b1a0a87f5ae8f0d5df3e"
+  },
+  {
+   "teamId": "2488",
+   "playerId": "51000190",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/2488/2022-23/51000190_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "aca4979f10e2ea33ff820edb44454fc578879c775099416608a2db4311465023"
+  },
+  {
+   "teamId": "745",
+   "playerId": "8648",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/745/2022-23/8648_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "3f73d2eecb2eed4aef9311d66b82d6d4cdd102d1dd0da4770a1848175501be5e"
+  },
+  {
+   "teamId": "745",
+   "playerId": "12658",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/745/2022-23/12658_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "c3cdd7f94c7a1c0022be389eac629cf8d68fdc0b07a8ce33d8bfca52f4ce87cf"
+  },
+  {
+   "teamId": "718",
+   "playerId": "8552",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/718/2022-23/8552_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "c4bb7ac95426b6501fad6597966be7576278fe3cf15fe80002dd4a8ce972f839"
+  },
+  {
+   "teamId": "718",
+   "playerId": "51000210",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/718/2022-23/51000210_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "a29af030980368feaacd3cdffffc7a58063c11404f4423160d29c979920e879b"
+  },
+  {
+   "teamId": "724",
+   "playerId": "8614",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/724/2022-23/8614_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "cc7f1e653a5d99816db5b6523ead61b83ded088bd777af0b521f6e9232c9fbd4"
+  },
+  {
+   "teamId": "753",
+   "playerId": "51000185",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/753/2022-23/51000185_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "2936622802ad545a348f7ea9dbe0b357788a07abe7b25379698616afcf873998"
+  },
+  {
+   "teamId": "719",
+   "playerId": "51000184",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/719/2022-23/51000184_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "adf5c426e68bf5184149156b74d7898772a85320c2d9b2c67a2c46d02715ec49"
+  },
+  {
+   "teamId": "719",
+   "playerId": "33043",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/719/2022-23/33043_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "1a7e4ca399ff7782b380a465864ac904e99e1ba0d26d6aabc399ac57a9187b57"
+  },
+  {
+   "teamId": "722",
+   "playerId": "51000211",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/722/2022-23/51000211_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "9e42fd69ba3f9cb5d2942acb56a72fb99d0cf80815d13cf4c40fa67fd6946340"
+  },
+  {
+   "teamId": "1638",
+   "playerId": "26889",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/1638/2022-23/26889_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "7c57c0b78ae0965f6ab8f127be8a57f9bd06faae7ae3a8c6257a1b527fb97f76"
+  },
+  {
+   "teamId": "2488",
+   "playerId": "22397",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/2488/2022-23/22397_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "51843e6b2d21cde7d3ba8dbc2816cbe9905581027578c064c51608619f3d6cd0"
+  },
+  {
+   "teamId": "2488",
+   "playerId": "51000177",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/2488/2022-23/51000177_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "7d96f00264fff8fe0d42d027f61894fcbd0d06d38783f77f2d91560eb9bda883"
+  },
+  {
+   "teamId": "745",
+   "playerId": "9214",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/745/2022-23/9214_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "8569fb2a14eaef135522ece4dfe1385cdced7a9900ec4cedf17cbd2f03c958e1"
+  },
+  {
+   "teamId": "722",
+   "playerId": "18174",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/722/2022-23/18174_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "d59cbd23dc46129f33742b20ec157a8f4153c6f810831b94cabbfd77a9535748"
+  },
+  {
+   "teamId": "2486",
+   "playerId": "15750",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/2486/2022-23/15750_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "549b770a575b9bb137124e4d1bb007a203228fe66ba405b9a9bea1e4c5e712bc"
+  },
+  {
+   "teamId": "723",
+   "playerId": "51000127",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/723/2022-23/51000127_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "0b321f1324f5fabfee007ab6d91808e40451c404248bf12851e2ab0571618e21"
+  },
+  {
+   "teamId": "724",
+   "playerId": "51000223",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/724/2022-23/51000223_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "d5b65a637c12f1a5748397144245e40d9eee0fdfcc9b746cf95c80542cd39635"
+  },
+  {
+   "teamId": "723",
+   "playerId": "51000230",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/723/2022-23/51000230_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "92d4f46f0b11d6097422df33a0557f12b053f44e915ef72888b8e5c542f39f60"
+  },
+  {
+   "teamId": "711",
+   "playerId": "5100000017",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/711/2022-23/5100000017_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "9c6e1a483ee21d505d246299cdac53aa19fff8b720e1349f8bdab08fee5a7f91"
+  },
+  {
+   "teamId": "708",
+   "playerId": "51000239",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/708/2022-23/51000239_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "e78be1189a0ae68fb46122e19cc06baf561274f9dac7257c95b096082970b490"
+  },
+  {
+   "teamId": "2486",
+   "playerId": "8762",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/2486/2022-23/8762_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "37830836bfce4ec4d91583f9d980f8b2cb392f45cd5f48f1aff64b3cb398e3c2"
+  },
+  {
+   "teamId": "753",
+   "playerId": "51000247",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/753/2022-23/51000247_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "667007e42639fc5bbff60d77d01a3356e9f97107a5019e6589f99aa65cda3f36"
+  },
+  {
+   "teamId": "2488",
+   "playerId": "51000252",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/2488/2022-23/51000252_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "007aa938b1cb60a443e2881d2c528aaeb3c61e9e15cae38a587f24f3b677f483"
+  },
+  {
+   "teamId": "718",
+   "playerId": "33038",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/718/2022-23/33038_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "d0f45979f4fad2534554ea384706b4e04bd71303b9de60f71f20b45a84e76385"
+  },
+  {
+   "teamId": "708",
+   "playerId": "51000253",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/708/2022-23/51000253_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "b729f289546be90c81df8f02538c3441866289de82f96828e26935c2097f2f1a"
+  },
+  {
+   "teamId": "710",
+   "playerId": "51000254",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/710/2022-23/51000254_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "72c209354f0b807413bf2cb93c9a34952c0a4254b2029b9a01005b0544d1112a"
+  },
+  {
+   "teamId": "718",
+   "playerId": "51000255",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/718/2022-23/51000255_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "d365d9dc12c555dca885816a03578f54e598ec84b9ce43270dfeda8efa84e1d2"
+  },
+  {
+   "teamId": "753",
+   "playerId": "51000246",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/753/2022-23/51000246_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "1870fe26652bf5c63dcb50156636cde3c14d9ba9d7b9329d00b2fe66e63bd5db"
+  },
+  {
+   "teamId": "711",
+   "playerId": "39517",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/711/2022-23/39517_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "d722e08b400207c1ccf1acbfa10e2d72e473200adaba1ff9bad817ae2f04aad4"
+  },
+  {
+   "teamId": "710",
+   "playerId": "51000114",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/710/2022-23/51000114_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "0c0d8997703bb0210cb7d9eeac997b86f60a4fa328bf88d45b48035484770c81"
+  },
+  {
+   "teamId": "708",
+   "playerId": "51000263",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/708/2022-23/51000263_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "806314f722b7519bc1e62b6c33e3caf5f5bf35d2b74d29770ce3ba8a94d115af"
+  },
+  {
+   "teamId": "53000065",
+   "playerId": "30400",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/53000065/2022-23/30400_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "91292e01f8b38a5abced0360edbd1a1eb4f5e0ea0f6ebfa7ca50109570bb2b4a"
+  },
+  {
+   "teamId": "53000065",
+   "playerId": "14301",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/53000065/2022-23/14301_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "0faa50da43460c22875cf1b81afe103a37fc90f37ea72aa140db24be042bdefa"
+  },
+  {
+   "teamId": "53000065",
+   "playerId": "32984",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/53000065/2022-23/32984_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "0334bc85870582b926823ef0b925f2a63abaca45e6f184673fb7d9a31eb7385e"
+  },
+  {
+   "teamId": "53000065",
+   "playerId": "22497",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/53000065/2022-23/22497_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "1ee471b9aad793304ac31683900e44c733d5fcad1647a8394c18c8226e1fe6ca"
+  },
+  {
+   "teamId": "53000065",
+   "playerId": "22401",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/53000065/2022-23/22401_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "7f14eddfad04189826b5690396a323d091c017df70bcd2cd2d8ce5331a52f401"
+  },
+  {
+   "teamId": "53000065",
+   "playerId": "30438",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/53000065/2022-23/30438_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "954b6dba758c9d51112c371a47420126b3d2a9a8c9f38d5d5758a6b37231c019"
+  },
+  {
+   "teamId": "53000065",
+   "playerId": "20021",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/53000065/2022-23/20021_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "43c99ff1528f907d563a13e243c9c1870ee78f881b615c2989e8dd91d893e2fb"
+  },
+  {
+   "teamId": "53000065",
+   "playerId": "30512",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/53000065/2022-23/30512_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "592e579816eb51a43c6c01df48ebe7c0db0ffeac87f10babcff65fe583f2adea"
+  },
+  {
+   "teamId": "53000065",
+   "playerId": "20018",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/53000065/2022-23/20018_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "3b2efab5ab60b9646323e9019a609880b78b3591f7b3b17d518ca9a98e310545"
+  },
+  {
+   "teamId": "53000065",
+   "playerId": "15811",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/53000065/2022-23/15811_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "ed956a745028c8d8ce40c5a89f30c8b3b94d9ccaf646498134aae936ff8425b3"
+  },
+  {
+   "teamId": "53000065",
+   "playerId": "30403",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/53000065/2022-23/30403_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "8583f220eb1a40759af78a8889d79eee4c8a07f3bce1f63bb1ea83e444c896fd"
+  },
+  {
+   "teamId": "53000065",
+   "playerId": "5100000016",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/53000065/2022-23/5100000016_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "3b06120ed7863ea32040a4bff167923d6539668834491c376ea2ebda8a21fa08"
+  },
+  {
+   "teamId": "53000065",
+   "playerId": "15818",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/53000065/2022-23/15818_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "17d199ee074fe42f1098a5ec22f94962471a3dc122c043704ec87c9101c6044a"
+  },
+  {
+   "teamId": "53000065",
+   "playerId": "15815",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/53000065/2022-23/15815_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "64f70d087e261ea2b3470dd4bdb3faf550dccda0527c08b841a6a416bf9fd60d"
+  },
+  {
+   "teamId": "53000065",
+   "playerId": "5100000015",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/53000065/2022-23/5100000015_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "5190e51a080ddf1aec2e487ff7de160b26db3840901a38a19838bdb34e3c678b"
+  },
+  {
+   "teamId": "53000064",
+   "playerId": "51000211",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/53000064/2022-23/51000211_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "9e42fd69ba3f9cb5d2942acb56a72fb99d0cf80815d13cf4c40fa67fd6946340"
+  },
+  {
+   "teamId": "53000064",
+   "playerId": "32980",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/53000064/2022-23/32980_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "0ec265bf902ec91553608a9166830383f98129c4b8ee4c9530dcbb11ec610c21"
+  },
+  {
+   "teamId": "53000064",
+   "playerId": "5100000082",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/53000064/2022-23/5100000082_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "7618d66f2ff93e43a9c8de0f7c53ddef79e3db74921700c0057067d51737a065"
+  },
+  {
+   "teamId": "53000064",
+   "playerId": "51000179",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/53000064/2022-23/51000179_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "947938cee7fcd7cfd86c2f17d4c06a9f32fb46797da3140320cae97ea9f3c8f8"
+  },
+  {
+   "teamId": "53000064",
+   "playerId": "33036",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/53000064/2022-23/33036_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "e35fd52cbad0fc2adb09b527b4effc17e8c49691dde96687b02773082bfe8522"
+  },
+  {
+   "teamId": "53000064",
+   "playerId": "51000187",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/53000064/2022-23/51000187_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "a84870bf6628e674799bef148a001861439625dbb0582846727e36100207a44e"
+  },
+  {
+   "teamId": "53000064",
+   "playerId": "51000152",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/53000064/2022-23/51000152_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "0a617796e6a673fd0f766f119e40998d4a08cca3843b2460898c8a8e092bdc33"
+  },
+  {
+   "teamId": "53000064",
+   "playerId": "5100000041",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/53000064/2022-23/5100000041_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "c744874f8e8a2e75cbc26d94265c163b59b26994ce19308388cc554cc1c98c8e"
+  },
+  {
+   "teamId": "53000064",
+   "playerId": "5100000080",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/53000064/2022-23/5100000080_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "c635698f8907ca3563bd0ef05f85c0a5841b6f9e5a45ce65e80aca86070471d7"
+  },
+  {
+   "teamId": "53000064",
+   "playerId": "5100000062",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/53000064/2022-23/5100000062_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "28fa423679e90f4ed85d155e3b5b2e064096eb181e21fa53d01f23d095fde4ea"
+  },
+  {
+   "teamId": "53000064",
+   "playerId": "51000185",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/53000064/2022-23/51000185_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "2936622802ad545a348f7ea9dbe0b357788a07abe7b25379698616afcf873998"
+  },
+  {
+   "teamId": "53000064",
+   "playerId": "5100000069",
+   "origin": "official",
+   "url": "https://bleague.bl.kuroco-img.app/files/user/roster/53000064/2022-23/5100000069_03.png",
+   "fetchedAt": "2026-12-09",
+   "sha256": "0d3788aba9111a69f401bec754d27c5a50b34d081b01ffa3126428d973292c8d"
   }
  ],
  "missing": {
+  "1638|26917": "2026-12-09",
+  "1638|51000257": "2026-12-09",
+  "1638|51000258": "2026-12-09",
+  "2488|26917": "2026-12-09",
+  "2488|32989": "2026-12-09",
+  "53000062|51000202": "2026-12-09",
+  "53000062|51000225": "2026-12-09",
+  "53000062|55000162": "2026-12-09",
+  "53000062|55000203": "2026-12-09",
+  "53000062|55000219": "2026-12-09",
+  "53000062|55000308": "2026-12-09",
+  "53000062|55000363": "2026-12-09",
+  "53000062|55000450": "2026-12-09",
+  "53000062|55000572": "2026-12-09",
+  "53000062|55000574": "2026-12-09",
+  "53000062|55000575": "2026-12-09",
+  "53000062|55000576": "2026-12-09",
+  "53000063|51000222": "2026-12-09",
+  "53000063|55000067": "2026-12-09",
+  "53000063|55000076": "2026-12-09",
+  "53000063|55000424": "2026-12-09",
+  "53000063|55000510": "2026-12-09",
+  "53000063|55000565": "2026-12-09",
+  "53000063|55000566": "2026-12-09",
+  "53000063|55000567": "2026-12-09",
+  "53000063|55000569": "2026-12-09",
+  "53000063|55000570": "2026-12-09",
+  "53000063|55000571": "2026-12-09",
   "693|42539": "2026-11-11",
   "693|51000147": "2026-11-11",
   "695|9431": "2026-11-11",
@@ -2747,13 +4527,58 @@
   "700|55000566": "2026-11-11",
   "701|5100000030": "2026-11-11",
   "706|39812": "2026-11-11",
+  "710|8762": "2026-12-09",
+  "711|36414": "2026-12-09",
+  "711|51000220": "2026-12-09",
   "712|51000212": "2026-11-11",
   "712|51000213": "2026-11-11",
   "713|30436": "2026-11-11",
   "713|5100000034": "2026-11-11",
+  "715|18460": "2026-12-09",
+  "715|25149": "2026-12-09",
+  "715|25266": "2026-12-09",
+  "715|51000220": "2026-12-09",
+  "715|51000256": "2026-12-09",
+  "715|9431": "2026-12-09",
+  "718|5100000031": "2026-12-09",
   "720|51000218": "2026-11-11",
   "720|8841": "2026-11-11",
   "721|12641": "2026-11-11",
-  "726|8689": "2026-11-11"
+  "722|51000244": "2026-12-09",
+  "722|51000249": "2026-12-09",
+  "722|9332": "2026-12-09",
+  "722|9431": "2026-12-09",
+  "722|9435": "2026-12-09",
+  "724|8762": "2026-12-09",
+  "726|8689": "2026-11-11",
+  "745|8596": "2026-12-09",
+  "745|8597": "2026-12-09",
+  "753|8762": "2026-12-09",
+  "835|12633": "2026-12-09",
+  "835|14302": "2026-12-09",
+  "835|19957": "2026-12-09",
+  "835|26914": "2026-12-09",
+  "835|26921": "2026-12-09",
+  "835|30460": "2026-12-09",
+  "835|8447": "2026-12-09",
+  "835|8449": "2026-12-09",
+  "835|8482": "2026-12-09",
+  "835|8484": "2026-12-09",
+  "835|8503": "2026-12-09",
+  "835|8561": "2026-12-09",
+  "835|8649": "2026-12-09",
+  "836|12631": "2026-12-09",
+  "836|15829": "2026-12-09",
+  "836|19956": "2026-12-09",
+  "836|33094": "2026-12-09",
+  "836|8487": "2026-12-09",
+  "836|8500": "2026-12-09",
+  "836|8587": "2026-12-09",
+  "836|8589": "2026-12-09",
+  "836|8590": "2026-12-09",
+  "836|8592": "2026-12-09",
+  "836|8593": "2026-12-09",
+  "836|9055": "2026-12-09",
+  "836|9489": "2026-12-09"
  }
 }

@@ -8,6 +8,7 @@
 // 写真は公式の名簿の画像サーバー（2021-22〜）と、Wayback Machine に残った公式の写真（〜2020-21）から
 // `scripts/fetch-season-photos.ts` が自動で取る。チームとシーズンは出典のURLのフォルダ（`roster/{チームID}/{シーズン}/`）で決まる。
 // 進行中のシーズンは置かない（今の写真〔`data/player-photos/{選手ID}.webp`〕がそのシーズンの写真）。
+// B2（B.ONE）の季の写真も同じ台帳に入れる（1つの季に1つのクラブは1つのリーグにしかいないので、チームIDで分かれる。設計書511章）。
 
 export const SEASON_PHOTO_SCHEMA = 1;
 
