@@ -48,7 +48,13 @@ export function AnnualSchedule({ season, league }: { season: string; league: Lea
   const saveRef = useRef<HTMLDivElement>(null);
   useEffect(() => { setSaveFrom(null); setSaveTo(null); }, [from, to]);
   const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Tokyo' }).format(new Date());
-  const supplement = external.data?.seasons[season];
+  // B.ONE では、天皇杯（B.ONE のクラブも出る）とオールスター（B.LEAGUE 全体の期間）は同じものを使い、
+  // EASL と FINALS の最終戦予定日・EASL の更新日は B.PREMIER のものなので使わない
+  const supplement = useMemo(() => {
+    const s = external.data?.seasons[season];
+    if (!s || league !== 'one') return s;
+    return { ...s, games: s.games.filter(g => g.competition !== 'easl'), finalsEnd: undefined, finalsSource: undefined, easlUpdatedAt: undefined };
+  }, [external.data, season, league]);
   const games = useMemo(() => data ? [...annualLeagueGames(data.games, data.schedule, data.teams), ...(supplement?.games ?? [])] : [], [data, supplement]);
   const dates = useMemo(() => {
     const leagueDates = games.filter(g => g.competition === 'league').map(g => g.date).sort();

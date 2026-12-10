@@ -258,6 +258,7 @@ B.LEAGUE（B.PREMIER優先）の個人用スタッツサイト。設計と各機
 - 507章: **過去の季（2016-17〜2025-26）の呼び名は B1・B2**（ヘッダーのリーグは B.PREMIER・B.ONE・B1・B2 の4つ〔`LeagueView`〕。URL は今までどおり `league`〔premier／one〕と `season` で、選択肢はその2つから決まる〔`leagueViewOf`〕＝前の形の URL の B.PREMIER 2018-19 は B1。呼び名は `src/lib/league.ts` の `leagueName`〔1つの季〕・`LEAGUE_SPAN_LABELS`〔季をまたぐ記録の「B1・B.PREMIER」「B2・B.ONE」〕・`useLeagueName`・`headingLeagueLabel`〔保存画像の見出し〕・`formerSeasonSuffix`〔比較の季の「（B1）」「（B2）」〕を通す。**リーグ名を画面に書くときは `LEAGUE_LABELS[league]` を直接使わない**。画面だけの変更でキー不変）
 - 511章: **B2・B.ONE の季ごとの写真・ロゴ・色も B1 と同じ台帳**（写真 `public/media/player-photos/{season}.json`・ロゴ `data/logos/seasons/ledger.json` は季＋チームIDで引くのでリーグで分けない。B2 の写真の組は試合の生データから〔`fetch:season-photos -- --league one`〕。Wayback は node の fetch を断るので curl で取る。B1 の季の絵が変わらないことを確かめてから区切りを足す。**画面・データの変更でキー不変**）
 - 512章: **ロゴを出す場所は必ず季を通す**（チーム詳細の見出し `TeamDetailPublicLogo`・`PublicMediaImage` のロゴ・最強ラインナップの歴代・歴代王者の表が今のロゴだった。`season={null}` はクラブ単位の通算の表だけ）。**画面だけの変更でキー不変**
+- 514章: **B.ONE 2026-27 の年間スケジュールを出した**（`ONE_STANDINGS_TAB_REASONS` から `annual` を外した。天皇杯・オールスターの帯は B.PREMIER と同じ、EASL・FINALS の最終戦予定日・EASL の更新日は B.ONE では使わない〔`AnnualSchedule.tsx`〕。マジックナンバーが B.ONE で止まっている理由は514章）。**画面だけの変更でキー不変**
 - 206章: 集計結果（導出データ）はコミットせず、デプロイのときに元データから作る（データの仕分け、`npm run build:data`、キャッシュ）
 - 155章: ペイント内外（Mid-range）は公式の区分（インサイドペイント／アウトサイドペイント）で数える
 

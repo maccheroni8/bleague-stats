@@ -51,9 +51,8 @@ export function pageAvailability(page: LeaguePage, league: League): LeagueAvaila
   return league === "premier" ? READY : ONE_PAGE_AVAILABILITY[page];
 }
 
-/** B.ONE の順位表で選べないタブ（タブ名 → 理由）。年間スケジュールの大会日程は B.PREMIER のもの、マジックナンバーは段階3 */
+/** B.ONE の順位表で選べないタブ（タブ名 → 理由）。マジックナンバーは段階3。年間スケジュールは出す（EASL・FINALS の日付は除く。AnnualSchedule.tsx） */
 export const ONE_STANDINGS_TAB_REASONS: Partial<Record<string, string>> = {
-  annual: "年間スケジュールは、B.ONE ではまだ見られません。",
   magic: "マジックナンバーは、B.ONE ではまだ見られません（今後対応します）。",
 };
 
