@@ -69,7 +69,9 @@
 }
 
 .annual-grid .annual-event td { position: relative; }
-.annual-grid .annual-event-span a { position: absolute; left: 0; top: 0; height: 100%; white-space: nowrap; z-index: 0; }
+/* 帯の文字は1マス目から帯の幅に広げる。後ろのマス（同じ重なりの段で後から描かれる）の塗りに隠れないよう1段手前に出す。
+   左に固定した列（z-index 2）よりは奥にして、横にスクロールしたときは列の下に入る。 */
+.annual-grid .annual-event-span a { position: absolute; left: 0; top: 0; height: 100%; white-space: nowrap; z-index: 1; }
 
 /* 天皇杯: 勝ち上がった場合の予定は薄く・破線で、決まった試合と見分ける */
 .annual-projected { opacity: .55; outline: 1px dashed var(--muted); outline-offset: -3px; }

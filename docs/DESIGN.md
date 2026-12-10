@@ -18277,3 +18277,9 @@ B.LEAGUE 公式の用語集（bleague.jp/glossary）の書き方に合わせる�
 - **止まっていた原因**: `src/lib/leagueAvailability.ts` の `ONE_STANDINGS_TAB_REASONS` に `annual` が残っていた（297章で入れたときは、大会日程〔`data/annual-calendar.json`〕が B.PREMIER のものだけだったため）。その後 385章の天皇杯の取り込みが B.PREMIER・B.ONE の両方のクラブを持つようになり（2026-27 の B.ONE は横浜EX・福島・立川）、B.ONE の日程（`data/2026-27/one/schedule.json` の `upcomingGames`・`cancelledGames`）も 293章から取り込み済みなので、データを足さずに出せる。
 - **B.ONE での見え方**（`AnnualSchedule.tsx`）: リーグ戦（終わった試合・これから行う試合・中止）・天皇杯の試合・天皇杯のファイナルラウンドとオールスター（B.LEAGUE ALL-STAR GAME WEEKEND。この週末は B.ONE にも試合が無い）の帯は B.PREMIER と同じ。**EASL の試合・FINALS の最終戦予定日（表の終端）・EASL の更新日は B.PREMIER のものなので使わない**（表の終端は B.ONE のリーグ戦の最後の日。B.ONE のファイナルの日付は大会日程に持っていない）。地区は5つ。旧B2 の季（506-13章）は今までどおり「未収録」の注記。
 - **マジックナンバー（未対応・調べただけ）**: B.ONE の `playoff-race.json` は `format: "one-2026"` で毎回作られている（5地区・各地区上位2＋WC6）。画面は `format === "premier-2026"` のときだけ表を出し、地区を東・西に決め打ち、列「地区3位以内」も固定。さらに今は公式の日程が9クラブで60試合に足りず、`unavailableReason`（日程データが不完全）が付くので、画面を直しても日程がそろうまで数字は出せない。
+
+## 515. 年間スケジュールの天皇杯・オールスターの帯の文字が隠れていたのを直した（2026-12-10。**画面だけの変更でキー不変**）
+
+- **症状**: 画面と保存画像の両方で、帯の文字（「天皇杯 ファイナル」「ALL-STAR」）が見えない・頭の1文字だけ見える（B.PREMIER・B.ONE とも。514章の確認で見つけた）。
+- **原因**: 文字（`.annual-event-span a`）は帯の1マス目に置き、帯の幅に広げている（`position: absolute`・`z-index: 0`）。後ろのマス（`.annual-event td` は `position: relative`）は同じ重なりの段で後から描かれるので、その塗りが文字の上にかぶっていた。
+- **直し**: 文字の `z-index` を 1 にした（`AnnualSchedule.css`）。左に固定した列（チーム名・成績の列、`z-index: 2`）よりは奥なので、横にスクロールしたときは今までどおり列の下に入る。画面と保存画像（html2canvas）の両方で、2027年1月の帯の文字が出ることを確かめた。
