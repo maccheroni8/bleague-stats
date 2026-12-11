@@ -4,6 +4,8 @@
 // 使い方:
 //   node scripts/export-team-lineups-image.mjs <サイトのURL（末尾 /）> <出力フォルダ> <チームID> <シーズン> [選手名をカンマ区切り（ラインナップ検索で選ぶ）] [rating|traditional|advanced] [width]
 //   例: node scripts/export-team-lineups-image.mjs http://localhost:5187/bleague-stats/ ../out 703 2026-27 "ギャビン・エドワーズ,小川 敦也,比江島 慎"
+//   環境変数 LINEUP_FILTER で、保存の前に上の絞り込み（詳細フィルタを含む）を選べる。「欄の名前=選択肢の表記」をカンマ区切り
+//   例: LINEUP_FILTER="会場=ホーム,曜日=土日祝開催" node scripts/export-team-lineups-image.mjs …
 import { createRequire } from "node:module";
 import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -64,6 +66,30 @@ if (players.length > 0) {
   }
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: TAB_LABELS[tab], exact: true }).click();
+}
+if (process.env.LINEUP_FILTER) {
+  const pairs = process.env.LINEUP_FILTER.split(",").map((kv) => kv.split("="));
+  const detail = page.locator(".team-lineups-panel button", { hasText: "詳細フィルタ" }).first();
+  if (await detail.count()) await detail.click();
+  for (const [label, optionText] of pairs) {
+    const ok = await page.evaluate(
+      ([label, optionText]) => {
+        const panel = document.querySelector(".team-lineups-panel");
+        const select = [...panel.querySelectorAll("select")].find((s) => s.closest("label,div")?.innerText.split("\n")[0].trim() === label);
+        const option = select && [...select.options].find((o) => o.text.trim() === optionText);
+        if (!select || !option) return false;
+        Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set.call(select, option.value);
+        select.dispatchEvent(new Event("change", { bubbles: true }));
+        return true;
+      },
+      [label, optionText],
+    );
+    if (!ok) {
+      console.error(`絞り込みを選べません: ${label}=${optionText}`);
+      process.exit(1);
+    }
+  }
+  await page.waitForTimeout(1500);
 }
 await page.getByRole("button", { name: "保存", exact: true }).click();
 const imageItem = page.getByRole("menuitem", { name: "画像", exact: true });

@@ -2460,6 +2460,8 @@ export function TeamDetailPage({ season }: { season: string }) {
   const [lineupOcGameType, setLineupOcGameType] = usePageState<SeasonGameTypeFilter>(pk("lineupOcGameType"), "both");
   const [lineupOcPeriod, setLineupOcPeriod] = usePageState<PeriodRangeValue>(pk("lineupOcPeriod"), "all");
   const [lineupOcDisplay, setLineupOcDisplay] = usePageState<SeasonDisplayMode>(pk("lineupOcDisplay"), "perGame");
+  // オンザコート別・よく使われるラインナップ・スタメンの全パターンの詳細フィルタ（選手スタッツタブと同じ項目。試合を絞ってから、今までどおり試合ごとの記録を足し直す）
+  const [lineupSituationalFilter, setLineupSituationalFilter] = usePageState<SituationalFilter>(pk("lineupSituationalFilter"), { range: { kind: "all" } });
   const { source: lineupPeriodSource, loading: lineupPeriodLoading } = useTeamPeriodSource(season, tab === "lineups", league);
   // 5人組ごとの数字を条件別に出す材料（出場区間ごとの数え上げ。全シーズン。372章で 2016-17〜2019-20 も）。ラインナップ検索と共有する
   const lineupStintsSupported = pbpSupported;
@@ -3137,6 +3139,8 @@ export function TeamDetailPage({ season }: { season: string }) {
   const [scheduleTeamPerspective, setScheduleTeamPerspective] = usePageState<TeamPerspective>(pk("scheduleTeamPerspective"), "own");
   const [scheduleGameType, setScheduleGameType] = usePageState<SeasonGameTypeFilter>(pk("scheduleGameType"), "both");
   const [schedulePeriod, setSchedulePeriod] = usePageState<PeriodRangeValue>(pk("schedulePeriod"), "all");
+  // 日程結果の詳細フィルタ（選手スタッツタブと同じ項目）。選んでいるときは、記録のある終わった試合だけを出す（開催予定・結果だけの試合は試合ログが無く、条件を判定できない）
+  const [scheduleSituationalFilter, setScheduleSituationalFilter] = usePageState<SituationalFilter>(pk("scheduleSituationalFilter"), { range: { kind: "all" } });
   const schedulePeriodOption = SEASON_PERIOD_OPTIONS.find((o) => o.value === schedulePeriod);
   const [scheduleBoxTab, setScheduleBoxTab] = usePageState<BoxscoreTabKey | "periods">(pk("scheduleBoxTab"), "traditional");
 
@@ -3780,6 +3784,8 @@ export function TeamDetailPage({ season }: { season: string }) {
   // ベンチ/スタメン得点・国籍区分別得点（Batch 1）。Misc/スコアリングタブのみ末尾に追加する
   const situationalTeamPointsColumns = situationalTeamBoxTab === "periods" ? [] : teamPointsExtraColumnsForTab(situationalTeamBoxTab);
 
+  // 詳細フィルタの「直近N試合」は日付の昇順が前提（filterGameLogs）。ラインナップ・日程結果で使う
+  const gameLogsByDate = [...(gameLogs ?? [])].sort((a, b) => a.date.localeCompare(b.date) || a.scheduleKey.localeCompare(b.scheduleKey));
   const playerNameById = new Map((players ?? []).map((p) => [p.playerId, p.name]));
   // よく使われるラインナップ: 使われた試合の平均で一定秒数以上、かつ使われた試合数がチームの試合数の一定割合以上（DESIGN.md 203章）。
   // 満たさない組み合わせは普段は隠し、「全パターンを表示」で開く。チームの試合数は、集計した試合の数（無い古いデータは試合ログの数）
@@ -3796,7 +3802,13 @@ export function TeamDetailPage({ season }: { season: string }) {
   // オンザコート別の合計は、チームのピリオド別の索引から、選んだ試合区分・区間で出す（256章の段階3）。索引が古い・読めないときは、
   // 今までのラインナップのファイルからの値（合算・試合全体・合計だけ）に戻す
   const lineupOcPeriodValue: ForeignPeriodValue = (SEASON_PERIOD_OPTIONS_NO_CLUTCH.some((o) => o.value === lineupOcPeriod) ? lineupOcPeriod : "all") as ForeignPeriodValue;
-  const lineupOcLogs = filterByGameType((gameLogs ?? []).filter((g) => g.min > 0), lineupOcGameType);
+  const lineupGameTypeLogs = filterByGameType(gameLogsByDate.filter((g) => g.min > 0), lineupOcGameType);
+  // 詳細フィルタは、出場区間・索引から条件で出せるとき（lineupOcFromIndex）だけ効かせる（古いデータの表は合算・試合全体のまま）
+  const lineupSituationalOn = !isDefaultFilter(lineupSituationalFilter);
+  const lineupSituationalLogs = lineupSituationalOn
+    ? filterGameLogs(lineupGameTypeLogs, { ...lineupSituationalFilter, includePlayoffs: true }, opponentRecords, divisionHistory, season, () => teamId ?? undefined, league)
+    : lineupGameTypeLogs;
+  const lineupOcLogs = lineupSituationalLogs;
   const lineupOcDetail =
     tab === "lineups" && lineupMaxForeign !== undefined && allLineups.length > 0 && lineupPeriodSource
       ? sumForeignDetail(lineupPeriodSource, lineupOcLogs, lineupOcPeriodValue)
@@ -3820,13 +3832,17 @@ export function TeamDetailPage({ season }: { season: string }) {
   const lineupTableGameType: SeasonGameTypeFilter = lineupCondActive ? lineupOcGameType : "both";
   const lineupTablePeriod: ForeignPeriodValue = lineupCondActive ? lineupOcPeriodValue : "all";
   const lineupGameTypeByKey = new Map((gameLogs ?? []).map((g) => [g.scheduleKey, g.gameType] as const));
+  // 詳細フィルタが効いているときは、絞った試合だけを出場区間から足す
+  const lineupSituationalKeys = lineupCondActive && lineupSituationalOn ? new Set(lineupSituationalLogs.map((g) => g.scheduleKey)) : null;
+  const lineupIncludeGame = (key: string) => {
+    if (lineupSituationalKeys) return lineupSituationalKeys.has(key);
+    const t = lineupGameTypeByKey.get(key);
+    return lineupTableGameType === "both" || (t !== undefined && t === lineupTableGameType);
+  };
   const stintLineups =
     lineupStints && gameLogs
       ? lineupsByCondition(lineupStints, {
-          includeGame: (key) => {
-            const t = lineupGameTypeByKey.get(key);
-            return lineupTableGameType === "both" || (t !== undefined && t === lineupTableGameType);
-          },
+          includeGame: lineupIncludeGame,
           periods: seasonPeriodOption(lineupTablePeriod).periods,
         })
       : null;
@@ -3838,17 +3854,14 @@ export function TeamDetailPage({ season }: { season: string }) {
   const tableEligibleLineups = stintLineups
     ? stintLineups.lineups.filter((l) => isFrequentLineup(l, lineupTablePeriod, stintLineups.teamGames))
     : eligibleLineups;
-  const lineupTableDefaultCondition = lineupTableGameType === "both" && lineupTablePeriod === "all";
+  const lineupTableDefaultCondition = lineupTableGameType === "both" && lineupTablePeriod === "all" && !lineupSituationalKeys;
   // 列の見出しは略称のまま（平均か合計かは、表のタイトルの下の行に書く）。合計／平均は、条件を選べない表（古いシーズン）でも選べる
   const lineupTableColumns: "total" | "perGame" = lineupCondActive && lineupOcDisplay === "perGame" ? "perGame" : "total";
   // スタメンの全パターン（試合種別・区間・表示は上の条件に連動。計算はラインナップ検索と同じ出場区間の材料）
   const startingLineupRows =
     lineupStints && gameLogs
       ? buildStartingLineups(lineupStints, {
-          includeGame: (key) => {
-            const t = lineupGameTypeByKey.get(key);
-            return lineupTableGameType === "both" || (t !== undefined && t === lineupTableGameType);
-          },
+          includeGame: lineupIncludeGame,
           periodValue: lineupTablePeriod,
           periods: seasonPeriodOption(lineupTablePeriod).periods,
         })
@@ -3890,10 +3903,25 @@ export function TeamDetailPage({ season }: { season: string }) {
   // 「日程結果」タブのレギュラー/プレーオフ/合算トグル用: scheduleKey→TeamGameLogの引き当て
   // （未消化・進行中の試合はTeamGameLogが存在しないため「合算」選択時以外は自然に除外される）
   const gameLogsByScheduleKey = new Map((gameLogs ?? []).map((g) => [g.scheduleKey, g]));
-  const scheduleGameTypeRows =
+  const scheduleGameTypeOnlyRows =
     scheduleGameType === "both"
       ? scheduleRows
       : scheduleRows.filter((row) => (gameLogsByScheduleKey.get(row.scheduleKey)?.gameType ?? row.gameType) === scheduleGameType);
+  const scheduleSituationalOn = !isDefaultFilter(scheduleSituationalFilter);
+  const scheduleSituationalKeys = scheduleSituationalOn
+    ? new Set(
+        filterGameLogs(
+          filterByGameType(gameLogsByDate.filter((g) => g.min > 0), scheduleGameType),
+          { ...scheduleSituationalFilter, includePlayoffs: true },
+          opponentRecords,
+          divisionHistory,
+          season,
+          () => teamId ?? undefined,
+          league,
+        ).map((g) => g.scheduleKey),
+      )
+    : null;
+  const scheduleGameTypeRows = scheduleSituationalKeys ? scheduleGameTypeOnlyRows.filter((row) => scheduleSituationalKeys.has(row.scheduleKey)) : scheduleGameTypeOnlyRows;
   // 延長（Periods 以外のカテゴリ）を選んだときは、延長のあった試合だけを出す（その試合数を添える）
   const scheduleOvertimeOnly = schedulePeriod === "ot" && scheduleBoxTab !== "periods";
   // クラッチタイムも、クラッチタイムになった試合だけを出す（値は試合の生データにクラッチタイムの行を足した写しから。shared/clutchGame.ts。設計書375章）
@@ -4206,12 +4234,23 @@ export function TeamDetailPage({ season }: { season: string }) {
         : periodLabels(playerStatsPeriodOption),
     ),
   };
+  const clearScheduleFilters = () => {
+    setScheduleTeamPerspective("own");
+    setScheduleGameType("both");
+    setSchedulePeriod("all");
+    setScheduleSituationalFilter({ range: { kind: "all" } });
+  };
   const scheduleTitle = {
     title: `${seasonLabel} 日程結果：${teamBoxCategoryLabel(scheduleBoxTab)}`,
     conditions:
       scheduleBoxTab === "periods"
-        ? composeLabels(gameTypeLabels(scheduleGameType, season))
-        : composeLabels(perspectiveLabels(scheduleTeamPerspective), gameTypeLabels(scheduleGameType, season), periodLabels(schedulePeriodOption)),
+        ? composeLabels(gameTypeLabels(scheduleGameType, season), situationalFilterLabels(scheduleSituationalFilter))
+        : composeLabels(
+            perspectiveLabels(scheduleTeamPerspective),
+            gameTypeLabels(scheduleGameType, season),
+            situationalFilterLabels(scheduleSituationalFilter),
+            periodLabels(schedulePeriodOption),
+          ),
   };
   const careerRangeLabel =
     careerData && careerData.length > 0 ? `${careerData[0]!.season}〜${careerData[careerData.length - 1]!.season}シーズン` : null;
@@ -4231,6 +4270,12 @@ export function TeamDetailPage({ season }: { season: string }) {
 
   const radarData = teams && teams.length > 1 ? buildRadarData(team, teams) : [];
 
+  const clearLineupFilters = () => {
+    setLineupOcGameType("both");
+    setLineupOcPeriod("all");
+    setLineupOcDisplay("perGame");
+    setLineupSituationalFilter({ range: { kind: "all" } });
+  };
   const lineupSaveName = [`${season}シーズン`, team.teamName];
   const lineupSaveChoices: ExportChoice[] = (
     [
@@ -4276,6 +4321,7 @@ export function TeamDetailPage({ season }: { season: string }) {
                     <ConditionTitle title={`${season}シーズン ${team.teamName}　オンザコート別`} exportScope={`${season}シーズン`} conditions={composeLabels(
                       lineupOcFromIndex ? displayModeLabels(lineupOcDisplay) : displayModeLabels("total"),
                       lineupOcFromIndex ? gameTypeLabels(lineupOcGameType, season) : gameTypeLabels("both", season),
+                      lineupOcFromIndex ? situationalFilterLabels(lineupSituationalFilter) : null,
                       lineupOcFromIndex ? periodLabels(seasonPeriodOption(lineupOcPeriodValue)) : null,
                     )} />
                   ) : (
@@ -4285,6 +4331,7 @@ export function TeamDetailPage({ season }: { season: string }) {
                     conditions={composeLabels(
                       lineupOcFromIndex ? displayModeLabels(lineupOcDisplay) : displayModeLabels("total"),
                       lineupOcFromIndex ? gameTypeLabels(lineupOcGameType, season) : gameTypeLabels("both", season),
+                      lineupOcFromIndex ? situationalFilterLabels(lineupSituationalFilter) : null,
                       lineupOcFromIndex ? periodLabels(seasonPeriodOption(lineupOcPeriodValue)) : null,
                     )}
                   />
@@ -4337,6 +4384,7 @@ export function TeamDetailPage({ season }: { season: string }) {
     const conditions = composeLabels(
       displayModeLabels(lineupTableColumns),
       gameTypeLabels(lineupTableGameType, season),
+      lineupSituationalKeys ? situationalFilterLabels(lineupSituationalFilter) : null,
       periodLabels(seasonPeriodOption(lineupTablePeriod)),
     );
     const patterns = startingLineupRows ? `${startingLineupRows.length}パターン` : null;
@@ -4395,6 +4443,7 @@ export function TeamDetailPage({ season }: { season: string }) {
                   conditions={[`${ocEligibleLineups.length}パターン（全${ocAllLineups.length}パターン中）`, ...composeLabels(
                   displayModeLabels(lineupTableColumns),
                   gameTypeLabels(lineupTableGameType, season),
+                  lineupSituationalKeys ? situationalFilterLabels(lineupSituationalFilter) : null,
                   periodLabels(seasonPeriodOption(lineupTablePeriod)),
                   `使われた試合の平均${formatBasisSeconds(lineupTableByCondition ? lineupMinAvgSeconds(lineupTablePeriod) : MIN_LINEUP_AVG_SECONDS)}秒以上`,
                   lineupTableByCondition && !lineupTableDefaultCondition
@@ -4411,6 +4460,7 @@ export function TeamDetailPage({ season }: { season: string }) {
                 conditions={composeLabels(
                   displayModeLabels(lineupTableColumns),
                   gameTypeLabels(lineupTableGameType, season),
+                  lineupSituationalKeys ? situationalFilterLabels(lineupSituationalFilter) : null,
                   periodLabels(seasonPeriodOption(lineupTablePeriod)),
                   `使われた試合の平均${formatBasisSeconds(lineupTableByCondition ? lineupMinAvgSeconds(lineupTablePeriod) : MIN_LINEUP_AVG_SECONDS)}秒以上`,
                   lineupTableByCondition && !lineupTableDefaultCondition
@@ -4859,8 +4909,8 @@ export function TeamDetailPage({ season }: { season: string }) {
         ) : (
           <div className="team-tab-panel">
             <FilterBar
-              simple
               stateKey={pk("scheduleFilter")}
+              onClearAll={clearScheduleFilters}
               axes={[
                 perspectiveAxis(scheduleTeamPerspective, setScheduleTeamPerspective, {
                   disabledReason: scheduleBoxTab === "periods" ? "ラインスコアは自チームと相手の得点を並べて出すため、視点は選べません。" : undefined,
@@ -4868,6 +4918,12 @@ export function TeamDetailPage({ season }: { season: string }) {
                 gameTypeAxis(scheduleGameType, setScheduleGameType, season, { defaultValue: "both" }),
                 periodAxis(schedulePeriod, setSchedulePeriod, SEASON_PERIOD_OPTIONS, {
                   disabledReason: scheduleBoxTab === "periods" ? `${CATEGORY_LABELS.periods}は区間ごとに出すため、Q別・前後半は選べません。` : undefined,
+                }),
+                ...situationalAxes(scheduleSituationalFilter, setScheduleSituationalFilter, {
+                  opponentWinRateSupported: !!opponentRecords,
+                  opponentLatestWinRateSupported: !!opponentRecords?.latestWinRates,
+                  ownTeamDivisionSupported: !!divisionHistory,
+                  opponentDivisions: opponentDivisionChoices(divisionHistory, season, league),
                 }),
               ]}
             />
@@ -4988,6 +5044,9 @@ export function TeamDetailPage({ season }: { season: string }) {
                 </table>
               </div>
             )}
+            {scheduleSituationalOn && scheduleFilteredRows.length > 0 && (
+              <p className="page-subtitle">詳細フィルタを選んでいるときは、記録のある終わった試合（{scheduleFilteredRows.length}試合）だけを出しています（開催予定の試合・結果だけの試合は出しません）。</p>
+            )}
             {scheduleOvertimeOnly && scheduleFilteredRows.length > 0 && (
               <p className="page-subtitle">延長のあった試合（{scheduleFilteredRows.length}試合）だけを出しています。値はすべての延長の合計です。</p>
             )}
@@ -4997,8 +5056,8 @@ export function TeamDetailPage({ season }: { season: string }) {
               label="日程結果"
               scope={
                 scheduleBoxTab === "periods"
-                  ? `上部のレギュラー/${postseasonLabel(season)}と連動します。`
-                  : `上部の自チーム/opp/+/-・レギュラー/${postseasonLabel(season)}・Q別/前後半と連動します。`
+                  ? `上部のレギュラー/${postseasonLabel(season)}・詳細フィルタと連動します。`
+                  : `上部の自チーム/opp/+/-・レギュラー/${postseasonLabel(season)}・Q別/前後半・詳細フィルタと連動します。`
               }
             />
           </div>
@@ -6235,8 +6294,8 @@ export function TeamDetailPage({ season }: { season: string }) {
               {lineupMaxForeign !== undefined && lineupPeriodLoading && !lineupOcSummary && <p className="loading">読み込み中...</p>}
               {lineupOcSummary && (
                 <FilterBar
-                  simple
                   stateKey={pk("lineupOcSummaryFilter")}
+                  onClearAll={clearLineupFilters}
                   axes={[
                     gameTypeAxis(lineupOcFromIndex ? lineupOcGameType : "both", setLineupOcGameType, season, { defaultValue: "both", disabledReason: lineupOcFromIndex ? undefined : LINEUP_OC_CONDITION_UNAVAILABLE }),
                     // 下の5人組の表（出場区間をピリオドで絞る）にも効くので、クラッチタイムは選べない（設計書375章）
@@ -6244,6 +6303,13 @@ export function TeamDetailPage({ season }: { season: string }) {
                       disabledReason: lineupOcFromIndex ? undefined : LINEUP_OC_CONDITION_UNAVAILABLE,
                     }),
                     { ...displayModeAxis(lineupOcFromIndex ? lineupOcDisplay : "total", setLineupOcDisplay, { disabledReason: lineupOcFromIndex ? undefined : LINEUP_OC_CONDITION_UNAVAILABLE }), defaultValue: "perGame" },
+                    ...situationalAxes(lineupSituationalFilter, setLineupSituationalFilter, {
+                      opponentWinRateSupported: !!opponentRecords,
+                      opponentLatestWinRateSupported: !!opponentRecords?.latestWinRates,
+                      ownTeamDivisionSupported: !!divisionHistory,
+                      opponentDivisions: opponentDivisionChoices(divisionHistory, season, league),
+                      disabledReason: lineupOcFromIndex ? undefined : LINEUP_OC_CONDITION_UNAVAILABLE,
+                    }),
                   ]}
                 />
               )}
