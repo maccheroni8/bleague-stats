@@ -2,7 +2,6 @@ import { seasonBoxColumnsWithFtrPpp } from "../lib/pppColumn";
 import { useTabSituationalFilter } from "../lib/tabSituationalFilter";
 import { PlayerSeasonTtsTable } from "../components/PlayerSeasonTtsTable";
 import { PLAYER_TTS_TAB_LABEL } from "../lib/playerTts";
-import { matchesOpponentStrength, opponentStrengthChoices } from "../lib/opponentStrength";
 import { useOpponentRecords } from "../lib/useOpponentRecords";
 import { SaveMenu } from "../components/SaveMenu";
 import { ExportImageButton, type ExportChoice } from "../components/ExportImageButton";
@@ -16,9 +15,9 @@ import { teamChipColor } from "../lib/teamChipColors";
 import { ExportScopeLine } from "../components/ConditionTitle";
 import { selectorRef, waitForSaveRender, waitForSaveSelector } from "../lib/saveWait";
 import { buildExportFilename } from "../lib/conditionLabels";
-import { foreignSituationalGroups } from "../lib/situationalRecords";
+import { playedMonths, playerSituationGroupDefs, recentPlayedKeys } from "../lib/playerSituationGroups";
 import { AiPlayerExportButton } from "../components/AiPlayerExportButton";
-import { DIVISION_LABELS, opponentDivisionChoices } from "../lib/divisionGroups";
+import { opponentDivisionChoices } from "../lib/divisionGroups";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { GLOSSARY_ANCHORS } from "../lib/glossaryAnchors";
 import { GlossaryNote } from "../components/GlossaryNote";
@@ -149,7 +148,6 @@ import {
 } from "../lib/playerSeasonBoxscore";
 import {
   buildBackToBackStatus,
-  backToBackGameLabels,
   buildGameTeamsByScheduleKey,
   buildRecordsBeforeGame,
   computeOpponentWinPctAvg,
@@ -157,18 +155,12 @@ import {
   computeSeasonHalfBoundary,
   filterGameLogs,
   isDefaultFilter,
-  matchesDivision,
-  matchesMonth,
-  matchesNewYearHalf,
   matchesShotChartGameFilters,
   resolveOwnTeam,
   type GameTeamInfo,
   type SeasonHalfBoundary,
   type ShotChartGameFilters,
   type SituationalFilter,
-  MARGIN_CONDITION_LABELS,
-  matchesMargin,
-  type MarginCondition,
 } from "../lib/situational";
 import { ConditionLine, ConditionTitle } from "../components/ConditionTitle";
 import { RuleChangeFootnote } from "../components/RuleChangeFootnote";
@@ -185,7 +177,6 @@ import {
   situationalFilterLabels,
   SEASON_TOTAL_ONLY_LABELS,
 } from "../lib/conditionLabels";
-import { isWeekdayGame } from "../lib/japaneseHolidays";
 import { splitClassificationSeason } from "../lib/classificationFilter";
 import { registrationLabel } from "../lib/registrationLabel";
 import { loadSeasonRegistrations } from "../lib/registrationScope";
@@ -2263,120 +2254,17 @@ export function PlayerDetailPage({ season }: { season: string }) {
     }));
   };
 
-  const situationalStatsMonthsWithData = new Set(
-    situationalStatsScopedLogs.filter((g) => g.min > 0).map((g) => Number(g.date.slice(5, 7))),
-  );
-
-  const situationalStatsPlayedLogs = situationalStatsScopedLogs.filter((g) => g.min > 0);
-  const situationalStatsRecentKeys = new Map(
-    [5, 10].map((n) => [n, new Set(situationalStatsPlayedLogs.slice(-n).map((g) => g.scheduleKey))] as const),
-  );
-
-  const situationalStatsGroupDefs: SituationalStatsGroupDef[] = [
-    {
-      key: "result",
-      label: "勝敗",
-      rows: [
-        { key: "win", label: "勝った試合", predicate: (g) => g.win },
-        { key: "loss", label: "負けた試合", predicate: (g) => !g.win },
-      ],
-    },
-    // 試合中の最大リード・最大ビハインド（延長戦を含む。DESIGN.md 150章）。同じ試合が複数の行に入ることがある
-    {
-      key: "inGameMargin",
-      label: "試合中の点差",
-      rows: (Object.keys(MARGIN_CONDITION_LABELS) as MarginCondition[]).map((c) => ({
-        key: c,
-        label: MARGIN_CONDITION_LABELS[c],
-        predicate: (g) => matchesMargin(g, c),
-      })),
-    },
-    {
-      key: "recent",
-      label: "直近試合",
-      rows: [5, 10].map((n) => ({
-        key: `recent${n}`,
-        label: `直近${n}試合`,
-        predicate: (g: PlayerGameLog) => situationalStatsRecentKeys.get(n)?.has(g.scheduleKey) ?? false,
-      })),
-    },
-    {
-      key: "venue",
-      label: "会場",
-      rows: [
-        { key: "home", label: "ホーム", predicate: (g) => g.isHome },
-        { key: "away", label: "アウェイ", predicate: (g) => !g.isHome },
-      ],
-    },
-    {
-      key: "division",
-      label: "地区",
-      // そのシーズン・リーグにある地区だけ（東西・東中西・B.ONE の北→東→中→西→南。DESIGN.md 314章）
-      rows: opponentDivisionChoices(divisionHistory, situationalStatsSeason, league).map((d) => ({
-        key: d,
-        label: `対${DIVISION_LABELS[d]}`,
-        predicate: (g) => matchesDivision(g, d, divisionHistory, situationalStatsSeason, league),
-      })),
-    },
-    {
-      key: "weekday",
-      label: "曜日",
-      rows: [
-        { key: "weekday", label: "平日開催", predicate: (g) => isWeekdayGame(g.date) },
-        { key: "holiday", label: "休日開催", predicate: (g) => !isWeekdayGame(g.date) },
-      ],
-    },
-    {
-      key: "timing",
-      label: "時期",
-      rows: [
-        { key: "before", label: "年明け前", predicate: (g) => matchesNewYearHalf(g, "before") },
-        { key: "after", label: "年明け後", predicate: (g) => matchesNewYearHalf(g, "after") },
-      ],
-    },
-    {
-      key: "month",
-      label: "月別",
-      rows: Array.from({ length: 12 }, (_, i) => ((i + 8) % 12) + 1)
-        .filter((m) => situationalStatsMonthsWithData.has(m))
-        .map((m) => ({ key: `m${m}`, label: `${m}月`, predicate: (g) => matchesMonth(g, m) })),
-    },
-    {
-      // 対戦相手の強さ（設計書450章）: 試合時点の勝率と最新勝率を、同じ区切りを隣り合わせに並べる（チームのシチュエーション別と同じ）。
-      // 行のキーは試合時点の勝率が前のまま（under50 など）、最新勝率は「latest_」を付ける
-      key: "opponentStrength",
-      label: "対戦相手の強さ",
-      rows: situationalStatsOpponentRecords
-        ? opponentStrengthChoices()
-            .filter((c) => c.basis === "atGame" || !!situationalStatsOpponentRecords.latestWinRates)
-            .map(({ tier, basis, label }) => ({
-              key: basis === "atGame" ? tier : `latest_${tier}`,
-              label,
-              predicate: (g: PlayerGameLog) => matchesOpponentStrength(g, tier, basis, { atGame: situationalStatsOpponentRecords }),
-            }))
-        : [],
-    },
-    {
-      key: "backToBack",
-      label: "連戦",
-      // 連戦GAME1/GAME2はチーム単位の判定（buildBackToBackStatus）のため、シーズン内移籍選手は
-      // その試合ごとの所属チーム（動的導出）で引く（固定の1チームだと移籍前後のどちらかが
-      // 常に不一致になってしまうため）
-      rows:
-        situationalStatsBackToBack
-          ? backToBackGameLabels(situationalStatsBackToBack).map((status) => ({
-              key: status,
-              label: status,
-              predicate: (g: PlayerGameLog) =>
-                situationalStatsBackToBack
-                  .get(g.scheduleKey)
-                  ?.get(situationalStatsOwnTeamByScheduleKey.get(g.scheduleKey)?.teamId ?? "") === status,
-            }))
-          : [],
-    },
-    // 外国籍の人数（3つの数え方×自チーム・相手。チーム詳細・条件別順位表と同じ判定。設計書392章）
-    ...foreignSituationalGroups<PlayerGameLog>(["own", "opp"]),
-  ];
+  // 場面の一覧はチーム詳細の選手スタッツタブと共通（設計書518章）
+  const situationalStatsGroupDefs: SituationalStatsGroupDef[] = playerSituationGroupDefs({
+    season: situationalStatsSeason,
+    league,
+    divisionHistory,
+    opponentRecords: situationalStatsOpponentRecords,
+    backToBack: situationalStatsBackToBack,
+    monthsWithData: playedMonths(situationalStatsScopedLogs),
+    recentKeys: recentPlayedKeys(situationalStatsScopedLogs),
+    ownTeamOf: (key) => situationalStatsOwnTeamByScheduleKey.get(key)?.teamId,
+  });
 
   // シューティングタブ選択時のみ、グループ横断で各行のショット内訳（breakdown）を組み立てる。
   // 列（シュートタイプ×2P/3P×M/A/%）はグループ横断の全行に出現するシュートタイプの和集合から作る

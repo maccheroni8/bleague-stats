@@ -157,6 +157,7 @@ import { ConditionLine, ConditionTitle } from "../components/ConditionTitle";
 import { ExportImageButton, type ExportChoice } from "../components/ExportImageButton";
 import { ExportTarget } from "../components/ExportTarget";
 import { waitForSaveRender } from "../lib/saveWait";
+import { findSituationRow, playedMonths, playerSituationGroupDefs, recentPlayedKeys, situationText, situationValue } from "../lib/playerSituationGroups";
 import { perspectiveFilePart, perspectiveTitleSuffix, type TitlePerspective } from "../lib/titlePerspective";
 import { RuleChangeFootnote } from "../components/RuleChangeFootnote";
 import { OnCourtShareNote } from "../components/OnCourtShareNote";
@@ -3119,6 +3120,9 @@ export function TeamDetailPage({ season }: { season: string }) {
   const [situationalRecordRawExpanded, setSituationalRecordRawExpanded] = usePageState(pk("situationalRecordRawExpanded"), false);
   // 保存（DESIGN.md 463章）: タブごとに1つの保存の窓で、表・グラフをチェックで選ぶ
   const situationalSaveRef = useRef<HTMLDivElement>(null);
+  const playerStatsSaveRef = useRef<HTMLDivElement>(null);
+  const playerStatsSaveOriginal = useRef<SeasonBoxTabKey | "shooting" | "onoff" | null>(null);
+  const playerStatsSaveFilename = useRef("");
   const situationalSaveOriginal = useRef<string | null>(null);
   const situationalSaveFilename = useRef("");
   const overviewPieRef = useRef<HTMLDivElement>(null);
@@ -3344,6 +3348,26 @@ export function TeamDetailPage({ season }: { season: string }) {
   // プレーオフ/合算は既存のplayerStatsGameType（3値トグル）に一本化するため、
   // filterGameLogsへは常にincludePlayoffs: trueを渡す（比較タブ・43章と同じパターン）
   const [playerStatsFilter, setPlayerStatsFilter] = usePageState<SituationalFilter>(pk("playerStatsFilter"), { range: { kind: "all" } });
+  // シチュエーション（個人詳細の「シチュエーション別成績」と同じ場面。「グループ:行」、"" は選ばない。設計書518章）。
+  // 選ぶと、その場面の試合だけで選手全員の値を出す（試合区分 → 詳細フィルタ → 場面の順に絞る）
+  const [playerStatsSituation, setPlayerStatsSituation] = usePageState<string>(pk("playerStatsSituation"), "");
+  const playerStatsBackToBack = useMemo(() => (summaries ? buildBackToBackStatus(summaries) : undefined), [summaries]);
+  // 選択欄の一覧（月はチームの試合がある月。直近N試合・連戦の所属チームは選手ごとに下で決め直す）
+  const playerStatsSituationGroups = useMemo(
+    () =>
+      playerSituationGroupDefs({
+        season,
+        league,
+        divisionHistory,
+        opponentRecords,
+        backToBack: playerStatsBackToBack,
+        monthsWithData: new Set((gameLogs ?? []).map((g) => Number(g.date.slice(5, 7)))),
+        recentKeys: new Map(),
+        ownTeamOf: () => teamId,
+      }).filter((g) => g.rows.length > 0),
+    [season, league, divisionHistory, opponentRecords, playerStatsBackToBack, gameLogs, teamId],
+  );
+  const playerStatsSituationFound = findSituationRow(playerStatsSituationGroups, playerStatsSituation);
   const playerStatsPeriodOption = SEASON_PERIOD_OPTIONS.find((o) => o.value === playerStatsPeriod);
   // 区間（Q別・前後半）は、試合の生データではなく選手のピリオド別の索引から出す（個人詳細・ランキングの同じ区間と同じ値。DESIGN.md 273章）。
   // シューティングは区間の対象外なので、そのタブでは試合全体の行を使う
@@ -3424,8 +3448,24 @@ export function TeamDetailPage({ season }: { season: string }) {
         (g) => c.ownTeamByScheduleKey.get(g.scheduleKey)?.teamId,
         league,
       );
+      // 場面: 個人詳細と同じ一覧・判定を、この選手の試合で作り直して当てる（直近N試合はこの選手の出場した試合の最後のN試合）
+      let matchedLogs = situationalFilteredLogs;
+      if (playerStatsSituationFound) {
+        const defs = playerSituationGroupDefs({
+          season,
+          league,
+          divisionHistory,
+          opponentRecords,
+          backToBack: playerStatsBackToBack,
+          monthsWithData: playedMonths(situationalFilteredLogs),
+          recentKeys: recentPlayedKeys(situationalFilteredLogs),
+          ownTeamOf: (key) => c.ownTeamByScheduleKey.get(key)?.teamId,
+        });
+        const row = findSituationRow(defs, playerStatsSituation)?.row;
+        matchedLogs = row ? situationalFilteredLogs.filter(row.predicate) : [];
+      }
       const scheduleKeys = new Set(
-        situationalFilteredLogs
+        matchedLogs
           .filter((g) => g.min > 0 && c.ownTeamByScheduleKey.get(g.scheduleKey)?.teamId === teamId)
           .map((g) => g.scheduleKey),
       );
@@ -3433,7 +3473,7 @@ export function TeamDetailPage({ season }: { season: string }) {
       const teamTotals = sumTeamGameLogsFor(gameLogs, scheduleKeys);
       const splitRows = buildTeamSplitRowsFromPeriodSource(
         c.playerId,
-        situationalFilteredLogs,
+        matchedLogs,
         c.ownTeamByScheduleKey,
         new Map([[teamId, teamTotals]]),
         playerStatsDisplayMode,
@@ -3471,6 +3511,9 @@ export function TeamDetailPage({ season }: { season: string }) {
     playerStatsPeriodSources,
     playerStatsBoxTab,
     league,
+    playerStatsSituation,
+    playerStatsSituationFound,
+    playerStatsBackToBack,
   ]);
 
   // 「スタメン平均」見出しに追記する、当該シーズン（レギュラーシーズンのみ、avgHeightCm等と
@@ -4207,6 +4250,20 @@ export function TeamDetailPage({ season }: { season: string }) {
     periodAxis(playerStatsPeriod, setPlayerStatsPeriod, SEASON_PERIOD_OPTIONS, {
       disabledReason: playerStatsShooting ? `${CATEGORY_LABELS.shooting}はQ別/前後半の対象外です。` : undefined,
     }),
+    {
+      kind: "select",
+      id: "situation",
+      label: "シチュエーション",
+      tier: "primary",
+      value: playerStatsSituationFound ? playerStatsSituation : "",
+      defaultValue: "",
+      onChange: setPlayerStatsSituation,
+      chipValue: playerStatsSituationFound ? situationText(playerStatsSituationFound.group, playerStatsSituationFound.row) : undefined,
+      options: [
+        { value: "", label: "指定なし" },
+        ...playerStatsSituationGroups.flatMap((g) => g.rows.map((r) => ({ value: situationValue(g.key, r.key), label: r.label, group: g.label }))),
+      ],
+    },
     ...situationalAxes(playerStatsFilter, setPlayerStatsFilter, {
       opponentWinRateSupported: !!opponentRecords,
       opponentLatestWinRateSupported: !!opponentRecords?.latestWinRates,
@@ -4219,6 +4276,7 @@ export function TeamDetailPage({ season }: { season: string }) {
     setPlayerStatsDisplayMode("perGame");
     setPlayerStatsPeriod("all");
     setPlayerStatsFilter({ range: { kind: "all" } });
+    setPlayerStatsSituation("");
   };
   const teamShotChartConditions = composeLabels(
     seasonLabel,
@@ -4231,6 +4289,7 @@ export function TeamDetailPage({ season }: { season: string }) {
   const playerStatsTitle = {
     title: `${seasonLabel} 選手スタッツ：${teamBoxCategoryLabel(playerStatsBoxTab)}`,
     conditions: composeLabels(
+      playerStatsSituationFound ? situationText(playerStatsSituationFound.group, playerStatsSituationFound.row) : null,
       displayModeLabels(playerStatsDisplayMode),
       gameTypeLabels(playerStatsGameType, season),
       situationalFilterLabels(playerStatsFilter),
@@ -4239,6 +4298,39 @@ export function TeamDetailPage({ season }: { season: string }) {
         : periodLabels(playerStatsPeriodOption),
     ),
   };
+  // 選手スタッツの保存（タブをチェックで選ぶ。シチュエーション別成績の保存と同じ形。設計書518章）
+  const playerStatsExportTitle = `${season}シーズン ${team.teamName}　選手スタッツ：${teamBoxCategoryLabel(playerStatsBoxTab)}`;
+  playerStatsSaveFilename.current = buildExportFilename([
+    `${season}シーズン`,
+    team.teamName,
+    "選手スタッツ",
+    `${teamBoxCategoryLabel(playerStatsBoxTab)}タブ`,
+    ...playerStatsTitle.conditions,
+  ]);
+  const playerStatsSaveKeys: (SeasonBoxTabKey | "shooting" | "onoff")[] = [...SEASON_BOX_TABS.map((t) => t.key), "shooting", "onoff"];
+  const playerStatsSaveChoices: ExportChoice[] = playerStatsSaveKeys.map((key) => ({
+    key,
+    label: teamBoxCategoryLabel(key),
+    targetRef: playerStatsSaveRef,
+    filename: "",
+    baseDate: { kind: "season", season, gameType: playerStatsGameType },
+    filenameOf: () => playerStatsSaveFilename.current,
+    activate: async () => {
+      if (playerStatsSaveOriginal.current === null) playerStatsSaveOriginal.current = playerStatsBoxTab;
+      setPlayerStatsBoxTab(key);
+      await waitForSaveRender(() => playerStatsSaveRef.current, key);
+    },
+  }));
+  const restorePlayerStatsTab = () => {
+    if (playerStatsSaveOriginal.current !== null) setPlayerStatsBoxTab(playerStatsSaveOriginal.current);
+    playerStatsSaveOriginal.current = null;
+  };
+  const playerStatsSaveReason =
+    playerStatsCandidatesLoading || !playerStatsRows || playerStatsPeriodLoading
+      ? "記録を読み込み中です。"
+      : playerStatsRows.length === 0
+        ? "保存できる表がありません。"
+        : undefined;
   const clearScheduleFilters = () => {
     setScheduleTeamPerspective("own");
     setScheduleGameType("both");
@@ -6148,6 +6240,14 @@ export function TeamDetailPage({ season }: { season: string }) {
           ) : (
             <>
               <FilterBar axes={playerStatsFilterAxes} stateKey={pk("playerStatsFilter")} onClearAll={clearPlayerStatsFilters} />
+              <ExportImageButton
+                multi
+                choicesLabel="保存するタブ"
+                choices={playerStatsSaveChoices}
+                defaultChoiceKey={playerStatsBoxTab}
+                restoreAfterSave={restorePlayerStatsTab}
+                disabledReason={playerStatsSaveReason}
+              />
               {playerStatsPeriodLoading && <p className="loading">この期間の再集計中...</p>}
               {playerStatsPeriodFailed.length > 0 && (
                 <p className="empty-message">
@@ -6161,7 +6261,9 @@ export function TeamDetailPage({ season }: { season: string }) {
                 <p className="loading">読み込み中...</p>
               ) : (
                 <>
-                <ConditionTitle title={playerStatsTitle.title} conditions={playerStatsTitle.conditions} />
+                <ExportTarget ref={playerStatsSaveRef} className="export-target-standings" baseDate={{ kind: "season", season, gameType: playerStatsGameType }}>
+                <div data-save-key={playerStatsBoxTab}>
+                <ConditionTitle title={playerStatsTitle.title} exportTitle={playerStatsExportTitle} exportScope={`${season}シーズン`} conditions={playerStatsTitle.conditions} />
                 <TeamPlayerStatsTable
                   rows={playerStatsRows}
                   pageTeamId={teamId ?? ""}
@@ -6179,6 +6281,15 @@ export function TeamDetailPage({ season }: { season: string }) {
                   foulSplit={foulSplit}
                   season={season}
                 />
+                {playerStatsSituationFound && (
+                  <p className="page-subtitle">
+                    {playerStatsSituationFound.group.key === "recent"
+                      ? "直近の試合は、選手ごとに、試合区分と詳細フィルタで絞った試合のうち本人が出場した最後の試合で数えています（個人詳細のシチュエーション別成績と同じ数え方）。"
+                      : "シチュエーションは、個人詳細のシチュエーション別成績と同じ場面・同じ数え方です。その場面に出場した試合が無い選手は出しません。"}
+                  </p>
+                )}
+                </div>
+                </ExportTarget>
                 {playerStatsRows.length > 0 && playerStatsPeriod2 === "ot" && <p className="page-subtitle">{OVERTIME_GAMES_NOTE}</p>}
                 {playerStatsRows.length > 0 &&
                   playerStatsPeriod2 !== "all" &&
@@ -6950,7 +7061,7 @@ function TeamPlayerStatsTable({
         <p className="empty-message">{emptyMessage ?? "選手スタッツがありません"}</p>
       ) : (
         <>
-          <div className="tab-bar">
+          <div className="tab-bar export-hide">
             {SEASON_BOX_TABS.map((t) => (
               <button key={t.key} className={`tab-button${tab === t.key ? " active" : ""}`} onClick={() => setTab(t.key)} type="button">
                 {t.label}
