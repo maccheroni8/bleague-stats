@@ -1,4 +1,5 @@
 import { useMemo, useRef, type ReactNode } from "react";
+import type { TabSituationalFilter } from "../lib/tabSituationalFilter";
 import { ConditionTitle } from "./ConditionTitle";
 import { ExportTarget } from "./ExportTarget";
 import { TeamChip } from "./TeamChip";
@@ -45,6 +46,7 @@ export function PlayerPlayedSplit({
   league,
   logs: logsProp,
   loading,
+  situational,
 }: {
   playerId: string;
   playerName: string;
@@ -53,6 +55,8 @@ export function PlayerPlayedSplit({
   /** ページで選んでいるシーズンの本人の試合ログ（試合種別で絞る前。出場時間0の行を含む）。無ければ読み込み中 */
   logs: PlayerGameLog[] | undefined;
   loading: boolean;
+  /** 詳細フィルタ（比較タブと同じ軸。DESIGN.md 517章）。チームの試合ごとに判定する（出場しなかった試合も同じ条件で絞る） */
+  situational: TabSituationalFilter;
 }) {
   // 選んだシーズンに本人の試合ログが無いとき（読み込みは終わっている）は空として扱う
   const logs = logsProp ?? (loading ? undefined : NO_LOGS);
@@ -89,8 +93,15 @@ export function PlayerPlayedSplit({
 
   const ready = !loading && !!logs && !teamLoading && !!teamInfo;
   const blocks = useMemo<PlayedSplitBlock[]>(
-    () => (ready && logs && teamInfo ? buildPlayedSplit({ logs, gameType, ownTeamOf: teamInfo.ownTeamOf, teamLogsByTeamId: teamInfo.teamLogsByTeamId }) : []),
-    [ready, logs, teamInfo, gameType],
+    () => (ready && logs && teamInfo ? buildPlayedSplit({
+            logs,
+            gameType,
+            ownTeamOf: teamInfo.ownTeamOf,
+            teamLogsByTeamId: teamInfo.teamLogsByTeamId,
+            gameFilter: situational.active ? (teamId, teamLogs) => situational.apply(teamLogs, () => teamId) : undefined,
+          })
+        : []),
+    [ready, logs, teamInfo, gameType, situational],
   );
 
   const foulSplit = foulColumnsSplit([season]);
@@ -112,6 +123,7 @@ export function PlayerPlayedSplit({
     gameTypeLabels(gameType, season),
     perspectiveLabels(perspective),
     !ignoresDisplayMode && displayModeLabels(displayMode),
+    situational.labels,
   );
   const axes = [
     gameTypeAxis(gameType, setGameType, season),
@@ -119,7 +131,14 @@ export function PlayerPlayedSplit({
     displayModeAxis(displayMode, setDisplayMode, {
       disabledReason: ignoresDisplayMode ? `${categoryLabel}は割合の表で、平均/合計は連動しません。` : undefined,
     }),
+    ...situational.axes,
   ];
+  const clearAll = () => {
+    setGameType("regular");
+    setPerspective("own");
+    setDisplayMode("perGame");
+    situational.clear();
+  };
 
   let body: ReactNode;
   let exportShown = false;
@@ -149,7 +168,7 @@ export function PlayerPlayedSplit({
   return (
     <div className="player-tab-panel">
       {!exportShown && <ConditionTitle section title={heading} conditions={conditions} exportScope={`${season}シーズン`} />}
-      <FilterBar simple stateKey={`player:${playerId}:playedFilter`} axes={axes} />
+      <FilterBar stateKey={`player:${playerId}:playedFilter`} axes={axes} onClearAll={clearAll} />
       <div className="tab-bar">
         {CATEGORY_KEYS.map((k) => (
           <button key={k} className={`tab-button${category === k ? " active" : ""}`} onClick={() => setCategory(k)} type="button">

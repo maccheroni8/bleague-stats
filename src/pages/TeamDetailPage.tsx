@@ -1,4 +1,5 @@
 import { seasonBoxColumnsWithFtrPpp } from "../lib/pppColumn";
+import { useTabSituationalFilter } from "../lib/tabSituationalFilter";
 import { eff as effFormulaOf } from "../../shared/formulas";
 import { SaveMenu } from "../components/SaveMenu";
 import { AiExportButton } from "../components/AiExportButton";
@@ -2412,6 +2413,10 @@ export function TeamDetailPage({ season }: { season: string }) {
   // シチュエーション別フィルタの「対勝率別」用（対戦相手のその試合時点までの勝率が必要）
   // 最新勝率（teams.json）も添える（設計書450章。絞り込みとシチュエーション別成績で両方の条件を選べるように）
   const opponentRecords = useMemo(() => (summaries ? buildOpponentRecords(summaries, teams) : undefined), [summaries, teams]);
+  // 対戦相手別・Q別タブの詳細フィルタ（選手スタッツタブと同じ軸。試合を絞ってから今の集計に渡す。DESIGN.md 517章）
+  const tabFilterCtx = { season, league, opponentRecords, divisionHistory, opponentDivisions: opponentDivisionChoices(divisionHistory, season, league) };
+  const opponentSplitSituational = useTabSituationalFilter(pk("opponentSplitSituationalFilter"), tabFilterCtx);
+  const quarterSituational = useTabSituationalFilter(pk("quarterSituationalFilter"), tabFilterCtx);
 
   // 「ショットチャート」専用の詳細フィルタ（試合種別・Q別/前後半とともに、シチュエーション別成績とは独立して持つ）
   const [teamShotChartFilter, setTeamShotChartFilter] = usePageState<SituationalFilter>(pk("teamShotChartFilter"), { range: { kind: "all" } });
@@ -5081,6 +5086,7 @@ export function TeamDetailPage({ season }: { season: string }) {
           yahooSupported={yahooPbpSupported}
           yahooReady={teamYahooPbpDone && !teamYahooPbpLoading}
           resultOnlyGames={schedule?.resultOnlyGames}
+          situational={opponentSplitSituational}
           onSelectOpponent={(opponentTeamId) => {
             setHeadToHeadOpponent(opponentTeamId);
             setTab("headToHead");
@@ -6124,6 +6130,7 @@ export function TeamDetailPage({ season }: { season: string }) {
           onCategoryChange={setQuarterCategory}
           perspective={quarterPerspective}
           onPerspectiveChange={setQuarterPerspective}
+          situational={quarterSituational}
           columns={teamSeasonBoxColumns(
             quarterCategory === "advanced" || quarterCategory === "misc" || quarterCategory === "scoring" ? quarterCategory : "traditional",
             foulColumnsSplit([season]),

@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from "react";
+import type { TabSituationalFilter } from "../lib/tabSituationalFilter";
 import { TeamRankScope, TeamRankText, rankTierClass, type TeamCellRank } from "./TeamRankScope";
 import { ConditionTitle } from "./ConditionTitle";
 import { ExportImageButton, type ExportChoice } from "./ExportImageButton";
@@ -58,6 +59,7 @@ export function TeamQuarterTab({
   onPerspectiveChange,
   columns,
   enabled,
+  situational,
 }: {
   teamId: string;
   teamName: string;
@@ -78,17 +80,27 @@ export function TeamQuarterTab({
   columns: { key: string; label: string }[];
   /** このタブが開いているときだけ索引を読む */
   enabled: boolean;
+  /** 詳細フィルタ（選手スタッツタブと同じ軸。DESIGN.md 517章）。上下の表の両方に効く */
+  situational: TabSituationalFilter;
 }) {
   const { source, loading: sourceLoading, retry } = useTeamPeriodSource(season, enabled, league);
-  const scopedLogs = useMemo(() => filterByGameType(logs ?? [], gameType), [logs, gameType]);
+  const scopedLogs = useMemo(() => situational.apply(filterByGameType(logs ?? [], gameType), () => teamId), [logs, gameType, situational, teamId]);
   const rows = useMemo(() => buildQuarterRows(season, source, sourceLoading, scopedLogs), [season, source, sourceLoading, scopedLogs]);
   const foulSplit = foulColumnsSplit([season]);
   const formatters = useMemo(() => seasonPeriodFormatters(displayMode, perspective, foulSplit), [displayMode, perspective, foulSplit]);
 
-  const conditions = composeLabels(gameTypeLabels(gameType, season), displayModeLabels(displayMode));
-  const axes = [gameTypeAxis(gameType, onGameTypeChange, season), displayModeAxis(displayMode, onDisplayModeChange)];
+  const conditions = composeLabels(gameTypeLabels(gameType, season), displayModeLabels(displayMode), situational.labels);
+  const axes = [gameTypeAxis(gameType, onGameTypeChange, season), displayModeAxis(displayMode, onDisplayModeChange), ...situational.axes];
+  const clearAll = () => {
+    onGameTypeChange("regular");
+    onDisplayModeChange("perGame");
+    situational.clear();
+  };
   // 数字の下の順位と、上位3位・下位3位の色（その区間・試合区分・平均／合計での、リーグの全チームの中の順位。DESIGN.md 406章）
   const [showRank, setShowRank] = useState(true);
+  // ランキングは「詳細フィルタ → 試合区分」の順に絞るので、直近N試合とレギュラー／ポストシーズンを一緒に選ぶと対象の試合が変わる。そのときは順位を出さない
+  const rankBlocked = situational.filter.range.kind === "recent" && gameType !== "both";
+  const rankOn = showRank && !rankBlocked;
   const categoryLabel = BOXSCORE_TABS.find((t) => t.key === category)?.label ?? "";
 
   // 保存（DESIGN.md 463章）: 「Q別得失点」と「スタッツ」（カテゴリごと）を別々に、チェックで選ぶ。1項目1枚。タイトルに表の名前、サブタイトルに条件、ファイル名にも表の名前
@@ -181,7 +193,7 @@ export function TeamQuarterTab({
                   {rows.map((r) => {
                     const cells = quarterScoreCells(r, displayMode);
                     return (
-                      <TeamRankScope key={r.value} season={season} league={league} teamId={teamId} categories={["traditional", "advanced"]} mode={displayMode} perspective="own" period={r.value} gameType={gameType} enabled={showRank && r.status === "ready"}>
+                      <TeamRankScope key={r.value} season={season} league={league} teamId={teamId} categories={["traditional", "advanced"]} mode={displayMode} perspective="own" period={r.value} gameType={gameType} filter={situational.filter} enabled={rankOn && r.status === "ready"}>
                         {(rankOf) => (
                           <tr>
                             <td className="align-left">{r.label}</td>
@@ -241,7 +253,7 @@ export function TeamQuarterTab({
                   {rows.map((r) => {
                     const ready = r.status === "ready";
                     return (
-                      <TeamRankScope key={r.value} season={season} league={league} teamId={teamId} categories={category === "scoring" ? ["scoring", "misc"] : [category]} mode={displayMode} perspective={perspective} period={r.value} gameType={gameType} enabled={showRank && ready}>
+                      <TeamRankScope key={r.value} season={season} league={league} teamId={teamId} categories={category === "scoring" ? ["scoring", "misc"] : [category]} mode={displayMode} perspective={perspective} period={r.value} gameType={gameType} filter={situational.filter} enabled={rankOn && ready}>
                         {(rankOf) => (
                           <tr>
                             <td className="align-left">{r.label}</td>
@@ -267,6 +279,9 @@ export function TeamQuarterTab({
             </div>
             {category === "misc" && <RuleChangeFootnote seasons={[season]} />}
             <p className="page-subtitle">{overtimeNote}</p>
+            {showRank && rankBlocked && (
+              <p className="page-subtitle export-hide">直近の試合数と試合区分（レギュラー／ポストシーズン）を一緒に選んでいるときは、リーグ内の順位を出しません（ランキングとは試合の数え方の順が違うため）。</p>
+            )}
             {periodNotes}
           </div>
         </ExportTarget>
@@ -276,7 +291,7 @@ export function TeamQuarterTab({
 
   return (
     <div className="team-tab-panel">
-      <FilterBar simple stateKey={`team:${teamId}:quarterFilter`} axes={axes} />
+      <FilterBar stateKey={`team:${teamId}:quarterFilter`} axes={axes} onClearAll={clearAll} />
       {body}
     </div>
   );

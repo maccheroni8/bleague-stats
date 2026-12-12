@@ -1,4 +1,5 @@
 import { useMemo, type ReactNode } from "react";
+import type { TabSituationalFilter } from "../lib/tabSituationalFilter";
 import { SeasonLink as RouterLink } from "./SeasonLink";
 import { TeamChip } from "./TeamChip";
 import { ConditionTitle } from "./ConditionTitle";
@@ -47,6 +48,7 @@ export function PlayerQuarterTab({
   displayMode,
   onDisplayModeChange,
   playerName,
+  situational,
 }: {
   /** 保存画像の見出し（「選手名　Q別」）に入れる名前 */
   playerName?: string;
@@ -64,6 +66,8 @@ export function PlayerQuarterTab({
   onGameTypeChange: (v: SeasonGameTypeFilter) => void;
   displayMode: SeasonDisplayMode;
   onDisplayModeChange: (v: SeasonDisplayMode) => void;
+  /** 詳細フィルタ（比較タブと同じ軸。DESIGN.md 517章） */
+  situational: TabSituationalFilter;
 }) {
   const seasons = useMemo(() => [season], [season]);
   const periodSources = useSeasonPeriodSources(seasons, true, league);
@@ -81,8 +85,13 @@ export function PlayerQuarterTab({
   const foulSplit = foulColumnsSplit([season]);
   const columns = useMemo(() => seasonBoxColumnsWithFtrPpp(category, foulSplit), [category, foulSplit]);
   const categoryLabel = CATEGORY_LABELS[category];
-  const conditions = composeLabels(gameTypeLabels(gameType, season), displayModeLabels(displayMode));
-  const axes = [gameTypeAxis(gameType, onGameTypeChange, season), displayModeAxis(displayMode, onDisplayModeChange)];
+  const conditions = composeLabels(gameTypeLabels(gameType, season), displayModeLabels(displayMode), situational.labels);
+  const axes = [gameTypeAxis(gameType, onGameTypeChange, season), displayModeAxis(displayMode, onDisplayModeChange), ...situational.axes];
+  const clearAll = () => {
+    onGameTypeChange("regular");
+    onDisplayModeChange("perGame");
+    situational.clear();
+  };
 
   // 注記用: 区間ごとに、複数チームの合計行があればそれ、なければ1チームの行を、全区間分足す
   const shareNoteRow = useMemo(() => {
@@ -175,7 +184,7 @@ export function PlayerQuarterTab({
         exportTitle={playerName ? `${season}シーズン ${playerName}　Q別：${categoryLabel}` : undefined}
         conditions={conditions}
       />
-      <FilterBar simple stateKey={`player:${playerId}:quarterFilter`} axes={axes} />
+      <FilterBar stateKey={`player:${playerId}:quarterFilter`} axes={axes} onClearAll={clearAll} />
       <div className="tab-bar">
         {PLAYER_QUARTER_CATEGORY_KEYS.map((key) => (
           <button key={key} className={`tab-button${category === key ? " active" : ""}`} onClick={() => onCategoryChange(key)} type="button">

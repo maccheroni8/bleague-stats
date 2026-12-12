@@ -1,4 +1,5 @@
 import { useMemo, useRef, type ReactNode } from "react";
+import type { TabSituationalFilter } from "../lib/tabSituationalFilter";
 import { seasonRuleFor } from "../../shared/seasonRules";
 import type { PlayerGameLog, TeamGameLog } from "../../shared/types";
 import { ConditionTitle } from "./ConditionTitle";
@@ -72,6 +73,7 @@ export function PlayerForeignTab({
   ownTeamByScheduleKey,
   teamLogsByTeamId,
   loading,
+  situational,
 }: {
   playerId: string;
   playerName: string;
@@ -82,6 +84,8 @@ export function PlayerForeignTab({
   /** チームごとの試合ログ（on4 が可能だった試合の判定を読む） */
   teamLogsByTeamId: Map<string, TeamGameLog[]> | undefined;
   loading: boolean;
+  /** 詳細フィルタ（比較タブと同じ軸。DESIGN.md 517章） */
+  situational: TabSituationalFilter;
 }) {
   const pk = (s: string) => `player:${playerId}:oc:${s}`;
   const [gameType, setGameType] = usePageState<SeasonGameTypeFilter>(pk("gameType"), "regular");
@@ -125,12 +129,20 @@ export function PlayerForeignTab({
   }, [file, playerId, games, side, gameType, on4Active, on4Feasible]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const total = displayMode === "total";
+  const clearAll = () => {
+    setGameType("regular");
+    setSide("own");
+    setDisplayMode("perGame");
+    setGames("all");
+    situational.clear();
+  };
   const heading = `${season}シーズン ${playerName} オンザコート割合`;
   const conditions = composeLabels(
     displayModeLabels(displayMode),
     gameTypeLabels(gameType, season),
     side === "opp" ? "相手チームのコート上の人数" : [],
     on4Active ? ON4_ONLY_LABEL : [],
+    situational.labels,
     "在コート時間ベース",
   );
   const axes = [
@@ -256,7 +268,7 @@ export function PlayerForeignTab({
   return (
     <div className="player-tab-panel">
       {!exportShown && <ConditionTitle section title={heading} conditions={conditions} exportScope={`${season}シーズン`} />}
-      <FilterBar simple stateKey={`player:${playerId}:ocFilter`} axes={axes} />
+      <FilterBar stateKey={`player:${playerId}:ocFilter`} axes={[...axes, ...situational.axes]} onClearAll={clearAll} />
       {body}
     </div>
   );

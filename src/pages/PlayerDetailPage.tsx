@@ -1,4 +1,5 @@
 import { seasonBoxColumnsWithFtrPpp } from "../lib/pppColumn";
+import { useTabSituationalFilter } from "../lib/tabSituationalFilter";
 import { PlayerSeasonTtsTable } from "../components/PlayerSeasonTtsTable";
 import { PLAYER_TTS_TAB_LABEL } from "../lib/playerTts";
 import { matchesOpponentStrength, opponentStrengthChoices } from "../lib/opponentStrength";
@@ -1847,6 +1848,59 @@ export function PlayerDetailPage({ season }: { season: string }) {
   const opponentSplitLogs = careerData?.find((cd) => cd.season === opponentSplitSeason)?.logs;
   const opponentSplitTeamInfo = careerTeamData?.get(opponentSplitSeason);
   const opponentSplitYahooSupported = seasons?.find((s) => s.season === opponentSplitSeason)?.yahooPbp ?? false;
+
+  // 試合ログ・Q別・On-Court Foreign・出場有無・対戦相手別の詳細フィルタ（比較タブと同じ軸。試合を絞ってから今の集計に渡す。DESIGN.md 517章）。
+  // 対戦相手の勝率・前半戦／後半戦の境目は、そのタブのシーズンの日程から出す（対戦相手別はタブのシーズン、ほかはページのシーズン）
+  const tabFilterSeason = tab === "opponentSplit" ? opponentSplitSeason : season;
+  const tabFilterWanted = tab === "gamelog" || tab === "quarter" || tab === "foreign" || tab === "playedSplit" || tab === "opponentSplit";
+  const { data: tabFilterSummaries } = useJsonData(
+    () => (tabFilterWanted ? fetchGameSummaries(tabFilterSeason, league) : Promise.resolve(null)),
+    [tabFilterWanted, tabFilterSeason, league],
+    { discardStale: true },
+  );
+  const tabFilterBoundary = useMemo(() => (tabFilterSummaries ? computeSeasonHalfBoundary(tabFilterSummaries) : null), [tabFilterSummaries]);
+  const tabFilterOpponentRecords = useOpponentRecords(tabFilterSummaries, tabFilterSeason, league);
+  const tabFilterCtx = {
+    season: tabFilterSeason,
+    league,
+    opponentRecords: tabFilterOpponentRecords,
+    divisionHistory,
+    boundary: tabFilterBoundary,
+    opponentDivisions: opponentDivisionChoices(divisionHistory, tabFilterSeason, league),
+  };
+  const gameLogSituational = useTabSituationalFilter(pk("gameLogSituationalFilter"), tabFilterCtx);
+  const quarterSituational = useTabSituationalFilter(pk("quarterSituationalFilter"), tabFilterCtx);
+  const foreignSituational = useTabSituationalFilter(pk("foreignSituationalFilter"), tabFilterCtx);
+  const playedSituational = useTabSituationalFilter(pk("playedSituationalFilter"), tabFilterCtx);
+  const opponentSplitSituational = useTabSituationalFilter(pk("opponentSplitSituationalFilter"), tabFilterCtx);
+  const quarterOwnTeamOf = (g: { scheduleKey: string }) => quarterTeamInfo?.ownTeamByScheduleKey.get(g.scheduleKey)?.teamId;
+  const quarterLogsFiltered = useMemo(
+    () => (quarterLogs && quarterSituational.active ? quarterSituational.apply(quarterLogs, quarterOwnTeamOf) : quarterLogs),
+    [quarterLogs, quarterSituational, quarterTeamInfo], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const foreignLogsFiltered = useMemo(
+    () => (quarterLogs && foreignSituational.active ? foreignSituational.apply(quarterLogs, quarterOwnTeamOf) : quarterLogs),
+    [quarterLogs, foreignSituational, quarterTeamInfo], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const opponentSplitLogsFiltered = useMemo(
+    () =>
+      opponentSplitLogs && opponentSplitSituational.active
+        ? opponentSplitSituational.apply(opponentSplitLogs, (g) => opponentSplitTeamInfo?.ownTeamByScheduleKey.get(g.scheduleKey)?.teamId)
+        : opponentSplitLogs,
+    [opponentSplitLogs, opponentSplitSituational, opponentSplitTeamInfo],
+  );
+  // 試合ログ: 選んでいるときは、条件に合う出場した試合だけ（出場しなかった試合・記録の無い試合は条件で判定できないので出さない）
+  const gameLogSituationalKeys = useMemo(
+    () =>
+      gameLogs && gameLogSituational.active
+        ? new Set(gameLogSituational.apply(gameLogs, (g) => gameLogOwnTeamByScheduleKey.get(g.scheduleKey)?.teamId).map((g) => g.scheduleKey))
+        : null,
+    [gameLogs, gameLogSituational, gameLogOwnTeamByScheduleKey],
+  );
+  const gameLogRowsShown = useMemo(
+    () => (gameLogSituationalKeys ? gameLogTableRows.filter((r) => r.kind === "box" && gameLogSituationalKeys.has(gameLogRowInfo(r).scheduleKey)) : gameLogTableRows),
+    [gameLogTableRows, gameLogSituationalKeys],
+  );
   const opponentSplitNeedsShots =
     tab === "opponentSplit" && opponentSplitCategory === "shooting" && opponentSplitYahooSupported && !!opponentSplitLogs && !!playerId;
   const { data: opponentSplitShots, loading: opponentSplitShotsLoading } = useJsonData(
@@ -2538,7 +2592,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
   // 試合ログはシーズン内の全試合（レギュラー+プレーオフ）を1試合ずつ並べる表で、G・Pのトグルは無い
   const gameLogTitle = {
     title: `${season}シーズン 試合ログ：${BOXSCORE_TABS.find((t) => t.key === gameBoxTab)?.label ?? gameBoxTab}`,
-    conditions: composeLabels(`レギュラー+${postseasonLabel(season)}`, "試合全体"),
+    conditions: composeLabels(`レギュラー+${postseasonLabel(season)}`, "試合全体", gameLogSituational.labels),
   };
   // 「比較」タブ: スロットごとのシーズン・シチュエーションをタイトルに、共通の軸（カテゴリ・平均・G）を条件行に出す。
   // ロジック上、ComparisonTableは常に平均（perGame）・試合全体で組み立てている（seasonBoxCompareDefs/compareRows）
@@ -3441,6 +3495,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
         ) : (
           <div className="player-tab-panel">
             <ConditionTitle title={gameLogTitle.title} conditions={gameLogTitle.conditions} />
+            <FilterBar stateKey={pk("gameLogFilter")} axes={gameLogSituational.axes} onClearAll={gameLogSituational.clear} />
             <div className="tab-bar">
               {BOXSCORE_TABS.map((t) => (
                 <button
@@ -3460,12 +3515,17 @@ export function PlayerDetailPage({ season }: { season: string }) {
                 <SortableTable
                   key={gameBoxTab}
                   columns={toGameLogColumns(gameBoxTab, foulColumnsSplit([season]))}
-                  rows={gameLogTableRows}
+                  rows={gameLogRowsShown}
                   rowKey={(r) => gameLogRowInfo(r).scheduleKey}
                   defaultSortKey="date"
                   linkTo={(r) => `/games/${gameLogRowInfo(r).scheduleKey}`}
                 />
               </div>
+            )}
+            {gameLogSituational.active && !gameBoxLoading && gameBoxRows && (
+              <p className="page-subtitle">
+                詳細フィルタを選んでいるときは、条件に合う出場した試合（{gameLogRowsShown.length}試合）だけを出しています（出場しなかった試合は出しません）。
+              </p>
             )}
             {gameBoxTab === "misc" && <RuleChangeFootnote seasons={[season]} />}
           </div>
@@ -3478,10 +3538,11 @@ export function PlayerDetailPage({ season }: { season: string }) {
           playerId={playerId}
           season={season}
           league={league}
-          logs={quarterLogs}
+          logs={quarterLogsFiltered}
           ownTeamByScheduleKey={quarterTeamInfo?.ownTeamByScheduleKey ?? (careerTeamData ? EMPTY_OWN_TEAMS : undefined)}
           teamLogsByTeamId={quarterTeamInfo?.teamLogsByTeamId ?? (careerTeamData ? EMPTY_TEAM_LOGS : undefined)}
           loading={careerLoading || !careerData || !careerTeamData}
+          situational={quarterSituational}
           category={quarterCategory}
           onCategoryChange={setQuarterCategory}
           gameType={quarterGameType}
@@ -3498,10 +3559,11 @@ export function PlayerDetailPage({ season }: { season: string }) {
           playerName={player?.name ?? ""}
           season={season}
           league={league}
-          logs={quarterLogs}
+          logs={foreignLogsFiltered}
           ownTeamByScheduleKey={quarterTeamInfo?.ownTeamByScheduleKey ?? (careerTeamData ? EMPTY_OWN_TEAMS : undefined)}
           teamLogsByTeamId={quarterTeamInfo?.teamLogsByTeamId ?? (careerTeamData ? EMPTY_TEAM_LOGS : undefined)}
           loading={careerLoading || !careerData || !careerTeamData}
+          situational={foreignSituational}
         />
       )}
 
@@ -3513,6 +3575,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
           league={league}
           logs={quarterLogs}
           loading={careerLoading || !careerData}
+          situational={playedSituational}
         />
       )}
 
@@ -3522,7 +3585,8 @@ export function PlayerDetailPage({ season }: { season: string }) {
           season={opponentSplitSeason}
           seasonOptions={opponentSplitSeasons}
           onSeasonChange={setOpponentSplitSeason}
-          logs={opponentSplitLogs}
+          logs={opponentSplitLogsFiltered}
+          situational={opponentSplitSituational}
           ownTeamByScheduleKey={opponentSplitTeamInfo?.ownTeamByScheduleKey ?? (careerTeamData ? EMPTY_OWN_TEAMS : undefined)}
           teamLogsByTeamId={opponentSplitTeamInfo?.teamLogsByTeamId ?? (careerTeamData ? EMPTY_TEAM_LOGS : undefined)}
           loading={careerLoading || !careerData || !careerTeamData}

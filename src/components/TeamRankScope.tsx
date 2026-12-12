@@ -1,4 +1,5 @@
 // チーム詳細のチームスタッツの数字の下に出す、リーグの全チームの中の順位と、上位3位・下位3位の色（DESIGN.md 406章）。
+import type { SituationalFilter } from "../lib/situational";
 // 順位は、ランキング（チーム・シーズン成績）・比較ページと同じ集計（useTeamSeasonRanking）を、表で効いている条件（シーズン・試合区分・Q別・登録区分・平均／合計・視点）で
 // 全チームに掛けて出す。表の行ごとに1つ置き、行の中身を children（lookup を受け取る）で描く。enabled が false の間は何も読まず、lookup は常に undefined
 import type { ReactNode } from "react";
@@ -39,6 +40,7 @@ export function TeamRankScope({
   period = "all",
   classFilter = "all",
   gameType = "regular",
+  filter,
   enabled,
   rankAllNeutral = false,
   children,
@@ -53,6 +55,8 @@ export function TeamRankScope({
   period?: PeriodRangeValue;
   classFilter?: string;
   gameType?: SeasonGameTypeFilter;
+  /** 詳細フィルタ（ランキングと同じ条件で全チームを並べる。未指定はシーズン全体） */
+  filter?: SituationalFilter;
   enabled: boolean;
   /** 良し悪しなしの項目にも、色なしで多い順の順位を出す（シーズン別成績。DESIGN.md 455章） */
   rankAllNeutral?: boolean;
@@ -64,7 +68,7 @@ export function TeamRankScope({
     displayMode: mode,
     gameType,
     perspective,
-    filter: DEFAULT_FILTER,
+    filter: filter ?? DEFAULT_FILTER,
     turnoverDirection: "forced",
     period,
     statConditions: DEFAULT_STAT_CONDITIONS,

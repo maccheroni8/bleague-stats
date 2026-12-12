@@ -1,4 +1,5 @@
 import { useCallback, useMemo, type ReactNode } from "react";
+import type { TabSituationalFilter } from "../lib/tabSituationalFilter";
 import { SeasonLink as Link } from "./SeasonLink";
 import { ConditionTitle } from "./ConditionTitle";
 import { FilterBar } from "./FilterBar";
@@ -45,6 +46,7 @@ export function PlayerOpponentSplit({
   shotsByScheduleKey,
   shotsLoading,
   yahooSupported,
+  situational,
 }: {
   playerId: string;
   /** 選んでいるシーズン */
@@ -69,6 +71,8 @@ export function PlayerOpponentSplit({
   shotsLoading: boolean;
   /** そのシーズンにスポーツナビの記録があるか */
   yahooSupported: boolean;
+  /** 詳細フィルタ（比較タブと同じ軸。DESIGN.md 517章） */
+  situational: TabSituationalFilter;
 }) {
   const ready = !loading && !!logs && !!ownTeamByScheduleKey && !!teamLogsByTeamId;
   const { rows, total } = useMemo(
@@ -115,7 +119,7 @@ export function PlayerOpponentSplit({
 
   const categoryLabel = CATEGORY_LABELS[category];
   const ignoresDisplayMode = category === "scoringComposition";
-  const conditions = composeLabels(gameTypeLabels(gameType, season), !ignoresDisplayMode && displayModeLabels(displayMode));
+  const conditions = composeLabels(gameTypeLabels(gameType, season), !ignoresDisplayMode && displayModeLabels(displayMode), situational.labels);
   const axes = [
     simpleSelectAxis({
       id: "opponentSplitSeason",
@@ -131,6 +135,12 @@ export function PlayerOpponentSplit({
       disabledReason: ignoresDisplayMode ? `${categoryLabel}は割合の表で、平均/合計は連動しません。` : undefined,
     }),
   ];
+
+  const clearAll = () => {
+    onGameTypeChange("regular");
+    onDisplayModeChange("perGame");
+    situational.clear();
+  };
 
   let body: ReactNode;
   if (!ready) {
@@ -150,7 +160,7 @@ export function PlayerOpponentSplit({
   return (
     <div className="player-tab-panel">
       <ConditionTitle section title={`${season}シーズン 対戦相手別：${categoryLabel}`} conditions={conditions} />
-      <FilterBar simple stateKey={`player:${playerId}:opponentSplitFilter`} axes={axes} />
+      <FilterBar stateKey={`player:${playerId}:opponentSplitFilter`} axes={[...axes, ...situational.axes]} onClearAll={clearAll} />
       <div className="tab-bar">
         {PLAYER_OPPONENT_CATEGORIES.map((t) => (
           <button key={t.key} className={`tab-button${category === t.key ? " active" : ""}`} onClick={() => onCategoryChange(t.key)} type="button">

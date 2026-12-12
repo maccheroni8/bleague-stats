@@ -1,4 +1,5 @@
 import { useCallback, useMemo, type ReactNode } from "react";
+import type { TabSituationalFilter } from "../lib/tabSituationalFilter";
 import { ConditionTitle } from "./ConditionTitle";
 import { FilterBar } from "./FilterBar";
 import { ResponsiveTeamName } from "./ResponsiveTeamName";
@@ -65,6 +66,7 @@ export function TeamOpponentSplit({
   yahooReady,
   resultOnlyGames,
   onSelectOpponent,
+  situational,
 }: {
   teamId: string;
   season: string;
@@ -87,16 +89,21 @@ export function TeamOpponentSplit({
   yahooReady: boolean;
   resultOnlyGames: ResultOnlyGameEntry[] | undefined;
   onSelectOpponent: (opponentTeamId: string) => void;
+  /** 詳細フィルタ（選手スタッツタブと同じ軸。DESIGN.md 517章） */
+  situational: TabSituationalFilter;
 }) {
   const disabledPerspectives = categoryDisabledPerspectives(category);
   // 選べない視点が選ばれていたら自チームに戻す（カテゴリを切り替えたとき）
   const effectivePerspective: TeamPerspective = disabledPerspectives.includes(perspective) ? "own" : perspective;
 
-  const scopedLogs = useMemo(() => filterByGameType(logs ?? [], gameType), [logs, gameType]);
+  const situationalOn = situational.active;
+  const gameTypeLogs = useMemo(() => filterByGameType(logs ?? [], gameType), [logs, gameType]);
+  // 詳細フィルタを選んでいるときは、条件に合う試合だけ（試合の条件で判定できない結果だけの試合は入れない）
+  const scopedLogs = useMemo(() => (situationalOn ? situational.apply(gameTypeLogs, () => teamId) : gameTypeLogs), [situationalOn, situational, gameTypeLogs, teamId]);
   // 勝敗には結果だけの試合（不戦勝など）も足す（順位表と同じ。G・スタッツには入れない。DESIGN.md 228章・482章）
   const resultOnlyLogs = useMemo(
-    () => filterByGameType(resultOnlyLogsForTeam(resultOnlyGames, teamId, new Set((logs ?? []).map((l) => l.scheduleKey))), gameType),
-    [resultOnlyGames, teamId, logs, gameType],
+    () => (situationalOn ? [] : filterByGameType(resultOnlyLogsForTeam(resultOnlyGames, teamId, new Set((logs ?? []).map((l) => l.scheduleKey))), gameType)),
+    [situationalOn, resultOnlyGames, teamId, logs, gameType],
   );
   const { rows, total } = useMemo(
     () => withResultOnlyRecords(teamId, buildOpponentSplitRows(teamId, scopedLogs), resultOnlyLogs),
@@ -161,6 +168,7 @@ export function TeamOpponentSplit({
     gameTypeLabels(gameType, season),
     perspectiveLabels(effectivePerspective),
     !categoryIgnoresDisplayMode(category) && displayModeLabels(displayMode),
+    situational.labels,
   );
 
   const axes = [
@@ -177,7 +185,14 @@ export function TeamOpponentSplit({
     displayModeAxis(displayMode, onDisplayModeChange, {
       disabledReason: categoryIgnoresDisplayMode(category) ? `${categoryLabel}は割合の表で、平均/合計は連動しません。` : undefined,
     }),
+    ...situational.axes,
   ];
+  const clearAll = () => {
+    onGameTypeChange("regular");
+    onPerspectiveChange("own");
+    onDisplayModeChange("perGame");
+    situational.clear();
+  };
 
   let body: ReactNode;
   if (logsLoading || !logs) {
@@ -201,7 +216,7 @@ export function TeamOpponentSplit({
   return (
     <div className="team-tab-panel">
       <ConditionTitle section title={`${season}シーズン 対戦相手別：${categoryLabel}`} conditions={conditions} />
-      <FilterBar simple stateKey={`team:${teamId}:opponentSplitFilter`} axes={axes} />
+      <FilterBar stateKey={`team:${teamId}:opponentSplitFilter`} axes={axes} onClearAll={clearAll} />
       <div className="tab-bar">
         {OPPONENT_SPLIT_CATEGORIES.map((t) => (
           <button key={t.key} className={`tab-button${category === t.key ? " active" : ""}`} onClick={() => onCategoryChange(t.key)} type="button">
@@ -219,7 +234,10 @@ export function TeamOpponentSplit({
       {category === "shooting" && yahooSupported && scopedLogs.length > 0 && (
         <p className="page-subtitle">シュートの種類別の記録は、スポーツナビの記録がある試合だけです。</p>
       )}
-      <ResultOnlyNote games={resultOnlyGames} teamId={teamId} variant="record" />
+      {situationalOn && scopedLogs.length > 0 && (
+        <p className="page-subtitle">詳細フィルタを選んでいるときは、記録のある試合（{scopedLogs.length}試合）だけで数えています（不戦勝など結果だけの試合は勝敗に入れていません）。</p>
+      )}
+      {!situationalOn && <ResultOnlyNote games={resultOnlyGames} teamId={teamId} variant="record" />}
     </div>
   );
 }

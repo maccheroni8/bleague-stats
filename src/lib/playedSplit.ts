@@ -31,6 +31,8 @@ export interface PlayedSplitInput {
   ownTeamOf: (g: { scheduleKey: string; isHome: boolean }) => GameTeamInfo | null | undefined;
   /** チームごとの、そのシーズンの試合ログ */
   teamLogsByTeamId: ReadonlyMap<string, readonly TeamGameLog[]>;
+  /** 詳細フィルタ（在籍期間のチームの試合を日付順に渡す。絞った試合を返す。未指定なら絞らない） */
+  gameFilter?: (teamId: string, teamLogs: TeamGameLog[]) => TeamGameLog[];
 }
 
 /** 在籍期間の1区間（日付は YYYY-MM-DD。from は含み、toExclusive は含まない。null は片側が無制限） */
@@ -83,14 +85,16 @@ export function inTenure(date: string, ranges: readonly TenureRange[]): boolean 
 }
 
 export function buildPlayedSplit(input: PlayedSplitInput): PlayedSplitBlock[] {
-  const { logs, gameType, ownTeamOf, teamLogsByTeamId } = input;
+  const { logs, gameType, ownTeamOf, teamLogsByTeamId, gameFilter } = input;
   const blocks: PlayedSplitBlock[] = [];
   for (const tenure of tenuresByTeam(logs, ownTeamOf)) {
     const teamLogs = teamLogsByTeamId.get(tenure.teamId);
     if (!teamLogs) continue;
     const playedKeys = new Set(logs.filter((g) => g.min > 0 && ownTeamOf(g)?.teamId === tenure.teamId).map((g) => g.scheduleKey));
     const inRange = filterByGameType([...teamLogs], gameType).filter((g) => inTenure(g.date, tenure.ranges));
-    const sorted = [...inRange].sort((a, b) => a.date.localeCompare(b.date) || a.scheduleKey.localeCompare(b.scheduleKey));
+    const sortedAll = [...inRange].sort((a, b) => a.date.localeCompare(b.date) || a.scheduleKey.localeCompare(b.scheduleKey));
+    // 詳細フィルタ: 在籍期間のチームの試合（日付順）を、チームの試合として判定して絞る（直近N試合は在籍期間の最後のN試合）
+    const sorted = gameFilter ? gameFilter(tenure.teamId, sortedAll) : sortedAll;
     if (sorted.length === 0) continue;
     const playedLogs = sorted.filter((g) => playedKeys.has(g.scheduleKey));
     const notPlayedLogs = sorted.filter((g) => !playedKeys.has(g.scheduleKey));
