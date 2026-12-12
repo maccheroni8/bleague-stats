@@ -16,6 +16,7 @@ import { ExportScopeLine } from "../components/ConditionTitle";
 import { selectorRef, waitForSaveRender, waitForSaveSelector } from "../lib/saveWait";
 import { buildExportFilename } from "../lib/conditionLabels";
 import { playedMonths, playerSituationGroupDefs, recentPlayedKeys } from "../lib/playerSituationGroups";
+import { leagueBiweekPeriods } from "../lib/biweekSituation";
 import { AiPlayerExportButton } from "../components/AiPlayerExportButton";
 import { opponentDivisionChoices } from "../lib/divisionGroups";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -58,6 +59,7 @@ import {
   fetchDivisionHistory,
   fetchGame,
   fetchGameSummaries,
+  fetchSchedule,
   fetchPlayerGameLogs,
   fetchPlayerAwards,
   fetchPlayerHistory,
@@ -1740,6 +1742,15 @@ export function PlayerDetailPage({ season }: { season: string }) {
     [tab, situationalStatsSeason, league],
   );
   const situationalStatsOpponentRecords = useOpponentRecords(situationalStatsSummaries, situationalStatsSeason, league);
+  // シチュエーション別の「バイウィーク」の区切り（条件別順位表と同じ材料＝試合の概要＋結果だけの試合。日程は結果だけの試合を読むため。設計書519章）
+  const { data: situationalStatsSchedule } = useJsonData(
+    () => (tab === "stats" ? fetchSchedule(situationalStatsSeason, league).catch(() => null) : Promise.resolve(null)),
+    [tab, situationalStatsSeason, league],
+  );
+  const situationalStatsBiweekPeriods = useMemo(
+    () => leagueBiweekPeriods(situationalStatsSummaries, situationalStatsSchedule?.resultOnlyGames),
+    [situationalStatsSummaries, situationalStatsSchedule],
+  );
   // 「アシストの関係性」（Batch 3）の相手選手名解決用。ページ本体のseason（自身のヘッダー用）とは
   // 独立にsituationalStatsSeasonのplayers.jsonを取得する（他選手の在籍シーズンが自身のページの
   // シーズンと異なりうるため）
@@ -2264,6 +2275,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
     monthsWithData: playedMonths(situationalStatsScopedLogs),
     recentKeys: recentPlayedKeys(situationalStatsScopedLogs),
     ownTeamOf: (key) => situationalStatsOwnTeamByScheduleKey.get(key)?.teamId,
+    biweekPeriods: situationalStatsBiweekPeriods,
   });
 
   // シューティングタブ選択時のみ、グループ横断で各行のショット内訳（breakdown）を組み立てる。
@@ -3069,6 +3081,8 @@ export function PlayerDetailPage({ season }: { season: string }) {
               </dd>
               <dt>連戦</dt>
               <dd>同じ相手と中1日以内（連日または1日空き）に続けて行った試合の、1試合目（GAME1）・2試合目（GAME2）別の成績です。3試合以上続くとき（プレーオフなど）は GAME3・GAME4…と番号を続けます。相手が違う試合や中2日以上空いた試合は連戦に数えません。</dd>
+              <dt>バイウィーク</dt>
+              <dd>リーグ全体で10日以上試合が無い期間（バイウィーク）でシーズンを区切った、区間ごとの成績です（例: 「開幕〜11月バイウィーク前」「12月バイウィーク以降〜」）。区切りは条件別順位表と同じで、区間の数はシーズンごとに変わります。区切りが見つからないシーズンは行を出しません。</dd>
               <dt>外国籍の出場人数</dt>
               <dd>
                 その試合に自チームで出場した（出場時間が0秒より長い）外国籍選手の人数（0〜3人）別の成績です。帰化選手・アジア特別枠は含めません。

@@ -152,7 +152,9 @@ import {
   MARGIN_CONDITION_LABELS,
   matchesMargin,
   type MarginCondition,
+  type BiweekPeriod,
 } from "../lib/situational";
+import { biweekSituationGroup, leagueBiweekPeriods } from "../lib/biweekSituation";
 import { ConditionLine, ConditionTitle } from "../components/ConditionTitle";
 import { ExportImageButton, type ExportChoice } from "../components/ExportImageButton";
 import { ExportTarget } from "../components/ExportTarget";
@@ -1863,6 +1865,8 @@ export function buildSituationalRecordGroups(
   league: League = "premier",
   /** 試合時点の勝率（チームスタッツの表と同じ。渡したときだけ「対戦相手の強さ」に試合時点の勝率の行を足す。設計書450章） */
   opponentAtGameRecords?: OpponentRecords,
+  /** バイウィークで区切った区間（条件別順位表と同じ。設計書519章）。渡さなければ行が出ない */
+  biweekPeriods?: readonly BiweekPeriod[],
 ): SituationalRecordGroupDef[] {
   const monthsWithData = new Set(logs.map((g) => Number(g.date.slice(5, 7))));
   return [
@@ -1929,6 +1933,8 @@ export function buildSituationalRecordGroups(
           }))
         : [],
     },
+    // バイウィーク（条件別順位表と同じ区切り・呼び名。設計書519章）
+    biweekSituationGroup<TeamGameLog>(biweekPeriods),
     // 外国籍の人数（外国籍の出場人数・外国籍・帰化・アジアの出場人数・最長のオンザコート人数。条件別順位表と同じ判定。設計書392章）
     ...foreignSituationalGroups<TeamGameLog>(["own"]),
     {
@@ -2414,6 +2420,8 @@ export function TeamDetailPage({ season }: { season: string }) {
   // シチュエーション別フィルタの「対勝率別」用（対戦相手のその試合時点までの勝率が必要）
   // 最新勝率（teams.json）も添える（設計書450章。絞り込みとシチュエーション別成績で両方の条件を選べるように）
   const opponentRecords = useMemo(() => (summaries ? buildOpponentRecords(summaries, teams) : undefined), [summaries, teams]);
+  // シチュエーション別の「バイウィーク」の区切り（条件別順位表と同じ材料＝試合の概要＋結果だけの試合。設計書519章）
+  const biweekPeriods = useMemo(() => leagueBiweekPeriods(summaries, schedule?.resultOnlyGames), [summaries, schedule]);
   // 対戦相手別・Q別タブの詳細フィルタ（選手スタッツタブと同じ軸。試合を絞ってから今の集計に渡す。DESIGN.md 517章）
   const tabFilterCtx = { season, league, opponentRecords, divisionHistory, opponentDivisions: opponentDivisionChoices(divisionHistory, season, league) };
   const opponentSplitSituational = useTabSituationalFilter(pk("opponentSplitSituationalFilter"), tabFilterCtx);
@@ -3364,8 +3372,9 @@ export function TeamDetailPage({ season }: { season: string }) {
         monthsWithData: new Set((gameLogs ?? []).map((g) => Number(g.date.slice(5, 7)))),
         recentKeys: new Map(),
         ownTeamOf: () => teamId,
+        biweekPeriods,
       }).filter((g) => g.rows.length > 0),
-    [season, league, divisionHistory, opponentRecords, playerStatsBackToBack, gameLogs, teamId],
+    [season, league, divisionHistory, opponentRecords, playerStatsBackToBack, gameLogs, teamId, biweekPeriods],
   );
   const playerStatsSituationFound = findSituationRow(playerStatsSituationGroups, playerStatsSituation);
   const playerStatsPeriodOption = SEASON_PERIOD_OPTIONS.find((o) => o.value === playerStatsPeriod);
@@ -3460,6 +3469,7 @@ export function TeamDetailPage({ season }: { season: string }) {
           monthsWithData: playedMonths(situationalFilteredLogs),
           recentKeys: recentPlayedKeys(situationalFilteredLogs),
           ownTeamOf: (key) => c.ownTeamByScheduleKey.get(key)?.teamId,
+          biweekPeriods,
         });
         const row = findSituationRow(defs, playerStatsSituation)?.row;
         matchedLogs = row ? situationalFilteredLogs.filter(row.predicate) : [];
@@ -3514,6 +3524,7 @@ export function TeamDetailPage({ season }: { season: string }) {
     playerStatsSituation,
     playerStatsSituationFound,
     playerStatsBackToBack,
+    biweekPeriods,
   ]);
 
   // 「スタメン平均」見出しに追記する、当該シーズン（レギュラーシーズンのみ、avgHeightCm等と
@@ -3655,6 +3666,7 @@ export function TeamDetailPage({ season }: { season: string }) {
         season,
         league,
         opponentRecords,
+        biweekPeriods,
       )
     : [];
   const situationalRecordRawGamesReady =
@@ -3699,6 +3711,7 @@ export function TeamDetailPage({ season }: { season: string }) {
     divisionHistory,
     season,
     league,
+    biweekPeriods,
   });
   const situationalTeamGroups: TeamSituationalStatsGroup[] = situationalTeamGroupDefs
     .map((group) => ({

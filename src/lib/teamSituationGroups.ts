@@ -16,6 +16,8 @@ import {
   type MarginCondition,
 } from "./situational";
 import { foreignSituationalGroups } from "./situationalRecords";
+import { biweekSituationGroup } from "./biweekSituation";
+import type { BiweekPeriod } from "./situational";
 
 export const SITUATION_DIVISION_LABELS: Record<string, string> = {
   east: "東地区",
@@ -62,6 +64,8 @@ export interface TeamSituationContext {
   divisionHistory: DivisionHistoryFile | null | undefined;
   season: string;
   league: League;
+  /** バイウィークで区切った区間（leagueBiweekPeriods。条件別順位表と同じ）。未取得・区間なしは行が出ない */
+  biweekPeriods?: readonly BiweekPeriod[];
 }
 
 /**
@@ -69,7 +73,7 @@ export interface TeamSituationContext {
  * 月別・直近N試合は渡された試合ログの中で決める。連戦の行は日程（backToBack）があるときだけ出る
  */
 export function buildTeamSituationGroupDefs(ctx: TeamSituationContext): TeamSituationGroupDef[] {
-  const { scopedLogs, teamId, backToBack, opponentRecords, divisionHistory, season, league } = ctx;
+  const { scopedLogs, teamId, backToBack, opponentRecords, divisionHistory, season, league, biweekPeriods } = ctx;
   const monthsWithData = new Set(scopedLogs.filter((g) => g.min > 0).map((g) => Number(g.date.slice(5, 7))));
   const playedLogs = scopedLogs.filter((g) => g.min > 0);
   const recentKeys = new Map([5, 10].map((n) => [n, new Set(playedLogs.slice(-n).map((g) => g.scheduleKey))] as const));
@@ -163,6 +167,8 @@ export function buildTeamSituationGroupDefs(ctx: TeamSituationContext): TeamSitu
           }))
         : [],
     },
+    // バイウィーク（条件別順位表と同じ区切り・呼び名。設計書519章）
+    biweekSituationGroup<TeamGameLog>(biweekPeriods),
     // 外国籍の人数（3つの数え方×自チーム・相手。条件別順位表と同じ判定。設計書392章）
     ...foreignSituationalGroups<TeamGameLog>(["own", "opp"]),
   ];

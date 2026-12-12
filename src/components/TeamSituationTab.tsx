@@ -33,6 +33,7 @@ import { aggregatePeriodScoring, type PeriodScoringRow } from "../lib/teamPeriod
 import { filterByGameType } from "../lib/playerSeasonBoxscore";
 import { SEASON_PERIOD_OPTIONS, seasonPeriodOption } from "../lib/seasonPeriod";
 import { filterGameLogs, buildBackToBackStatus, type SituationalFilter } from "../lib/situational";
+import { leagueBiweekPeriods } from "../lib/biweekSituation";
 import {
   buildAdvancedColumns,
   buildMiscColumns,
@@ -165,7 +166,9 @@ export function TeamSituationTab({ season, league }: { season: string; league: L
   const foulSplit = foulColumnsSplit([season]);
 
   const backToBack = useMemo(() => (summaries ? buildBackToBackStatus(summaries) : undefined), [summaries]);
-  const context = { backToBack, opponentRecords, divisionHistory, season, league };
+  // バイウィークの区切り（条件別順位表と同じ材料＝試合の概要＋結果だけの試合。設計書519章）
+  const biweekPeriods = useMemo(() => leagueBiweekPeriods(summaries, scheduleForNote?.resultOnlyGames), [summaries, scheduleForNote]);
+  const context = { backToBack, opponentRecords, divisionHistory, season, league, biweekPeriods };
 
   // 試合区分で絞った各チームの試合ログ（チーム詳細と同じく、月別・直近N試合はこの中で決める）
   const typedLogsByTeam = useMemo(() => {
@@ -178,7 +181,7 @@ export function TeamSituationTab({ season, league }: { season: string; league: L
   const optionGroups: TeamSituationGroupDef[] = useMemo(
     () => buildTeamSituationGroupDefs({ scopedLogs: [...typedLogsByTeam.values()].flat(), teamId: "", ...context }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [typedLogsByTeam, backToBack, opponentRecords, divisionHistory, season, league],
+    [typedLogsByTeam, backToBack, opponentRecords, divisionHistory, season, league, biweekPeriods],
   );
   const options = useMemo(
     () => optionGroups.flatMap((g) => g.rows.map((r) => ({ value: situationValue(g, r), label: isCountGroup(g) ? `${g.label}：${r.label}` : r.label, group: g.label }))),
@@ -207,7 +210,7 @@ export function TeamSituationTab({ season, league }: { season: string; league: L
     }
     return map;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [teams, gameLogsByTeam, typedLogsByTeam, selectedGroup, selectedRow, filter, gameType, backToBack, opponentRecords, divisionHistory, season, league]);
+  }, [teams, gameLogsByTeam, typedLogsByTeam, selectedGroup, selectedRow, filter, gameType, backToBack, opponentRecords, divisionHistory, season, league, biweekPeriods]);
 
   const rows: AllTeamsRow[] = useMemo(() => {
     if (!teams || !gameLogsByTeam) return [];

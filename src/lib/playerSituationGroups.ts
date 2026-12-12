@@ -18,6 +18,8 @@ import {
   type OpponentRecords,
 } from "./situational";
 import { foreignSituationalGroups } from "./situationalRecords";
+import { BIWEEK_GROUP_KEY, biweekSituationGroup } from "./biweekSituation";
+import type { BiweekPeriod } from "./situational";
 
 export interface PlayerSituationRowDef {
   key: string;
@@ -42,6 +44,8 @@ export interface PlayerSituationContext {
   recentKeys: ReadonlyMap<number, ReadonlySet<string>>;
   /** 連戦の判定に使う、その試合の所属チーム */
   ownTeamOf: (scheduleKey: string) => string | undefined;
+  /** バイウィークで区切った区間（leagueBiweekPeriods。条件別順位表と同じ）。未取得・区間なしは行が出ない */
+  biweekPeriods?: readonly BiweekPeriod[];
 }
 
 /** 直近N試合（5・10）の試合。試合区分で絞った試合ログ（日付の昇順）から、出場した試合の最後のN試合 */
@@ -56,7 +60,7 @@ export function playedMonths(scopedLogs: readonly PlayerGameLog[]): Set<number> 
 }
 
 export function playerSituationGroupDefs(ctx: PlayerSituationContext): PlayerSituationGroupDef[] {
-  const { season, league, divisionHistory, opponentRecords, backToBack, monthsWithData, recentKeys, ownTeamOf } = ctx;
+  const { season, league, divisionHistory, opponentRecords, backToBack, monthsWithData, recentKeys, ownTeamOf, biweekPeriods } = ctx;
   return [
     {
       key: "result",
@@ -154,6 +158,8 @@ export function playerSituationGroupDefs(ctx: PlayerSituationContext): PlayerSit
           }))
         : [],
     },
+    // バイウィーク（条件別順位表と同じ区切り・呼び名。チームの試合の日付で決まるので、移籍した選手も同じ区間。設計書519章）
+    biweekSituationGroup<PlayerGameLog>(biweekPeriods),
     // 外国籍の人数（3つの数え方×自チーム・相手。チーム詳細・条件別順位表と同じ判定。設計書392章）
     ...foreignSituationalGroups<PlayerGameLog>(["own", "opp"]),
   ];
@@ -176,7 +182,7 @@ export function findSituationRow(
 }
 
 // 行の名前だけで場面が分かるグループ（ほかは「連戦 GAME1」「外国籍の出場人数 2人」のようにグループ名を前に付ける）
-const SELF_EXPLAINING_GROUPS = new Set(["result", "inGameMargin", "recent", "venue", "division", "weekday", "timing", "month", "opponentStrength"]);
+const SELF_EXPLAINING_GROUPS = new Set(["result", "inGameMargin", "recent", "venue", "division", "weekday", "timing", "month", "opponentStrength", BIWEEK_GROUP_KEY]);
 
 /** チップ・タイトル・保存画像のサブタイトル・ファイル名に出す場面の名前 */
 export function situationText(group: { key: string; label: string }, row: { label: string }): string {

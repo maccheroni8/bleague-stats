@@ -29,7 +29,6 @@ import {
   buildBackToBackStatus,
   type SituationalFilter,
   backToBackGameLabels,
-  buildBiweekPeriods,
   buildRecordsBeforeGame,
   matchesBiweekPeriod,
   matchesDivision,
@@ -44,6 +43,7 @@ import {
   matchesMargin,
   type MarginCondition,
 } from "../lib/situational";
+import { leagueBiweekPeriods } from "../lib/biweekSituation";
 import type {
   Division,
   DivisionHistoryFile,
@@ -212,7 +212,8 @@ export function ConditionalStandingsTable({
   // シーズンをバイウィークで区切った区間一覧（例: 「開幕〜11月バイウィーク前」「11月
   // バイウィーク以降〜2月バイウィーク前」「2月バイウィーク以降〜」）。区間数はシーズンごとに
   // 検出されたギャップの数に応じて動的に変わる（buildBiweekPeriods参照）
-  const biweekPeriods = useMemo(() => (summaries ? buildBiweekPeriods(summaries) : []), [summaries]);
+  // 区切りはシチュエーション別の「バイウィーク」と同じ部品（leagueBiweekPeriods。材料は試合の概要＋結果だけの試合。設計書519章）
+  const biweekPeriods = useMemo(() => leagueBiweekPeriods(statSummaries, resultOnlyGames), [statSummaries, resultOnlyGames]);
 
   const [condition, setCondition] = useState<ConditionalCondition>({ kind: "all" });
   /** 表の今の並び（保存画像のサブタイトルに出す） */
