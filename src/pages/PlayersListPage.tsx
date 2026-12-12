@@ -28,9 +28,12 @@ import {
   fetchPlayerGameLogs,
   fetchPlayers,
   fetchPlayersMaster,
+  fetchSchedule,
   fetchTeamGameLogs,
   fetchTeams,
 } from "../lib/data";
+import { findSituationRow, playedMonths, playerSituationGroupDefs, recentPlayedKeys, situationText, situationValue } from "../lib/playerSituationGroups";
+import { leagueBiweekPeriods } from "../lib/biweekSituation";
 import { useJsonData } from "../lib/useJsonData";
 import { BOX_CATEGORY_TABS, CATEGORY_LABELS, type BoxCategoryKey } from "../lib/categoryLabels";
 import { useYahooPbpCoverage } from "../lib/useSeasonCoverage";
@@ -107,6 +110,7 @@ import { astToTovRatio, formatAstToRatio, formatMinutesFromSeconds } from "../li
 import { efgPct, eff, safeDiv, tovPct, tsPct } from "../../shared/formulas";
 import { teamShortName } from "../../shared/teamNames";
 import {
+  buildBackToBackStatus,
   buildGameTeamsByScheduleKey,
   buildRecordsBeforeGame,
   ownTeamResolverFromGames,
@@ -152,7 +156,7 @@ import {
 } from "../lib/tableThresholds";
 import { usePageState } from "../lib/pageStateCache";
 import { ASSIST_SELF_ORDER_LABELS, SELF_SHOT_KIND_LABELS, type AssistSelfOrder, type SelfShotKind } from "../lib/selfScoring";
-import { choiceNumberParam, clearUrlParams, enumParam, rangeParam, situationalParam, statConditionsParam, useUrlState } from "../lib/urlState";
+import { choiceNumberParam, clearUrlParams, enumParam, rangeParam, situationalParam, statConditionsParam, stringParam, useUrlState } from "../lib/urlState";
 import { VENUE_PARAM, CLUB_PARAM, DISPLAY_MODE_PARAM, GAME_TYPE_PARAM, POSITION_PARAM, PLAYER_GROUP_PARAM, PLAYER_SEASON_PERIOD_PARAM } from "../lib/urlFilterParams";
 import { statConditionsBarExtra } from "../components/StatConditionsEditor";
 import {
@@ -242,6 +246,9 @@ function PlayerRecordsTab({ season }: { season: string }) {
     </div>
   );
 }
+
+/** シチュエーション（URL sit。「グループ:行」。個人詳細のシチュエーション別成績と同じ場面。設計書521章） */
+const PLAYER_SITUATION_PARAM = stringParam("sit", "", (v) => /^\w+:\w+$/.test(v));
 
 export function PlayersListPage({ season }: { season: string }) {
   const league = useLeague();
@@ -761,6 +768,11 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
     () => ownTeamResolverFromGames(gameSummaries ? buildGameTeamsByScheduleKey(gameSummaries) : undefined),
     [gameSummaries],
   );
+  // シチュエーション（個人詳細の「シチュエーション別成績」と同じ場面・同じ数え方。場面の一覧は playerSituationGroups.ts。設計書521章）。
+  // 連戦は試合の概要、バイウィークは日程（約10KB。条件別順位表と同じ区切り）から作る
+  const { data: situationSchedule } = useJsonData(() => fetchSchedule(season, league).catch(() => null), [season, league], { discardStale: true });
+  const situationBackToBack = useMemo(() => (gameSummaries ? buildBackToBackStatus(gameSummaries) : undefined), [gameSummaries]);
+  const situationBiweekPeriods = useMemo(() => leagueBiweekPeriods(gameSummaries, situationSchedule), [gameSummaries, situationSchedule]);
 
   // タブ・フィルタはURLのクエリに持つ（DESIGN.md 163章）。変えても履歴は増やさず、別のページから戻るとURLから元に戻る。
   // シーズンを変えても残す
@@ -816,7 +828,47 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
   // 試合種別（レギュラー/プレーオフ/合算）。従来はシチュエーション別フィルタ内の2値（レギュラーのみ/
   // +プレーオフ）だったが、他ページと同じ3値に揃えた（DESIGN.md 105章）
   const [gameType, setGameType] = useUrlState(GAME_TYPE_PARAM, "regular");
-  const filterActive = !isDefaultFilter(situationalFilter) || gameType !== "regular" || classRecompute;
+  // シチュエーション（URL sit＝「グループ:行」。"" は選ばない）。選択欄の一覧（月はリーグの試合がある月。直近N試合・連戦の所属チームは選手ごとに下で決め直す）
+  const [situationRaw, setSituation] = useUrlState(PLAYER_SITUATION_PARAM, "");
+  const situationGroups = useMemo(
+    () =>
+      playerSituationGroupDefs({
+        season,
+        league,
+        divisionHistory,
+        opponentRecords,
+        backToBack: situationBackToBack,
+        monthsWithData: new Set((gameSummaries ?? []).filter((g) => g.gameEndedFlg).map((g) => Number(g.date.slice(5, 7)))),
+        recentKeys: new Map(),
+        ownTeamOf: () => undefined,
+        biweekPeriods: situationBiweekPeriods,
+      }).filter((g) => g.rows.length > 0),
+    [season, league, divisionHistory, opponentRecords, situationBackToBack, gameSummaries, situationBiweekPeriods],
+  );
+  // シューティング・得点構成のタブでは場面を使わない（URL に残っていても無視する）
+  const situationFound = tab !== "shooting" && tab !== "scoringComposition" ? findSituationRow(situationGroups, situationRaw) : null;
+  const situationActive = situationRaw !== "" && tab !== "shooting" && tab !== "scoringComposition";
+  const situationLabel = situationFound ? situationText(situationFound.group, situationFound.row) : null;
+  /** 場面で絞る: 個人詳細と同じ一覧・判定を、この選手の試合（試合区分・詳細フィルタで絞ったあと）で作り直して当てる（直近N試合はこの選手の出場した試合の最後のN試合） */
+  const applySituation = (logs: PlayerGameLog[]): PlayerGameLog[] => {
+    if (!situationActive) return logs;
+    if (!situationFound) return [];
+    const isHomeByKey = new Map(logs.map((g) => [g.scheduleKey, g.isHome] as const));
+    const defs = playerSituationGroupDefs({
+      season,
+      league,
+      divisionHistory,
+      opponentRecords,
+      backToBack: situationBackToBack,
+      monthsWithData: playedMonths(logs),
+      recentKeys: recentPlayedKeys(logs),
+      ownTeamOf: (key) => ownTeamOf?.({ scheduleKey: key, isHome: isHomeByKey.get(key) ?? false }),
+      biweekPeriods: situationBiweekPeriods,
+    });
+    const row = findSituationRow(defs, situationRaw)?.row;
+    return row ? logs.filter(row.predicate) : [];
+  };
+  const filterActive = !isDefaultFilter(situationalFilter) || gameType !== "regular" || classRecompute || situationActive;
   // スタッツの条件（DESIGN.md 162章）
   const [statConditions, setStatConditions] = useUrlState(statConditionsParam, DEFAULT_STAT_CONDITIONS);
   // Q別・前後半・延長・クラッチタイム（URL q。ランキングと同じ選択肢。設計書376章）。値はピリオド別の索引から組み立てる。
@@ -836,7 +888,7 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
   // 試合ログから集計し直す表（条件を付けたとき、または区間を選んだとき）。区間だけを選んだときは、チームの試合ログは要らない
   const recompute = filterActive || periodActive;
   // 選手の Time to Shot（480章）: 試合区分以外の条件・区間・登録区分の足し直しがあるときは「-」
-  const playerTtsBlocked = !isDefaultFilter(situationalFilter) || classRecompute || periodActive;
+  const playerTtsBlocked = !isDefaultFilter(situationalFilter) || classRecompute || periodActive || situationActive;
   const { file: playerTtsFile, loading: playerTtsLoading } = usePlayerTts(season, tab === "tts", league);
   const playerTtsMap = useMemo(() => (playerTtsFile ? playerTtsByTeam(playerTtsFile, gameType) : null), [playerTtsFile, gameType]);
   // ファウルの列は、2026-27以降だけの表ではTF1・TF2・FLAG・DISR、それ以外ではUFOUL・TF（DESIGN.md 16-8章）
@@ -1041,18 +1093,22 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
         const logs = classLogs(gameLogs, p.playerId);
         if (periodActive) {
           // Q別・前後半・延長・クラッチタイム: 試合の条件で絞った試合の、区間の値をピリオド別の索引から足す（ランキングと同じ。値のある試合が無ければ ctx なし）
-          const scoped = filterByGameType(
-            filterGameLogs(logs, { ...situationalFilter, includePlayoffs: true }, opponentRecords, divisionHistory, season, ownTeamOf, league),
-            gameType,
+          const scoped = applySituation(
+            filterByGameType(
+              filterGameLogs(logs, { ...situationalFilter, includePlayoffs: true }, opponentRecords, divisionHistory, season, ownTeamOf, league),
+              gameType,
+            ),
           );
           const ctx = periodSource ? playersListPeriodCtx(p.playerId, scoped, period, periodSource, displayMode, seasonStartYear) : null;
           return { season, player: p, ctx: ctx ? { ...ctx, onOff: null } : undefined, ddtd: null, periodRow: true };
         }
         if (filterActive) {
           // 試合種別は filterGameLogs のあとに3値で絞り込む（includePlayoffs は常に true で全試合を通す）
-          const filteredLogs = filterByGameType(
-            filterGameLogs(logs, { ...situationalFilter, includePlayoffs: true }, opponentRecords, divisionHistory, season, ownTeamOf, league),
-            gameType,
+          const filteredLogs = applySituation(
+            filterByGameType(
+              filterGameLogs(logs, { ...situationalFilter, includePlayoffs: true }, opponentRecords, divisionHistory, season, ownTeamOf, league),
+              gameType,
+            ),
           );
           const raw = sumPlayerGameLogs(filteredLogs);
           // USG%・PPP・DRtg の分母: 本人が出場した試合の、その試合の所属チームの合計（移籍した選手も同じ。DESIGN.md 333章）
@@ -1111,12 +1167,22 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
       periodActive,
       period,
       periodSource,
+      situationActive,
+      situationFound,
+      situationRaw,
+      situationBackToBack,
+      situationBiweekPeriods,
     ],
   );
   // 区間を選んだときは、区間の値がある試合が基準（延長・クラッチタイム3試合、それ以外1試合）に届いた選手だけ
   const periodRowsOk = useMemo(
-    () => (periodActive ? rows.filter((r) => periodRowMeetsMinimum(r.ctx ?? null, period)) : rows),
-    [periodActive, period, rows],
+    () =>
+      periodActive
+        ? rows.filter((r) => periodRowMeetsMinimum(r.ctx ?? null, period))
+        : situationActive
+          ? rows.filter((r) => (r.ctx?.raw.gamesPlayed ?? 0) > 0)
+          : rows,
+    [periodActive, period, rows, situationActive],
   );
 
   // スタッツの条件の項目（今のタブに限らず全カテゴリ）と、条件で絞り込んだ行。判定は表と同じ表示の値で行う
@@ -1274,6 +1340,7 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
       : tab === "shooting"
         ? composeLabels(displayModeLabels(displayMode), filterAxisLabels, SEASON_TOTAL_ONLY_LABELS)
         : composeLabels(
+            situationLabel,
             displayModeLabels(displayMode),
             filterAxisLabels,
             gameTypeLabels(gameType, season),
@@ -1408,6 +1475,21 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
     gameTypeAxis(gameType, setGameType, season, { disabledReason: shootingReason }),
     displayModeAxis(displayMode, setDisplayMode, { disabledReason: tab === "scoringComposition" ? shootingReason : undefined }),
     periodAxis(period, setPeriod, SEASON_PERIOD_OPTIONS, { disabledReason: shootingReason }),
+    {
+      kind: "select",
+      id: "situation",
+      label: "シチュエーション",
+      tier: "primary",
+      value: situationFound ? situationRaw : "",
+      defaultValue: "",
+      onChange: setSituation,
+      chipValue: situationLabel ?? undefined,
+      disabledReason: shootingReason,
+      options: [
+        { value: "", label: "指定なし" },
+        ...situationGroups.flatMap((g) => g.rows.map((r) => ({ value: situationValue(g.key, r.key), label: r.label, group: g.label }))),
+      ],
+    },
     ...situationalAxes(situationalFilter, setSituationalFilter, {
       opponentWinRateSupported: !!gameSummaries,
       opponentLatestWinRateSupported: !!opponentRecords?.latestWinRates,
@@ -1432,6 +1514,7 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
     setGameType("regular");
     setDisplayMode("perGame");
     setPeriod("all");
+    setSituation("");
     setSituationalFilter(DEFAULT_SITUATIONAL_FILTER);
     setStatConditions({ ...statConditions, conditions: [] });
   };
