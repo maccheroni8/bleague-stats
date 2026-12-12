@@ -99,10 +99,21 @@ export function PlayerForeignTab({
   const foreignMax = rules ? seasonRuleFor(rules, season, league)?.maxForeignOnCourt : undefined;
   const on4Ok = on4Supported(league, foreignMax);
 
+  // 試合区分で絞ってから詳細フィルタ（直近N試合は、選んだ区分の中で本人が出場した最後のN試合。DESIGN.md 517章）
+  const scopedLogs = useMemo(
+    () =>
+      logs && situational.active
+        ? situational.apply(
+            logs.filter((g) => gameType === "both" || g.gameType === gameType),
+            (g) => ownTeamByScheduleKey?.get(g.scheduleKey)?.teamId,
+          )
+        : logs,
+    [logs, situational, gameType, ownTeamByScheduleKey],
+  );
   const games = useMemo(
     () =>
-      (logs ?? []).map((g) => ({ scheduleKey: g.scheduleKey, teamId: ownTeamByScheduleKey?.get(g.scheduleKey)?.teamId, gameType: g.gameType as string })),
-    [logs, ownTeamByScheduleKey],
+      (scopedLogs ?? []).map((g) => ({ scheduleKey: g.scheduleKey, teamId: ownTeamByScheduleKey?.get(g.scheduleKey)?.teamId, gameType: g.gameType as string })),
+    [scopedLogs, ownTeamByScheduleKey],
   );
   const typeMatches = (t: string) => gameType === "both" || gameType === t;
   // on4 が可能だった試合（集計が試合ログに保存した判定を読む。古いデータには無い）

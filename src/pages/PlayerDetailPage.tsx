@@ -1874,20 +1874,17 @@ export function PlayerDetailPage({ season }: { season: string }) {
   const playedSituational = useTabSituationalFilter(pk("playedSituationalFilter"), tabFilterCtx);
   const opponentSplitSituational = useTabSituationalFilter(pk("opponentSplitSituationalFilter"), tabFilterCtx);
   const quarterOwnTeamOf = (g: { scheduleKey: string }) => quarterTeamInfo?.ownTeamByScheduleKey.get(g.scheduleKey)?.teamId;
+  // 試合区分で絞ってから詳細フィルタ（比較タブ・チーム詳細と同じ順。直近N試合は、選んだ区分の中の最後のN試合）
   const quarterLogsFiltered = useMemo(
-    () => (quarterLogs && quarterSituational.active ? quarterSituational.apply(quarterLogs, quarterOwnTeamOf) : quarterLogs),
-    [quarterLogs, quarterSituational, quarterTeamInfo], // eslint-disable-line react-hooks/exhaustive-deps
-  );
-  const foreignLogsFiltered = useMemo(
-    () => (quarterLogs && foreignSituational.active ? foreignSituational.apply(quarterLogs, quarterOwnTeamOf) : quarterLogs),
-    [quarterLogs, foreignSituational, quarterTeamInfo], // eslint-disable-line react-hooks/exhaustive-deps
+    () => (quarterLogs && quarterSituational.active ? quarterSituational.apply(filterByGameType(quarterLogs, quarterGameType), quarterOwnTeamOf) : quarterLogs),
+    [quarterLogs, quarterSituational, quarterTeamInfo, quarterGameType], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const opponentSplitLogsFiltered = useMemo(
     () =>
       opponentSplitLogs && opponentSplitSituational.active
-        ? opponentSplitSituational.apply(opponentSplitLogs, (g) => opponentSplitTeamInfo?.ownTeamByScheduleKey.get(g.scheduleKey)?.teamId)
+        ? opponentSplitSituational.apply(filterByGameType(opponentSplitLogs, opponentSplitGameType), (g) => opponentSplitTeamInfo?.ownTeamByScheduleKey.get(g.scheduleKey)?.teamId)
         : opponentSplitLogs,
-    [opponentSplitLogs, opponentSplitSituational, opponentSplitTeamInfo],
+    [opponentSplitLogs, opponentSplitSituational, opponentSplitTeamInfo, opponentSplitGameType],
   );
   // 試合ログ: 選んでいるときは、条件に合う出場した試合だけ（出場しなかった試合・記録の無い試合は条件で判定できないので出さない）
   const gameLogSituationalKeys = useMemo(
@@ -3559,7 +3556,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
           playerName={player?.name ?? ""}
           season={season}
           league={league}
-          logs={foreignLogsFiltered}
+          logs={quarterLogs}
           ownTeamByScheduleKey={quarterTeamInfo?.ownTeamByScheduleKey ?? (careerTeamData ? EMPTY_OWN_TEAMS : undefined)}
           teamLogsByTeamId={quarterTeamInfo?.teamLogsByTeamId ?? (careerTeamData ? EMPTY_TEAM_LOGS : undefined)}
           loading={careerLoading || !careerData || !careerTeamData}
