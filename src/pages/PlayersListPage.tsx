@@ -65,6 +65,7 @@ import { teamDivisionForSeason } from "../../scripts/lib/divisions";
 import { divisionPresets, opponentDivisionChoices } from "../lib/divisionGroups";
 import { ConditionTitle } from "../components/ConditionTitle";
 import { ExportImageButton, type ExportChoice } from "../components/ExportImageButton";
+import { PageTitleRow } from "../components/HeaderActions";
 import { sortOrderLabel } from "../components/SortMark";
 import { waitForSaveRender } from "../lib/saveWait";
 import { RuleChangeFootnote } from "../components/RuleChangeFootnote";
@@ -258,7 +259,8 @@ export function PlayersListPage({ season }: { season: string }) {
 
   return (
     <div data-design="v2">
-      <h1>個人スタッツ</h1>
+      {/* 保存ボタンは見出しの行の右端（全チームスタッツ・ランキング・順位表と同じ。ExportImageButton は HeaderActions でここへ移る） */}
+      <PageTitleRow>個人スタッツ</PageTitleRow>
       <div className="tab-bar">
         {(Object.keys(OUTER_TAB_LABELS) as PlayersOuterTab[]).map((t) => (
           <button
@@ -331,6 +333,8 @@ interface PlayerRow {
   ddtd?: { dd: number; td: number; p10: number } | null;
   /** 区間（Q別・前後半・延長・クラッチタイム）を選んでいるときは true。DD2・TD3・PTS10 は試合全体でしか判定できないので「-」 */
   periodRow?: boolean;
+  /** シチュエーションを選んでいるとき: その場面で出場した試合数と、所属していた間の所属チームのその場面の試合数（掲載基準・出場率の列。設計書522章） */
+  situationGames?: { games: number; teamGames: number };
 }
 
 /** DD2・TD3・PTS10 の列。平均／合計に関わらず回数（個人詳細のシーズン別成績と同じ値） */
@@ -784,8 +788,8 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
   // 出場試合率の下限を「◯%以上達成可能」で判定する（ランキングと同じ。URL `ach=1`・初期はチェックなし・B.ONE は日程がそろうまで出さない）
   const [urlAchievable, setAchievable] = useUrlState(ACHIEVABLE_PARAM, false);
   const achievableSupported = useAchievableSupport(season, league);
-  const achievable = urlAchievable && achievableSupported;
-  const { remainingByTeam } = useRemainingGames(season, league, achievable);
+  const achievableUrl = urlAchievable && achievableSupported;
+  const { remainingByTeam: remainingByTeamRaw } = useRemainingGames(season, league, achievableUrl);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   // ---- 保存の窓（全チームスタッツと同じ形。タブをチェックで選んで1タブ1枚。Scoring % はグラフ1つで1枚）----
   // 保存の間だけ画面のタブ（と Scoring % のグラフ）を切り替え、描き終わったら保存し、終わったら元のタブ・位置に戻す
@@ -849,26 +853,61 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
   const situationFound = tab !== "shooting" && tab !== "scoringComposition" ? findSituationRow(situationGroups, situationRaw) : null;
   const situationActive = situationRaw !== "" && tab !== "shooting" && tab !== "scoringComposition";
   const situationLabel = situationFound ? situationText(situationFound.group, situationFound.row) : null;
-  /** 場面で絞る: 個人詳細と同じ一覧・判定を、この選手の試合（試合区分・詳細フィルタで絞ったあと）で作り直して当てる（直近N試合はこの選手の出場した試合の最後のN試合） */
-  const applySituation = (logs: PlayerGameLog[]): PlayerGameLog[] => {
-    if (!situationActive) return logs;
-    if (!situationFound) return [];
-    const isHomeByKey = new Map(logs.map((g) => [g.scheduleKey, g.isHome] as const));
+  /**
+   * 場面で絞る: 個人詳細と同じ一覧・判定を、この選手の試合（試合区分・詳細フィルタで絞ったあと）で作り直して当てる（直近N試合はこの選手の出場した試合の最後のN試合）。
+   * 掲載基準（出場率）の分母に、所属していた間（その選手の試合ログに、そのチームの試合として最初に載った日〜最後の日）の所属チームの試合のうち、
+   * 試合区分・詳細フィルタ・場面に当てはまる試合の数を返す（設計書522章）
+   */
+  const applySituation = (scopedLogs: PlayerGameLog[], allLogs: PlayerGameLog[]): { logs: PlayerGameLog[]; teamGames: number } => {
+    if (!situationActive) return { logs: scopedLogs, teamGames: 0 };
+    if (!situationFound) return { logs: [], teamGames: 0 };
+    const spans = new Map<string, { from: string; to: string }>();
+    const teamOfKey = new Map<string, string>();
+    for (const g of allLogs) {
+      const t = ownTeamOf?.(g);
+      if (!t) continue;
+      teamOfKey.set(g.scheduleKey, t);
+      const sp = spans.get(t);
+      if (!sp) spans.set(t, { from: g.date, to: g.date });
+      else {
+        if (g.date < sp.from) sp.from = g.date;
+        if (g.date > sp.to) sp.to = g.date;
+      }
+    }
+    const teamLogsInSpan = [...spans].map(([t, sp]) => {
+      const list = (teamGameLogsByTeam?.get(t) ?? []).filter((l) => l.date >= sp.from && l.date <= sp.to);
+      for (const l of list) if (!teamOfKey.has(l.scheduleKey)) teamOfKey.set(l.scheduleKey, t);
+      return [t, list] as const;
+    });
     const defs = playerSituationGroupDefs({
       season,
       league,
       divisionHistory,
       opponentRecords,
       backToBack: situationBackToBack,
-      monthsWithData: playedMonths(logs),
-      recentKeys: recentPlayedKeys(logs),
-      ownTeamOf: (key) => ownTeamOf?.({ scheduleKey: key, isHome: isHomeByKey.get(key) ?? false }),
+      monthsWithData: playedMonths(scopedLogs),
+      recentKeys: recentPlayedKeys(scopedLogs),
+      ownTeamOf: (key) => teamOfKey.get(key),
       biweekPeriods: situationBiweekPeriods,
     });
     const row = findSituationRow(defs, situationRaw)?.row;
-    return row ? logs.filter(row.predicate) : [];
+    if (!row) return { logs: [], teamGames: 0 };
+    let teamGames = 0;
+    for (const [t, list] of teamLogsInSpan) {
+      const scopedTeam = filterByGameType(
+        filterGameLogs(list, { ...situationalFilter, includePlayoffs: true }, opponentRecords, divisionHistory, season, () => t, league),
+        gameType,
+      );
+      // 判定に使う項目（勝敗・日付・会場・相手・試合中の点差・外国籍の人数）はチームの試合ログにも同じ名前である
+      teamGames += scopedTeam.filter((l) => row.predicate(l as unknown as PlayerGameLog)).length;
+    }
+    return { logs: scopedLogs.filter(row.predicate), teamGames };
   };
   const filterActive = !isDefaultFilter(situationalFilter) || gameType !== "regular" || classRecompute || situationActive;
+  // 場面を選んでいるときは「達成可能」を使わない（場面の残り試合は数えられない）。掲載基準は場面の試合の出場率（設計書522章）
+  const achievable = achievableUrl && !situationActive;
+  const remainingByTeam = achievable ? remainingByTeamRaw : undefined;
+  const ratioLabels = gamesPlayedRatioRangeLabels(minRatio, maxRatio, achievable).map((l) => (situationActive ? `場面の試合の${l}` : l));
   // スタッツの条件（DESIGN.md 162章）
   const [statConditions, setStatConditions] = useUrlState(statConditionsParam, DEFAULT_STAT_CONDITIONS);
   // Q別・前後半・延長・クラッチタイム（URL q。ランキングと同じ選択肢。設計書376章）。値はピリオド別の索引から組み立てる。
@@ -981,7 +1020,11 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
       // 延長・クラッチタイム: 出場率の代わりに、その区間に出た試合が基準以上の選手（索引を読み込むまでは空）
       if (subsetPeriod) {
         if (!subsetIds || !subsetIds.has(p.playerId)) return false;
-      } else if (!matchesGamesPlayedRatioRange(p.gamesPlayed, teamGames, minRatio, maxRatio, remainingByTeam ? remainingByTeam.get(p.teamId) ?? 0 : undefined)) return false;
+      } else if (
+        !situationActive &&
+        !matchesGamesPlayedRatioRange(p.gamesPlayed, teamGames, minRatio, maxRatio, remainingByTeam ? remainingByTeam.get(p.teamId) ?? 0 : undefined)
+      )
+        return false;
       if (!groupOk(p)) return false;
       if (!matchesTeamFilter(p, teamFilter)) return false;
       if (!matchesPositionFilter(p, positionFilter)) return false;
@@ -989,7 +1032,7 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
     });
     // groupOk は classificationFilter・rookies.ids・classScope.changed から決まる
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scopedPlayers, teamGamesById, minRatio, maxRatio, remainingByTeam, classificationFilter, teamFilter, positionFilter, rookieActive, rookies.ids, classScope.changed, subsetPeriod, subsetIds]);
+  }, [scopedPlayers, teamGamesById, minRatio, maxRatio, remainingByTeam, classificationFilter, teamFilter, positionFilter, rookieActive, rookies.ids, classScope.changed, subsetPeriod, subsetIds, situationActive]);
 
   // 選手の試合ログ。Misc・Scoring・On/Off・条件付き・区間を選んだときと、スタッツの条件に Misc・Scoring の項目を使うときに読む。
   // 区間を選んだときは、掲載基準・登録区分・ポジション・クラブで残った選手の分だけを読む（絞り込みを変えたら足りない分を足す）
@@ -1093,23 +1136,34 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
         const logs = classLogs(gameLogs, p.playerId);
         if (periodActive) {
           // Q別・前後半・延長・クラッチタイム: 試合の条件で絞った試合の、区間の値をピリオド別の索引から足す（ランキングと同じ。値のある試合が無ければ ctx なし）
-          const scoped = applySituation(
+          const sit = applySituation(
             filterByGameType(
               filterGameLogs(logs, { ...situationalFilter, includePlayoffs: true }, opponentRecords, divisionHistory, season, ownTeamOf, league),
               gameType,
             ),
+            logs,
           );
+          const scoped = sit.logs;
           const ctx = periodSource ? playersListPeriodCtx(p.playerId, scoped, period, periodSource, displayMode, seasonStartYear) : null;
-          return { season, player: p, ctx: ctx ? { ...ctx, onOff: null } : undefined, ddtd: null, periodRow: true };
+          return {
+            season,
+            player: p,
+            ctx: ctx ? { ...ctx, onOff: null } : undefined,
+            ddtd: null,
+            periodRow: true,
+            situationGames: situationActive ? { games: scoped.length, teamGames: sit.teamGames } : undefined,
+          };
         }
         if (filterActive) {
           // 試合種別は filterGameLogs のあとに3値で絞り込む（includePlayoffs は常に true で全試合を通す）
-          const filteredLogs = applySituation(
+          const sit = applySituation(
             filterByGameType(
               filterGameLogs(logs, { ...situationalFilter, includePlayoffs: true }, opponentRecords, divisionHistory, season, ownTeamOf, league),
               gameType,
             ),
+            logs,
           );
+          const filteredLogs = sit.logs;
           const raw = sumPlayerGameLogs(filteredLogs);
           // USG%・PPP・DRtg の分母: 本人が出場した試合の、その試合の所属チームの合計（移籍した選手も同じ。DESIGN.md 333章）
           const team = teamTotalsForPlayedGames(filteredLogs, ownTeamOf ?? (() => p.teamId), teamGameLogsByTeam ?? new Map());
@@ -1118,6 +1172,7 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
             player: p,
             ctx: { ...buildSeasonBoxscoreCtx(raw, team, displayMode, seasonStartYear), onOff: onOffOf(filteredLogs, p.teamId) },
             ddtd: countDoubleTripleDoubles(filteredLogs.filter((g) => g.min > 0)),
+            situationGames: situationActive ? { games: filteredLogs.length, teamGames: sit.teamGames } : undefined,
           };
         }
         // 絞り込みなし（試合種別＝レギュラー）の経路。チーム総計（teams.json）がレギュラーのみのため、
@@ -1177,12 +1232,16 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
   // 区間を選んだときは、区間の値がある試合が基準（延長・クラッチタイム3試合、それ以外1試合）に届いた選手だけ
   const periodRowsOk = useMemo(
     () =>
-      periodActive
-        ? rows.filter((r) => periodRowMeetsMinimum(r.ctx ?? null, period))
-        : situationActive
-          ? rows.filter((r) => (r.ctx?.raw.gamesPlayed ?? 0) > 0)
-          : rows,
-    [periodActive, period, rows, situationActive],
+      rows.filter(
+        (r) =>
+          (!periodActive || periodRowMeetsMinimum(r.ctx ?? null, period)) &&
+          // 場面を選んでいるとき: その場面のチームの試合のうちの出場率で掲載基準を判定する（延長・クラッチタイムはその区間の基準のまま。設計書522章）
+          (!situationActive ||
+            (!!r.situationGames &&
+              r.situationGames.games > 0 &&
+              (subsetPeriod || matchesGamesPlayedRatioRange(r.situationGames.games, r.situationGames.teamGames, minRatio, maxRatio)))),
+      ),
+    [periodActive, period, rows, situationActive, subsetPeriod, minRatio, maxRatio],
   );
 
   // スタッツの条件の項目（今のタブに限らず全カテゴリ）と、条件で絞り込んだ行。判定は表と同じ表示の値で行う
@@ -1276,8 +1335,15 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
   const ratioColumn: Column<PlayerRow> = {
     key: "gpRatio",
     label: "出場率",
-    sortValue: (r) => gamesPlayedRatioPercent(r.player.gamesPlayed, teamGamesById.get(r.player.teamId)) ?? -1,
-    format: (r) => formatGamesPlayedRatio(r.player.gamesPlayed, teamGamesById.get(r.player.teamId)),
+    // 場面を選んでいるときは、その場面のチームの試合のうちの出場率（掲載基準と同じ値。設計書522章）
+    sortValue: (r) =>
+      (r.situationGames
+        ? gamesPlayedRatioPercent(r.situationGames.games, r.situationGames.teamGames)
+        : gamesPlayedRatioPercent(r.player.gamesPlayed, teamGamesById.get(r.player.teamId))) ?? -1,
+    format: (r) =>
+      r.situationGames
+        ? formatGamesPlayedRatio(r.situationGames.games, r.situationGames.teamGames)
+        : formatGamesPlayedRatio(r.player.gamesPlayed, teamGamesById.get(r.player.teamId)),
   };
   const ratioAfter = Math.max(
     baseColumns.findIndex((c) => c.key === "g"),
@@ -1325,7 +1391,7 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
       multiSelectLabels("ポジション", selectedPositionLabels(positionOptions, positionList), "全ポジション"),
       clubFilterLabels,
       // 延長・クラッチタイムは、出場率の代わりに「その区間に出た試合が3試合以上」（ランキングと同じ書き方）
-      subsetPeriod ? (subsetEligibilityLabel(period) ?? []) : gamesPlayedRatioRangeLabels(minRatio, maxRatio, achievable),
+      subsetPeriod ? (subsetEligibilityLabel(period) ?? []) : ratioLabels,
     );
     return tab === "scoringComposition"
       ? composeLabels(
@@ -1435,8 +1501,8 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
       setRatio(DEFAULT_MIN_RATIO, DEFAULT_MAX_RATIO);
       setAchievable(false);
     },
-    summary: gamesPlayedRatioRangeLabels(minRatio, maxRatio, achievable).join(""),
-    chipValue: gamesPlayedRatioRangeLabels(minRatio, maxRatio, achievable).join(""),
+    summary: ratioLabels.join(""),
+    chipValue: ratioLabels.join(""),
     content: (
       <>
         <GamesPlayedRatioSlider
@@ -1446,7 +1512,7 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
             setRatio(mn, mx);
           }}
         />
-        {achievableSupported && <AchievableCheckbox checked={achievable} onChange={setAchievable} />}
+        {achievableSupported && !situationActive && <AchievableCheckbox checked={achievable} onChange={setAchievable} />}
       </>
     ),
   };
