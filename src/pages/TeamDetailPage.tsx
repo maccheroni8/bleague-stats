@@ -6272,7 +6272,9 @@ export function TeamDetailPage({ season }: { season: string }) {
                   emptyMessage={
                     playerStatsPeriod2 === "ot" && !playerStatsPeriodLoading && playerStatsPeriodFailed.length === 0
                       ? "延長のあった試合はありません"
-                      : undefined
+                      : playerStatsSituationFound
+                        ? "この場面に出場した選手はいません"
+                        : undefined
                   }
                   activeTab={playerStatsBoxTab}
                   onTabChange={setPlayerStatsBoxTab}
