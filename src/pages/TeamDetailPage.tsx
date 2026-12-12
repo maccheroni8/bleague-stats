@@ -2420,8 +2420,8 @@ export function TeamDetailPage({ season }: { season: string }) {
   // シチュエーション別フィルタの「対勝率別」用（対戦相手のその試合時点までの勝率が必要）
   // 最新勝率（teams.json）も添える（設計書450章。絞り込みとシチュエーション別成績で両方の条件を選べるように）
   const opponentRecords = useMemo(() => (summaries ? buildOpponentRecords(summaries, teams) : undefined), [summaries, teams]);
-  // シチュエーション別の「バイウィーク」の区切り（条件別順位表と同じ材料＝試合の概要＋結果だけの試合。設計書519章）
-  const biweekPeriods = useMemo(() => leagueBiweekPeriods(summaries, schedule?.resultOnlyGames), [summaries, schedule]);
+  // シチュエーション別の「バイウィーク」の区切り（条件別順位表と同じ材料＝試合の概要＋結果だけの試合＋これからの試合の日付。設計書519・520章）
+  const biweekPeriods = useMemo(() => leagueBiweekPeriods(summaries, schedule), [summaries, schedule]);
   // 対戦相手別・Q別タブの詳細フィルタ（選手スタッツタブと同じ軸。試合を絞ってから今の集計に渡す。DESIGN.md 517章）
   const tabFilterCtx = { season, league, opponentRecords, divisionHistory, opponentDivisions: opponentDivisionChoices(divisionHistory, season, league) };
   const opponentSplitSituational = useTabSituationalFilter(pk("opponentSplitSituationalFilter"), tabFilterCtx);

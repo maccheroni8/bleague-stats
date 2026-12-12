@@ -1,19 +1,37 @@
 // シチュエーション別の「バイウィーク」（設計書519章）。条件別順位表のバイウィークと同じ区切り・同じ呼び名・同じ判定。
 // 区切りはリーグ全体の試合実施日の10日以上の空白（situational.ts の buildBiweekPeriods）で、材料も条件別順位表と同じ
-// （そのシーズン・リーグの試合の概要＋結果だけの試合）。画面だけの部品（保存キーの対象外）。
+// （そのシーズン・リーグの試合の概要＋結果だけの試合＋これからの試合の日付。設計書520章）。画面だけの部品（保存キーの対象外）。
 import type { GameSummary } from "../../shared/types";
 import type { ResultOnlyGameEntry } from "../../shared/resultOnlyGames";
+import type { UpcomingGameEntry } from "../../shared/types";
+import { pendingUpcomingGames } from "../../shared/pendingUpcoming";
 import { resultOnlySummaries } from "./resultOnlyGames";
 import { buildBiweekPeriods, matchesBiweekPeriod, type BiweekPeriod } from "./situational";
 
-/** 条件別順位表と同じ材料（試合の概要＋結果だけの試合）から作った、バイウィークで区切った区間の一覧 */
+/** 区切りに使う日程（schedule.json のうち、結果だけの試合と、これからの試合） */
+export interface BiweekScheduleInput {
+  resultOnlyGames?: ResultOnlyGameEntry[] | null;
+  upcomingGames?: readonly UpcomingGameEntry[] | null;
+}
+
+/**
+ * 条件別順位表・図解の条件付きの勝率・シチュエーション別で共通の、バイウィークで区切った区間の一覧。
+ * 材料は試合の概要＋結果だけの試合（終わった試合）と、これからの試合の日付（取り込み済みの予定の試合＋まだ終わっていない試合。設計書520章）。
+ * これからの試合も合わせて10日以上の空白を探すので、今季の区間も次のバイウィークまでで区切れる。延期などで日程が変わると区切りも変わる。
+ * 終わった季は予定の試合が無いので、終わった試合だけで区切ったときと同じになる
+ */
 export function leagueBiweekPeriods(
-  summaries: GameSummary[] | null | undefined,
-  resultOnlyGames: ResultOnlyGameEntry[] | null | undefined,
+  summaries: readonly GameSummary[] | null | undefined,
+  schedule: BiweekScheduleInput | null | undefined,
 ): BiweekPeriod[] {
   if (!summaries) return [];
-  const extra = resultOnlySummaries(resultOnlyGames ?? undefined, summaries);
-  return buildBiweekPeriods(extra.length > 0 ? [...summaries, ...extra] : summaries);
+  const extra = resultOnlySummaries(schedule?.resultOnlyGames ?? undefined, [...summaries]);
+  const games = extra.length > 0 ? [...summaries, ...extra] : [...summaries];
+  const scheduledDates = [
+    ...pendingUpcomingGames(schedule?.upcomingGames ?? undefined, games).map((g) => g.date),
+    ...summaries.filter((g) => !g.gameEndedFlg).map((g) => g.date),
+  ];
+  return buildBiweekPeriods(games, scheduledDates);
 }
 
 export const BIWEEK_GROUP_KEY = "biweek";

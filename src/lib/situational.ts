@@ -326,9 +326,11 @@ export interface BiweekGap {
  * （オールスターウィーク・年末年始・FIBAウィンドウ等）検出されることが多い
  * （順位表ページのワイルドカードグラフの表示開始基準としても使用。DESIGN.md参照）
  */
-export function findBiweekGaps(games: GameSummary[]): BiweekGap[] {
+export function findBiweekGaps(games: GameSummary[], scheduledDates: readonly string[] = []): BiweekGap[] {
   const played = games.filter((g) => g.gameEndedFlg);
-  const dates = [...new Set(played.map((g) => g.date))].sort();
+  // scheduledDates: これからの試合（取り込み済みの予定の試合）の日付。渡すと、今季の最後の区間も次のバイウィークで区切れる（設計書520章）。
+  // 終わった季は予定の試合が無いので、区切りは変わらない
+  const dates = [...new Set([...played.map((g) => g.date), ...scheduledDates])].sort();
 
   const gaps: BiweekGap[] = [];
   for (let i = 0; i < dates.length - 1; i++) {
@@ -364,8 +366,8 @@ function monthOf(date: string): number {
  * 網羅的なパーティションになる。ギャップが1件も検出できないシーズンは空配列を返す
  * （区分自体を作らない。条件別順位表タブ参照）
  */
-export function buildBiweekPeriods(games: GameSummary[]): BiweekPeriod[] {
-  const gaps = findBiweekGaps(games);
+export function buildBiweekPeriods(games: GameSummary[], scheduledDates: readonly string[] = []): BiweekPeriod[] {
+  const gaps = findBiweekGaps(games, scheduledDates);
   if (gaps.length === 0) return [];
 
   const periods: BiweekPeriod[] = [];

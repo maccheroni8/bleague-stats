@@ -14,11 +14,11 @@ export function useCondEnv({ season, league, teams, logs, enabled }: {
   const schedule = useJsonData(async () => {
     if (!enabled) return null;
     // 結果だけの試合が読めなくても、試合ログだけで数える（読めた回との差は結果だけの試合のぶん）
-    try { return (await fetchSchedule(season, league)).resultOnlyGames ?? null; } catch { return null; }
+    try { return await fetchSchedule(season, league); } catch { return null; }
   }, [season, league, enabled], { discardStale: true });
   const env = useMemo(() => {
     if (!enabled || !teams || !logs || !context.summaries || schedule.loading) return null;
-    return buildCondEnv({ season, league, teams, logsByTeam: logs, summaries: context.summaries, resultOnly: schedule.data ?? undefined, divisionHistory: context.divisionHistory });
+    return buildCondEnv({ season, league, teams, logsByTeam: logs, summaries: context.summaries, resultOnly: schedule.data?.resultOnlyGames ?? undefined, upcoming: schedule.data?.upcomingGames, divisionHistory: context.divisionHistory });
   }, [enabled, teams, logs, context.summaries, context.divisionHistory, schedule.loading, schedule.data, season, league]);
   return { env, loading: enabled && !env };
 }

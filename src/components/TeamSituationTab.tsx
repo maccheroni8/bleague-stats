@@ -166,8 +166,8 @@ export function TeamSituationTab({ season, league }: { season: string; league: L
   const foulSplit = foulColumnsSplit([season]);
 
   const backToBack = useMemo(() => (summaries ? buildBackToBackStatus(summaries) : undefined), [summaries]);
-  // バイウィークの区切り（条件別順位表と同じ材料＝試合の概要＋結果だけの試合。設計書519章）
-  const biweekPeriods = useMemo(() => leagueBiweekPeriods(summaries, scheduleForNote?.resultOnlyGames), [summaries, scheduleForNote]);
+  // バイウィークの区切り（条件別順位表と同じ材料＝試合の概要＋結果だけの試合＋これからの試合の日付。設計書519・520章）
+  const biweekPeriods = useMemo(() => leagueBiweekPeriods(summaries, scheduleForNote), [summaries, scheduleForNote]);
   const context = { backToBack, opponentRecords, divisionHistory, season, league, biweekPeriods };
 
   // 試合区分で絞った各チームの試合ログ（チーム詳細と同じく、月別・直近N試合はこの中で決める）

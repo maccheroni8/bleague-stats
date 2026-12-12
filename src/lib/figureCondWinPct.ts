@@ -3,7 +3,8 @@
 // 結果だけの試合（不戦勝など）も条件別順位表と同じように数える。同じ条件なら条件別順位表と同じ勝敗・勝率になる（validate:figure-cond-winpct）。
 import type { UrlCodec } from "./urlState";
 import { filterByVenue, type FigureVenue } from "./figureVenue";
-import type { DivisionHistoryFile, GameSummary, TeamGameLog } from "../../shared/types";
+import type { DivisionHistoryFile, GameSummary, TeamGameLog, UpcomingGameEntry } from "../../shared/types";
+import { leagueBiweekPeriods } from "./biweekSituation";
 import type { ResultOnlyGameEntry } from "../../shared/resultOnlyGames";
 import { filterByGameType, type SeasonGameTypeFilter } from "../../shared/gameType";
 import { teamDivisionForSeason } from "../../scripts/lib/divisions";
@@ -25,7 +26,6 @@ import { withResultOnlyLogs, resultOnlySummaries } from "./resultOnlyGames";
 import {
   applySituationalRange,
   buildBackToBackStatus,
-  buildBiweekPeriods,
   buildRecordsBeforeGame,
   type BackToBackGame,
   type BiweekPeriod,
@@ -86,6 +86,8 @@ export interface CondEnvInput {
   logsByTeam: ReadonlyMap<string, TeamGameLog[]>;
   summaries: readonly GameSummary[];
   resultOnly: ResultOnlyGameEntry[] | undefined;
+  /** これからの試合（schedule.json の upcomingGames）。バイウィークの区切りに使う（条件別順位表と同じ。設計書520章）。検査では渡さない */
+  upcoming?: readonly UpcomingGameEntry[];
   divisionHistory: DivisionHistoryFile | null;
 }
 export interface CondEnv {
@@ -112,7 +114,7 @@ export function buildCondEnv(input: CondEnvInput): CondEnv {
   const summaries = [...recorded, ...resultOnlySummaries(input.resultOnly, recorded)];
   const backToBackStatus = buildBackToBackStatus(summaries);
   const regularScheduleKeys = new Set(summaries.filter((g) => g.gameType === "regular").map((g) => g.scheduleKey));
-  const biweekPeriods = buildBiweekPeriods(summaries);
+  const biweekPeriods = leagueBiweekPeriods(recorded, { resultOnlyGames: input.resultOnly, upcomingGames: input.upcoming });
   const presentDivisions = divisionOrder(league).filter((d) => input.teams.some((t) => teamDivisionForSeason(divisionHistory, t.teamId, season, league) === d));
   const groups = buildConditionGroups({
     presentDivisions, backToBackStatus, regularScheduleKeys, biweekPeriods,
