@@ -10554,7 +10554,7 @@ table.rankings-table tbody tr.rank-row-current > td {
   border-radius: 4px;
 }
 
-/* 並べ替えの見出し（DESIGN.md 525章。SortTh・SortableTable・TtsTable と同じ。印と色はランキングの達成記録にそろえる） */
+/* 並べ替えの見出し（DESIGN.md 526章。SortTh・SortableTable・TtsTable と同じ。印と色はランキングの達成記録にそろえる） */
 table th.sortable-col {
   cursor: pointer;
   user-select: none;

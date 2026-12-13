@@ -2410,7 +2410,7 @@ export function TeamDetailPage({ season }: { season: string }) {
   // フィルタ条件を復元するためのキャッシュキー（src/lib/pageStateCache.ts参照。
   // 個人詳細ページと同じ仕組み）
   const pk = (field: string) => `team:${teamId}:${field}`;
-  // 表ごとの並べ替え（DESIGN.md 525章）
+  // 表ごとの並べ替え（DESIGN.md 526章）
   const recordSort = useTableSort();
   const leadSort = useTableSort();
   const lineupSort = useTableSort();

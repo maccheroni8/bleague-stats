@@ -2,7 +2,7 @@ import { useState } from "react";
 import { usePageState } from "./pageStateCache";
 
 /**
- * 表の並べ替え（項目名を押すと昇順・降順が切り替わる。DESIGN.md 525章）。
+ * 表の並べ替え（項目名を押すと昇順・降順が切り替わる。DESIGN.md 526章）。
  * 並べ替えていないときは渡された行の順のまま。別の項目を押すと大きい順（▼）から、もう一度押すと反転する。
  * 値が無い行（null・undefined・NaN。「-」の表示）は、向きによらず最後。同じ値は元の順のまま
  */

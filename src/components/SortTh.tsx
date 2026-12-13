@@ -2,7 +2,7 @@ import type { ReactNode, ThHTMLAttributes } from "react";
 import type { TableSort } from "../lib/useTableSort";
 import { SortMark } from "./SortMark";
 
-/** 押すと並べ替わる見出し（DESIGN.md 525章）。印と色はランキングの達成記録と同じ */
+/** 押すと並べ替わる見出し（DESIGN.md 526章）。印と色はランキングの達成記録と同じ */
 export function SortTh({
   table,
   sortKey,

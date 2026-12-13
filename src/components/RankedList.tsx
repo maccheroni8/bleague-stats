@@ -88,7 +88,7 @@ export interface RankedListProps<T> {
   tieKey?: (row: T) => string;
   /** 指定時、値の欄に def.format の代わりにこれを出す（成功率に成功数／試投数を添える等。順位の判定には使わない） */
   renderValue?: (row: T) => ReactNode;
-  /** false＝上位だけを書き出した一覧。見出しを押すと、順位はそのままで、出ている行の上下だけを入れ替える（少ないほうの記録を集め直すわけではない。525章） */
+  /** false＝上位だけを書き出した一覧。見出しを押すと、順位はそのままで、出ている行の上下だけを入れ替える（少ないほうの記録を集め直すわけではない。526章） */
   sortable?: boolean;
   /** 前シーズン比較の列（個人・チームのランキング（シーズン成績）だけ） */
   compare?: RankCompare<T>;
@@ -200,7 +200,7 @@ export function RankedList<T>({
   // 並べ替えの基準: 今季の値、または前季との差（比較をオンにしたときだけ）。差は大きい順が初期値
   const [sortBy, setSortBy] = useState<"value" | "diff">("value");
   const [tiesExpanded, setTiesExpanded] = useState(false);
-  // sortable={false}（上位N件だけを持つ記録の一覧）で見出しを押したとき: 順位はそのままで、出ている行の上下だけを入れ替える（525章）
+  // sortable={false}（上位N件だけを持つ記録の一覧）で見出しを押したとき: 順位はそのままで、出ている行の上下だけを入れ替える（526章）
   const [flipped, setFlipped] = useState(false);
   const prevIdentityRef = useRef(`${def.key}:${def.higherIsBetter}`);
   useEffect(() => {

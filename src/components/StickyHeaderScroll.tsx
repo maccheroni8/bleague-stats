@@ -95,7 +95,7 @@ export function StickyHeaderScroll({ children, className }: { children: ReactNod
       syncingFromBar = false;
     };
 
-    // 複製の見出しを押したら、本体の同じ見出しを押したことにする（並べ替えが画面上端の見出しからもできるように。525章）
+    // 複製の見出しを押したら、本体の同じ見出しを押したことにする（並べ替えが画面上端の見出しからもできるように。526章）
     const onCloneClick = (e: MouseEvent) => {
       const th = (e.target as Element).closest("th");
       if (!th || !th.classList.contains("sortable-col")) return;
