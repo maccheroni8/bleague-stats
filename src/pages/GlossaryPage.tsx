@@ -13,6 +13,8 @@ import {
 } from "../lib/statDefs";
 import { statGlossaryTitle } from "../lib/statNames";
 import { RANK_DIRECTION_GLOSSARY } from "../lib/rankDirection";
+import { SortTh } from "../components/SortTh";
+import { sortRowsBy, useTableSort } from "../lib/useTableSort";
 
 const SOURCE_LABELS: Record<StatSource, string> = {
   official: "Bリーグ公式",
@@ -57,6 +59,8 @@ function groupByCategory(rows: GlossaryRow[]): Map<StatCategory, GlossaryRow[]> 
 export function GlossaryPage() {
   const one = useLeague() === "one";
   const { hash } = useLocation();
+  // どの節の見出しを押しても、全部の節の表を同じ並びにする（節の中だけで並べ替える）
+  const table = useTableSort();
   // 各ページの表の下のリンク（/glossary#節のid）から来たときは、その節まで送る
   useEffect(() => {
     if (!hash) return;
@@ -86,14 +90,18 @@ export function GlossaryPage() {
               <table className="sortable-table glossary-table">
                 <thead>
                   <tr>
-                    <th className="align-left">項目</th>
+                    <SortTh table={table} sortKey="name" className="align-left">項目</SortTh>
                     <th className="align-left">計算式</th>
-                    <th className="align-left">対象</th>
-                    <th className="align-left">ソース</th>
+                    <SortTh table={table} sortKey="target" className="align-left">対象</SortTh>
+                    <SortTh table={table} sortKey="source" className="align-left">ソース</SortTh>
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.map((row) => (
+                  {sortRowsBy(rows, table.sort, {
+                    name: (row) => statGlossaryTitle(row.label, row.appliesTo.length === 1 && row.appliesTo[0] === "チーム" ? "team" : "player"),
+                    target: (row) => row.appliesTo.join(" / "),
+                    source: (row) => SOURCE_LABELS[row.source],
+                  }).map((row) => (
                     <tr key={row.key}>
                       <td className="align-left">
                         {/* 日本語名（略称）。Bリーグ公式の略称が表の略称と違う項目（AST の公式略称 AS 等）だけ、公式の略称を添える */}
