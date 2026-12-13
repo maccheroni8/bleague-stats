@@ -26,6 +26,9 @@ interface Props {
   accentColor: string | undefined;
   /** 保存画像（一覧のポップアップを出さない） */
   exporting?: boolean;
+  /** 保存画像の版に、画面の並びを引き継ぐ */
+  initialSort?: { key: string; dir: "asc" | "desc" } | null;
+  onSortChange?: (sort: { key: string; dir: "asc" | "desc" }) => void;
 }
 
 function shortDate(date: string): string {
@@ -112,7 +115,7 @@ function GamesCell({ row, gameInfo, overtime, exporting }: { row: StartingLineup
   );
 }
 
-export function StartingLineupsTable({ rows, mode, overtime, gameInfo, playerName, foreignCount, maxForeign, accentColor, exporting }: Props) {
+export function StartingLineupsTable({ rows, mode, overtime, gameInfo, playerName, foreignCount, maxForeign, accentColor, exporting, initialSort, onSortChange }: Props) {
   const per = (v: number, r: StartingLineupRow) => (mode === "perGame" ? (r.games > 0 ? v / r.games : 0) : v);
   const columns: Column<StartingLineupRow>[] = [
     { key: "oc", label: "OC", align: "left", sortValue: (r) => foreignCount(r.playerIds) ?? -1, format: (r) => String(foreignCount(r.playerIds) ?? "−") },
@@ -160,7 +163,9 @@ export function StartingLineupsTable({ rows, mode, overtime, gameInfo, playerNam
         columns={columns}
         rows={rows}
         rowKey={(r) => r.lineupKey}
-        defaultSortKey="games"
+        defaultSortKey={initialSort?.key ?? "games"}
+        defaultSortDir={initialSort?.dir}
+        onSortChange={onSortChange}
         statScope="team"
         rowHighlightColor={(r) => (highlightStrength(foreignCount(r.playerIds), maxForeign) ? (accentColor ?? "var(--accent)") : undefined)}
         rowHighlightStrength={(r) => highlightStrength(foreignCount(r.playerIds), maxForeign) ?? "full"}

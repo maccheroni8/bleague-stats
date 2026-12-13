@@ -6,6 +6,8 @@ import { formatDecimal, formatSigned } from "../lib/format";
 import { statDescription } from "../lib/statDescriptions";
 import type { RangeTotals } from "../lib/gameLineups";
 import type { SeasonOnCourtRow, TotalRatings } from "../lib/teamLineupOnCourt";
+import { SortTh } from "./SortTh";
+import { sortRowsBy, type TableSort } from "../lib/useTableSort";
 
 /**
  * チーム詳細「よく使われるラインナップ」のオンザコート別の合計（試合詳細の「オンザコート別の合計」のシーズン版）。
@@ -21,6 +23,7 @@ export function TeamLineupOnCourtSummary({
   selected,
   onSelect,
   perGame,
+  table,
 }: {
   rows: SeasonOnCourtRow[];
   totals: RangeTotals;
@@ -33,6 +36,8 @@ export function TeamLineupOnCourtSummary({
   onSelect: (count: number | null) => void;
   /** 1試合平均で出すときの試合数（未指定・0以下は合計） */
   perGame?: number;
+  /** 並び。保存画像の版と同じ並びにするため、親が持つ */
+  table: TableSort;
 }) {
   const avg = perGame !== undefined && perGame > 0;
   const time = (sec: number) => formatMinutesFromSeconds(avg ? Math.round(sec / perGame!) : sec);
@@ -59,14 +64,24 @@ export function TeamLineupOnCourtSummary({
         <thead>
           <tr>
             {headers.map((h, i) => (
-              <th key={h.label} className={i === 0 ? "align-left" : "align-right"} title={h.title}>
+              <SortTh table={table} sortKey={`h${i}`} key={h.label} className={i === 0 ? "align-left" : "align-right"} title={h.title}>
                 <StatHeaderLabel label={h.label} />
-              </th>
+              </SortTh>
             ))}
           </tr>
         </thead>
         <tbody>
-          {rows.map((s) => {
+          {sortRowsBy(rows, table.sort, {
+            h0: (s) => s.count,
+            h1: (s) => s.seconds,
+            h2: (s) => s.ownPoints,
+            h3: (s) => s.oppPoints,
+            h4: (s) => s.netPoints,
+            h5: (s) => s.pct,
+            h6: (s) => s.ortg,
+            h7: (s) => s.drtg,
+            h8: (s) => s.netRtg,
+          }).map((s) => {
             // 時間も得点も無い人数の行は塗らない
             const strength = s.seconds > 0 || s.ownPoints > 0 || s.oppPoints > 0 ? highlightStrength(s.count, undefined) : undefined;
             const isSelected = selected === s.count;

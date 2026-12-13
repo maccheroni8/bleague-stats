@@ -24,6 +24,8 @@ import { OVERTIME_GAMES_NOTE, shortGamesPeriodNote, MANUAL_BOXSCORE_PERIOD_NOTE,
 import type { League } from "../lib/league";
 import { filterByGameType, type SeasonGameTypeFilter } from "../../shared/gameType";
 import type { TeamGameLog } from "../../shared/types";
+import { SortTh } from "./SortTh";
+import { cellSortValue, sortRowsBy, useTableSort } from "../lib/useTableSort";
 
 /** 下の表で選べるカテゴリ（チームスタッツタブの表と同じ4つ） */
 export const QUARTER_TAB_KEYS: readonly BoxscoreTabKey[] = ["traditional", "advanced", "misc", "scoring"];
@@ -98,6 +100,8 @@ export function TeamQuarterTab({
   };
   // 数字の下の順位と、上位3位・下位3位の色（その区間・試合区分・平均／合計での、リーグの全チームの中の順位。DESIGN.md 406章）
   const [showRank, setShowRank] = useState(true);
+  const scoreSort = useTableSort();
+  const statsSort = useTableSort();
   // ランキングは「詳細フィルタ → 試合区分」の順に絞るので、直近N試合とレギュラー／ポストシーズンを一緒に選ぶと対象の試合が変わる。そのときは順位を出さない
   const rankBlocked = situational.filter.range.kind === "recent" && gameType !== "both";
   const rankOn = showRank && !rankBlocked;
@@ -180,17 +184,21 @@ export function TeamQuarterTab({
               <table className="stats-table">
                 <thead>
                   <tr>
-                    <th className="align-left">区間</th>
-                    <th className="align-right" title={statDescription("G")}>G</th>
+                    <SortTh table={scoreSort} sortKey="label" className="align-left">区間</SortTh>
+                    <SortTh table={scoreSort} sortKey="g" className="align-right" title={statDescription("G")}>G</SortTh>
                     {SCORE_COLUMNS.map((c) => (
-                      <th className="align-right" key={c.key} title={statDescription(c.label, "team")}>
+                      <SortTh table={scoreSort} sortKey={`c:${c.key}`} className="align-right" key={c.key} title={statDescription(c.label, "team")}>
                         <StatHeaderLabel label={c.label} />
-                      </th>
+                      </SortTh>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.map((r) => {
+                  {sortRowsBy(rows, scoreSort.sort, {
+                    label: (r) => rows.indexOf(r),
+                    g: (r) => (r.status === "ready" ? r.games.length : null),
+                    ...Object.fromEntries(SCORE_COLUMNS.map((c) => [`c:${c.key}`, (r: (typeof rows)[number]) => cellSortValue(quarterScoreCells(r, displayMode)[c.key])])),
+                  }).map((r) => {
                     const cells = quarterScoreCells(r, displayMode);
                     return (
                       <TeamRankScope key={r.value} season={season} league={league} teamId={teamId} categories={["traditional", "advanced"]} mode={displayMode} perspective="own" period={r.value} gameType={gameType} filter={situational.filter} enabled={rankOn && r.status === "ready"}>
@@ -239,18 +247,23 @@ export function TeamQuarterTab({
               <table className="stats-table">
                 <thead>
                   <tr>
-                    <th className="align-left">区間</th>
-                    <th className="align-right" title={statDescription("時間帯勝敗")}>時間帯勝敗</th>
-                    <th className="align-right" title={statDescription("時間帯勝率")}>時間帯勝率</th>
+                    <SortTh table={statsSort} sortKey="label" className="align-left">区間</SortTh>
+                    <SortTh table={statsSort} sortKey="record" className="align-right" title={statDescription("時間帯勝敗")}>時間帯勝敗</SortTh>
+                    <SortTh table={statsSort} sortKey="winPct" className="align-right" title={statDescription("時間帯勝率")}>時間帯勝率</SortTh>
                     {columns.map((c) => (
-                      <th className="align-right" key={c.key} title={statDescription(c.label, "team")}>
+                      <SortTh table={statsSort} sortKey={`c:${c.key}`} className="align-right" key={c.key} title={statDescription(c.label, "team")}>
                         <StatHeaderLabel label={c.label} />
-                      </th>
+                      </SortTh>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.map((r) => {
+                  {sortRowsBy(rows, statsSort.sort, {
+                    label: (r) => rows.indexOf(r),
+                    record: (r) => (r.status === "ready" ? cellSortValue(formatPeriodRecord(r)) : null),
+                    winPct: (r) => (r.status === "ready" ? (periodWinPct(r) ?? 0) : null),
+                    ...Object.fromEntries(columns.map((c) => [`c:${c.key}`, (r: (typeof rows)[number]) => cellSortValue(seasonPeriodCell(formatters, c.label, r, teamId, teamName))])),
+                  }).map((r) => {
                     const ready = r.status === "ready";
                     return (
                       <TeamRankScope key={r.value} season={season} league={league} teamId={teamId} categories={category === "scoring" ? ["scoring", "misc"] : [category]} mode={displayMode} perspective={perspective} period={r.value} gameType={gameType} filter={situational.filter} enabled={rankOn && ready}>

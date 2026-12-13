@@ -30,6 +30,8 @@ import { postseasonLabel } from "../lib/postseasonLabels";
 import { safeDiv } from "../../shared/formulas";
 import type { SeasonEntry, TeamGameLog, TeamSummary } from "../../shared/types";
 import type { Column } from "./SortableTable";
+import { SortTh } from "./SortTh";
+import { cellSortValue, recordSortValue, sortRowsBy, useTableSort } from "../lib/useTableSort";
 
 /** 対戦相手のクラブID（?vs=）。対戦相手別タブからこのタブへ移るときにも使う */
 export const OPPONENT_PARAM = {
@@ -142,6 +144,8 @@ export function TeamHeadToHead({
   const [gameType, setGameType] = useUrlState(GAME_TYPE_PARAM, "regular");
   const [perspective, setPerspective] = useUrlState(PERSPECTIVE_PARAM, "own" as TeamPerspective);
   const [category, setCategory] = useUrlState(CATEGORY_PARAM, "traditional" as BoxCategoryKey);
+  const seasonSort = useTableSort();
+  const gameSort = useTableSort({ key: "date", dir: "desc" });
 
   const options = useMemo<OpponentOption[]>(() => {
     const byId = new Map<string, OpponentOption>();
@@ -283,18 +287,27 @@ export function TeamHeadToHead({
             <table className="sortable-table">
               <thead>
                 <tr>
-                  <th className="align-left">シーズン</th>
-                  <th className="align-left">相手</th>
-                  <th className="align-right">勝敗</th>
-                  <th className="align-right">ホーム</th>
-                  <th className="align-right">アウェイ</th>
-                  <th className="align-right" title={statDescription("平均得点")}>平均得点</th>
-                  <th className="align-right" title={statDescription("平均失点")}>平均失点</th>
-                  <th className="align-right" title={statDescription("平均得失点")}>平均得失点</th>
+                  <SortTh table={seasonSort} sortKey="season" className="align-left">シーズン</SortTh>
+                  <SortTh table={seasonSort} sortKey="opponent" className="align-left">相手</SortTh>
+                  <SortTh table={seasonSort} sortKey="record" className="align-right">勝敗</SortTh>
+                  <SortTh table={seasonSort} sortKey="home" className="align-right">ホーム</SortTh>
+                  <SortTh table={seasonSort} sortKey="away" className="align-right">アウェイ</SortTh>
+                  <SortTh table={seasonSort} sortKey="pts" className="align-right" title={statDescription("平均得点")}>平均得点</SortTh>
+                  <SortTh table={seasonSort} sortKey="opp" className="align-right" title={statDescription("平均失点")}>平均失点</SortTh>
+                  <SortTh table={seasonSort} sortKey="diff" className="align-right" title={statDescription("平均得失点")}>平均得失点</SortTh>
                 </tr>
               </thead>
               <tbody>
-                {seasonRows.map((r) => (
+                {sortRowsBy(seasonRows, seasonSort.sort, {
+                  season: (r) => r.label,
+                  opponent: (r) => r.opponentName,
+                  record: (r) => recordSortValue(r.sum.wins, r.sum.losses),
+                  home: (r) => recordSortValue(r.sum.homeWins, r.sum.homeLosses),
+                  away: (r) => recordSortValue(r.sum.awayWins, r.sum.awayLosses),
+                  pts: (r) => r.sum.avgPts,
+                  opp: (r) => r.sum.avgOpp,
+                  diff: (r) => r.sum.avgDiff,
+                }).map((r) => (
                   <tr key={r.key}>
                     <td className="align-left">{r.label}</td>
                     <td className="align-left">
@@ -331,19 +344,33 @@ export function TeamHeadToHead({
             <table className="sortable-table schedule-table">
               <thead>
                 <tr>
-                  <th className="align-left">日付</th>
-                  <th className="align-left">対戦相手</th>
-                  <th className="align-left">会場</th>
-                  <th className="align-right">結果</th>
+                  <SortTh table={gameSort} sortKey="date" className="align-left">日付</SortTh>
+                  <SortTh table={gameSort} sortKey="opponent" className="align-left">対戦相手</SortTh>
+                  <SortTh table={gameSort} sortKey="venue" className="align-left">会場</SortTh>
+                  <SortTh table={gameSort} sortKey="result" className="align-right">結果</SortTh>
                   {columns.map((col) => (
-                    <th key={col.key} className="align-right" title={statDescription(col.label, "team")}>
+                    <SortTh table={gameSort} sortKey={`c:${col.key}`} key={col.key} className="align-right" title={statDescription(col.label, "team")}>
                       <StatHeaderLabel label={col.label} />
-                    </th>
+                    </SortTh>
                   ))}
                 </tr>
               </thead>
               <tbody>
-                {games.map((g) => {
+                {sortRowsBy(games, gameSort.sort, {
+                  date: (g) => g.date,
+                  opponent: (g) => g.opponentTeamName,
+                  venue: (g) => g.venue,
+                  result: (g) => g.teamScore - g.opponentScore,
+                  ...Object.fromEntries(
+                    columns.map((col) => [
+                      `c:${col.key}`,
+                      (g: (typeof games)[number]) => {
+                        const row = rowOf([g], "");
+                        return cellSortValue(col.format ? col.format(row) : String(col.sortValue(row)));
+                      },
+                    ]),
+                  ),
+                }).map((g) => {
                   const row = rowOf([g], "");
                   return (
                     <tr key={g.scheduleKey} className="schedule-row status-final">

@@ -23,6 +23,8 @@ import { useJsonData } from "../lib/useJsonData";
 import { useMediaQuery } from "../lib/useMediaQuery";
 import { StatHeaderLabel } from "./StatHeaderLabel";
 import { WHOLE_GAME_KEY, WHOLE_GAME_LABEL, rankWholeGames } from "../lib/wholeGameRecords";
+import { SortTh } from "./SortTh";
+import { sortRowsBy, useTableSort } from "../lib/useTableSort";
 
 /**
  * クォーター別・前後半別・延長の記録と1試合平均（チーム詳細「クラブレコード」「通算成績」。DESIGN.md 143章・256章）。1Q〜後半は延長戦を含めない。延長はすべての延長の合計
@@ -78,6 +80,8 @@ export function ClubPeriodRecords<G extends RecordGame>({
   const mode = controlledMode ?? ownMode;
   const [selected, setSelected] = usePageState<{ period: RowKey; kind: PeriodRecordKind } | null>(`${stateKey}:selected`, null);
   const [showAll, setShowAll] = usePageState(`${stateKey}:showAll`, false);
+  const gridSort = useTableSort();
+  const topSort = useTableSort();
   const narrow = useMediaQuery("(max-width: 560px)");
   const kinds = PERIOD_RECORD_KINDS.filter((k) => k.mode === mode);
   const selectedKind = selected && kinds.some((k) => k.key === selected.kind) ? selected : null;
@@ -134,18 +138,21 @@ export function ClubPeriodRecords<G extends RecordGame>({
         <table className={`sortable-table period-records-grid${teamLabel ? "" : " period-records-uniform"}`}>
           <thead>
             <tr>
-              <th className="align-left" title={statDescription("区間", "team")}>
+              <SortTh table={gridSort} sortKey="period" className="align-left" title={statDescription("区間", "team")}>
                 区間
-              </th>
+              </SortTh>
               {kinds.map((k) => (
-                <th key={k.key} className="align-left" title={statDescription(k.label, "team")}>
+                <SortTh table={gridSort} sortKey={k.key} key={k.key} className="align-left" title={statDescription(k.label, "team")}>
                   <StatHeaderLabel label={k.label} />
-                </th>
+                </SortTh>
               ))}
             </tr>
           </thead>
           <tbody>
-            {rowKeys.map((period) => (
+            {sortRowsBy(rowKeys, gridSort.sort, {
+              period: (p) => rowKeys.indexOf(p),
+              ...Object.fromEntries(kinds.map((k) => [k.key, (p: RowKey) => ranked.get(`${p}:${k.key}`)?.[0]?.value])),
+            }).map((period) => (
               <tr key={period}>
                 <td className="align-left period-records-period">{rowLabel(period)}</td>
                 {kinds.map((k) => {
@@ -200,23 +207,32 @@ export function ClubPeriodRecords<G extends RecordGame>({
             <table className="sortable-table period-records-top-table">
               <thead>
                 <tr>
-                  <th className="align-right">#</th>
-                  <th className="align-right" title={statDescription(PERIOD_RECORD_KINDS.find((k) => k.key === selectedKind.kind)!.label, "team")}>
+                  <SortTh table={topSort} sortKey="rank" className="align-right">#</SortTh>
+                  <SortTh table={topSort} sortKey="value" className="align-right" title={statDescription(PERIOD_RECORD_KINDS.find((k) => k.key === selectedKind.kind)!.label, "team")}>
                     記録
-                  </th>
+                  </SortTh>
                   {selectedKind.period !== WHOLE_GAME_KEY && (
-                    <th className="align-right" title={statDescription("区間のスコア", "team")}>
+                    <SortTh table={topSort} sortKey="periodScore" className="align-right" title={statDescription("区間のスコア", "team")}>
                       区間のスコア
-                    </th>
+                    </SortTh>
                   )}
-                  <th className="align-right" title={statDescription("最終スコア", "team")}>
+                  <SortTh table={topSort} sortKey="finalScore" className="align-right" title={statDescription("最終スコア", "team")}>
                     最終スコア
-                  </th>
-                  <th className="align-left">試合</th>
+                  </SortTh>
+                  <SortTh table={topSort} sortKey="date" className="align-left">試合</SortTh>
                 </tr>
               </thead>
               <tbody>
-                {visibleRows.map((r) => (
+                {sortRowsBy(topRows, topSort.sort, {
+                  rank: (r) => r.rank,
+                  value: (r) => r.value,
+                  // スコアは得点差で並べる
+                  periodScore: (r) => r.score.pts - r.score.oppPts,
+                  finalScore: (r) => (r.game.teamScore ?? 0) - (r.game.opponentScore ?? 0),
+                  date: (r) => r.game.date,
+                })
+                  .slice(0, visibleRows.length)
+                  .map((r) => (
                   <tr key={`${r.game.scheduleKey}-${r.game.isHome ? "h" : "a"}`}>
                     <td className="align-right rank-cell">{r.rank}</td>
                     <td className="align-right rank-value">
@@ -287,6 +303,7 @@ export function SeasonPeriodAverages({
   stateKey: string;
 }) {
   const [period, setPeriod] = usePageState<PeriodKey>(`${stateKey}:period`, "q1");
+  const averageSort = useTableSort({ key: "season", dir: "desc" });
   const seasons = careerData.map((cd) => cd.season);
   const { data: files } = useJsonData(
     () => Promise.all(seasons.map((s) => fetchPeriodAverages(s, league))),
@@ -319,19 +336,23 @@ export function SeasonPeriodAverages({
           <table className="sortable-table period-averages-table">
             <thead>
               <tr>
-                <th className="align-left">シーズン</th>
-                <th className="align-right" title={statDescription("試合数", "team")}>
+                <SortTh table={averageSort} sortKey="season" className="align-left">シーズン</SortTh>
+                <SortTh table={averageSort} sortKey="games" className="align-right" title={statDescription("試合数", "team")}>
                   G
-                </th>
+                </SortTh>
                 {AVERAGE_COLUMNS.map((c) => (
-                  <th key={c.stat} className="align-right" title={statDescription(c.label, "team")}>
+                  <SortTh table={averageSort} sortKey={c.stat} key={c.stat} className="align-right" title={statDescription(c.label, "team")}>
                     {c.label}
-                  </th>
+                  </SortTh>
                 ))}
               </tr>
             </thead>
             <tbody>
-              {rows.map((r) => (
+              {sortRowsBy(rows, averageSort.sort, {
+                season: (r) => r.season,
+                games: (r) => r.avg!.games,
+                ...Object.fromEntries(AVERAGE_COLUMNS.map((c) => [c.stat, (r: (typeof rows)[number]) => r.avg![c.stat]])),
+              }).map((r) => (
                 <tr key={r.season}>
                   <td className="align-left">{r.season}</td>
                   <td className="align-right">{r.avg!.games}</td>

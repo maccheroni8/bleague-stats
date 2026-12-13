@@ -33,6 +33,8 @@ import { GLOSSARY_ANCHORS } from "../lib/glossaryAnchors";
 import { ConditionTitle } from "./ConditionTitle";
 import { GlossaryNote } from "./GlossaryNote";
 import { PeriodRangeToggle } from "./PeriodRangeToggle";
+import { SortTh } from "./SortTh";
+import { sortRowsBy, usePageTableSort, type SortValue, type TableSort } from "../lib/useTableSort";
 
 /** 選べる選手の人数の上限 */
 const MAX_SELECTED = 5;
@@ -103,6 +105,7 @@ export function LineupSearch({
   const [perspective, setPerspective] = usePageState<TeamPerspective>(stateKey("lineupSearchPerspective"), "own");
   const resultTab: ResultTab = RESULT_TABS.some((t) => t.key === resultTabRaw) ? resultTabRaw : "rating";
 
+  const table = usePageTableSort(stateKey("lineupSearchSort"));
   const fileValid = !!stints && stints.season === season && stints.teamId === teamId;
   const file = fileValid ? stints : null;
 
@@ -184,6 +187,7 @@ export function LineupSearch({
             tab={resultTab}
             mode={statsMode}
             perspective={perspective}
+            table={table}
             allExpanded
           />
         )}
@@ -275,6 +279,7 @@ export function LineupSearch({
               tab={resultTab}
               mode={statsMode}
               perspective={perspective}
+              table={table}
             />
           )}
           {selected.length <= 1 ? (
@@ -455,6 +460,12 @@ function buildRows(split: LineupSplitResult, selected: string[], labelOf: (id: s
   return rows;
 }
 
+/** 並べ替え。人数の行どうし・その中の組み合わせの行どうしで並べ、組み合わせの行は人数の行の下に残す */
+function sortLineupRows(rows: RowSpec[], table: TableSort, values: Record<string, (r: RowSpec) => SortValue>): RowSpec[] {
+  const parents = sortRowsBy(rows.filter((r) => !r.child), table.sort, values);
+  return parents.flatMap((p) => [p, ...sortRowsBy(rows.filter((r) => r.child && r.count === p.count), table.sort, values)]);
+}
+
 function ResultView({
   split,
   selected,
@@ -463,6 +474,7 @@ function ResultView({
   tab,
   mode,
   perspective,
+  table,
   allExpanded = false,
 }: {
   split: LineupSplitResult;
@@ -472,6 +484,7 @@ function ResultView({
   tab: ResultTab;
   mode: LineupStatsMode;
   perspective: TeamPerspective;
+  table: TableSort;
   /** 保存画像: 組み合わせの行をすべて開いて載せる（開閉の印は出さない） */
   allExpanded?: boolean;
 }) {
@@ -544,6 +557,15 @@ function ResultView({
         </>
       );
     }
+    const ratingValues = Object.fromEntries(
+      METRICS.map((m) => [
+        `rating:${m.label}`,
+        (r: RowSpec) => {
+          const row = lineupSearchRow(splitTotalsToResult(r.totals));
+          return row.games === 0 ? null : m.value(row);
+        },
+      ]),
+    );
     return (
       <>
         <div className="table-scroll">
@@ -552,14 +574,14 @@ function ResultView({
               <tr>
                 <th className="align-left" />
                 {METRICS.map((m) => (
-                  <th key={m.label} className="align-right" title={statDescription(m.desc)}>
+                  <SortTh table={table} sortKey={`rating:${m.label}`} key={m.label} className="align-right" title={statDescription(m.desc)}>
                     {m.label}
-                  </th>
+                  </SortTh>
                 ))}
               </tr>
             </thead>
             <tbody>
-              {rows.map((r) => {
+              {sortLineupRows(rows, table, ratingValues).map((r) => {
                 const row = lineupSearchRow(splitTotalsToResult(r.totals));
                 return (
                   <tr key={r.key} className={r.child ? "lineup-search-child-row" : undefined}>
@@ -599,6 +621,9 @@ function ResultView({
     const b = lineupStatValue(cols[ci]!, zero, mode, perspective);
     return a === null || b === null ? "-" : formatLineupStat(cols[ci]!, a - b, mode, perspective, true);
   };
+  const statValues = Object.fromEntries(
+    cols.map((c) => [`${tab}:${c.key}`, (r: RowSpec) => (r.totals.games === 0 ? null : lineupStatValue(c, r.totals, mode, perspective))]),
+  );
   return (
     <>
       <div className="table-scroll">
@@ -607,14 +632,14 @@ function ResultView({
             <tr>
               <th className="align-left" />
               {cols.map((c) => (
-                <th key={c.key} className="align-right" title={statDescription(c.label)}>
+                <SortTh table={table} sortKey={`${tab}:${c.key}`} key={c.key} className="align-right" title={statDescription(c.label)}>
                   {c.label}
-                </th>
+                </SortTh>
               ))}
             </tr>
           </thead>
           <tbody>
-            {rows.map((r) => (
+            {sortLineupRows(rows, table, statValues).map((r) => (
               <tr key={r.key} className={r.child ? "lineup-search-child-row" : undefined}>
                 <RowHeader row={r} expanded={expanded.has(r.count)} onToggle={toggle} staticLabel={allExpanded} />
                 {cols.map((c, ci) => (

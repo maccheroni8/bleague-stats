@@ -247,7 +247,7 @@ import {
 import { CompareCategoryBar } from "../components/CompareCategoryBar";
 import { ComparisonTable, type ComparisonRow } from "../components/ComparisonTable";
 import { useMediaQuery } from "../lib/useMediaQuery";
-import { PeriodScoringCells, PeriodScoringHeaderCells, periodScoringNote } from "../components/TeamPeriodCells";
+import { PeriodScoringCells, PeriodScoringHeaderCells, periodScoringSortValues, periodScoringNote } from "../components/TeamPeriodCells";
 import {
   aggregatePeriodScoring,
   formatLinescoreCell,
@@ -304,6 +304,9 @@ import { ResponsivePlayerName } from "../components/ResponsivePlayerName";
 import { PlayerNamePool } from "../components/PlayerNamePool";
 import { usePlayerLabel } from "../lib/playerLabel";
 import { useTeamLabel } from "../lib/teamLabel";
+import { SortMark } from "../components/SortMark";
+import { SortTh } from "../components/SortTh";
+import { cellSortValue, recordSortValue, sortRowsBy, useTableSort, type SortValue } from "../lib/useTableSort";
 
 const TEAM_SHOOTING_TAB_TOOLTIP =
   "Yahoo!スポーツplay-by-play由来のシュートタイプ別成功/試投（チーム全選手合算、2023-24シーズン以降のみ）。「キャッチアンドシュート」に相当する独立分類はデータ上存在せず、無印の「Jump Shot」に一括りになっている点に注意";
@@ -370,22 +373,30 @@ function SeasonPeriodNotes({
 }
 
 function TeamSeasonForcedTurnoversTable({ rows, teamId, league, rankOn, displayMode }: { rows: SeasonRecord[]; teamId: string; league: League; rankOn: boolean; displayMode: SeasonDisplayMode }) {
+  // シーズンの2行は組のまま、シーズン単位で並べる（値は「相手から奪った」の行）
+  const table = useTableSort({ key: "season", dir: "desc" });
+  const sortedRows = sortRowsBy(rows, table.sort, {
+    season: (r) => r.season,
+    ...Object.fromEntries(
+      FORCED_TURNOVER_COLUMNS.map((col) => [col.key, (r: SeasonRecord) => (r.team.forcedTurnovers ? cellSortValue(String(col.value(r.team.forcedTurnovers))) : null)]),
+    ),
+  });
   return (
     <div className="table-scroll">
       <table className="stats-table">
         <thead>
           <tr>
-            <th className="align-left">シーズン</th>
+            <SortTh table={table} sortKey="season" className="align-left">シーズン</SortTh>
             <th className="align-left">区分</th>
             {FORCED_TURNOVER_COLUMNS.map((col) => (
-              <th key={col.key} className="align-right" title={col.title}>
+              <SortTh key={col.key} table={table} sortKey={col.key} className="align-right" title={col.title}>
                 {col.label}
-              </th>
+              </SortTh>
             ))}
           </tr>
         </thead>
         <tbody>
-          {rows.map((r) => {
+          {sortedRows.map((r) => {
             const { forcedTurnovers: forced, turnoversCommitted: committed } = r.team;
             if (!forced || !committed) {
               return (
@@ -433,14 +444,43 @@ function TeamSeasonForcedTurnoversTable({ rows, teamId, league, rankOn, displayM
 function TeamSeasonShotTypeTable({ rows, displayMode, teamId, league, rankOn }: { rows: SeasonRecord[]; displayMode: SeasonDisplayMode; teamId: string; league: League; rankOn: boolean }) {
   const keys = sortShotTypeKeys([...new Set(rows.flatMap((r) => Object.keys(r.team.shotTypes ?? {})))]);
   const digits = displayMode === "total" ? 0 : 2;
+  // シーズンの2P・3Pの2行は組のまま、シーズン単位で並べる（値は2P＋3P）
+  const table = useTableSort({ key: "season", dir: "desc" });
+  const pairCounts = (r: SeasonRecord, key: string) => {
+    const b = r.team.shotTypes;
+    if (!b) return null;
+    const list = key === "total" ? Object.values(b) : b[key] ? [b[key]] : [];
+    if (list.length === 0) return null;
+    const factor = displayMode === "total" || r.team.gamesPlayed <= 0 ? 1 : 1 / r.team.gamesPlayed;
+    return scaleShotTypeCounts(
+      list.reduce((acc, c) => sumShotTypeCounts(acc, sumShotTypeCounts(c.twoPoint, c.threePoint)), { made: 0, attempted: 0 }),
+      factor,
+    );
+  };
+  const sortedRows = sortRowsBy(rows, table.sort, {
+    season: (r) => r.season,
+    ...Object.fromEntries(
+      [...keys, "total"].flatMap((key) => [
+        [`${key}:m`, (r: SeasonRecord) => pairCounts(r, key)?.made ?? null],
+        [`${key}:a`, (r: SeasonRecord) => pairCounts(r, key)?.attempted ?? null],
+        [
+          `${key}:pct`,
+          (r: SeasonRecord) => {
+            const c = pairCounts(r, key);
+            return c && c.attempted > 0 ? c.made / c.attempted : null;
+          },
+        ],
+      ]),
+    ),
+  });
   return (
     <div className="table-scroll">
       <table className="stats-table">
         <thead>
           <tr>
-            <th rowSpan={2} className="align-left">
+            <SortTh table={table} sortKey="season" rowSpan={2} className="align-left">
               シーズン
-            </th>
+            </SortTh>
             <th rowSpan={2} className="align-left">
               区分
             </th>
@@ -454,15 +494,15 @@ function TeamSeasonShotTypeTable({ rows, displayMode, teamId, league, rankOn }: 
           <tr>
             {[...keys, "total"].map((key) => (
               <Fragment key={key}>
-                <th className="align-right">M</th>
-                <th className="align-right">A</th>
-                <th className="align-right">%</th>
+                <SortTh table={table} sortKey={`${key}:m`} className="align-right">M</SortTh>
+                <SortTh table={table} sortKey={`${key}:a`} className="align-right">A</SortTh>
+                <SortTh table={table} sortKey={`${key}:pct`} className="align-right">%</SortTh>
               </Fragment>
             ))}
           </tr>
         </thead>
         <tbody>
-          {rows.map((r) => {
+          {sortedRows.map((r) => {
             const breakdown = r.team.shotTypes;
             if (!breakdown) {
               return (
@@ -2370,6 +2410,19 @@ export function TeamDetailPage({ season }: { season: string }) {
   // フィルタ条件を復元するためのキャッシュキー（src/lib/pageStateCache.ts参照。
   // 個人詳細ページと同じ仕組み）
   const pk = (field: string) => `team:${teamId}:${field}`;
+  // 表ごとの並べ替え（DESIGN.md 525章）
+  const recordSort = useTableSort();
+  const leadSort = useTableSort();
+  const lineupSort = useTableSort();
+  const scheduleSort = useTableSort({ key: "date", dir: "asc" });
+  const seasonSort = useTableSort({ key: "season", dir: "desc" });
+  const streakSort = useTableSort({ key: "season", dir: "desc" });
+  const runSort = useTableSort();
+  const situationalSort = useTableSort();
+  const assistPairSort = useTableSort();
+  const lineupOcSort = useTableSort();
+  // スタメンの全パターンの並び（保存画像の版は別の部品なので、画面の並びを引き継ぐ）
+  const startingSortRef = useRef<{ key: string; dir: "asc" | "desc" } | null>(null);
   const { data: teamsTagged, loading: teamsLoading, error: teamsError } = useJsonData(
     () => fetchTeams(season, league).then((list) => ({ season, list })),
     [season, league],
@@ -3943,6 +3996,20 @@ export function TeamDetailPage({ season }: { season: string }) {
   // OC で絞ったときは、見出しのパターン数・「全パターンを表示」の数も、その人数の組だけで数える
   const ocAllLineups = ocFilteredLineups(tableLineups);
   const ocEligibleLineups = ocFilteredLineups(tableEligibleLineups);
+  // シチュエーション別成績の1マスの文字（表と並べ替えで同じもの）
+  const situationalCellText = (row: TeamSituationalStatsRow, key: string): string => {
+    if (situationalTeamBoxTab === "shooting") return String(situationalTeamShotColumns.find((c) => c.key === key)!.format!(row));
+    const col = situationalTeamMainColumns.find((c) => c.key === key)!;
+    const own = withTeamPlusMinus(row.boxTotals.own, row.boxTotals.opp);
+    const opp = withTeamPlusMinus(row.boxTotals.opp, row.boxTotals.own);
+    // +/- は符号付きの書き方のまま（cleanNumericString は符号を落とすので通さない）
+    const clean = col.key === "plusminus" ? (x: string) => x : cleanNumericString;
+    return situationalTeamPerspective === "own"
+      ? clean(col.format(own, row.boxTotals.ownCtx))
+      : situationalTeamPerspective === "opp"
+        ? clean(col.format(opp, row.boxTotals.oppCtx))
+        : formatSituationalDiff(col, own, row.boxTotals.ownCtx, opp, row.boxTotals.oppCtx, situationalTeamDisplayMode !== "total");
+  };
   const displayedLineups = lineupsExpanded ? ocAllLineups : ocEligibleLineups;
   const lineupOcLabel = activeLineupOc === undefined ? null : activeLineupOc === null ? "集計外" : `OC ${activeLineupOc}`;
 
@@ -4000,6 +4067,32 @@ export function TeamDetailPage({ season }: { season: string }) {
   // Misc・Scoringタブの末尾にベンチ得点・スタメン得点を足す（他の表と同じ置き場所）。TeamGameLogにだけある値のため、Q別/前後半の表示では「-」
   const scheduleFlowKeys: ScheduleFlowKey[] = scheduleBoxTab === "misc" ? ["maxlead", "maxrun"] : [];
   const schedulePointsColumns = scheduleBoxTab === "periods" ? [] : teamPointsExtraColumnsForTab(scheduleBoxTab).filter((c) => SCHEDULE_POINTS_COLUMN_KEYS.has(c.key));
+  // 日程結果の1試合のボックススコアの合計（表と並べ替えで使う。同じ試合は1回だけ作る）
+  const scheduleBoxTotalsByKey = new Map<string, TeamGameBoxTotals | null>();
+  const scheduleBoxTotalsOf = (row: TeamScheduleRow): TeamGameBoxTotals | null => {
+    const cached = scheduleBoxTotalsByKey.get(row.scheduleKey);
+    if (cached !== undefined) return cached;
+    const rawGame = statsRawGames.get(row.scheduleKey);
+    const game = rawGame && scheduleClutchOnly ? gameWithClutchView(rawGame) : rawGame;
+    const totals = game
+      ? buildTeamGameBoxTotals(
+          game,
+          row.isHome,
+          schedulePeriodOption,
+          teamYahooPbp.get(row.scheduleKey)?.turnovers ?? [],
+          scheduleShotChartSupported,
+          yahooPbpSupported,
+        )
+      : null;
+    scheduleBoxTotalsByKey.set(row.scheduleKey, totals);
+    return totals;
+  };
+  const scheduleLeadSortValues: Record<string, (row: TeamScheduleRow) => SortValue> = {
+    date: (row) => `${row.date} ${row.tipoffTime ?? ""}`,
+    opponent: (row) => row.opponentName,
+    result: (row) => (row.status === "final" && row.teamScore != null && row.opponentScore != null ? row.teamScore - row.opponentScore : null),
+    venue: (row) => row.venue,
+  };
   // Periods（DESIGN.md 226章）: ラインスコア。1Q〜4Qと延長が1本までは試合ログから、2本以上の延長は読み込み済みの生データの公式のクォーター別スコアから
   const scheduleLinescores = new Map<string, Linescore | null>();
   if (scheduleBoxTab === "periods") {
@@ -4084,6 +4177,14 @@ export function TeamDetailPage({ season }: { season: string }) {
   const rankCategories: readonly [BoxscoreTabKey] | readonly [BoxscoreTabKey, BoxscoreTabKey] =
     seasonBoxTab === "scoring" ? ["scoring", "misc"] : seasonBoxTab === "traditional" || seasonBoxTab === "advanced" || seasonBoxTab === "misc" ? [seasonBoxTab] : ["traditional"];
   const seasonRankOn = showTeamRank && tab === "teamStats" && seasonTableColumns.length > 0;
+  // シーズン別の表で共通の、左側の列の並べ替えの値
+  const seasonBaseSortValues: Record<string, (r: SeasonRecord) => SortValue> = {
+    season: (r) => r.season,
+    team: (r) => r.teamName,
+    games: (r) => r.team.gamesPlayed,
+    record: (r) => recordSortValue(r.team.wins, r.team.losses),
+    winPct: (r) => safeDiv(r.team.wins, r.team.wins + r.team.losses),
+  };
   // On-Court Foreign のグラフ（区間）: 各シーズンの人数別の在コート時間を索引から足す。値が出せないシーズンは理由つきで注記する
   const seasonForeignPeriodShares: Map<string, ForeignShare> | undefined = (() => {
     if (!seasonPeriodTableRows || seasonBoxTab !== "foreignPlayers") return undefined;
@@ -4459,6 +4560,7 @@ export function TeamDetailPage({ season }: { season: string }) {
                       selected={activeLineupOc}
                       onSelect={exporting ? () => undefined : (c) => setLineupOcFilter(activeLineupOc === c ? undefined : c)}
                       perGame={lineupOcPerGame}
+                      table={lineupOcSort}
                     />
                   )}
                   {lineupOcFromIndex && lineupOcDisplay === "perGame" && (
@@ -4532,6 +4634,8 @@ export function TeamDetailPage({ season }: { season: string }) {
               maxForeign={lineupMaxForeign}
               accentColor={accentColor}
               exporting={exporting}
+              initialSort={startingSortRef.current}
+              onSortChange={exporting ? undefined : (s) => (startingSortRef.current = s)}
             />
             <p className="rule-change-footnote">
               {`※ スタメンは${sectionStart}にコートにいた5人で、数字は最初に誰かが代わるまでの成績です。リード・同点・ビハインドは、最初に誰かが代わった瞬間の試合の点差で数えます。交代なしは、区間の終わりまで誰も代わらなかった回数で、その回は区間の終わりの点差で数えています。`}
@@ -4614,20 +4718,31 @@ export function TeamDetailPage({ season }: { season: string }) {
                 <table className="sortable-table team-lineups-table">
                   <thead>
                     <tr>
-                      <th className="align-left" title={statDescription("OC", "team")}>OC</th>
-                      <th className="align-left">5人の組み合わせ</th>
-                      <th className="align-right" title={statDescription("試合数")}>試合数</th>
-                      <th className="align-right" title={statDescription(lineupTableColumns === "perGame" ? "平均出場時間" : "出場時間")}>出場時間</th>
-                      <th className="align-right" title={statDescription(lineupTableColumns === "perGame" ? "平均得点" : "得点")}>得点</th>
-                      <th className="align-right" title={statDescription(lineupTableColumns === "perGame" ? "平均失点" : "失点")}>失点</th>
-                      <th className="align-right" title={statDescription(lineupTableColumns === "perGame" ? "平均得失点" : "得失点")}>得失点</th>
-                      <th className="align-right" title={statDescription(lineupRatingsReal ? "ラインナップORtg" : "ORtg（推定）")}>{lineupRatingsReal ? "ORtg" : "ORtg（推定）"}</th>
-                      <th className="align-right" title={statDescription(lineupRatingsReal ? "ラインナップDRtg" : "DRtg（推定）")}>{lineupRatingsReal ? "DRtg" : "DRtg（推定）"}</th>
-                      <th className="align-right" title={statDescription(lineupRatingsReal ? "ラインナップNetRtg" : "NetRtg（推定）")}>{lineupRatingsReal ? "NetRtg" : "NetRtg（推定）"}</th>
+                      <SortTh table={lineupSort} sortKey="oc" className="align-left" title={statDescription("OC", "team")}>OC</SortTh>
+                      <SortTh table={lineupSort} sortKey="names" className="align-left">5人の組み合わせ</SortTh>
+                      <SortTh table={lineupSort} sortKey="games" className="align-right" title={statDescription("試合数")}>試合数</SortTh>
+                      <SortTh table={lineupSort} sortKey="time" className="align-right" title={statDescription(lineupTableColumns === "perGame" ? "平均出場時間" : "出場時間")}>出場時間</SortTh>
+                      <SortTh table={lineupSort} sortKey="pts" className="align-right" title={statDescription(lineupTableColumns === "perGame" ? "平均得点" : "得点")}>得点</SortTh>
+                      <SortTh table={lineupSort} sortKey="opp" className="align-right" title={statDescription(lineupTableColumns === "perGame" ? "平均失点" : "失点")}>失点</SortTh>
+                      <SortTh table={lineupSort} sortKey="net" className="align-right" title={statDescription(lineupTableColumns === "perGame" ? "平均得失点" : "得失点")}>得失点</SortTh>
+                      <SortTh table={lineupSort} sortKey="ortg" className="align-right" title={statDescription(lineupRatingsReal ? "ラインナップORtg" : "ORtg（推定）")}>{lineupRatingsReal ? "ORtg" : "ORtg（推定）"}</SortTh>
+                      <SortTh table={lineupSort} sortKey="drtg" className="align-right" title={statDescription(lineupRatingsReal ? "ラインナップDRtg" : "DRtg（推定）")}>{lineupRatingsReal ? "DRtg" : "DRtg（推定）"}</SortTh>
+                      <SortTh table={lineupSort} sortKey="netrtg" className="align-right" title={statDescription(lineupRatingsReal ? "ラインナップNetRtg" : "NetRtg（推定）")}>{lineupRatingsReal ? "NetRtg" : "NetRtg（推定）"}</SortTh>
                     </tr>
                   </thead>
                   <tbody>
-                    {displayedLineups.map((l) => {
+                    {sortRowsBy(displayedLineups, lineupSort.sort, {
+                      oc: (l) => lineupForeignCount(l, classifyLineupPlayer),
+                      names: (l) => l.playerIds.map((id) => playerLabel(playerNameById.get(id) ?? id)).join(" / "),
+                      games: (l) => l.gamesPlayed,
+                      time: (l) => (lineupTableColumns === "perGame" ? safeDiv(l.secondsPlayed, l.gamesPlayed) : l.secondsPlayed),
+                      pts: (l) => (lineupTableColumns === "perGame" ? safeDiv(l.ownPoints, l.gamesPlayed) : l.ownPoints),
+                      opp: (l) => (lineupTableColumns === "perGame" ? safeDiv(l.oppPoints, l.gamesPlayed) : l.oppPoints),
+                      net: (l) => (lineupTableColumns === "perGame" ? safeDiv(l.netPoints, l.gamesPlayed) : l.netPoints),
+                      ortg: (l) => lineupRatingsOf(l).off,
+                      drtg: (l) => lineupRatingsOf(l).def,
+                      netrtg: (l) => lineupRatingsOf(l).net,
+                    }).map((l) => {
                       const ratings = lineupRatingsOf(l);
                       const oc = lineupForeignCount(l, classifyLineupPlayer);
                       // 試合詳細のラインナップ別成績と同じ塗り（4人はチームカラー、3人はその半分の濃さ）
@@ -4914,11 +5029,11 @@ export function TeamDetailPage({ season }: { season: string }) {
               <table className="stats-table situational-record-table">
                 <thead>
                   <tr>
-                    <th className="align-left">区分</th>
-                    <th className="align-right" title={statDescription("試合数")}>試合数</th>
-                    <th className="align-right" title={statDescription("勝敗")}>勝敗</th>
-                    <th className="align-right" title={statDescription("勝率")}>勝率</th>
-                    <th className="align-right" title={statDescription("試合割合")}>試合割合</th>
+                    <SortTh table={recordSort} sortKey="label" className="align-left">区分</SortTh>
+                    <SortTh table={recordSort} sortKey="games" className="align-right" title={statDescription("試合数")}>試合数</SortTh>
+                    <SortTh table={recordSort} sortKey="record" className="align-right" title={statDescription("勝敗")}>勝敗</SortTh>
+                    <SortTh table={recordSort} sortKey="winPct" className="align-right" title={statDescription("勝率")}>勝率</SortTh>
+                    <SortTh table={recordSort} sortKey="share" className="align-right" title={statDescription("試合割合")}>試合割合</SortTh>
                   </tr>
                 </thead>
                 <tbody>
@@ -4927,7 +5042,13 @@ export function TeamDetailPage({ season }: { season: string }) {
                       <tr className="situational-group-heading">
                         <td colSpan={5}>{group.label}</td>
                       </tr>
-                      {group.rows.map((row) => (
+                      {sortRowsBy(group.rows, recordSort.sort, {
+                        label: (row) => group.rows.indexOf(row),
+                        games: (row) => row.games,
+                        record: (row) => recordSortValue(row.wins, row.losses),
+                        winPct: (row) => row.winPct,
+                        share: (row) => row.gameShare,
+                      }).map((row) => (
                         <tr key={row.key}>
                           <td className="align-left">{row.label}</td>
                           <td className="align-right">{row.games}</td>
@@ -4973,11 +5094,11 @@ export function TeamDetailPage({ season }: { season: string }) {
                 <table className="stats-table situational-record-table">
                   <thead>
                     <tr>
-                      <th className="align-left">区分</th>
-                      <th className="align-right" title={statDescription("試合数")}>試合数</th>
-                      <th className="align-right" title={statDescription("勝敗")}>勝敗</th>
-                      <th className="align-right" title={statDescription("勝率")}>勝率</th>
-                    <th className="align-right" title={statDescription("試合割合")}>試合割合</th>
+                      <SortTh table={leadSort} sortKey="label" className="align-left">区分</SortTh>
+                      <SortTh table={leadSort} sortKey="games" className="align-right" title={statDescription("試合数")}>試合数</SortTh>
+                      <SortTh table={leadSort} sortKey="record" className="align-right" title={statDescription("勝敗")}>勝敗</SortTh>
+                      <SortTh table={leadSort} sortKey="winPct" className="align-right" title={statDescription("勝率")}>勝率</SortTh>
+                    <SortTh table={leadSort} sortKey="share" className="align-right" title={statDescription("試合割合")}>試合割合</SortTh>
                     </tr>
                   </thead>
                   <tbody>
@@ -4986,7 +5107,13 @@ export function TeamDetailPage({ season }: { season: string }) {
                         <tr className="situational-group-heading">
                           <td colSpan={5}>{group.label}</td>
                         </tr>
-                        {group.rows.map((row) => (
+                        {sortRowsBy(group.rows, leadSort.sort, {
+                        label: (row) => group.rows.indexOf(row),
+                        games: (row) => row.games,
+                        record: (row) => recordSortValue(row.wins, row.losses),
+                        winPct: (row) => row.winPct,
+                        share: (row) => row.gameShare,
+                      }).map((row) => (
                           <tr key={row.key}>
                             <td className="align-left">{row.label}</td>
                             <td className="align-right">{row.games}</td>
@@ -5066,19 +5193,34 @@ export function TeamDetailPage({ season }: { season: string }) {
                   <table className="sortable-table schedule-table linescore-table">
                     <thead>
                       <tr>
-                        <th className="align-left">日付</th>
-                        <th className="align-left">対戦相手</th>
-                        <th className="align-right">結果</th>
+                        <SortTh table={scheduleSort} sortKey="date" className="align-left">日付</SortTh>
+                        <SortTh table={scheduleSort} sortKey="opponent" className="align-left">対戦相手</SortTh>
+                        <SortTh table={scheduleSort} sortKey="result" className="align-right">結果</SortTh>
                         {["1Q", "2Q", "3Q", "4Q", ...scheduleOvertimeLabels].map((label) => (
-                          <th key={label} className="align-right">
+                          <SortTh table={scheduleSort} sortKey={`q:${label}`} key={label} className="align-right">
                             {label}
-                          </th>
+                          </SortTh>
                         ))}
-                        <th className="align-left">会場</th>
+                        <SortTh table={scheduleSort} sortKey="venue" className="align-left">会場</SortTh>
                       </tr>
                     </thead>
                     <tbody>
-                      {scheduleFilteredRows.map((row) => (
+                      {sortRowsBy(scheduleFilteredRows, scheduleSort.sort, {
+                        ...scheduleLeadSortValues,
+                        ...Object.fromEntries(
+                          ["1Q", "2Q", "3Q", "4Q", ...scheduleOvertimeLabels].map((label, i) => [
+                            `q:${label}`,
+                            // 区間は得点差で並べる（自チーム-相手）
+                            (row: TeamScheduleRow) => {
+                              const line = scheduleLinescores.get(row.scheduleKey);
+                              if (!line) return null;
+                              if (i < 4) return (line.own[i] ?? Number.NaN) - (line.opp[i] ?? Number.NaN);
+                              const ot = i - 4 < line.overtimes ? line.ot?.[i - 4] : undefined;
+                              return ot ? (ot.own ?? Number.NaN) - (ot.opp ?? Number.NaN) : null;
+                            },
+                          ]),
+                        ),
+                      }).map((row) => (
                         <TeamScheduleLinescoreRowView
                           key={row.scheduleKey}
                           row={row}
@@ -5101,41 +5243,63 @@ export function TeamDetailPage({ season }: { season: string }) {
                 <table className="sortable-table schedule-table">
                   <thead>
                     <tr>
-                      <th className="align-left">日付</th>
-                      <th className="align-left">対戦相手</th>
-                      <th className="align-right">結果</th>
+                      <SortTh table={scheduleSort} sortKey="date" className="align-left">日付</SortTh>
+                      <SortTh table={scheduleSort} sortKey="opponent" className="align-left">対戦相手</SortTh>
+                      <SortTh table={scheduleSort} sortKey="result" className="align-right">結果</SortTh>
                       {scheduleBoxColumns.map((col) => (
-                        <th key={col.key} className="align-right" title={statDescription(col.label, "team")}>
+                        <SortTh table={scheduleSort} sortKey={`c:${col.key}`} key={col.key} className="align-right" title={statDescription(col.label, "team")}>
                           <StatHeaderLabel label={col.label} />
-                        </th>
+                        </SortTh>
                       ))}
                       {schedulePointsColumns.map((col) => (
-                        <th key={col.key} className="align-right" title={statDescription(col.label, "team")}>
+                        <SortTh table={scheduleSort} sortKey={`pts:${col.key}`} key={col.key} className="align-right" title={statDescription(col.label, "team")}>
                           <StatHeaderLabel label={col.label} />
-                        </th>
+                        </SortTh>
                       ))}
                       {scheduleFlowKeys.map((key) => (
-                        <th key={key} className="align-right" title={SCHEDULE_FLOW_DESCRIPTIONS[key]}>
+                        <SortTh table={scheduleSort} sortKey={`f:${key}`} key={key} className="align-right" title={SCHEDULE_FLOW_DESCRIPTIONS[key]}>
                           {SCHEDULE_FLOW_LABELS[key]}
-                        </th>
+                        </SortTh>
                       ))}
-                      <th className="align-left">会場</th>
+                      <SortTh table={scheduleSort} sortKey="venue" className="align-left">会場</SortTh>
                     </tr>
                   </thead>
                   <tbody>
-                    {scheduleFilteredRows.map((row) => {
-                      const rawGame = statsRawGames.get(row.scheduleKey);
-                      const game = rawGame && scheduleClutchOnly ? gameWithClutchView(rawGame) : rawGame;
-                      const boxTotals = game
-                        ? buildTeamGameBoxTotals(
-                            game,
-                            row.isHome,
-                            schedulePeriodOption,
-                            teamYahooPbp.get(row.scheduleKey)?.turnovers ?? [],
-                            scheduleShotChartSupported,
-                            yahooPbpSupported,
-                          )
-                        : null;
+                    {sortRowsBy(scheduleFilteredRows, scheduleSort.sort, {
+                      ...scheduleLeadSortValues,
+                      ...Object.fromEntries(
+                        scheduleBoxColumns.map((col) => [
+                          `c:${col.key}`,
+                          (row: TeamScheduleRow) => {
+                            const t = scheduleBoxTotalsOf(row);
+                            if (!t) return null;
+                            return cellSortValue(
+                              scheduleTeamPerspective === "own"
+                                ? col.format(t.own, t.ownCtx)
+                                : scheduleTeamPerspective === "opp"
+                                  ? col.format(t.opp, t.oppCtx)
+                                  : formatColumnDiff(col, t.own, t.ownCtx, t.opp, t.oppCtx),
+                            );
+                          },
+                        ]),
+                      ),
+                      ...Object.fromEntries(
+                        schedulePointsColumns.map((col) => [
+                          `pts:${col.key}`,
+                          (row: TeamScheduleRow) =>
+                            schedulePointsSupported
+                              ? cellSortValue(formatTeamPointsExtraColumn(scheduleGamePointsBreakdown(gameLogsByScheduleKey.get(row.scheduleKey)), col, scheduleTeamPerspective, "total"))
+                              : null,
+                        ]),
+                      ),
+                      ...Object.fromEntries(
+                        scheduleFlowKeys.map((key) => [
+                          `f:${key}`,
+                          (row: TeamScheduleRow) => cellSortValue(scheduleFlowText(gameLogsByScheduleKey.get(row.scheduleKey), key, scheduleTeamPerspective)),
+                        ]),
+                      ),
+                    }).map((row) => {
+                      const boxTotals = scheduleBoxTotalsOf(row);
                       return (
                         <TeamScheduleRowView
                           key={row.scheduleKey}
@@ -5599,16 +5763,23 @@ export function TeamDetailPage({ season }: { season: string }) {
                 <table className="stats-table">
                   <thead>
                     <tr>
-                      <th className="align-left">シーズン</th>
-                      <th className="align-left">チーム名</th>
-                      <th className="align-right" title={statDescription("試合数")}>試合数</th>
-                      <th className="align-right" title={statDescription("勝敗")}>勝敗</th>
-                      <th className="align-right" title={statDescription("勝率")}>勝率</th>
-                      <PeriodScoringHeaderCells />
+                      <SortTh table={seasonSort} sortKey="season" className="align-left">シーズン</SortTh>
+                      <SortTh table={seasonSort} sortKey="team" className="align-left">チーム名</SortTh>
+                      <SortTh table={seasonSort} sortKey="games" className="align-right" title={statDescription("試合数")}>試合数</SortTh>
+                      <SortTh table={seasonSort} sortKey="record" className="align-right" title={statDescription("勝敗")}>勝敗</SortTh>
+                      <SortTh table={seasonSort} sortKey="winPct" className="align-right" title={statDescription("勝率")}>勝率</SortTh>
+                      <PeriodScoringHeaderCells table={seasonSort} />
                     </tr>
                   </thead>
                   <tbody>
-                    {seasonHistoryDesc.map((r) => {
+                    {sortRowsBy(seasonHistoryDesc, seasonSort.sort, {
+                      ...seasonBaseSortValues,
+                      ...periodScoringSortValues<(typeof seasonHistoryDesc)[number]>(
+                        (r) => seasonPeriodRows.find((p) => p.season === r.season)?.scoring,
+                        seasonBoxPerspective,
+                        seasonBoxDisplayMode === "total" ? "total" : "perGame",
+                      ),
+                    }).map((r) => {
                       const scoring = seasonPeriodRows.find((p) => p.season === r.season)?.scoring;
                       return (
                         <tr key={r.season}>
@@ -5642,23 +5813,37 @@ export function TeamDetailPage({ season }: { season: string }) {
                 <table className="stats-table">
                   <thead>
                     <tr>
-                      <th className="align-left">シーズン</th>
-                      <th className="align-left">チーム名</th>
-                      <th className="align-right" title={statDescription("試合数")}>試合数</th>
-                      <th className="align-right" title={statDescription("勝敗")}>勝敗</th>
-                      <th className="align-right" title={statDescription("連勝/連敗", "team")}>連勝/連敗</th>
-                      <th className="align-right" title={statDescription("最多連勝", "team")}>最多連勝</th>
-                      <th className="align-left" title={statDescription("連勝の期間", "team")}>連勝の期間</th>
-                      <th className="align-right" title={statDescription("最多連敗", "team")}>最多連敗</th>
-                      <th className="align-left" title={statDescription("連敗の期間", "team")}>連敗の期間</th>
-                      <th className="align-right" title={statDescription("ホーム最多連勝", "team")}>ホーム最多連勝</th>
-                      <th className="align-right" title={statDescription("ホーム最多連敗", "team")}>ホーム最多連敗</th>
-                      <th className="align-right" title={statDescription("アウェー最多連勝", "team")}>アウェー最多連勝</th>
-                      <th className="align-right" title={statDescription("アウェー最多連敗", "team")}>アウェー最多連敗</th>
+                      <SortTh table={streakSort} sortKey="season" className="align-left">シーズン</SortTh>
+                      <SortTh table={streakSort} sortKey="team" className="align-left">チーム名</SortTh>
+                      <SortTh table={streakSort} sortKey="games" className="align-right" title={statDescription("試合数")}>試合数</SortTh>
+                      <SortTh table={streakSort} sortKey="record" className="align-right" title={statDescription("勝敗")}>勝敗</SortTh>
+                      <SortTh table={streakSort} sortKey="current" className="align-right" title={statDescription("連勝/連敗", "team")}>連勝/連敗</SortTh>
+                      <SortTh table={streakSort} sortKey="maxWin" className="align-right" title={statDescription("最多連勝", "team")}>最多連勝</SortTh>
+                      <SortTh table={streakSort} sortKey="maxWinAt" className="align-left" title={statDescription("連勝の期間", "team")}>連勝の期間</SortTh>
+                      <SortTh table={streakSort} sortKey="maxLoss" className="align-right" title={statDescription("最多連敗", "team")}>最多連敗</SortTh>
+                      <SortTh table={streakSort} sortKey="maxLossAt" className="align-left" title={statDescription("連敗の期間", "team")}>連敗の期間</SortTh>
+                      <SortTh table={streakSort} sortKey="homeWin" className="align-right" title={statDescription("ホーム最多連勝", "team")}>ホーム最多連勝</SortTh>
+                      <SortTh table={streakSort} sortKey="homeLoss" className="align-right" title={statDescription("ホーム最多連敗", "team")}>ホーム最多連敗</SortTh>
+                      <SortTh table={streakSort} sortKey="awayWin" className="align-right" title={statDescription("アウェー最多連勝", "team")}>アウェー最多連勝</SortTh>
+                      <SortTh table={streakSort} sortKey="awayLoss" className="align-right" title={statDescription("アウェー最多連敗", "team")}>アウェー最多連敗</SortTh>
                     </tr>
                   </thead>
                   <tbody>
-                    {seasonStreakRows.map(({ season: rowSeason, teamName, row }) => {
+                    {sortRowsBy(seasonStreakRows, streakSort.sort, {
+                      season: (r) => r.season,
+                      team: (r) => r.teamName,
+                      games: (r) => r.row.games,
+                      record: (r) => recordSortValue(r.row.wins, r.row.losses),
+                      current: (r) => cellSortValue(formatTeamStreak(r.row.all.current).replace(/^(\d+)連勝$/, "$1").replace(/^(\d+)連敗$/, "-$1")),
+                      maxWin: (r) => (r.row.games === 0 ? null : (r.row.all.maxWin?.length ?? 0)),
+                      maxWinAt: (r) => r.row.all.maxWin?.runs[0]?.first.date,
+                      maxLoss: (r) => (r.row.games === 0 ? null : (r.row.all.maxLoss?.length ?? 0)),
+                      maxLossAt: (r) => r.row.all.maxLoss?.runs[0]?.first.date,
+                      homeWin: (r) => r.row.home?.maxWin,
+                      homeLoss: (r) => r.row.home?.maxLoss,
+                      awayWin: (r) => r.row.away?.maxWin,
+                      awayLoss: (r) => r.row.away?.maxLoss,
+                    }).map(({ season: rowSeason, teamName, row }) => {
                       const periodCell = (kind: "win" | "loss") => {
                         const max = kind === "win" ? row.all.maxWin : row.all.maxLoss;
                         if (!max || max.length === 0) return "-";
@@ -5707,13 +5892,17 @@ export function TeamDetailPage({ season }: { season: string }) {
                   <table className="stats-table">
                     <thead>
                       <tr>
-                        <th className="align-left">種類</th>
-                        <th className="align-right">長さ</th>
-                        <th className="align-left">期間</th>
+                        <SortTh table={runSort} sortKey="kind" className="align-left">種類</SortTh>
+                        <SortTh table={runSort} sortKey="length" className="align-right">長さ</SortTh>
+                        <SortTh table={runSort} sortKey="date" className="align-left">期間</SortTh>
                       </tr>
                     </thead>
                     <tbody>
-                      {selectedSeasonRuns.map(({ kind, run }) => (
+                      {sortRowsBy(selectedSeasonRuns, runSort.sort, {
+                        kind: (r) => r.kind,
+                        length: (r) => r.run.length,
+                        date: (r) => r.run.first.date,
+                      }).map(({ kind, run }) => (
                         <tr key={`${kind}:${run.first.scheduleKey}`}>
                           <td className="align-left">{kind === "win" ? "連勝" : "連敗"}</td>
                           <td className="align-right">{run.length}</td>
@@ -5751,20 +5940,49 @@ export function TeamDetailPage({ season }: { season: string }) {
               <table className="stats-table">
                 <thead>
                   <tr>
-                    <th className="align-left">シーズン</th>
-                    <th className="align-left">チーム名</th>
-                    <th className="align-right" title={statDescription("試合数")}>試合数</th>
-                    <th className="align-right" title={statDescription("勝敗")}>勝敗</th>
-                    <th className="align-right" title={statDescription("勝率")}>勝率</th>
+                    <SortTh table={seasonSort} sortKey="season" className="align-left">シーズン</SortTh>
+                    <SortTh table={seasonSort} sortKey="team" className="align-left">チーム名</SortTh>
+                    <SortTh table={seasonSort} sortKey="games" className="align-right" title={statDescription("試合数")}>試合数</SortTh>
+                    <SortTh table={seasonSort} sortKey="record" className="align-right" title={statDescription("勝敗")}>勝敗</SortTh>
+                    <SortTh table={seasonSort} sortKey="winPct" className="align-right" title={statDescription("勝率")}>勝率</SortTh>
                     {seasonTableColumns.map((c) => (
-                      <th className="align-right" key={c.key} title={statDescription(c.label, "team")}>
+                      <SortTh table={seasonSort} sortKey={`c:${c.key}`} className="align-right" key={c.key} title={statDescription(c.label, "team")}>
                         <StatHeaderLabel label={c.label} />
-                      </th>
+                      </SortTh>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
-                  {seasonHistoryDesc.map((r) => {
+                  {sortRowsBy(seasonHistoryDesc, seasonSort.sort, {
+                    ...seasonBaseSortValues,
+                    ...(seasonPeriodTableRows && seasonPeriodFmt
+                      ? // 区間を選んでいるときは、試合数・勝敗・勝率も区間の値
+                        {
+                          games: (r: SeasonRecord) => seasonPeriodTableRows.get(r.season)?.games.length ?? null,
+                          record: (r: SeasonRecord) => {
+                            const p = seasonPeriodTableRows.get(r.season);
+                            return p ? recordSortValue(p.wins, p.losses) : null;
+                          },
+                          winPct: (r: SeasonRecord) => {
+                            const p = seasonPeriodTableRows.get(r.season);
+                            return p ? safeDiv(p.wins, p.wins + p.losses) : null;
+                          },
+                        }
+                      : {}),
+                    ...Object.fromEntries(
+                      seasonTableColumns.map((c) => [
+                        `c:${c.key}`,
+                        (r: SeasonRecord) => {
+                          const p = seasonPeriodTableRows?.get(r.season);
+                          return cellSortValue(
+                            p && seasonPeriodFmt
+                              ? seasonPeriodCell(seasonPeriodFmt, c.label, p, team.teamId, r.teamName)
+                              : c.format(r, teamSeasonMiscBySeason.get(r.season) ?? EMPTY_TEAM_SEASON_MISC, seasonBoxDisplayMode, seasonBoxPerspective),
+                          );
+                        },
+                      ]),
+                    ),
+                  }).map((r) => {
                     const misc = teamSeasonMiscBySeason.get(r.season) ?? EMPTY_TEAM_SEASON_MISC;
                     const pr = seasonPeriodTableRows?.get(r.season);
                     const classPeriod = seasonBoxPeriodOn ? (seasonBoxPeriodValue as TeamPeriodValue) : "all";
@@ -6016,13 +6234,13 @@ export function TeamDetailPage({ season }: { season: string }) {
                   <table className="stats-table">
                     <thead>
                       <tr>
-                        <th className="align-left">区分</th>
-                        <th className="align-right" title={statDescription("試合数")}>試合数</th>
-                        <th className="align-right" title={statDescription("勝敗")}>勝敗</th>
-                        <th className="align-right" title={statDescription("対戦相手勝率")}>
+                        <SortTh table={situationalSort} sortKey="label" className="align-left">区分</SortTh>
+                        <SortTh table={situationalSort} sortKey="games" className="align-right" title={statDescription("試合数")}>試合数</SortTh>
+                        <SortTh table={situationalSort} sortKey="record" className="align-right" title={statDescription("勝敗")}>勝敗</SortTh>
+                        <SortTh table={situationalSort} sortKey="oppWinPct" className="align-right" title={statDescription("対戦相手勝率")}>
                           対戦相手勝率
-                        </th>
-                        <PeriodScoringHeaderCells />
+                        </SortTh>
+                        <PeriodScoringHeaderCells table={situationalSort} />
                       </tr>
                     </thead>
                     <tbody>
@@ -6033,7 +6251,17 @@ export function TeamDetailPage({ season }: { season: string }) {
                               <span className="sticky-group-label">{group.label}</span>
                             </td>
                           </tr>
-                          {group.rows.map((row) => (
+                          {sortRowsBy(group.rows, situationalSort.sort, {
+                            label: (row) => group.rows.indexOf(row),
+                            games: (row) => row.gamesPlayed,
+                            record: (row) => recordSortValue(row.wins, row.losses),
+                            oppWinPct: (row) => row.oppWinPctAvg,
+                            ...periodScoringSortValues<(typeof group.rows)[number]>(
+                              (row) => row.scoring,
+                              situationalTeamPerspective,
+                              situationalTeamDisplayMode === "total" ? "total" : "perGame",
+                            ),
+                          }).map((row) => (
                             <tr key={row.key}>
                               <td className="align-left">{row.label}</td>
                               <td className="align-right">{row.gamesPlayed}</td>
@@ -6076,23 +6304,23 @@ export function TeamDetailPage({ season }: { season: string }) {
               <table className="stats-table">
                 <thead>
                   <tr>
-                    <th className="align-left">区分</th>
-                    <th className="align-right" title={statDescription("試合数")}>試合数</th>
-                    <th className="align-right" title={statDescription("勝敗")}>勝敗</th>
-                    <th className="align-right" title={statDescription("対戦相手勝率")}>
-                      対戦相手勝率
-                    </th>
+                    <SortTh table={situationalSort} sortKey="label" className="align-left">区分</SortTh>
+                    <SortTh table={situationalSort} sortKey="games" className="align-right" title={statDescription("試合数")}>試合数</SortTh>
+                    <SortTh table={situationalSort} sortKey="record" className="align-right" title={statDescription("勝敗")}>勝敗</SortTh>
+                    <SortTh table={situationalSort} sortKey="oppWinPct" className="align-right" title={statDescription("対戦相手勝率")}>
+                          対戦相手勝率
+                        </SortTh>
                     {(situationalTeamBoxTab === "shooting" ? situationalTeamShotColumns : situationalTeamMainColumns).map(
                       (col) => (
-                        <th key={col.key} className="align-right" title={statDescription(col.label, "team")}>
+                        <SortTh table={situationalSort} sortKey={`c:${col.key}`} key={col.key} className="align-right" title={statDescription(col.label, "team")}>
                           <StatHeaderLabel label={col.label} />
-                        </th>
+                        </SortTh>
                       ),
                     )}
                     {situationalTeamPointsColumns.map((col) => (
-                      <th key={col.key} className="align-right" title={statDescription(col.label, "team")}>
+                      <SortTh table={situationalSort} sortKey={`pts:${col.key}`} key={col.key} className="align-right" title={statDescription(col.label, "team")}>
                         <StatHeaderLabel label={col.label} />
-                      </th>
+                      </SortTh>
                     ))}
                   </tr>
                 </thead>
@@ -6110,7 +6338,24 @@ export function TeamDetailPage({ season }: { season: string }) {
                           <span className="sticky-group-label">{group.label}</span>
                         </td>
                       </tr>
-                      {group.rows.map((row) => (
+                      {sortRowsBy(group.rows, situationalSort.sort, {
+                        label: (row) => group.rows.indexOf(row),
+                        games: (row) => row.gamesPlayed,
+                        record: (row) => recordSortValue(row.wins, row.losses),
+                        oppWinPct: (row) => row.oppWinPctAvg,
+                        ...Object.fromEntries(
+                          (situationalTeamBoxTab === "shooting" ? situationalTeamShotColumns : situationalTeamMainColumns).map((col) => [
+                            `c:${col.key}`,
+                            (row: TeamSituationalStatsRow) => cellSortValue(situationalCellText(row, col.key)),
+                          ]),
+                        ),
+                        ...Object.fromEntries(
+                          situationalTeamPointsColumns.map((col) => [
+                            `pts:${col.key}`,
+                            (row: TeamSituationalStatsRow) => cellSortValue(formatTeamPointsExtraColumn(row.points, col, situationalTeamPerspective, situationalTeamDisplayMode)),
+                          ]),
+                        ),
+                      }).map((row) => (
                         <tr key={row.key}>
                           <td className="align-left">{row.label}</td>
                           <td className="align-right">{row.gamesPlayed}</td>
@@ -6118,27 +6363,11 @@ export function TeamDetailPage({ season }: { season: string }) {
                           <td className="align-right">
                             {row.oppWinPctAvg !== undefined ? formatWinPct(row.oppWinPctAvg) : "-"}
                           </td>
-                          {situationalTeamBoxTab === "shooting"
-                            ? situationalTeamShotColumns.map((col) => (
-                                <td key={col.key} className="align-right">
-                                  {col.format!(row)}
-                                </td>
-                              ))
-                            : situationalTeamMainColumns.map((col) => {
-                                const own = withTeamPlusMinus(row.boxTotals.own, row.boxTotals.opp);
-                                const opp = withTeamPlusMinus(row.boxTotals.opp, row.boxTotals.own);
-                                // +/- は符号付きの書き方のまま（cleanNumericString は符号を落とすので通さない）
-                                const clean = col.key === "plusminus" ? (x: string) => x : cleanNumericString;
-                                return (
-                                  <td key={col.key} className="align-right">
-                                    {situationalTeamPerspective === "own"
-                                      ? clean(col.format(own, row.boxTotals.ownCtx))
-                                      : situationalTeamPerspective === "opp"
-                                        ? clean(col.format(opp, row.boxTotals.oppCtx))
-                                        : formatSituationalDiff(col, own, row.boxTotals.ownCtx, opp, row.boxTotals.oppCtx, situationalTeamDisplayMode !== "total")}
-                                  </td>
-                                );
-                              })}
+                          {(situationalTeamBoxTab === "shooting" ? situationalTeamShotColumns : situationalTeamMainColumns).map((col) => (
+                            <td key={col.key} className="align-right">
+                              {situationalCellText(row, col.key)}
+                            </td>
+                          ))}
                           {situationalTeamPointsColumns.map((col) => (
                             <td key={col.key} className="align-right">
                               {formatTeamPointsExtraColumn(row.points, col, situationalTeamPerspective, situationalTeamDisplayMode)}
@@ -6350,22 +6579,43 @@ export function TeamDetailPage({ season }: { season: string }) {
                 <table className="sortable-table">
                   <thead>
                     <tr>
-                      <th className="align-left">アシスト元選手</th>
-                      <th className="align-left">得点選手</th>
-                      <th className="align-right" title={statDescription("アシスト経由成功数")}>アシスト経由成功数</th>
-                      <th className="align-right" title={statDescription("回数割合")}>回数割合</th>
-                      <th className="align-right" title={statDescription("アシスト経由得点数")}>アシスト経由得点数</th>
-                      <th className="align-right" title={statDescription("得点割合")}>得点割合</th>
-                      <th className="align-right" title={statDescription("2P成功数")}>2P成功数</th>
-                      <th className="align-right" title={statDescription("2P割合")}>2P割合</th>
-                      <th className="align-right" title={statDescription("3P成功数")}>3P成功数</th>
-                      <th className="align-right" title={statDescription("3P割合")}>3P割合</th>
-                      <th className="align-right" title={statDescription("FT成功数")}>FT成功数</th>
-                      <th className="align-right" title={statDescription("FT割合")}>FT割合</th>
+                      <SortTh table={assistPairSort} sortKey="assister" className="align-left">アシスト元選手</SortTh>
+                      <SortTh table={assistPairSort} sortKey="scorer" className="align-left">得点選手</SortTh>
+                      <SortTh table={assistPairSort} sortKey="count" className="align-right" title={statDescription("アシスト経由成功数")}>アシスト経由成功数</SortTh>
+                      <SortTh table={assistPairSort} sortKey="countShare" className="align-right" title={statDescription("回数割合")}>回数割合</SortTh>
+                      <SortTh table={assistPairSort} sortKey="points" className="align-right" title={statDescription("アシスト経由得点数")}>アシスト経由得点数</SortTh>
+                      <SortTh table={assistPairSort} sortKey="pointsShare" className="align-right" title={statDescription("得点割合")}>得点割合</SortTh>
+                      <SortTh table={assistPairSort} sortKey="m2" className="align-right" title={statDescription("2P成功数")}>2P成功数</SortTh>
+                      <SortTh table={assistPairSort} sortKey="s2" className="align-right" title={statDescription("2P割合")}>2P割合</SortTh>
+                      <SortTh table={assistPairSort} sortKey="m3" className="align-right" title={statDescription("3P成功数")}>3P成功数</SortTh>
+                      <SortTh table={assistPairSort} sortKey="s3" className="align-right" title={statDescription("3P割合")}>3P割合</SortTh>
+                      <SortTh table={assistPairSort} sortKey="ft" className="align-right" title={statDescription("FT成功数")}>FT成功数</SortTh>
+                      <SortTh table={assistPairSort} sortKey="sft" className="align-right" title={statDescription("FT割合")}>FT割合</SortTh>
                     </tr>
                   </thead>
                   <tbody>
-                    {displayedAssistPairs.map((p) => {
+                    {sortRowsBy(teamAssistPairs, assistPairSort.sort, {
+                      assister: (p) => playerLabel(playerNameById.get(p.assisterId) ?? p.assisterId),
+                      scorer: (p) => playerLabel(playerNameById.get(p.scorerId) ?? p.scorerId),
+                      count: (p) => p.count,
+                      countShare: (p) => {
+                        const t = teamAssistScorerTotals.get(p.scorerId);
+                        return t && t.count > 0 ? p.count / t.count : null;
+                      },
+                      points: (p) => p.assisted2m * 2 + p.assisted3m * 3 + p.assistedFtm,
+                      pointsShare: (p) => {
+                        const t = teamAssistScorerTotals.get(p.scorerId);
+                        return t && t.points > 0 ? (p.assisted2m * 2 + p.assisted3m * 3 + p.assistedFtm) / t.points : null;
+                      },
+                      m2: (p) => p.assisted2m,
+                      s2: (p) => p.assisted2m / p.count,
+                      m3: (p) => p.assisted3m,
+                      s3: (p) => p.assisted3m / p.count,
+                      ft: (p) => p.assistedFtm,
+                      sft: (p) => p.assistedFtm / p.count,
+                    })
+                      .slice(0, displayedAssistPairs.length)
+                      .map((p) => {
                       const points = p.assisted2m * 2 + p.assisted3m * 3 + p.assistedFtm;
                       const scorerTotal = teamAssistScorerTotals.get(p.scorerId);
                       const countSharePct = scorerTotal && scorerTotal.count > 0 ? (100 * p.count) / scorerTotal.count : null;
@@ -7067,7 +7317,7 @@ function TeamPlayerStatsTable({
       setSortDir("desc");
     }
   };
-  const sortIndicator = (key: string) => (sortKey === key ? (sortDir === "asc" ? " ▲" : " ▼") : "");
+  const sortIndicator = (key: string) => <SortMark active={sortKey === key} descending={sortDir === "desc"} />;
   const sortAria = (key: string) => (sortKey === key ? (sortDir === "asc" ? "ascending" : "descending") : undefined);
 
   return (
