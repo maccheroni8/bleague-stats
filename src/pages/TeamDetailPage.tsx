@@ -6923,13 +6923,17 @@ function TeamScheduleRowView({
 /** 日程結果の各行の先頭の3つのセル（日付・対戦相手・結果）。カテゴリタブによらず共通 */
 function ScheduleLeadCells({ row, shortDate = false }: { row: TeamScheduleRow; /** 年を2桁にする（スマホ幅のラインスコア） */ shortDate?: boolean }) {
   const linkTo = row.status === "upcoming" || row.resultOnly ? undefined : `/games/${row.scheduleKey}`;
+  const teamLabel = useTeamLabel();
   return (
     <>
       <td className="align-left">{linkTo ? <Link to={linkTo} className="cell-link">{shortDate ? row.date.slice(2) : row.date}</Link> : shortDate ? row.date.slice(2) : row.date}</td>
       <td className="align-left">
         <MaybeLink to={linkTo}>
           {row.isHome ? "vs" : "@"}{" "}
-          {row.opponentTeamId ? <ResponsiveTeamName teamId={row.opponentTeamId} name={row.opponentName} nowrap /> : row.opponentName}
+          {row.opponentTeamId ? <ResponsiveTeamName teamId={row.opponentTeamId} name={row.opponentName} nowrap /> : (
+            // これからの試合は相手のチームIDが無いので、名前から略称を引く（スマホ幅だけ）
+            <span className="record-date-nowrap">{teamLabel(null, row.opponentName)}</span>
+          )}
           {row.gameType === "playoff" && <span className="playoff-badge">PO</span>}
         </MaybeLink>
       </td>
