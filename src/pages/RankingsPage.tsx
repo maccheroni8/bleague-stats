@@ -60,6 +60,8 @@ import { statJa } from "../lib/statNames";
 import { teamShortName } from "../../shared/teamNames";
 import { TeamChip } from "../components/TeamChip";
 import type { SituationalFilter } from "../lib/situational";
+import { biweekPeriodIndexOfRange } from "../lib/biweekSituation";
+import type { BiweekPeriod } from "../lib/situational";
 import { SEASON_BOX_TABS } from "../lib/playerSeasonBoxscore";
 import { SHOT_TYPE_DISPLAY_ORDER, shotTypeLabel } from "../lib/shotTypeBreakdown";
 import {
@@ -181,6 +183,12 @@ function makeRankingTitle(
 }
 
 /** 歴代（シーズン成績を過去のシーズンも合わせて並べる。DESIGN.md 494章）の見出し。「歴代 得点ランキング（シーズン成績）」 */
+/** 選んでいる対象期間がバイウィークの区間ならその呼び名（保存画像の見出しの1行目の下の行に載せる。DESIGN.md 525章） */
+function biweekScopeLabel(range: SituationalFilter["range"], periods: readonly BiweekPeriod[] | undefined): string | undefined {
+  const i = biweekPeriodIndexOfRange(range, periods);
+  return i >= 0 ? periods![i]!.label : undefined;
+}
+
 function allTimeTitle(statLabel: string, classLabel?: string): string {
   return `歴代 ${classLabel ? `${classLabel} ` : ""}${statLabel}ランキング（シーズン成績）`;
 }
@@ -835,7 +843,7 @@ function TeamRankingSection({ season, league, teamColors, allTime = false }: { s
           <>
             <ExportImageButton targetRef={exportRef} filename={teamForcedTurnoverTitle.filename} baseDate={{ kind: "season", season, gameType: forcedTurnoverScoped ? gameType : "regular" }} ranking={TEAM_EXPORT_CHOICES} />
             <ExportTarget ref={exportRef} baseDate={{ kind: "season", season, gameType: forcedTurnoverScoped ? gameType : "regular" }} className={`export-target-compact export-target-rankings-team${turnoverCompare ? " export-target-compare" : ""}`}>
-              <ConditionTitle title={teamForcedTurnoverTitle.title} conditions={teamForcedTurnoverTitle.conditions} statConditions={mergedStatConditionsTitle(statConditions, conditionItems)} />
+              <ConditionTitle title={teamForcedTurnoverTitle.title} conditions={teamForcedTurnoverTitle.conditions} exportScopeExtra={forcedTurnoverScoped ? biweekScopeLabel(filter.range, biweekPeriods) : undefined} statConditions={mergedStatConditionsTitle(statConditions, conditionItems)} />
               <RankedList
                 statScope="team"
                 rows={turnoverCompare ? turnoverCompare.rows : teamsWithForcedTurnovers}
@@ -886,7 +894,7 @@ function TeamRankingSection({ season, league, teamColors, allTime = false }: { s
         <>
           <ExportImageButton targetRef={exportRef} filename={teamBoxscoreTitle.filename} baseDate={{ kind: "season", season, gameType }} ranking={TEAM_EXPORT_CHOICES} />
           <ExportTarget ref={exportRef} baseDate={{ kind: "season", season, gameType }} className={`export-target-compact export-target-rankings-team${boxCompare ? " export-target-compare" : ""}`}>
-            <ConditionTitle title={teamBoxscoreTitle.title} conditions={teamBoxscoreTitle.conditions} statConditions={mergedStatConditionsTitle(statConditions, conditionItems)} />
+            <ConditionTitle title={teamBoxscoreTitle.title} conditions={teamBoxscoreTitle.conditions} exportScopeExtra={biweekScopeLabel(filter.range, biweekPeriods)} statConditions={mergedStatConditionsTitle(statConditions, conditionItems)} />
             <RankedList
                 statScope="team"
               rows={boxCompare ? boxCompare.rows : boxRows}
@@ -1501,6 +1509,7 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
               conditions={playerScreenTitle.conditions}
               exportTitle={playerTitle.title}
               exportConditions={playerTitle.conditions}
+              exportScopeExtra={filterIgnoredForItem ? undefined : biweekScopeLabel(filter.range, biweekPeriods)}
               statConditions={critTitle}
             />
             {profileBaseDateLabel && <p className="rule-change-footnote ranking-base-date">{profileBaseDateLabel}</p>}

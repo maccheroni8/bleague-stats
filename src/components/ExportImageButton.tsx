@@ -21,7 +21,7 @@ import { HeaderActions } from "./HeaderActions";
 import { useSaveMenuEntry } from "./SaveMenu";
 
 /** 保存する範囲の中から、保存画像の見出し・サブタイトルの文字を読む（窓の見本用。保存画像から外れる部分〔export-hide〕は除く） */
-export function readExportHeadingPreview(target: HTMLElement | null): { scope?: string; name?: string; subtitle?: string } {
+export function readExportHeadingPreview(target: HTMLElement | null): { scope?: string; scopeExtra?: string; name?: string; subtitle?: string } {
   if (!target) return {};
   const first = (selector: string): string | undefined => {
     for (const el of Array.from(target.querySelectorAll<HTMLElement>(selector))) {
@@ -39,7 +39,8 @@ export function readExportHeadingPreview(target: HTMLElement | null): { scope?: 
     if (text && !names.includes(text)) names.push(text);
   }
   return {
-    scope: first(".export-heading-scope"),
+    scope: first(".export-heading-scope:not(.export-heading-scope-extra)"),
+    scopeExtra: first(".export-heading-scope-extra"),
     name: names.length > 0 ? names.join("／") : (first("h3") ?? first("h2")),
     subtitle: first(".condition-title-conditions"),
   };
@@ -154,7 +155,7 @@ export function ExportImageButton({
   const baseDate = chosen ? chosen.baseDate : givenBaseDate;
   const filename = exportFilenameWithLeague(chosen?.filename ?? givenFilename ?? "", leagueLabel);
   const [open, setOpen] = useState(false);
-  const [heading, setHeading] = useState<{ scope?: string; name?: string; subtitle?: string }>({});
+  const [heading, setHeading] = useState<{ scope?: string; scopeExtra?: string; name?: string; subtitle?: string }>({});
   const [busy, setBusy] = useState(false);
   /** 画像を作っている段階（ボタンの文字に出す） */
   const [phase, setPhase] = useState<ExportPhase | null>(null);
@@ -184,7 +185,7 @@ export function ExportImageButton({
   useEffect(() => {
     if (!open) return;
     const next = readExportHeadingPreview(targetRef.current);
-    setHeading((prev) => (prev.scope === next.scope && prev.name === next.name && prev.subtitle === next.subtitle ? prev : next));
+    setHeading((prev) => (prev.scope === next.scope && prev.scopeExtra === next.scopeExtra && prev.name === next.name && prev.subtitle === next.subtitle ? prev : next));
   });
   /** 保存の回の番号。共有シートの結果が返ったとき、そのあとに新しく保存を始めていたら、古い結果で画面を変えない */
   const round = useRef(0);

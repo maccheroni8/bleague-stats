@@ -63,11 +63,12 @@ export function SaveModal({
 }
 
 /** 窓の中の「保存される見出しとサブタイトル」の見本（文字だけ。軽い版） */
-export function SaveModalPreview({ scope, name, subtitle }: { scope?: string; name?: string; subtitle?: string }) {
+export function SaveModalPreview({ scope, scopeExtra, name, subtitle }: { scope?: string; scopeExtra?: string; name?: string; subtitle?: string }) {
   if (!scope && !name && !subtitle) return null;
   return (
     <div className="save-modal-preview" aria-label="保存される見出し">
       {scope && <p className="save-modal-preview-scope">{scope}</p>}
+      {scopeExtra && <p className="save-modal-preview-scope">{scopeExtra}</p>}
       {name && <p className="save-modal-preview-name">{name}</p>}
       {subtitle && <p className="save-modal-preview-sub">{subtitle}</p>}
     </div>
