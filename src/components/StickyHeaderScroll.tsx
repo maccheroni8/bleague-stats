@@ -60,7 +60,7 @@ export function StickyHeaderScroll({ children, className }: { children: ReactNod
 
       const cells = [...thead.querySelectorAll("tr:first-child th")];
       const widths = cells.map((c) => c.getBoundingClientRect().width);
-      const signature = `${table.className}|${thead.textContent}|${widths.join(",")}`;
+      const signature = `${table.className}|${thead.textContent}|${widths.join(",")}|${[...thead.querySelectorAll("th[aria-sort]")].map((c) => c.getAttribute("aria-sort")).join(",")}`;
       if (signature !== lastSignature) {
         lastSignature = signature;
         cloneTable.className = table.className;
@@ -95,6 +95,14 @@ export function StickyHeaderScroll({ children, className }: { children: ReactNod
       syncingFromBar = false;
     };
 
+    // 複製の見出しを押したら、本体の同じ見出しを押したことにする（並べ替えが画面上端の見出しからもできるように。525章）
+    const onCloneClick = (e: MouseEvent) => {
+      const th = (e.target as Element).closest("th");
+      if (!th || !th.classList.contains("sortable-col")) return;
+      const index = [...cloneTable.querySelectorAll("th")].indexOf(th);
+      scroll.querySelectorAll("table thead th")[index]?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    };
+    cloneTable.addEventListener("click", onCloneClick);
     scroll.addEventListener("scroll", onScroll, { passive: true });
     bar.addEventListener("scroll", onBarScroll, { passive: true });
     window.addEventListener("scroll", schedule, { passive: true });
@@ -104,11 +112,12 @@ export function StickyHeaderScroll({ children, className }: { children: ReactNod
     const table = scroll.querySelector("table");
     if (table) resizeObserver.observe(table);
     const mutationObserver = new MutationObserver(schedule);
-    mutationObserver.observe(scroll, { childList: true, subtree: true, characterData: true });
+    mutationObserver.observe(scroll, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["aria-sort"] });
     schedule();
 
     return () => {
       if (frame) cancelAnimationFrame(frame);
+      cloneTable.removeEventListener("click", onCloneClick);
       scroll.removeEventListener("scroll", onScroll);
       bar.removeEventListener("scroll", onBarScroll);
       window.removeEventListener("scroll", schedule);

@@ -10553,3 +10553,26 @@ table.rankings-table tbody tr.rank-row-current > td {
   padding: 1px 8px;
   border-radius: 4px;
 }
+
+/* 並べ替えの見出し（DESIGN.md 525章。SortTh・SortableTable・TtsTable と同じ。印と色はランキングの達成記録にそろえる） */
+table th.sortable-col {
+  cursor: pointer;
+  user-select: none;
+}
+
+[data-design="v2"] table th.sortable-col:hover,
+table th.sortable-col:hover {
+  color: var(--fg);
+}
+
+[data-design="v2"] table thead th.sortable-col[aria-sort],
+table thead th.sortable-col[aria-sort] {
+  color: var(--accent);
+}
+
+/* 保存画像では、並べ替え中の見出しもほかの見出しと同じ色にする */
+.export-rendering [data-design="v2"] table thead th.sortable-col[aria-sort],
+[data-design="v2"] .export-rendering table thead th.sortable-col[aria-sort],
+.export-rendering table thead th.sortable-col[aria-sort] {
+  color: var(--muted);
+}

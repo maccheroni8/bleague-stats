@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from
 import { SeasonLink as Link } from "./SeasonLink";
 import { ExternalLinkIcon } from "./ExternalLinkIcon";
 import { StatHeaderLabel } from "./StatHeaderLabel";
+import { SortMark } from "./SortMark";
 import { leagueStatDescription, type StatScope } from "../lib/statDescriptions";
 
 export interface Column<T> {
@@ -127,13 +128,13 @@ export function SortableTable<T>({
             <th
               key={col.key}
               data-col={col.key}
-              className={col.align === "left" ? "align-left" : "align-right"}
+              className={col.align === "left" ? "align-left sortable-col" : "align-right sortable-col"}
               title={leagueStatDescription(col.label, statScope, league)}
               onClick={() => handleHeaderClick(col.key)}
               aria-sort={sortKey === col.key ? (sortDir === "asc" ? "ascending" : "descending") : undefined}
             >
               <StatHeaderLabel label={col.label} />
-              {sortKey === col.key ? (sortDir === "asc" ? " ▲" : " ▼") : ""}
+              <SortMark active={sortKey === col.key} descending={sortDir === "desc"} />
             </th>
           ))}
         </tr>

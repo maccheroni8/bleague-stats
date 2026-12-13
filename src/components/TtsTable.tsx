@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { SeasonLink } from "./SeasonLink";
 import { statDescription } from "../lib/statDescriptions";
 import { statJa } from "../lib/statNames";
+import { SortMark } from "./SortMark";
 import { tierClassesFromValues } from "../lib/teamTierColors";
 import { formatTtsCount, formatTtsPct, formatTtsSeconds, TTS_TABLE_ITEMS, type TtsPerspective, type TtsRowValues, type TtsTableGroup } from "../lib/teamTts";
 import { DEFAULT_TTS_VIEW, type TtsView } from "../lib/ttsView";
@@ -77,7 +78,7 @@ export function TtsTable<T>({ leading, rows, rowKey, valuesOf, perspective, link
       setSortDir("desc");
     }
   };
-  const mark = (key: string) => (sortKey === key ? (sortDir === "asc" ? " ▲" : " ▼") : "");
+  const mark = (key: string) => <SortMark active={sortKey === key} descending={sortDir === "desc"} />;
   const aria = (key: string) => (sortKey === key ? (sortDir === "asc" ? ("ascending" as const) : ("descending" as const)) : undefined);
   const toggle = (group: TtsTableGroup) =>
     onViewChange?.({ ...view, open: view.open.includes(group) ? view.open.filter((g) => g !== group) : [...view.open, group] });
@@ -147,7 +148,7 @@ export function TtsTable<T>({ leading, rows, rowKey, valuesOf, perspective, link
             </th>
           )}
           {leading.map((c) => (
-            <th key={c.key} rowSpan={2} className={c.align === "left" ? "align-left" : "align-right"} onClick={() => click(c.key)} aria-sort={aria(c.key)} title={statDescription(c.label, "team")}>
+            <th key={c.key} rowSpan={2} className={`${c.align === "left" ? "align-left" : "align-right"} sortable-col`} onClick={() => click(c.key)} aria-sort={aria(c.key)} title={statDescription(c.label, "team")}>
               {c.label}
               {mark(c.key)}
             </th>
@@ -175,13 +176,13 @@ export function TtsTable<T>({ leading, rows, rowKey, valuesOf, perspective, link
             const key = `${kind}:${x.item}`;
             const name = kind === "pct" ? `${x.abbr}%` : x.abbr;
             return [
-              <th key={key} className="align-right tts-sub-head" onClick={() => click(key)} aria-sort={aria(key)} title={`${statJa(name, "team")}（${name}）`}>
+              <th key={key} className="align-right tts-sub-head sortable-col" onClick={() => click(key)} aria-sort={aria(key)} title={`${statJa(name, "team")}（${name}）`}>
                 {kind === "pct" ? "%" : x.plain ? "数" : "秒"}
                 {mark(key)}
               </th>,
               ...(x.hasCount
                 ? [
-                    <th key={`n:${x.item}`} className="align-right tts-sub-head" onClick={() => click(`n:${x.item}`)} aria-sort={aria(`n:${x.item}`)} title={`${statJa(`${x.abbr} N`, "team")}（${x.abbr} N）`}>
+                    <th key={`n:${x.item}`} className="align-right tts-sub-head sortable-col" onClick={() => click(`n:${x.item}`)} aria-sort={aria(`n:${x.item}`)} title={`${statJa(`${x.abbr} N`, "team")}（${x.abbr} N）`}>
                       {x.item === "ft" ? "件数" : x.item === "poss" ? "回数" : "本数"}
                       {mark(`n:${x.item}`)}
                     </th>,

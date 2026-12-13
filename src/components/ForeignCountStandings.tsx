@@ -4,7 +4,7 @@ import { ExportImageButton } from "./ExportImageButton";
 import { ExportTarget } from "./ExportTarget";
 import { ResponsiveTeamName } from "./ResponsiveTeamName";
 import { TeamLogo } from "./TeamLogo";
-import { sortOrderLabel } from "./SortMark";
+import { SortMark, sortOrderLabel } from "./SortMark";
 import { buildExportFilename, composeLabels, gameTypeLabels } from "../lib/conditionLabels";
 import { DIVISION_LABELS } from "../lib/divisionGroups";
 import { formatWinPct } from "../lib/format";
@@ -142,7 +142,8 @@ export function ForeignCountStandings({
 
   const toggleSort = (key: SortKey) =>
     setSort((s) => (s.key === key ? { key, dir: s.dir === "asc" ? "desc" : "asc" } : { key, dir: key === "divisionRank" || key === "team" ? "asc" : "desc" }));
-  const sortMark = (key: SortKey) => (sort.key === key ? (sort.dir === "asc" ? " ▲" : " ▼") : "");
+  const sortAria = (key: SortKey) => (sort.key === key ? (sort.dir === "asc" ? ("ascending" as const) : ("descending" as const)) : undefined);
+  const sortMark = (key: SortKey) => <SortMark active={sort.key === key} descending={sort.dir === "desc"} />;
 
   return (
     <div className="foreign-count-standings">
@@ -222,11 +223,11 @@ export function ForeignCountStandings({
                 <table className="sortable-table foreign-count-table">
                   <thead>
                     <tr>
-                      <th rowSpan={2} className="align-right" onClick={() => toggleSort("divisionRank")}>
+                      <th rowSpan={2} className="align-right sortable-col" aria-sort={sortAria("divisionRank")} onClick={() => toggleSort("divisionRank")}>
                         {g.division ? "地区順位" : "順位"}
                         {sortMark("divisionRank")}
                       </th>
-                      <th rowSpan={2} className="align-left" onClick={() => toggleSort("team")}>
+                      <th rowSpan={2} className="align-left sortable-col" aria-sort={sortAria("team")} onClick={() => toggleSort("team")}>
                         チーム{sortMark("team")}
                       </th>
                       <th colSpan={4} className="fc-head fc-season">
@@ -240,14 +241,14 @@ export function ForeignCountStandings({
                     </tr>
                     <tr>
                       {SUB_COLUMNS.map((c) => (
-                        <th key={`s-${c}`} className="align-right fc-season" onClick={() => toggleSort(c)}>
+                        <th key={`s-${c}`} className="align-right fc-season sortable-col" aria-sort={sortAria(c)} onClick={() => toggleSort(c)}>
                           {SUB_LABELS[c]}
                           {sortMark(c)}
                         </th>
                       ))}
                       {shown.flatMap((fg) =>
                         SUB_COLUMNS.map((c) => (
-                          <th key={`${fg.key}-${c}`} className={`align-right fc-g${FOREIGN_COUNT_GROUPS.indexOf(fg)}`} onClick={() => toggleSort(`${fg.key}:${c}`)}>
+                          <th key={`${fg.key}-${c}`} className={`align-right fc-g${FOREIGN_COUNT_GROUPS.indexOf(fg)} sortable-col`} aria-sort={sortAria(`${fg.key}:${c}`)} onClick={() => toggleSort(`${fg.key}:${c}`)}>
                             {SUB_LABELS[c]}
                             {sortMark(`${fg.key}:${c}`)}
                           </th>
