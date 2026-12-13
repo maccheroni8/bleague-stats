@@ -1,3 +1,4 @@
+import { teamNameSortValue } from "../lib/teamLabel";
 import type { League } from "../lib/league";
 import { useEffect, useMemo, useState } from "react";
 import type { TeamGameLog } from "../../shared/types";
@@ -85,7 +86,7 @@ export function TeamSeasonTtsTable({
 
   const leading: TtsLeadingColumn<SeasonRow>[] = [
     { key: "season", label: "シーズン", align: "left", sortValue: (r) => r.season, render: (r) => r.season },
-    { key: "teamName", label: "チーム名", align: "left", sortValue: (r) => r.teamName, render: (r) => <ResponsiveTeamName teamId={teamId} name={r.teamName} /> },
+    { key: "teamName", label: "チーム名", align: "left", sortValue: (r) => teamNameSortValue(teamId, r.teamName), render: (r) => <ResponsiveTeamName teamId={teamId} name={r.teamName} /> },
     { key: "g", label: "G", sortValue: (r) => r.games, render: (r) => (r.status === "ready" && r.values ? String(r.games) : "-") },
   ];
   const loading = rows.filter((r) => r.status === "loading").length;

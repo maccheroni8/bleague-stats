@@ -16,6 +16,14 @@ export function useTeamLabel(): (teamId: string | null | undefined, name: string
   return (teamId, name) => (narrow ? (teamId ? teamShortName(teamId, name) : shortenTeamNamesInText(name)) : name);
 }
 
+/**
+ * チーム名の列を並べ替えるときの値。画面幅に関係なく略称の文字の順（スマホ幅の表示と同じ並び。旧名称のシーズンは当時の略称）。
+ * name にはその行のシーズンの名称を渡す。読み仮名のデータは無いので、漢字はふりがな順にはならない（DESIGN.md 527章）
+ */
+export function teamNameSortValue(teamId: string | null | undefined, name: string): string {
+  return teamId ? teamShortName(teamId, name) : shortenTeamNamesInText(name);
+}
+
 /** 画面幅に応じて、文章の中のチーム名を略称にする関数 */
 export function useTeamText(): (text: string) => string {
   const narrow = useNarrow();

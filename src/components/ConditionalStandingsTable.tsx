@@ -1,3 +1,4 @@
+import { teamNameSortValue } from "../lib/teamLabel";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { GLOSSARY_ANCHORS } from "../lib/glossaryAnchors";
 import { GlossaryNote } from "./GlossaryNote";
@@ -439,7 +440,7 @@ export function ConditionalStandingsTable({
       key: "team",
       label: "チーム",
       align: "left",
-      sortValue: (r) => r.team.teamName,
+      sortValue: (r) => teamNameSortValue(r.team.teamId, r.team.teamName),
       render: (r) => (
         <span className="team-name-cell">
           <TeamLogo teamId={r.team.teamId} size={20} />

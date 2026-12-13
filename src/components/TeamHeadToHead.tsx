@@ -1,3 +1,4 @@
+import { teamNameSortValue } from "../lib/teamLabel";
 import { withoutCoverageColumn } from "../lib/teamPaint2";
 import { useMemo } from "react";
 import type { League } from "../lib/league";
@@ -300,7 +301,7 @@ export function TeamHeadToHead({
               <tbody>
                 {sortRowsBy(seasonRows, seasonSort.sort, {
                   season: (r) => r.label,
-                  opponent: (r) => r.opponentName,
+                  opponent: (r) => teamNameSortValue(opponentId, r.opponentName),
                   record: (r) => recordSortValue(r.sum.wins, r.sum.losses),
                   home: (r) => recordSortValue(r.sum.homeWins, r.sum.homeLosses),
                   away: (r) => recordSortValue(r.sum.awayWins, r.sum.awayLosses),
@@ -358,7 +359,7 @@ export function TeamHeadToHead({
               <tbody>
                 {sortRowsBy(games, gameSort.sort, {
                   date: (g) => g.date,
-                  opponent: (g) => g.opponentTeamName,
+                  opponent: (g) => teamNameSortValue(g.opponentTeamId, g.opponentTeamName),
                   venue: (g) => g.venue,
                   result: (g) => g.teamScore - g.opponentScore,
                   ...Object.fromEntries(

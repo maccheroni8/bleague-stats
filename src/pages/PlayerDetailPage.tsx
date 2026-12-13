@@ -1,3 +1,4 @@
+import { teamNameSortValue } from "../lib/teamLabel";
 import { seasonBoxColumnsWithFtrPpp } from "../lib/pppColumn";
 import { useTabSituationalFilter } from "../lib/tabSituationalFilter";
 import { PlayerSeasonTtsTable } from "../components/PlayerSeasonTtsTable";
@@ -252,7 +253,7 @@ function toGameLogColumns(tabKey: BoxscoreTabKey, foulSplit: boolean): Column<Ga
     {
       key: "opponent",
       label: "対戦相手",
-      sortValue: (r) => gameLogRowInfo(r).opponentTeamName,
+      sortValue: (r) => teamNameSortValue(gameLogRowInfo(r).opponentTeamId, gameLogRowInfo(r).opponentTeamName),
       align: "left",
       render: (r) => {
         const info = gameLogRowInfo(r);
@@ -2346,7 +2347,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
       const av = situationalStatsRowSortValue(a, situationalStatsSortKey);
       const bv = situationalStatsRowSortValue(b, situationalStatsSortKey);
       if (typeof av === "number" && typeof bv === "number") return (av - bv) * factor;
-      return String(av).localeCompare(String(bv)) * factor;
+      return String(av).localeCompare(String(bv), "ja") * factor;
     });
   };
   const handleSituationalStatsHeaderClick = (key: string) => {
@@ -4051,7 +4052,7 @@ function SeasonBreakdownTable({
       const av = seasonRowSortValue(a, sortKey);
       const bv = seasonRowSortValue(b, sortKey);
       if (typeof av === "number" && typeof bv === "number") return (av - bv) * factor;
-      return String(av).localeCompare(String(bv)) * factor;
+      return String(av).localeCompare(String(bv), "ja") * factor;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seasonRows, sortKey, sortDir, columns, displayMode, tab, seasonShotColumns, seasonShotBreakdownByKey]);

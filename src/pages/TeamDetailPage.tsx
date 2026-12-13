@@ -303,7 +303,7 @@ import { RecordValue } from "../components/RecordValue";
 import { ResponsivePlayerName } from "../components/ResponsivePlayerName";
 import { PlayerNamePool } from "../components/PlayerNamePool";
 import { usePlayerLabel } from "../lib/playerLabel";
-import { useTeamLabel } from "../lib/teamLabel";
+import { useTeamLabel, teamNameSortValue } from "../lib/teamLabel";
 import { SortMark } from "../components/SortMark";
 import { SortTh } from "../components/SortTh";
 import { cellSortValue, recordSortValue, sortRowsBy, useTableSort, type SortValue } from "../lib/useTableSort";
@@ -4089,7 +4089,7 @@ export function TeamDetailPage({ season }: { season: string }) {
   };
   const scheduleLeadSortValues: Record<string, (row: TeamScheduleRow) => SortValue> = {
     date: (row) => `${row.date} ${row.tipoffTime ?? ""}`,
-    opponent: (row) => row.opponentName,
+    opponent: (row) => teamNameSortValue(row.opponentTeamId, row.opponentName),
     result: (row) => (row.status === "final" && row.teamScore != null && row.opponentScore != null ? row.teamScore - row.opponentScore : null),
     venue: (row) => row.venue,
   };
@@ -4180,7 +4180,7 @@ export function TeamDetailPage({ season }: { season: string }) {
   // シーズン別の表で共通の、左側の列の並べ替えの値
   const seasonBaseSortValues: Record<string, (r: SeasonRecord) => SortValue> = {
     season: (r) => r.season,
-    team: (r) => r.teamName,
+    team: (r) => teamNameSortValue(teamId, r.teamName),
     games: (r) => r.team.gamesPlayed,
     record: (r) => recordSortValue(r.team.wins, r.team.losses),
     winPct: (r) => safeDiv(r.team.wins, r.team.wins + r.team.losses),
@@ -5831,7 +5831,7 @@ export function TeamDetailPage({ season }: { season: string }) {
                   <tbody>
                     {sortRowsBy(seasonStreakRows, streakSort.sort, {
                       season: (r) => r.season,
-                      team: (r) => r.teamName,
+                      team: (r) => teamNameSortValue(teamId, r.teamName),
                       games: (r) => r.row.games,
                       record: (r) => recordSortValue(r.row.wins, r.row.losses),
                       current: (r) => cellSortValue(formatTeamStreak(r.row.all.current).replace(/^(\d+)連勝$/, "$1").replace(/^(\d+)連敗$/, "-$1")),
@@ -7304,7 +7304,7 @@ function TeamPlayerStatsTable({
       const av = rowSortValue(a, sortKey);
       const bv = rowSortValue(b, sortKey);
       if (typeof av === "number" && typeof bv === "number") return (av - bv) * factor;
-      return String(av).localeCompare(String(bv)) * factor;
+      return String(av).localeCompare(String(bv), "ja") * factor;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rows, sortKey, sortDir, columns, displayMode, tab, shotColumns, shotBreakdownByPlayerId]);

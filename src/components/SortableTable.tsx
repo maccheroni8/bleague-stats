@@ -100,7 +100,7 @@ export function SortableTable<T>({
       const bMissing = typeof bv === "number" && Number.isNaN(bv);
       if (aMissing || bMissing) return aMissing === bMissing ? 0 : aMissing ? 1 : -1;
       if (typeof av === "number" && typeof bv === "number") return (av - bv) * factor;
-      return String(av).localeCompare(String(bv)) * factor;
+      return String(av).localeCompare(String(bv), "ja") * factor;
     });
   }, [rows, columns, sortKey, sortDir]);
 

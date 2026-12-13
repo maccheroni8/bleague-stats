@@ -1,3 +1,4 @@
+import { teamNameSortValue } from "../lib/teamLabel";
 import { withoutCoverageColumn } from "../lib/teamPaint2";
 import { useCallback, useMemo, useState } from "react";
 import { FilterBar } from "./FilterBar";
@@ -103,7 +104,7 @@ const teamColumn: Column<AllTeamsRow> = {
   key: "team",
   label: "チーム",
   align: "left",
-  sortValue: (r) => r.team.teamName,
+  sortValue: (r) => teamNameSortValue(r.team.teamId, r.team.teamName),
   render: (r) => (
     <span className="team-name-cell">
       <TeamLogo teamId={r.team.teamId} size={20} />

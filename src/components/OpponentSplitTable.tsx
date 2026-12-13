@@ -1,3 +1,4 @@
+import { teamNameSortValue } from "../lib/teamLabel";
 import { useMemo, type ReactNode } from "react";
 import { SortableTable, type Column } from "./SortableTable";
 import { formatRecordShort } from "../lib/recordFormat";
@@ -43,7 +44,7 @@ export function OpponentSplitTable<R extends OpponentRowBase>({
         key: "opponent",
         label: "相手",
         align: "left",
-        sortValue: (r) => r.name,
+        sortValue: (r) => teamNameSortValue(r.opponentTeamId, r.name),
         render: (r) => (r.opponentTeamId === null ? <span className="opp-split-total-label">{r.name}</span> : renderName(r)),
       },
       { key: "g", label: "G", sortValue: (r) => r.gamesPlayed, format: (r) => String(r.gamesPlayed) },

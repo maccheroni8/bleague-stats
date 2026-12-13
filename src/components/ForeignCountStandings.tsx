@@ -1,3 +1,4 @@
+import { teamNameSortValue } from "../lib/teamLabel";
 import { useMemo, useRef, useState, type RefObject } from "react";
 import { ConditionTitle } from "./ConditionTitle";
 import { ExportImageButton } from "./ExportImageButton";
@@ -35,7 +36,7 @@ function sortValueOf(row: Row, key: SortKey): number | string | undefined {
     case "divisionRank":
       return t.unplayed ? undefined : (t.divisionRank ?? t.rank);
     case "team":
-      return t.teamName;
+      return teamNameSortValue(t.teamId, t.teamName);
     case "games":
       return t.wins + t.losses;
     case "wins":

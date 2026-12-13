@@ -1,3 +1,4 @@
+import { teamNameSortValue } from "../lib/teamLabel";
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { GLOSSARY_ANCHORS } from "../lib/glossaryAnchors";
 import { GlossaryNote } from "../components/GlossaryNote";
@@ -307,7 +308,7 @@ const magicColumns: Column<MagicRow>[] = [
     key: "teamName",
     label: "チーム",
     align: "left",
-    sortValue: (r) => r.teamName,
+    sortValue: (r) => teamNameSortValue(r.teamId, r.teamName),
     render: (r) => (
       <span className="team-name-cell">
         <TeamLogo teamId={r.teamId} size={20} />
@@ -350,7 +351,7 @@ const divisionStandingsColumns: Column<StandingsRow>[] = [
     key: "teamName",
     label: "チーム",
     align: "left",
-    sortValue: (t) => t.teamName,
+    sortValue: (t) => teamNameSortValue(t.teamId, t.teamName),
     render: (t) => (
       <span className="team-name-cell">
         <TeamLogo teamId={t.teamId} size={20} />

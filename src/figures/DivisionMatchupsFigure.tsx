@@ -1,3 +1,4 @@
+import { teamNameSortValue } from "../lib/teamLabel";
 import { useMemo, useRef, useState } from "react";
 import { useTeamLogoUrl } from "../lib/useTeamLogoUrl";
 import type { Division } from "../../shared/types";
@@ -145,8 +146,8 @@ export default function DivisionMatchupsFigure({ season, category }: FigureProps
     });
     const merged = !listSort.sort;
     return sortRowsBy(lines, listSort.sort, {
-      team: l => l.t.teamName,
-      opponent: l => l.d ? nameOf(l.d.opponentId) : null,
+      team: l => teamNameSortValue(l.t.teamId, l.t.teamName),
+      opponent: l => l.d ? teamNameSortValue(l.d.opponentId, nameOf(l.d.opponentId)) : null,
       count: l => l.d?.count,
       venue: l => l.d && l.g && l.d.count === 1 ? (l.g.isHome ? "H" : "A") : null,
       date: l => l.g?.game.date,

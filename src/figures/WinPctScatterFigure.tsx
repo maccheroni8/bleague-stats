@@ -23,7 +23,7 @@ import { DIVISION_RATING_COLORS } from "../lib/figureRatings";
 import { isMajorTick, scoringLabelStep, scoringYModes } from "../lib/figureScoring";
 import { buildWinPctScatter, linearFit, winPctAverages, winPctDomain, winPctRate, winPctX, WIN_PCT_CLASS_LABELS, WIN_PCT_METRIC_COLORS, WIN_PCT_METRIC_LABELS, WIN_PCT_Y_TICKS, type WinPctClass, type WinPctMetric, type WinPctPoint } from "../lib/figureWinPct";
 import { formatWinPct } from "../lib/format";
-import { useTeamLabel } from "../lib/teamLabel";
+import { useTeamLabel, teamNameSortValue } from "../lib/teamLabel";
 import type { FigureProps } from "./catalog";
 import { useHighlightClubs } from "./highlightClubs";
 import { highlightAxis } from './highlightAxis';
@@ -111,7 +111,7 @@ export default function WinPctScatterFigure({season,category}:FigureProps) {
   const xName=`${WIN_PCT_CLASS_LABELS[cls]}の${WIN_PCT_METRIC_LABELS[metric]}`;
   const color=WIN_PCT_METRIC_COLORS[metric];
   const columns:Column<WinPctPoint>[]=[
-    {key:"team",label:"チーム",align:"left",sortValue:p=>p.teamName,render:p=><button className="ratings-team-button" onClick={()=>choose(p.teamId,true)}><TeamListLogo teamId={p.teamId} name={p.teamName}/><ResponsiveTeamName teamId={p.teamId} name={p.teamName}/></button>},
+    {key:"team",label:"チーム",align:"left",sortValue:p=>teamNameSortValue(p.teamId,p.teamName),render:p=><button className="ratings-team-button" onClick={()=>choose(p.teamId,true)}><TeamListLogo teamId={p.teamId} name={p.teamName}/><ResponsiveTeamName teamId={p.teamId} name={p.teamName}/></button>},
     {key:"games",label:"G",sortValue:p=>p.games},
     {key:"rate",label:"勝率",sortValue:winPctRate,render:p=>formatWinPct(winPctRate(p))},
     {key:"x",label:xName,sortValue:xOf,render:p=>valueText(xOf(p),metric).replace(/点$/,"")},

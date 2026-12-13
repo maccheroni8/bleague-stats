@@ -11,7 +11,7 @@ import { type SeasonGameTypeFilter } from '../../shared/gameType';
 import { seasonGameTypeLabels } from '../lib/postseasonLabels';
 import { situationalFilterLabels } from '../lib/conditionLabels';
 import { teamShortName } from '../../shared/teamNames';
-import { useTeamLabel } from '../lib/teamLabel';
+import { useTeamLabel, teamNameSortValue } from '../lib/teamLabel';
 import type { AllTeamsRow } from '../lib/teamStatsColumns';
 import {
   allVennItems, isVennWinItem, selectionCodec, thresholdCodec, VENN_WINPCT_COND_ID, VENN_WINPCT_ITEMS, vennWinSpec,
@@ -142,7 +142,7 @@ export default function TeamVennFigure({ season, category }: FigureProps) {
   const counts = model ? model.members.map(m => m.length) : [0, 0, 0];
   const tipRow = hover ? byId.get(hover) : undefined;
   const columns: Column<AllTeamsRow>[] = [
-    { key: 'team', label: 'チーム', align: 'left', sortValue: r => r.team.teamName, render: r => <button className="ratings-team-button" onClick={() => setHover(r.team.teamId)}><TeamLogo teamId={r.team.teamId} size={20} /><ResponsiveTeamName teamId={r.team.teamId} name={r.team.teamName} /></button> },
+    { key: 'team', label: 'チーム', align: 'left', sortValue: r => teamNameSortValue(r.team.teamId, r.team.teamName), render: r => <button className="ratings-team-button" onClick={() => setHover(r.team.teamId)}><TeamLogo teamId={r.team.teamId} size={20} /><ResponsiveTeamName teamId={r.team.teamId} name={r.team.teamName} /></button> },
     ...selection.map((s, i): Column<AllTeamsRow> => ({ key: `c${i}`, label: labels[i]!,
       sortValue: r => { const v = isWin[i] ? (winRecords[i]?.get(r.team.teamId)?.rate ?? Number.NaN) : Number(columns3[i]!.sortValue(r)); return Number.isFinite(v) ? v : Number.NaN; },
       render: r => { const rank = model?.rankOf[i]!.get(r.team.teamId); return rank === undefined ? textOf(r, i) : `${textOf(r, i)}（${rank}位）`; } })),

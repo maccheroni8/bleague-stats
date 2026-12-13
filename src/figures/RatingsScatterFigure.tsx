@@ -19,7 +19,7 @@ import { type SituationalFilter } from "../lib/situational";
 import { situationalFilterLabels } from "../lib/conditionLabels";
 import { DIVISION_LABELS, divisionOrder } from "../lib/divisionGroups";
 import { buildRatingScatter, ratingDomain, ratingColumn, RATING_KEYS, RATING_LABELS, DIVISION_RATING_COLORS, type RatingPoint, type RatingKey, ratingLabelLayout } from "../lib/figureRatings";
-import { useNarrow, useTeamLabel } from "../lib/teamLabel";
+import { useNarrow, useTeamLabel, teamNameSortValue } from "../lib/teamLabel";
 import { statJa } from "../lib/statNames";
 import { statDescription } from "../lib/statDescriptions";
 import type { FigureProps } from "./catalog";
@@ -83,7 +83,7 @@ export default function RatingsScatterFigure({season,category}:FigureProps) {
   // 小さいほど上位（地区順位）。他ページの表と同じく、最初に押したときは上位が先頭に来るよう符号を逆にする
   const standingOrder=(p:RatingPoint)=>{const st=standingById.get(p.teamId);return -((st?.division?divisionOrder(category).indexOf(st.division):99)*100+(st?.divisionRank??99));};
   const columns:Column<RatingPoint>[]=[
-    {key:"team",label:"チーム",align:"left",sortValue:p=>p.teamName,render:p=><button className="ratings-team-button" onClick={()=>choose(p.teamId,true)}><ResponsiveTeamName teamId={p.teamId} name={p.teamName}/></button>},
+    {key:"team",label:"チーム",align:"left",sortValue:p=>teamNameSortValue(p.teamId,p.teamName),render:p=><button className="ratings-team-button" onClick={()=>choose(p.teamId,true)}><ResponsiveTeamName teamId={p.teamId} name={p.teamName}/></button>},
     {key:"division",label:"地区順位",sortValue:standingOrder,render:standingText},
     ...RATING_KEYS.map(key=>({key,label:RATING_LABELS[key],sortValue:(p:RatingPoint)=>p[key],render:(p:RatingPoint)=>`${ratingColumn(key).format!(p.row)}（${p.ranks[key]}位）`})),
   ];

@@ -32,7 +32,7 @@ import { EligibilitySlider } from '../components/EligibilitySlider';
 import { CondPicker } from './CondPicker';
 import { ONE_RANKING_FORCED_TOV_REASON, ONE_RANKING_SHOOTING_REASON } from '../lib/leagueAvailability';
 import { TEAM_PERSPECTIVE_LABELS } from '../lib/teamStatsColumns';
-import { useTeamLabel } from '../lib/teamLabel';
+import { useTeamLabel, teamNameSortValue } from '../lib/teamLabel';
 import { teamShortName } from '../../shared/teamNames';
 import { canonicalStatKey } from '../lib/statKeyAliases';
 import { FilterBar } from '../components/FilterBar';
@@ -247,7 +247,7 @@ export default function TeamFreeScatterFigure({ season, category }: FigureProps)
   const conditions = [`${season} ${periodLabel}`, seasonGameTypeLabels(season)[seasonTotals ? 'regular' : gameType], ...(xFixed && yFixed ? [] : [mode === 'total' ? '合計' : '1試合平均']), ...figurePeriodLabels(period), ...(seasonTotals ? [] : venueConditionLabel(venue)), ...(usesStrength ? ['相手の強さはシーズン全体の値'] : []), ...(usesCond && minGames > 0 ? [`条件の試合数 ${minGames}試合以上`] : []), ...hl.labels];
   const baseDate = { kind: 'season' as const, season, gameType: seasonTotals ? 'regular' as const : gameType };
   const columns: Column<FreeRow>[] = [
-    { key: 'team', label: 'チーム', align: 'left', sortValue: p => p.teamName, render: p => <button className="ratings-team-button" onClick={() => setHover(p.teamId)}><TeamLogo teamId={p.teamId} size={20} /><ResponsiveTeamName teamId={p.teamId} name={p.teamName} /></button> },
+    { key: 'team', label: 'チーム', align: 'left', sortValue: p => teamNameSortValue(p.teamId, p.teamName), render: p => <button className="ratings-team-button" onClick={() => setHover(p.teamId)}><TeamLogo teamId={p.teamId} size={20} /><ResponsiveTeamName teamId={p.teamId} name={p.teamName} /></button> },
     { key: 'g', label: 'G', sortValue: p => p.games },
     { key: 'y', label: yBase, sortValue: p => yCol.value(p) ?? Number.NaN, render: p => detailOf(yCol, p) },
     { key: 'x', label: xBase, sortValue: p => xCol.value(p) ?? Number.NaN, render: p => detailOf(xCol, p) },

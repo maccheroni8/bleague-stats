@@ -66,7 +66,7 @@ export function TtsTable<T>({ leading, rows, rowKey, valuesOf, perspective, link
       const bv = sortValue(b);
       if (av === null || bv === null) return av === bv ? 0 : av === null ? 1 : -1;
       if (typeof av === "number" && typeof bv === "number") return (av - bv) * factor;
-      return String(av).localeCompare(String(bv)) * factor;
+      return String(av).localeCompare(String(bv), "ja") * factor;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rows, leading, sortKey, sortDir, valuesOf]);

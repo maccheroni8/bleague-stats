@@ -1,3 +1,4 @@
+import { teamNameSortValue } from "../lib/teamLabel";
 import { PageTitleRow } from "../components/HeaderActions";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { postseasonLabel } from "../lib/postseasonLabels";
@@ -960,10 +961,10 @@ function CupRowView({ row, cup, emphasize }: { row: ScheduleRow; cup: NonNullabl
 }
 
 const SCHEDULE_SORT_VALUES: Record<string, (row: ScheduleRow) => SortValue> = {
-  home: (r) => r.homeTeamName,
+  home: (r) => teamNameSortValue(r.homeTeamId, r.homeTeamName),
   // 結果はホームから見た得失点差（終わっていない試合は最後）
   result: (r) => (r.status === "final" && r.homeScore !== undefined && r.awayScore !== undefined ? r.homeScore - r.awayScore : null),
-  away: (r) => r.awayTeamName,
+  away: (r) => teamNameSortValue(r.awayTeamId, r.awayTeamName),
   venue: (r) => r.venue ?? null,
 };
 

@@ -172,7 +172,7 @@ import { withResultOnlyLogs } from "../lib/resultOnlyGames";
 import { isPastSeason } from "../lib/season";
 import { isOffseasonMonth } from "../lib/streakRecords";
 import { buildStreakTeamRow, signedStreak, STREAKS_CATEGORY_LABEL, type StreakTeamRow } from "../lib/streaksTab";
-import { teamNameInSeason, useTeamText } from "../lib/teamLabel";
+import { teamNameInSeason, useTeamText, teamNameSortValue } from "../lib/teamLabel";
 import { aggregatePeriodScoring, type PeriodScoringRow } from "../lib/teamPeriodScoring";
 import { buildPeriodColumns } from "../lib/teamPeriodColumns";
 import { periodScoringNote } from "../components/TeamPeriodCells";
@@ -356,7 +356,7 @@ const teamColumn: Column<AllTeamsRow> = {
   key: "team",
   label: "チーム",
   align: "left",
-  sortValue: (r) => r.team.teamName,
+  sortValue: (r) => teamNameSortValue(r.team.teamId, r.team.teamName),
   render: (r) => (
     <span className="team-name-cell">
       {r.team.teamId !== LEAGUE_TEAM_ID ? <TeamLogo teamId={r.team.teamId} size={20} /> : <LeagueLogo size={20} invertOnDark />}
@@ -403,7 +403,7 @@ const TTS_TEAM_LEADING: TtsLeadingColumn<TtsTeamRow>[] = [
     key: "team",
     label: "チーム",
     align: "left",
-    sortValue: (r) => r.team.teamName,
+    sortValue: (r) => teamNameSortValue(r.team.teamId, r.team.teamName),
     render: (r) => (
       <span className="team-name-cell">
         {r.team.teamId !== LEAGUE_TEAM_ID ? <TeamLogo teamId={r.team.teamId} size={20} /> : <LeagueLogo size={20} invertOnDark />}
@@ -491,7 +491,7 @@ function foreignCourtColumns(mode: "perGame" | "total", counts: readonly number[
       key: "team",
       label: "チーム",
       align: "left",
-      sortValue: (r) => r.team.teamName,
+      sortValue: (r) => teamNameSortValue(r.team.teamId, r.team.teamName),
       render: (r) => (
         <span className="team-name-cell">
           {r.team.teamId !== LEAGUE_TEAM_ID ? <TeamLogo teamId={r.team.teamId} size={20} /> : <LeagueLogo size={20} invertOnDark />}
@@ -895,7 +895,7 @@ function AllTeamsStatsTab({ season, league }: { season: string; league: League }
       key: "team",
       label: "チーム",
       align: "left",
-      sortValue: (r) => r.team.teamName,
+      sortValue: (r) => teamNameSortValue(r.team.teamId, r.team.teamName),
       render: (r) => (
         <span className="team-name-cell">
           {r.team.teamId !== LEAGUE_TEAM_ID ? <TeamLogo teamId={r.team.teamId} size={20} /> : <LeagueLogo size={20} invertOnDark />}
@@ -1074,7 +1074,7 @@ function AllTeamsStatsTab({ season, league }: { season: string; league: League }
       key: "team",
       label: "チーム",
       align: "left",
-      sortValue: (r) => r.team.teamName,
+      sortValue: (r) => teamNameSortValue(r.team.teamId, r.team.teamName),
       render: (r) => (
         <span className="team-name-cell">
           {r.team.teamId !== LEAGUE_TEAM_ID ? <TeamLogo teamId={r.team.teamId} size={20} /> : <LeagueLogo size={20} invertOnDark />}
@@ -2204,7 +2204,7 @@ function LeagueRecordsTab() {
             <tbody>
               {sortRowsBy(rows, rankingSort.sort, {
                 rank: (r) => r.entry.rank,
-                team: (r) => clubRowName(r.teamId, r.entry.seasons),
+                team: (r) => teamNameSortValue(r.teamId, clubRowName(r.teamId, r.entry.seasons)),
                 value: (r) => r.entry.value,
               }).map((r) => (
                 <tr key={r.teamId}>
@@ -2407,7 +2407,7 @@ function ChampionsTab() {
             <tbody>
               {sortRowsBy(championRows, championSort.sort, {
                 season: (r) => r.season,
-                champion: (r) => (r.champion ? seasonName(r.champion.teamId, r.season) : null),
+                champion: (r) => (r.champion ? teamNameSortValue(r.champion.teamId, seasonName(r.champion.teamId, r.season)) : null),
                 record: (r) => (r.team ? recordSortValue(r.team.wins, r.team.losses) : null),
                 pts: (r) => r.team?.perGame.pts,
                 tr: (r) => r.team?.perGame.reb,
@@ -2585,7 +2585,7 @@ function RecentFormTab({ season, league }: { season: string; league: League }) {
       key: "team",
       label: "チーム",
       align: "left",
-      sortValue: (r) => r.team.teamName,
+      sortValue: (r) => teamNameSortValue(r.team.teamId, r.team.teamName),
       render: (r) => (
         <span className="team-name-cell">
           {r.team.teamId !== LEAGUE_TEAM_ID ? <TeamLogo teamId={r.team.teamId} size={20} /> : <LeagueLogo size={20} invertOnDark />}

@@ -22,7 +22,7 @@ import { DIVISION_LABELS, divisionOrder } from "../lib/divisionGroups";
 import { DIVISION_RATING_COLORS } from "../lib/figureRatings";
 import { buildScoringScatter, isMajorTick, scoringAxisKey, scoringDomain, scoringLabelStep, scoringPerGame, scoringShare, scoringYModes, SCORING_Y_LABELS, type ScoringPoint, type ScoringYMode } from "../lib/figureScoring";
 import type { TeamPerspective } from "../lib/teamStatsColumns";
-import { useTeamLabel } from "../lib/teamLabel";
+import { useTeamLabel, teamNameSortValue } from "../lib/teamLabel";
 import { statJa } from "../lib/statNames";
 import type { FigureProps } from "./catalog";
 import { useHighlightClubs } from "./highlightClubs";
@@ -114,7 +114,7 @@ export default function ScoringScatterFigure({season,category}:FigureProps) {
   const cellNum=(value:number)=>perGameText(value,perspective).replace(/点$/,"");
   const cellShare=(value:number|null)=>shareText(value,perspective).replace(/ポイント$/,"");
   const columns:Column<ScoringPoint>[]=[
-    {key:"team",label:"チーム",align:"left",sortValue:p=>p.teamName,render:p=><button className="ratings-team-button" onClick={()=>choose(p.teamId,true)}><TeamListLogo teamId={p.teamId} name={p.teamName}/><ResponsiveTeamName teamId={p.teamId} name={p.teamName}/></button>},
+    {key:"team",label:"チーム",align:"left",sortValue:p=>teamNameSortValue(p.teamId,p.teamName),render:p=><button className="ratings-team-button" onClick={()=>choose(p.teamId,true)}><TeamListLogo teamId={p.teamId} name={p.teamName}/><ResponsiveTeamName teamId={p.teamId} name={p.teamName}/></button>},
     {key:"games",label:"G",sortValue:p=>p.games},
     {key:"x",label:xName,sortValue:xOf,render:p=>cellNum(xOf(p))},
     {key:"y",label:yName,sortValue:yOf,render:p=>cellNum(yOf(p))},

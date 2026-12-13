@@ -1,3 +1,4 @@
+import { teamNameSortValue } from "../lib/teamLabel";
 import { useState } from "react";
 import { postseasonLabel } from "../lib/postseasonLabels";
 import { SeasonLink as Link } from "../components/SeasonLink";
@@ -96,7 +97,7 @@ const standingsColumns: Column<StandingsTeamSnapshot>[] = [
   {
     key: "teamName",
     label: "チーム",
-    sortValue: (t) => t.teamName,
+    sortValue: (t) => teamNameSortValue(t.teamId, t.teamName),
     align: "left",
     format: (t) => teamShortName(t.teamId, t.teamName),
   },
