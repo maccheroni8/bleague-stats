@@ -41,6 +41,8 @@ import { currentSeason } from "../lib/season";
 import type { CalendarClub, CalendarGame } from "../../shared/annualSchedule";
 import { cupGameUrl, cupRoundText, easlGameUrl, fetchCalendar } from "../lib/easlCalendar";
 import { CupClubName, CupLogo, EaslClubName, EaslLogo } from "../components/EaslLogo";
+import { SortTh } from "../components/SortTh";
+import { sortRowsBy, useTableSort, type SortValue, type TableSort } from "../lib/useTableSort";
 
 type ScheduleStatus = "final" | "live" | "upcoming" | "cancelled";
 type ScheduleView = "list" | "calendar";
@@ -354,6 +356,8 @@ export function SchedulePage({ season }: { season: string }) {
   const teamColors = teamColorsForSeason(currentTeamColors, season);
   const [jumpDate, setJumpDate] = useState("");
   const saveFrameRef = useRef<HTMLDivElement>(null);
+  // 日ごとの表の並び（どの日の見出しを押しても、全部の日の表を同じ並びにする。並べ替えるのは同じ日の中だけ）
+  const dayTableSort = useTableSort();
   const [, setSearchParams] = useSearchParams();
   // 「今日」ボタン（2026-09-26）: 過去のシーズンを表示中なら今のシーズンに切り替え、データが読み込まれてから移る。
   // 表示（リスト/カレンダー）はシーズンごとに記憶しているため、押したときの表示を持ち越す
@@ -760,16 +764,9 @@ export function SchedulePage({ season }: { season: string }) {
                     <col className="schedule-col-away" />
                     <col className="schedule-col-venue" />
                   </colgroup>
-                  <thead>
-                    <tr>
-                      <th className="align-left">ホーム</th>
-                      <th className="align-center">結果</th>
-                      <th className="align-right">アウェイ</th>
-                      <th className="align-left">会場</th>
-                    </tr>
-                  </thead>
+                  <ScheduleTableHead table={dayTableSort} />
                   <tbody>
-                    {gamesOnDate.map((row) => (
+                    {sortRowsBy(gamesOnDate, dayTableSort.sort, SCHEDULE_SORT_VALUES).map((row) => (
                       <ScheduleRowView key={row.scheduleKey} row={row} teamColors={teamColors ?? undefined} />
                     ))}
                   </tbody>
@@ -807,16 +804,9 @@ export function SchedulePage({ season }: { season: string }) {
                         <col className="schedule-col-away" />
                         <col className="schedule-col-venue" />
                       </colgroup>
-                      <thead>
-                        <tr>
-                          <th className="align-left">ホーム</th>
-                          <th className="align-center">結果</th>
-                          <th className="align-right">アウェイ</th>
-                          <th className="align-left">会場</th>
-                        </tr>
-                      </thead>
+                      <ScheduleTableHead table={dayTableSort} />
                       <tbody>
-                        {gamesOnDate.map((row) => (
+                        {sortRowsBy(gamesOnDate, dayTableSort.sort, SCHEDULE_SORT_VALUES).map((row) => (
                           <ScheduleRowView key={row.scheduleKey} row={row} teamColors={teamColors ?? undefined} emphasize />
                         ))}
                       </tbody>
@@ -966,6 +956,27 @@ function CupRowView({ row, cup, emphasize }: { row: ScheduleRow; cup: NonNullabl
       </td>
       <td className="align-left schedule-venue-cell">{row.venue ?? "-"}</td>
     </tr>
+  );
+}
+
+const SCHEDULE_SORT_VALUES: Record<string, (row: ScheduleRow) => SortValue> = {
+  home: (r) => r.homeTeamName,
+  // 結果はホームから見た得失点差（終わっていない試合は最後）
+  result: (r) => (r.status === "final" && r.homeScore !== undefined && r.awayScore !== undefined ? r.homeScore - r.awayScore : null),
+  away: (r) => r.awayTeamName,
+  venue: (r) => r.venue ?? null,
+};
+
+function ScheduleTableHead({ table }: { table: TableSort }) {
+  return (
+    <thead>
+      <tr>
+        <SortTh table={table} sortKey="home" className="align-left">ホーム</SortTh>
+        <SortTh table={table} sortKey="result" className="align-center">結果</SortTh>
+        <SortTh table={table} sortKey="away" className="align-right">アウェイ</SortTh>
+        <SortTh table={table} sortKey="venue" className="align-left">会場</SortTh>
+      </tr>
+    </thead>
   );
 }
 
