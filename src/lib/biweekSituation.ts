@@ -34,6 +34,20 @@ export function leagueBiweekPeriods(
   return buildBiweekPeriods(games, scheduledDates);
 }
 
+/** バイウィークの区間を「期間指定」（dateRange）の形にする。開幕から・シーズンの終わりまでは空の日付（ランキングの対象期間。設計書524章） */
+export function biweekPeriodRange(period: BiweekPeriod): { kind: "dateRange"; start: string; end: string } {
+  return { kind: "dateRange", start: period.start ?? "", end: period.end ?? "" };
+}
+
+/** 期間指定の開始日・終了日がちょうどバイウィークの区間と同じなら、その区間の番号。違えば -1 */
+export function biweekPeriodIndexOfRange(
+  range: { kind: string; start?: string; end?: string },
+  periods: readonly BiweekPeriod[] | null | undefined,
+): number {
+  if (range.kind !== "dateRange" || !periods) return -1;
+  return periods.findIndex((p) => (p.start ?? "") === (range.start ?? "") && (p.end ?? "") === (range.end ?? ""));
+}
+
 export const BIWEEK_GROUP_KEY = "biweek";
 export const BIWEEK_GROUP_LABEL = "バイウィーク";
 

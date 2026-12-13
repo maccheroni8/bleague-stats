@@ -17,7 +17,8 @@
 import { opponentStrengthLabel } from "./opponentStrength";
 import { ratioRangeLabel } from "./gamesPlayedRatio";
 import type { PeriodRangeOption } from "./periodRange";
-import { MARGIN_CONDITION_LABELS, type SeasonHalfBoundary, type ShotChartGameFilters, type SituationalAndFilters, type SituationalFilter } from "./situational";
+import { biweekPeriodIndexOfRange } from "./biweekSituation";
+import { MARGIN_CONDITION_LABELS, type BiweekPeriod, type SeasonHalfBoundary, type ShotChartGameFilters, type SituationalAndFilters, type SituationalFilter } from "./situational";
 import { SEASON_DISPLAY_MODE_LABELS, type SeasonDisplayMode, type SeasonGameTypeFilter } from "./playerSeasonBoxscore";
 import { postseasonLabel, seasonGameTypeLabels } from "./postseasonLabels";
 import { TEAM_PERSPECTIVE_LABELS, type TeamPerspective } from "./teamStatsColumns";
@@ -35,11 +36,14 @@ export interface SituationalLabelOptions {
    * G軸（レギュラー/プレーオフ/合算）を別トグルとして持つページ（ランキング等）では
    * filter.includePlayoffsを使わないためfalse（既定）のままにする */
   includePlayoffs?: boolean;
+  /** 期間指定がバイウィークの区間とちょうど同じなら、日付ではなく区間の呼び名を書く（ランキング。設計書524章） */
+  biweekPeriods?: readonly BiweekPeriod[];
 }
 
 /** S軸: シチュエーション別フィルタ（range＋AND合成の各軸）。何も選ばれていなければ["シーズン全体"] */
 export function situationalFilterLabels(filter: SituationalFilter, options: SituationalLabelOptions = {}): string[] {
-  const { boundary = null, includePlayoffs = false } = options;
+  const { boundary = null, includePlayoffs = false, biweekPeriods } = options;
+  const biweekIndex = biweekPeriodIndexOfRange(filter.range, biweekPeriods);
   const parts: string[] = [];
   switch (filter.range.kind) {
     case "all":
@@ -50,6 +54,7 @@ export function situationalFilterLabels(filter: SituationalFilter, options: Situ
     case "dateRange":
       if (boundary && filter.range.start === "" && filter.range.end === boundary.firstHalfEnd) parts.push("前半戦");
       else if (boundary && filter.range.start === boundary.secondHalfStart && filter.range.end === "") parts.push("後半戦");
+      else if (biweekIndex >= 0) parts.push(biweekPeriods![biweekIndex]!.label);
       else if (!filter.range.start && !filter.range.end) parts.push("期間指定");
       else parts.push(`${filter.range.start || "…"}〜${filter.range.end || "…"}`);
       break;

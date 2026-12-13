@@ -35,10 +35,12 @@ import {
   MARGIN_CONDITION_LABELS,
   RECENT_N_OPTIONS,
   type MarginCondition,
+  type BiweekPeriod,
   type SeasonHalfBoundary,
   type SituationalAndFilters,
   type SituationalFilter,
 } from "./situational";
+import { biweekPeriodIndexOfRange, biweekPeriodRange } from "./biweekSituation";
 import { SEASON_DISPLAY_MODE_LABELS, SEASON_GAME_TYPE_KEYS, type SeasonDisplayMode, type SeasonGameTypeFilter } from "./playerSeasonBoxscore";
 import { seasonGameTypeLabels } from "./postseasonLabels";
 import { TEAM_PERSPECTIVE_LABELS, type TeamPerspective } from "./teamStatsColumns";
@@ -525,6 +527,11 @@ export interface SituationalAxesContext {
   opponentDivisions?: Division[];
   /** S軸すべてが今のタブで効かないときの理由 */
   disabledReason?: string;
+  /**
+   * 対象期間に「バイウィーク」の区間（条件別順位表と同じ区切り・呼び名。leagueBiweekPeriods）を出す。値は期間指定（開始日・終了日）として持つ。
+   * ランキング（シーズン成績）だけが渡す（設計書524章）
+   */
+  biweekPeriods?: readonly BiweekPeriod[];
 }
 
 const RANGE_ALL = "all";
@@ -534,12 +541,16 @@ const RANGE_SECOND_HALF = "secondHalf";
 
 const recentValue = (n: number) => `recent:${n}`;
 
-function rangeValueOf(filter: SituationalFilter, boundary: SeasonHalfBoundary | null | undefined): string {
+const biweekValue = (index: number) => `biweek:${index}`;
+
+function rangeValueOf(filter: SituationalFilter, boundary: SeasonHalfBoundary | null | undefined, biweekPeriods?: readonly BiweekPeriod[]): string {
   const { range } = filter;
   if (range.kind === "all") return RANGE_ALL;
   if (range.kind === "recent") return recentValue(range.n);
   if (boundary && range.start === "" && range.end === boundary.firstHalfEnd) return RANGE_FIRST_HALF;
   if (boundary && range.start === boundary.secondHalfStart && range.end === "") return RANGE_SECOND_HALF;
+  const biweekIndex = biweekPeriodIndexOfRange(range, biweekPeriods);
+  if (biweekIndex >= 0) return biweekValue(biweekIndex);
   return RANGE_CUSTOM;
 }
 
@@ -547,8 +558,13 @@ function rangeFromValue(
   value: string,
   filter: SituationalFilter,
   boundary: SeasonHalfBoundary | null | undefined,
+  biweekPeriods?: readonly BiweekPeriod[],
 ): SituationalFilter["range"] {
   if (value === RANGE_ALL) return { kind: "all" };
+  if (value.startsWith("biweek:")) {
+    const period = biweekPeriods?.[Number(value.slice("biweek:".length))];
+    if (period) return biweekPeriodRange(period);
+  }
   if (value.startsWith("recent:")) return { kind: "recent", n: Number(value.slice("recent:".length)) };
   if (value === RANGE_FIRST_HALF && boundary) return { kind: "dateRange", start: "", end: boundary.firstHalfEnd };
   if (value === RANGE_SECOND_HALF && boundary) return { kind: "dateRange", start: boundary.secondHalfStart, end: "" };
@@ -694,8 +710,8 @@ export function situationalAxes(
   onChange: (filter: SituationalFilter) => void,
   ctx: SituationalAxesContext = {},
 ): FilterAxis[] {
-  const { boundary = null, opponentWinRateSupported = false, opponentLatestWinRateSupported = false, ownTeamDivisionSupported = false, ownDivisions, opponentDivisions, disabledReason } = ctx;
-  const rangeValue = rangeValueOf(filter, boundary);
+  const { boundary = null, opponentWinRateSupported = false, opponentLatestWinRateSupported = false, ownTeamDivisionSupported = false, ownDivisions, opponentDivisions, disabledReason, biweekPeriods } = ctx;
+  const rangeValue = rangeValueOf(filter, boundary, biweekPeriods);
   const dateRange = filter.range.kind === "dateRange" ? filter.range : null;
   const dateDisabledReason = disabledReason ?? (dateRange ? undefined : "対象期間で「期間指定」を選ぶと入力できます");
 
@@ -709,6 +725,8 @@ export function situationalAxes(
         ]
       : []),
     { value: RANGE_CUSTOM, label: "期間指定" },
+    // バイウィークの区間（条件別順位表の「バイウィーク」と同じ並び・呼び名。天皇杯・オールスター・EASL をまたぐ区間は後ろ）
+    ...(biweekPeriods ?? []).map((period, index) => ({ value: biweekValue(index), label: period.label, group: "バイウィーク" })),
   ];
 
   const axes: FilterAxis[] = [
@@ -720,7 +738,7 @@ export function situationalAxes(
       options: rangeOptions,
       value: rangeValue,
       defaultValue: RANGE_ALL,
-      onChange: (v) => onChange({ ...filter, range: rangeFromValue(v, filter, boundary) }),
+      onChange: (v) => onChange({ ...filter, range: rangeFromValue(v, filter, boundary, biweekPeriods) }),
       disabledReason,
       // 期間指定の日付が入っているときは、チップには日付を出す（開始日・終了日の軸はチップに出さない）
       chipValue:

@@ -32,6 +32,7 @@ import { GamesPlayedRatioSlider } from "../components/GamesPlayedRatioSlider";
 import { CATEGORY_LABELS } from "../lib/categoryLabels";
 import { fetchPlayerPageSeasons, fetchTeamColors } from "../lib/data";
 import { useJsonData } from "../lib/useJsonData";
+import { useLeagueBiweekPeriods } from "../lib/useLeagueBiweekPeriods";
 import { ExportImageButton } from "../components/ExportImageButton";
 import { ExportTarget } from "../components/ExportTarget";
 import { ConditionTitle } from "../components/ConditionTitle";
@@ -430,6 +431,8 @@ function TeamRankingSection({ season, league, teamColors, allTime = false }: { s
   const perspective: TeamPerspective = urlPerspective;
   const [urlFilter, setFilter] = useUrlState(situationalParam, DEFAULT_RANKING_FILTER);
   const filter = allTime ? DEFAULT_RANKING_FILTER : urlFilter;
+  // 対象期間の「バイウィーク」の区間（条件別順位表と同じ区切り・呼び名。設計書524章）
+  const biweekPeriods = useLeagueBiweekPeriods(season, league, !allTime);
   // Forced TOV の方向: 自チーム＝奪った分、opp＝記録した分（相手に強制された）、+/-＝奪った−記録した
   const turnoverDirection: TurnoverDirection = perspective === "opp" ? "committed" : perspective === "diff" ? "diff" : "forced";
   // Q別・前後半。「試合」（既定値）選択時は、既存の TeamGameLog の合計（sumTeamGameLogs）をそのまま使う。
@@ -596,7 +599,7 @@ function TeamRankingSection({ season, league, teamColors, allTime = false }: { s
       gameTypeLabels(gameType, season),
       perspectiveLabels(perspective),
       classActive ? teamClassLabels(classFilter, perspective) : [],
-      situationalFilterLabels(filter),
+      situationalFilterLabels(filter, { biweekPeriods }),
       periodLabels(periodOption),
     ),
   );
@@ -619,7 +622,7 @@ function TeamRankingSection({ season, league, teamColors, allTime = false }: { s
       // 差（+/-）は視点の「+/-」だけで書く（「差」と「+/-」を2回出さない。意味は画面の下の注記に書く）
       turnoverDirection === "diff" ? [] : TURNOVER_DIRECTION_LABELS[turnoverDirection],
       perspectiveLabels(perspective),
-      ...(forcedTurnoverScoped ? [gameTypeLabels(gameType, season), situationalFilterLabels(filter)] : [SEASON_TOTAL_ONLY_LABELS]),
+      ...(forcedTurnoverScoped ? [gameTypeLabels(gameType, season), situationalFilterLabels(filter, { biweekPeriods })] : [SEASON_TOTAL_ONLY_LABELS]),
     ),
   );
 
@@ -699,6 +702,7 @@ function TeamRankingSection({ season, league, teamColors, allTime = false }: { s
       ownDivisions: seasonDivisions(divisionHistory, season, league),
       opponentDivisions: opponentDivisionChoices(divisionHistory, season, league),
       disabledReason: allTime ? ALLTIME_HEAVY_REASON : teamScopedReason,
+      biweekPeriods,
     }),
     compareAxis(compareParam, setCompareParam, compareReason),
   ];
@@ -977,6 +981,8 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
   const [urlGameType, setGameType] = useUrlState(GAME_TYPE_PARAM, "regular");
   // 歴代では、試合種別・試合の条件・Q別・スタメン／ベンチ・前季比較は選べない（選手ごとの試合ログを全シーズン分読むので重い。DESIGN.md 494章）
   const filter = allTime ? DEFAULT_RANKING_FILTER : urlFilter;
+  // 対象期間の「バイウィーク」の区間（条件別順位表と同じ区切り・呼び名。設計書524章）
+  const biweekPeriods = useLeagueBiweekPeriods(season, league, !allTime);
   const gameType = allTime ? "regular" : urlGameType;
   // 平均/合計（チーム版と同じ URL のキー mode。DESIGN.md 179章）
   const [displayMode, setDisplayMode] = useUrlState(DISPLAY_MODE_PARAM, "perGame");
@@ -1213,7 +1219,7 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
           ? ["Bリーグ（2016-17）以降の累計"]
         : filterIgnoredForItem
           ? composeLabels(gameTypeLabels("regular", null), SITUATIONAL_DEFAULT_LABEL, "試合全体", "※この項目はフィルタ対象外")
-          : composeLabels(gameTypeLabels(gameType, season), situationalFilterLabels(filter), periodLabels(periodOption), roleLabels(role, rolePercent));
+          : composeLabels(gameTypeLabels(gameType, season), situationalFilterLabels(filter, { biweekPeriods }), periodLabels(periodOption), roleLabels(role, rolePercent));
   // 条件の行: 画面は今までどおり（「登録区分: 日本人」を書く）。保存画像はタイトルの頭に区分名を付け、差で並べているときは「差の大きい順」を足す（DESIGN.md 472章）
   const playerConditions = (forExport: boolean) =>
     composeLabels(
@@ -1332,6 +1338,7 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
       ownDivisions: seasonDivisions(divisionHistory, season, league),
       opponentDivisions: opponentDivisionChoices(divisionHistory, season, league),
       disabledReason: allTime ? ALLTIME_HEAVY_REASON : playerFilterDisabledReason,
+      biweekPeriods,
     }),
     eligibilityAxis,
     compareAxis(compareParam, setCompareParam, compareReason),

@@ -102,7 +102,7 @@ export function compareUnsupportedReason(input: CompareSupportInput): string | n
   if (categoryKind === "boxscore") {
     // 個人もチームも、Q別・前後半はピリオド別の索引（1シーズン1ファイル）から出すので、前季にも当てはめられる（DESIGN.md 256章。チームは段階2から）
     if (filter.range.kind === "dateRange") {
-      return `期間指定は日付がシーズンごとに違い、前のシーズンには当てはめられないため、${COMPARE_LABEL}は選べません。`;
+      return `期間指定・バイウィークの区間は日付がシーズンごとに違い、前のシーズンには当てはめられないため、${COMPARE_LABEL}は選べません。`;
     }
     const missingDivision = prevDivisions ? filter.ownDivisions?.find((d) => !prevDivisions.includes(d)) : undefined;
     if (missingDivision) {
