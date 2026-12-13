@@ -192,6 +192,8 @@ import {
   type TtsRowValues,
   type TtsTotals,
 } from "../lib/teamTts";
+import { SortTh } from "../components/SortTh";
+import { recordSortValue, sortRowsBy, useTableSort } from "../lib/useTableSort";
 
 type TeamsPageTab = "stats" | "records" | "champions" | "recent" | "situation";
 
@@ -2012,6 +2014,7 @@ function LeagueRecordsTab() {
   const [statKey, setStatKey] = useUrlState(TEAM_RECORDS_STAT_PARAM, "wins");
   // 記録の種類（B.PREMIERレコード・クォーター別レコードのカード）。クォーター別レコードに被記録は無いので記録にする
   const [recordMode, setRecordMode] = useUrlState(RECORD_MODE_PARAM, "record");
+  const rankingSort = useTableSort();
 
   const statOptions = recordsStatOptions(category);
 
@@ -2193,13 +2196,17 @@ function LeagueRecordsTab() {
           <table className="sortable-table rankings-table">
             <thead>
               <tr>
-                <th className="align-right">#</th>
-                <th className="align-left">チーム</th>
-                <th className="align-right rank-value-head" title={statDescription(activeLabel, "team")}>{activeLabel}</th>
+                <SortTh table={rankingSort} sortKey="rank" className="align-right">#</SortTh>
+                <SortTh table={rankingSort} sortKey="team" className="align-left">チーム</SortTh>
+                <SortTh table={rankingSort} sortKey="value" className="align-right rank-value-head" title={statDescription(activeLabel, "team")}>{activeLabel}</SortTh>
               </tr>
             </thead>
             <tbody>
-              {rows.map((r) => (
+              {sortRowsBy(rows, rankingSort.sort, {
+                rank: (r) => r.entry.rank,
+                team: (r) => clubRowName(r.teamId, r.entry.seasons),
+                value: (r) => r.entry.value,
+              }).map((r) => (
                 <tr key={r.teamId}>
                   <td className="align-right rank-cell">{r.entry.rank}</td>
                   <td className="align-left">
@@ -2320,6 +2327,8 @@ function ChampionsTab() {
 
   const [teamsBySeason, setTeamsBySeason] = useState<Map<string, TeamSummary[]> | null>(null);
   const [teamsLoading, setTeamsLoading] = useState(true);
+  // 最初はシーズンの新しい順（今の並び）
+  const championSort = useTableSort({ key: "season", dir: "desc" });
   // 名称の履歴に無い季（旧B2 の季のクラブなど）は、その季のチームの一覧の名前、それも無ければ今の名称
   const seasonName = (teamId: string, season: string) =>
     teamNameInSeason(teamHistory, teamId, season, teamsBySeason?.get(season)?.find((t) => t.teamId === teamId)?.teamName ?? leagueTeamDisplayName(teamId));
@@ -2357,6 +2366,18 @@ function ChampionsTab() {
   if (honorsError) return <p className="error-message">{honorsError}</p>;
   if (!seasons || !clubHonors) return <p className="empty-message">データがありません</p>;
 
+  const championRows = seasonsDesc.flatMap((season) => {
+    const champions: (ChampionEntry | undefined)[] = championsBySeason.get(season) ?? [undefined];
+    // B.ONE は、そのリーグの規則がある季だけ（旧B2 の季の規則は記録していないので「-」）
+    const rule = seasonRules?.find((r) => r.season === season && (r.league ?? "premier") === league);
+    return champions.map((champion) => ({
+      season,
+      champion,
+      team: champion ? teamsBySeason?.get(season)?.find((t) => t.teamId === champion.teamId) : undefined,
+      rule,
+    }));
+  });
+
   return (
     <div>
       <p className="page-subtitle">
@@ -2372,27 +2393,29 @@ function ChampionsTab() {
           <table className="sortable-table champions-table">
             <thead>
               <tr>
-                <th className="align-left">シーズン</th>
-                <th className="align-left">優勝チーム</th>
-                <th className="align-right">成績</th>
-                <th className="align-right" title={statDescription("PTS", "team")}>PTS</th>
-                <th className="align-right" title={statDescription("TR", "team")}>TR</th>
-                <th className="align-right" title={statDescription("AST", "team")}>AST</th>
-                <th className="align-right" title={statDescription("FG%", "team")}>FG%</th>
-                <th className="align-right" title={statDescription("3P%", "team")}>3P%</th>
-                <th className="align-left">オンザコートルール</th>
+                <SortTh table={championSort} sortKey="season" className="align-left">シーズン</SortTh>
+                <SortTh table={championSort} sortKey="champion" className="align-left">優勝チーム</SortTh>
+                <SortTh table={championSort} sortKey="record" className="align-right">成績</SortTh>
+                <SortTh table={championSort} sortKey="pts" className="align-right" title={statDescription("PTS", "team")}>PTS</SortTh>
+                <SortTh table={championSort} sortKey="tr" className="align-right" title={statDescription("TR", "team")}>TR</SortTh>
+                <SortTh table={championSort} sortKey="ast" className="align-right" title={statDescription("AST", "team")}>AST</SortTh>
+                <SortTh table={championSort} sortKey="fg" className="align-right" title={statDescription("FG%", "team")}>FG%</SortTh>
+                <SortTh table={championSort} sortKey="tp" className="align-right" title={statDescription("3P%", "team")}>3P%</SortTh>
+                <SortTh table={championSort} sortKey="rule" className="align-left">オンザコートルール</SortTh>
               </tr>
             </thead>
             <tbody>
-              {seasonsDesc.flatMap((season) => {
-                const champions: (ChampionEntry | undefined)[] = championsBySeason.get(season) ?? [undefined];
-                return champions.map((champion) => {
-                const team = champion
-                  ? teamsBySeason?.get(season)?.find((t) => t.teamId === champion.teamId)
-                  : undefined;
-                // B.ONE は、そのリーグの規則がある季だけ（旧B2 の季の規則は記録していないので「-」）
-                const rule = seasonRules?.find((r) => r.season === season && (r.league ?? "premier") === league);
-                return (
+              {sortRowsBy(championRows, championSort.sort, {
+                season: (r) => r.season,
+                champion: (r) => (r.champion ? seasonName(r.champion.teamId, r.season) : null),
+                record: (r) => (r.team ? recordSortValue(r.team.wins, r.team.losses) : null),
+                pts: (r) => r.team?.perGame.pts,
+                tr: (r) => r.team?.perGame.reb,
+                ast: (r) => r.team?.perGame.ast,
+                fg: (r) => r.team?.shooting.fgPct,
+                tp: (r) => r.team?.shooting.tpPct,
+                rule: (r) => r.rule?.eraLabel,
+              }).map(({ season, champion, team, rule }) => (
                   <tr key={`${season}-${champion?.teamId ?? ""}`}>
                     <td className="align-left">{season}</td>
                     {champion && team ? (
@@ -2435,9 +2458,7 @@ function ChampionsTab() {
                     )}
                     <td className="align-left">{rule?.eraLabel ?? "-"}</td>
                   </tr>
-                );
-                });
-              })}
+              ))}
             </tbody>
           </table>
         </div>
