@@ -69,6 +69,9 @@ const longSeries: string[] = [];
 const gaps: string[] = [];
 const maxByCategory: string[] = [];
 let utsunomiya: Record<string, [number, number]> | null = null;
+// 下の宇都宮 2026-27 の答えは手で書き込んだ値。今季の全部の試合で数えると、試合が増えるたびに合わなくなる
+// （2026-12-13 の連敗で実際に失敗した）ので、書き込んだ時点の範囲の試合だけで数える（526章）
+const HAND_COUNT_UNTIL = "2026-12-06";
 for (const c of categories) {
   const summaries = await readJson<GameSummary[]>(path.join(c.dir, "games-summary.json"));
   if (!summaries) continue;
@@ -100,7 +103,7 @@ for (const c of categories) {
   if (c.label === "2026-27 B.PREMIER/B1" || c.label.startsWith("2026-27") && !c.label.includes("B.ONE")) {
     const rec: Record<string, [number, number]> = {};
     for (const x of summaries) {
-      if (!x.gameEndedFlg || x.gameType !== "regular") continue;
+      if (!x.gameEndedFlg || x.gameType !== "regular" || x.date > HAND_COUNT_UNTIL) continue;
       const st = actual.get(x.scheduleKey)?.get("703");
       if (!st || (x.homeTeamId !== "703" && x.awayTeamId !== "703")) continue;
       const win = x.homeTeamId === "703" ? x.homeScore > x.awayScore : x.awayScore > x.homeScore;
@@ -122,9 +125,9 @@ console.log("ok 宇都宮 2026-27: GAME1 1勝2敗・GAME2 1勝2敗");
 {
   const season = "2026-27";
   const all = (await readJson<TeamGameLog[]>(path.join(DATA_DIR, season, "team-games", "703.json")))!;
-  const regular = filterByGameType(all, "regular");
+  const regular = filterByGameType(all, "regular").filter((x) => x.date <= HAND_COUNT_UNTIL);
   const summaries = (await readJson<GameSummary[]>(path.join(DATA_DIR, season, "games-summary.json")))!;
-  const byHand = summaries.filter((x) => x.gameEndedFlg && x.gameType === "regular" && (x.homeTeamId === "703" || x.awayTeamId === "703")).length;
+  const byHand = summaries.filter((x) => x.gameEndedFlg && x.gameType === "regular" && x.date <= HAND_COUNT_UNTIL && (x.homeTeamId === "703" || x.awayTeamId === "703")).length;
   assert.equal(regular.length, byHand, "分母は日程から手で数えた試合数と同じ");
   const teams = (await readJson<TeamSummary[]>(path.join(DATA_DIR, season, "teams.json")))!;
   const dh = await readJson<DivisionHistoryFile>(path.join(DATA_DIR, "division-history.json"));
