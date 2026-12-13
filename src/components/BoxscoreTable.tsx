@@ -41,6 +41,8 @@ import {
 import { statDescription } from "../lib/statDescriptions";
 import { usePlayerLabel } from "../lib/playerLabel";
 import { playTimeOrderIndex } from "../lib/boxscoreOrder";
+import { SortTh } from "./SortTh";
+import { cellSortValue, sortRowsBy, useTableSort } from "../lib/useTableSort";
 
 export type BoxscoreTabKey = BoxCategoryKey;
 
@@ -1014,6 +1016,8 @@ function BoxscoreTeamPanel({
   manualBoxscore: boolean;
 }) {
   const tableClassName = wideScrollable ? "boxscore-table boxscore-table-wide" : "boxscore-table";
+  // 選手の行の並び（スタメン・ベンチの中だけで並べ替える。チーム合計などの行は下に残す）
+  const table = useTableSort();
   const { teamTotal, oppTeamTotal, coaches, playType, ratings, teamOrPct, teamOnCourtShare, players, starters, bench } = buildBoxscoreTeamData({
     ownRows,
     oppRows,
@@ -1079,6 +1083,11 @@ function BoxscoreTeamPanel({
   // スマホ幅では名字だけ（同じチームで名字が重なる選手はフルネーム）
   const playerLabel = usePlayerLabel(players.map((p) => p.nameJ));
 
+  const sortValues = Object.fromEntries([
+    ["__name", (p: PlayerBoxscore) => p.nameJ],
+    ...columns.map((col) => [col.key, (p: PlayerBoxscore) => (p.dnp ? null : cellSortValue(col.format(p.counts, playerCtx)))] as const),
+  ]);
+
   return (
     <>
       <div className="boxscore-section" style={accentColor ? { borderLeftColor: accentColor } : undefined}>
@@ -1087,16 +1096,16 @@ function BoxscoreTeamPanel({
           <table className={tableClassName}>
             <thead>
               <tr>
-                <th className="align-left">選手</th>
+                <SortTh table={table} sortKey="__name" className="align-left">選手</SortTh>
                 {columns.map((col) => (
-                  <th key={col.key} title={statDescription(col.label)}>{col.label}</th>
+                  <SortTh table={table} sortKey={col.key} key={col.key} title={statDescription(col.label)}>{col.label}</SortTh>
                 ))}
               </tr>
             </thead>
             <tbody>
               <BoxscoreGroup
                 title="スタメン"
-                players={starters}
+                players={sortRowsBy(starters, table.sort, sortValues)}
                 columns={columns}
                 ctx={playerCtx}
                 bestByColumn={bestByColumn}
@@ -1105,7 +1114,7 @@ function BoxscoreTeamPanel({
               />
               <BoxscoreGroup
                 title="ベンチ"
-                players={bench}
+                players={sortRowsBy(bench, table.sort, sortValues)}
                 columns={columns}
                 ctx={playerCtx}
                 bestByColumn={bestByColumn}

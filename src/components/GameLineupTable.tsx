@@ -12,6 +12,8 @@ import {
   type RangeTotals,
 } from "../lib/gameLineups";
 import { useMediaQuery } from "../lib/useMediaQuery";
+import { SortTh } from "./SortTh";
+import { sortRowsBy, useTableSort } from "../lib/useTableSort";
 
 // 初期表示は上位10パターンまで（出場時間の長い順）。それ以下は「全パターン表示」ボタンで展開する
 // （チーム詳細ページの「よく使われるラインナップ」と同じパターン）
@@ -168,20 +170,27 @@ function OnCourtSummaryTable({
   selected: number | null | undefined;
   onSelect: (count: number | null) => void;
 }) {
+  const table = useTableSort();
   return (
     <div className="game-oc-summary table-scroll">
       <table className="sortable-table game-oc-summary-table">
         <thead>
           <tr>
             {SUMMARY_HEADERS.map((h, i) => (
-              <th key={h} className={i === 0 ? "align-left" : "align-right"} title={statDescription(h, "team")}>
+              <SortTh table={table} sortKey={`h${i}`} key={h} className={i === 0 ? "align-left" : "align-right"} title={statDescription(h, "team")}>
                 <StatHeaderLabel label={h} />
-              </th>
+              </SortTh>
             ))}
           </tr>
         </thead>
         <tbody>
-          {summary.map((s) => {
+          {sortRowsBy(summary, table.sort, {
+            h0: (s) => s.count,
+            h1: (s) => s.seconds,
+            h2: (s) => s.ownPoints,
+            h3: (s) => s.oppPoints,
+            h4: (s) => s.netPoints,
+          }).map((s) => {
             // 時間も得点も無い人数の行は塗らない
             const strength = s.seconds > 0 || s.ownPoints > 0 || s.oppPoints > 0 ? highlightStrength(s.count, undefined) : undefined;
             const isSelected = selected === s.count;

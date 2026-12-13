@@ -1,6 +1,6 @@
 import { reconstructedPeriodPlusMinus } from "../lib/playerSeasonBoxscore";
 import { SaveMenu } from "../components/SaveMenu";
-import { Fragment, useEffect, type CSSProperties } from "react";
+import { Fragment, useEffect, type CSSProperties, type ThHTMLAttributes } from "react";
 import { usePageState } from "../lib/pageStateCache";
 import { GLOSSARY_ANCHORS } from "../lib/glossaryAnchors";
 import { GlossaryNote } from "../components/GlossaryNote";
@@ -73,6 +73,8 @@ import {
   sortShotTypeKeys,
   sumShotTypeCounts,
 } from "../lib/shotTypeBreakdown";
+import { SortTh } from "../components/SortTh";
+import { cellSortValue, sortRowsBy, useTableSort } from "../lib/useTableSort";
 
 function periodLabel(index: number, total: number): string {
   if (index < 4) return `${index + 1}Q`;
@@ -1175,8 +1177,29 @@ function ShootingBreakdownTable({
   classGroups: ShootingClassGroup[];
   classificationNote: string;
 }) {
+  // 選手の行の並び（スタメン・ベンチの中だけで並べ替える。内訳集計の表は行の並びが決まっている）
+  const table = useTableSort();
+  const columnKeys = [...shotTypeKeys, null];
+  const sortValues = Object.fromEntries([
+    ["__name", (p: BoxscoreRow) => p.PlayerNameJ],
+    ...columnKeys.flatMap((key) =>
+      (["2PM", "2PA", "2P%", "3PM", "3PA", "3P%"] as const).map((stat) => [
+        `${key ?? "total"}:${stat}`,
+        (p: BoxscoreRow) => {
+          const breakdown = breakdownByPlayer.get(p.PlayerID) ?? {};
+          const points = stat.startsWith("2") ? "twoPoint" : "threePoint";
+          const counts =
+            key === null
+              ? shotTypeKeys.reduce((acc, k) => (breakdown[k] ? sumShotTypeCounts(acc, breakdown[k]![points]) : acc), EMPTY_SHOT_TYPE_COUNTS)
+              : breakdown[key]?.[points];
+          const format = stat.endsWith("M") ? formatShotTypeMade : stat.endsWith("A") ? formatShotTypeAttempted : formatShotTypePct;
+          return cellSortValue(format(counts));
+        },
+      ] as const),
+    ),
+  ]);
   const renderRows = (rows: BoxscoreRow[]) =>
-    rows.map((p) => {
+    sortRowsBy(rows, table.sort, sortValues).map((p) => {
       const breakdown = breakdownByPlayer.get(p.PlayerID) ?? {};
       return (
         <tr key={p.PlayerID}>
@@ -1202,10 +1225,22 @@ function ShootingBreakdownTable({
       <ShotTypeCells breakdown={sumOf(rows)} shotTypeKeys={shotTypeKeys} />
     </tr>
   );
-  const head = (
+  const headOf = (sortable: boolean) => {
+    // 見出し1つ分。内訳集計の表は行の並びが決まっているので、ふつうの見出しにする
+    const th = (sortKey: string, label: string, { key, ...rest }: ThHTMLAttributes<HTMLTableCellElement> & { key?: string }) =>
+      sortable ? (
+        <SortTh key={key} table={table} sortKey={sortKey} {...rest}>
+          {label}
+        </SortTh>
+      ) : (
+        <th key={key} {...rest}>
+          {label}
+        </th>
+      );
+    return (
     <thead>
       <tr>
-        <th className="align-left" rowSpan={2}>選手</th>
+        {th("__name", "選手", { className: "align-left", rowSpan: 2 })}
         {shotTypeKeys.map((key) => (
           <th key={key} colSpan={6} title={statDescription(shotTypeLabel(key))}>
             {shotTypeLabel(key)}
@@ -1216,17 +1251,18 @@ function ShootingBreakdownTable({
       <tr>
         {[...shotTypeKeys, null].map((key) => (
           <Fragment key={key ?? "total"}>
-            <th className="align-right" title={statDescription("2PM")}>2PM</th>
-            <th className="align-right" title={statDescription("2PA")}>2PA</th>
-            <th className="align-right" title={statDescription("2P%")}>2P%</th>
-            <th className="align-right" title={statDescription("3PM")}>3PM</th>
-            <th className="align-right" title={statDescription("3PA")}>3PA</th>
-            <th className="align-right" title={statDescription("3P%")}>3P%</th>
+            {th(`${key ?? "total"}:2PM`, "2PM", { className: "align-right", title: statDescription("2PM") })}
+            {th(`${key ?? "total"}:2PA`, "2PA", { className: "align-right", title: statDescription("2PA") })}
+            {th(`${key ?? "total"}:2P%`, "2P%", { className: "align-right", title: statDescription("2P%") })}
+            {th(`${key ?? "total"}:3PM`, "3PM", { className: "align-right", title: statDescription("3PM") })}
+            {th(`${key ?? "total"}:3PA`, "3PA", { className: "align-right", title: statDescription("3PA") })}
+            {th(`${key ?? "total"}:3P%`, "3P%", { className: "align-right", title: statDescription("3P%") })}
           </Fragment>
         ))}
       </tr>
     </thead>
   );
+  };
   return (
     <>
       <div className="boxscore-section" style={accentColor ? { borderLeftColor: accentColor } : undefined}>
@@ -1236,7 +1272,7 @@ function ShootingBreakdownTable({
         ) : (
           <div className="table-scroll">
             <table className="boxscore-table boxscore-table-wide">
-              {head}
+              {headOf(true)}
               <tbody>
                 {renderRows(starters)}
                 {renderRows(bench)}
@@ -1253,7 +1289,7 @@ function ShootingBreakdownTable({
           <h4>内訳集計</h4>
           <div className="table-scroll">
             <table className="boxscore-table boxscore-table-wide">
-              {head}
+              {headOf(false)}
               <tbody>
                 {summaryRow("スタメン合計", starters, "boxscore-summary-row")}
                 {summaryRow("ベンチ合計", bench, "boxscore-summary-row")}
