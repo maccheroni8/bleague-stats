@@ -88,7 +88,7 @@ export interface RankedListProps<T> {
   tieKey?: (row: T) => string;
   /** 指定時、値の欄に def.format の代わりにこれを出す（成功率に成功数／試投数を添える等。順位の判定には使わない） */
   renderValue?: (row: T) => ReactNode;
-  /** false なら見出しクリックでの昇順/降順の切り替えをしない（上位だけを書き出した一覧は、逆順にしても意味が無い） */
+  /** false＝上位だけを書き出した一覧。見出しを押すと、順位はそのままで、出ている行の上下だけを入れ替える（少ないほうの記録を集め直すわけではない。525章） */
   sortable?: boolean;
   /** 前シーズン比較の列（個人・チームのランキング（シーズン成績）だけ） */
   compare?: RankCompare<T>;
@@ -200,6 +200,8 @@ export function RankedList<T>({
   // 並べ替えの基準: 今季の値、または前季との差（比較をオンにしたときだけ）。差は大きい順が初期値
   const [sortBy, setSortBy] = useState<"value" | "diff">("value");
   const [tiesExpanded, setTiesExpanded] = useState(false);
+  // sortable={false}（上位N件だけを持つ記録の一覧）で見出しを押したとき: 順位はそのままで、出ている行の上下だけを入れ替える（525章）
+  const [flipped, setFlipped] = useState(false);
   const prevIdentityRef = useRef(`${def.key}:${def.higherIsBetter}`);
   useEffect(() => {
     const identity = `${def.key}:${def.higherIsBetter}`;
@@ -209,6 +211,7 @@ export function RankedList<T>({
       else setSortDirState(defaultSortDir(def));
       setSortBy("value");
       setTiesExpanded(false);
+      setFlipped(false);
     }
   }, [def]);
   const bySortDiff = !!compare && sortBy === "diff";
@@ -264,8 +267,17 @@ export function RankedList<T>({
   const hiddenTies10 = cut10.hidden;
   const shownCount = limit === undefined ? sorted.length : tiesExpanded ? expandedEnd : baseCount;
   const limited = sorted.slice(0, shownCount);
+  const shownDir = flipped ? flip(sortDir) : sortDir;
+  // 順位を付けない行（参考）は、入れ替えても下に残す
+  const indexes = [...limited.keys()];
+  const rowOrder = flipped
+    ? [...indexes.filter((i) => !unranked?.(limited[i]!)).reverse(), ...indexes.filter((i) => unranked?.(limited[i]!))]
+    : indexes;
   const toggleSortDir = () => {
-    if (!sortable) return;
+    if (!sortable) {
+      setFlipped((f) => !f);
+      return;
+    }
     if (bySortDiff) {
       // 差で並べているときに今季の値の見出しを押したら、今季の値の並び（良い方が先）に戻す
       setSortBy("value");
@@ -300,11 +312,11 @@ export function RankedList<T>({
             <th
               className={`align-right${compare ? " rank-cur-head" : ""}${teamCol ? " rank-val-head" : ""}`}
               title={leagueStatDescription(def.label, statScope, league)}
-              onClick={sortable ? toggleSortDir : undefined}
-              aria-sort={sortable && !bySortDiff ? (sortDir === "asc" ? "ascending" : "descending") : undefined}
+              onClick={toggleSortDir}
+              aria-sort={!bySortDiff ? (shownDir === "asc" ? "ascending" : "descending") : undefined}
             >
               <StatHeaderLabel label={def.label} />
-              {sortable && !bySortDiff && <span className="sort-mark">{sortDir === "asc" ? " ▲" : " ▼"}</span>}
+              {!bySortDiff && <span className="sort-mark">{shownDir === "asc" ? " ▲" : " ▼"}</span>}
             </th>
             {compare && (
               <>
@@ -322,7 +334,8 @@ export function RankedList<T>({
           </tr>
         </thead>
         <tbody>
-          {limited.map((row, i) => {
+          {rowOrder.map((i) => {
+            const row = limited[i]!;
             const accent = teamColor?.(row);
             // 写真・ロゴなしで保存するときの、チーム名の塗り（チームの色と、その明るさに合う文字の色。CSS の .export-plain 側で使う。DESIGN.md 362章）
             const fillStyle = teamChipStyle(chipColor ? chipColor(row) : accent);
