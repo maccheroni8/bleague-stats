@@ -208,6 +208,9 @@ import {
 } from "../lib/topRecords";
 import { RecordValue } from "../components/RecordValue";
 import { PLAYER_PCT_MIN_MADE, PLAYER_PCT_FRACTIONS, playerPctFilters } from "../../shared/playerGameRecords";
+import { SortMark } from "../components/SortMark";
+import { SortTh } from "../components/SortTh";
+import { sortRowsBy, useTableSort } from "../lib/useTableSort";
 
 /**
  * 「試合ログ」タブの1行。ボックススコアが取れた試合（box）と、個人スタッツが無い試合
@@ -1028,6 +1031,8 @@ export function PlayerDetailPage({ season }: { season: string }) {
     false,
   );
   // 「アシストの関係性」（Batch 3）の上位5パターン/全パターン表示トグル
+  const assistGivenSort = useTableSort();
+  const assistReceivedSort = useTableSort();
   const [assistGivenExpanded, setAssistGivenExpanded] = usePageState(pk("assistGivenExpanded"), false);
   const [assistReceivedExpanded, setAssistReceivedExpanded] = usePageState(pk("assistReceivedExpanded"), false);
   // 列ヘッダークリックソート。会場・地区・曜日等のグループ構造そのものを崩すと比較の意味が
@@ -2352,8 +2357,9 @@ export function PlayerDetailPage({ season }: { season: string }) {
       setSituationalStatsSortDir("desc");
     }
   };
-  const situationalStatsSortIndicator = (key: string) =>
-    situationalStatsSortKey === key ? (situationalStatsSortDir === "asc" ? " ▲" : " ▼") : "";
+  const situationalStatsSortIndicator = (key: string) => (
+    <SortMark active={situationalStatsSortKey === key} descending={situationalStatsSortDir === "desc"} />
+  );
   const situationalStatsSortAria = (key: string) =>
     situationalStatsSortKey === key ? (situationalStatsSortDir === "asc" ? "ascending" : "descending") : undefined;
 
@@ -3146,20 +3152,27 @@ export function PlayerDetailPage({ season }: { season: string }) {
                     <table className="sortable-table">
                       <thead>
                         <tr>
-                          <th className="align-left">得点選手</th>
-                          <th className="align-right" title={statDescription("アシスト回数")}>アシスト回数</th>
-                          <th className="align-right" title={statDescription("占める割合")}>占める割合</th>
-                          <th className="align-right" title={statDescription("アシスト経由得点数")}>アシスト経由得点数</th>
-                          <th className="align-right" title={statDescription("2P成功数")}>2P成功数</th>
-                          <th className="align-right" title={statDescription("3P成功数")}>3P成功数</th>
-                          <th className="align-right" title={statDescription("FT成功数")}>FT成功数</th>
+                          <SortTh table={assistGivenSort} sortKey="name" className="align-left">得点選手</SortTh>
+                          <SortTh table={assistGivenSort} sortKey="count" className="align-right" title={statDescription("アシスト回数")}>アシスト回数</SortTh>
+                          <SortTh table={assistGivenSort} sortKey="share" className="align-right" title={statDescription("占める割合")}>占める割合</SortTh>
+                          <SortTh table={assistGivenSort} sortKey="points" className="align-right" title={statDescription("アシスト経由得点数")}>アシスト経由得点数</SortTh>
+                          <SortTh table={assistGivenSort} sortKey="m2" className="align-right" title={statDescription("2P成功数")}>2P成功数</SortTh>
+                          <SortTh table={assistGivenSort} sortKey="m3" className="align-right" title={statDescription("3P成功数")}>3P成功数</SortTh>
+                          <SortTh table={assistGivenSort} sortKey="ft" className="align-right" title={statDescription("FT成功数")}>FT成功数</SortTh>
                         </tr>
                       </thead>
                       <tbody>
-                        {(assistGivenExpanded
-                          ? assistRelationships.given
-                          : assistRelationships.given.slice(0, MAX_ASSIST_RELATIONSHIP_ROWS)
-                        ).map((p) => (
+                        {sortRowsBy(assistRelationships.given, assistGivenSort.sort, {
+                          name: (p) => assistPlayerName(p.scorerId),
+                          count: (p) => p.count,
+                          share: (p) => p.sharePct,
+                          points: (p) => p.assisted2m * 2 + p.assisted3m * 3 + p.assistedFtm,
+                          m2: (p) => p.assisted2m,
+                          m3: (p) => p.assisted3m,
+                          ft: (p) => p.assistedFtm,
+                        })
+                          .slice(0, assistGivenExpanded ? undefined : MAX_ASSIST_RELATIONSHIP_ROWS)
+                          .map((p) => (
                           <tr key={p.scorerId}>
                             <td className="align-left">{assistPlayerName(p.scorerId)}</td>
                             <td className="align-right">{p.count}</td>
@@ -3203,21 +3216,29 @@ export function PlayerDetailPage({ season }: { season: string }) {
                     <table className="sortable-table">
                       <thead>
                         <tr>
-                          <th className="align-left">アシスト元選手</th>
-                          <th className="align-right" title={statDescription("アシスト経由成功数")}>アシスト経由成功数</th>
-                          <th className="align-right" title={statDescription("回数割合")}>回数割合</th>
-                          <th className="align-right" title={statDescription("アシスト経由得点数")}>アシスト経由得点数</th>
-                          <th className="align-right" title={statDescription("得点割合")}>得点割合</th>
-                          <th className="align-right" title={statDescription("2P成功数")}>2P成功数</th>
-                          <th className="align-right" title={statDescription("3P成功数")}>3P成功数</th>
-                          <th className="align-right" title={statDescription("FT成功数")}>FT成功数</th>
+                          <SortTh table={assistReceivedSort} sortKey="name" className="align-left">アシスト元選手</SortTh>
+                          <SortTh table={assistReceivedSort} sortKey="count" className="align-right" title={statDescription("アシスト経由成功数")}>アシスト経由成功数</SortTh>
+                          <SortTh table={assistReceivedSort} sortKey="share" className="align-right" title={statDescription("回数割合")}>回数割合</SortTh>
+                          <SortTh table={assistReceivedSort} sortKey="points" className="align-right" title={statDescription("アシスト経由得点数")}>アシスト経由得点数</SortTh>
+                          <SortTh table={assistReceivedSort} sortKey="pointsShare" className="align-right" title={statDescription("得点割合")}>得点割合</SortTh>
+                          <SortTh table={assistReceivedSort} sortKey="m2" className="align-right" title={statDescription("2P成功数")}>2P成功数</SortTh>
+                          <SortTh table={assistReceivedSort} sortKey="m3" className="align-right" title={statDescription("3P成功数")}>3P成功数</SortTh>
+                          <SortTh table={assistReceivedSort} sortKey="ft" className="align-right" title={statDescription("FT成功数")}>FT成功数</SortTh>
                         </tr>
                       </thead>
                       <tbody>
-                        {(assistReceivedExpanded
-                          ? assistRelationships.received
-                          : assistRelationships.received.slice(0, MAX_ASSIST_RELATIONSHIP_ROWS)
-                        ).map((p) => (
+                        {sortRowsBy(assistRelationships.received, assistReceivedSort.sort, {
+                          name: (p) => (p.assisterId === UNASSISTED_SENTINEL ? "アシストなし" : assistPlayerName(p.assisterId)),
+                          count: (p) => p.count,
+                          share: (p) => p.countSharePct,
+                          points: (p) => p.assisted2m * 2 + p.assisted3m * 3 + p.assistedFtm,
+                          pointsShare: (p) => p.pointsSharePct,
+                          m2: (p) => p.assisted2m,
+                          m3: (p) => p.assisted3m,
+                          ft: (p) => p.assistedFtm,
+                        })
+                          .slice(0, assistReceivedExpanded ? undefined : MAX_ASSIST_RELATIONSHIP_ROWS)
+                          .map((p) => (
                           <tr key={p.assisterId}>
                             <td className="align-left">
                               {p.assisterId === UNASSISTED_SENTINEL
@@ -4043,7 +4064,7 @@ function SeasonBreakdownTable({
       setSortDir("desc");
     }
   };
-  const sortIndicator = (key: string) => (sortKey === key ? (sortDir === "asc" ? " ▲" : " ▼") : "");
+  const sortIndicator = (key: string) => <SortMark active={sortKey === key} descending={sortDir === "desc"} />;
   const sortAria = (key: string) => (sortKey === key ? (sortDir === "asc" ? "ascending" : "descending") : undefined);
 
   if (!careerData || seasonRows.length === 0) {

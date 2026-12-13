@@ -21,6 +21,8 @@ import { foreignShareFromSeconds } from "../lib/shareCharts";
 import { statDescription } from "../lib/statDescriptions";
 import type { GameTeamInfo } from "../lib/situational";
 import { useJsonData } from "../lib/useJsonData";
+import { SortTh } from "./SortTh";
+import { cellSortValue, sortRowsBy, useTableSort } from "../lib/useTableSort";
 
 const ON4_NO_DATA_REASON = "このシーズンのデータには、on4が可能だった試合の判定がまだ入っていません。";
 const ON4_UNAVAILABLE_REASON = "on4（外国籍・帰化・アジア特別枠が同時に4人）が可能なのは、B.PREMIER の2026-27シーズンだけです。";
@@ -92,6 +94,7 @@ export function PlayerForeignTab({
   const [displayMode, setDisplayMode] = usePageState<SeasonDisplayMode>(pk("displayMode"), "perGame");
   const [side, setSide] = usePageState<"own" | "opp">(pk("side"), "own");
   const [storedGames, setGames] = usePageState<"all" | "on4">(pk("games"), "all");
+  const table = useTableSort();
   const exportRef = useRef<HTMLDivElement>(null);
 
   const { data: rules } = useJsonData(() => fetchSeasonRules(), []);
@@ -243,17 +246,29 @@ export function PlayerForeignTab({
             <table className="stats-table">
               <thead>
                 <tr>
-                  <th className="align-left">人数</th>
-                  <th className="align-right">MIN</th>
+                  <SortTh table={table} sortKey="count" className="align-left">人数</SortTh>
+                  <SortTh table={table} sortKey="min" className="align-right">MIN</SortTh>
                   {columns.map((c) => (
-                    <th className="align-right" key={c.key} title={statDescription(c.label)}>
+                    <SortTh table={table} sortKey={`c:${c.key}`} className="align-right" key={c.key} title={statDescription(c.label)}>
                       {c.label}
-                    </th>
+                    </SortTh>
                   ))}
                 </tr>
               </thead>
               <tbody>
-                {counts.map((n) => {
+                {sortRowsBy(counts, table.sort, {
+                  count: (n) => n,
+                  min: (n) => totals.buckets[n]!.seconds,
+                  ...Object.fromEntries(
+                    columns.map((c) => [
+                      `c:${c.key}`,
+                      (n: (typeof counts)[number]) => {
+                        const b = totals.buckets[n]!;
+                        return b.seconds > 0 || b.events.pts > 0 ? cellSortValue(String(c.format(b, totals.games, total))) : null;
+                      },
+                    ]),
+                  ),
+                }).map((n) => {
                   const b = totals.buckets[n]!;
                   return (
                     <tr key={n}>

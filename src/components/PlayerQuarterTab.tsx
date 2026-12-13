@@ -26,6 +26,8 @@ import {
 import { statDescription } from "../lib/statDescriptions";
 import type { GameTeamInfo } from "../lib/situational";
 import type { PlayerGameLog, TeamGameLog } from "../../shared/types";
+import { SortTh } from "./SortTh";
+import { cellSortValue, sortRowsBy, useTableSort } from "../lib/useTableSort";
 
 /**
  * 個人詳細の「Q別」タブ。ページで選んでいるシーズンの 1Q〜4Q・前半・後半・延長を行にして、チーム詳細のQ別タブの下の表と同じ作り（見出し → 選択 → 表）で出す。
@@ -104,6 +106,8 @@ export function PlayerQuarterTab({
     };
   }, [rows, season]);
 
+  const table = useTableSort();
+
   // 区間の順に、値のある行と値の無い区間（「-」の行）を並べる
   const lines = useMemo(() => {
     const order = ["q1", "q2", "q3", "q4", "h1", "h2", "ot", "clutch"];
@@ -128,20 +132,24 @@ export function PlayerQuarterTab({
         <table className={`stats-table${rows.some((r) => r.isCombined) || new Set(rows.map((r) => r.teamId ?? r.teamLabel)).size > 1 ? "" : " save-hide-team"}`}>
           <thead>
             <tr>
-              <th className="align-left">区間</th>
-              <th className="align-left">チーム</th>
+              <SortTh table={table} sortKey="period" className="align-left">区間</SortTh>
+              <SortTh table={table} sortKey="team" className="align-left">チーム</SortTh>
               {columns.map((c) => (
-                <th className="align-right" key={c.key} title={statDescription(c.label)}>
+                <SortTh table={table} sortKey={`c:${c.key}`} className="align-right" key={c.key} title={statDescription(c.label)}>
                   {c.label}
-                </th>
+                </SortTh>
               ))}
             </tr>
           </thead>
           <tbody>
-            {lines.map((l) =>
+            {sortRowsBy(lines, table.sort, {
+              period: (l) => lines.indexOf(l),
+              team: (l) => (l.kind === "row" ? l.row.teamLabel : null),
+              ...Object.fromEntries(columns.map((c) => [`c:${c.key}`, (l: (typeof lines)[number]) => (l.kind === "row" ? cellSortValue(String(c.format(l.row.ctx, displayMode))) : null)])),
+            }).map((l) =>
               l.kind === "row" ? (
                 <tr key={l.row.key} className={l.row.isCombined ? "season-team-total-row" : undefined}>
-                  <td className="align-left">{l.row.firstOfPeriod ? l.row.periodLabel : ""}</td>
+                  <td className="align-left">{l.row.firstOfPeriod || table.sort ? l.row.periodLabel : ""}</td>
                   <td className="align-left">
                     {l.row.teamId ? (
                       <RouterLink to={`/teams/${l.row.teamId}?season=${season}&league=${league}`} className="cell-link">

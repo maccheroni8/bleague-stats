@@ -21,6 +21,8 @@ import { SavableBlock } from "./SavableBlock";
 import { ConditionTitle } from "./ConditionTitle";
 import { buildExportFilename, composeLabels, gameTypeLabels } from "../lib/conditionLabels";
 import { GLOSSARY_ANCHORS } from "../lib/glossaryAnchors";
+import { SortTh } from "./SortTh";
+import { cellSortValue, sortRowsBy, useTableSort } from "../lib/useTableSort";
 
 interface Row {
   key: string;
@@ -98,6 +100,7 @@ export function PlayerSeasonTtsTable({
     return out;
   }, [seasons, files, gameType, playerId, teamNameOf]);
 
+  const table = useTableSort({ key: "season", dir: "desc" });
   const conditions = composeLabels(gameTypeLabels(gameType, null));
   const loading = seasons.filter((s) => playerTtsSeasonSupported(s) && !files.has(s)).length;
   const cell = (r: Row, kind: "fg" | "ft") => {
@@ -118,8 +121,8 @@ export function PlayerSeasonTtsTable({
         <table className="stats-table tts-table">
           <thead>
             <tr>
-              <th rowSpan={2} className="align-left">シーズン</th>
-              <th rowSpan={2} className="align-left">チーム</th>
+              <SortTh table={table} sortKey="season" rowSpan={2} className="align-left">シーズン</SortTh>
+              <SortTh table={table} sortKey="team" rowSpan={2} className="align-left">チーム</SortTh>
               {COLUMNS.map((c) => (
                 <th key={c.key} colSpan={2} className="align-center tts-group-head" title={statDescription(c.abbr)}>
                   {c.abbr}
@@ -129,14 +132,27 @@ export function PlayerSeasonTtsTable({
             <tr>
               {COLUMNS.map((c) => (
                 <Fragment key={c.key}>
-                  <th className="align-right tts-sub-head" title={`${statJa(c.abbr)}（${c.abbr}）`}>秒</th>
-                  <th className="align-right tts-sub-head" title={`${statJa(c.count)}（${c.count}）`}>{c.countLabel}</th>
+                  <SortTh table={table} sortKey={`s:${c.key}`} className="align-right tts-sub-head" title={`${statJa(c.abbr)}（${c.abbr}）`}>秒</SortTh>
+                  <SortTh table={table} sortKey={`n:${c.key}`} className="align-right tts-sub-head" title={`${statJa(c.count)}（${c.count}）`}>{c.countLabel}</SortTh>
                 </Fragment>
               ))}
             </tr>
           </thead>
           <tbody>
-            {rows.map((r) => (
+            {[
+              ...sortRowsBy(rows.filter((r) => r.kind !== "career"), table.sort, {
+                season: (r) => r.season,
+                team: (r) => r.teamLabel,
+                ...Object.fromEntries(
+                  COLUMNS.flatMap((c) => [
+                    [`s:${c.key}`, (r: Row) => cellSortValue(cell(r, c.key)[0]!)],
+                    [`n:${c.key}`, (r: Row) => cellSortValue(cell(r, c.key)[1]!)],
+                  ]),
+                ),
+              }),
+              // 通算の行は並べ替えても末尾
+              ...rows.filter((r) => r.kind === "career"),
+            ].map((r) => (
               <tr key={r.key} className={r.kind === "career" ? "total-row" : r.kind === "combined" ? "combined-row" : undefined}>
                 <td className="align-left">{r.season}</td>
                 <td className="align-left">{r.teamLabel}</td>
