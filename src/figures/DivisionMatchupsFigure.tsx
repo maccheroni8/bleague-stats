@@ -16,6 +16,8 @@ import { DIVISION_LABELS, divisionOrder, divisionPresets, summarizeClubSelection
 import { MATCHUP_STATUS_LABELS, buildDivisionMatchups, jstToday, matchupOutcome, pairKey, type DivisionPairRow, type MatchupGame, type MatchupTeam, type PairInfo } from "../lib/divisionMatchups";
 import type { FigureProps } from "./catalog";
 import "./DivisionMatchupsFigure.css";
+import { SortTh } from "../components/SortTh";
+import { sortRowsBy, useTableSort } from "../lib/useTableSort";
 
 const TITLE = "地区間の対戦数";
 const NO_DIVISIONS: Division[] = [];
@@ -49,6 +51,8 @@ export default function DivisionMatchupsFigure({ season, category }: FigureProps
   const [tappedTeam, setTappedTeam] = useState<string | null>(null);
   const matrixTarget = useRef<HTMLDivElement>(null);
   const listTarget = useRef<HTMLDivElement>(null);
+  // チーム別一覧の並び（地区ごとの表で共通。並べ替えている間は、まとめたマスを作らず1行ずつ書く）
+  const listSort = useTableSort();
   const request = useJsonData(async () => {
     const [summaries, schedule, teams, divisions, standings] = await Promise.all([
       fetchGameSummaries(season, category), fetchSchedule(season, category).catch(() => null),
@@ -130,6 +134,45 @@ export default function DivisionMatchupsFigure({ season, category }: FigureProps
     </div>;
   };
 
+  // 1行＝1試合（ふつうと違う相手がいないチームは、チームだけの1行）
+  const listRows = (teams: MatchupTeam[]) => {
+    type Devs = NonNullable<ReturnType<typeof byTeam.get>>;
+    type Line = { t: MatchupTeam; devs: Devs; d?: Devs[number]; g?: Devs[number]["games"][number]; di: number; gi: number };
+    const lines = teams.flatMap((t): Line[] => {
+      const devs = byTeam.get(t.teamId) ?? [];
+      if (devs.length === 0) return [{ t, devs, di: 0, gi: 0 }];
+      return devs.flatMap((d, di) => d.games.map((g, gi) => ({ t, devs, d, g, di, gi })));
+    });
+    const merged = !listSort.sort;
+    return sortRowsBy(lines, listSort.sort, {
+      team: l => l.t.teamName,
+      opponent: l => l.d ? nameOf(l.d.opponentId) : null,
+      count: l => l.d?.count,
+      venue: l => l.d && l.g && l.d.count === 1 ? (l.g.isHome ? "H" : "A") : null,
+      date: l => l.g?.game.date,
+      score: l => l.g && (l.g.game.status === "final" || l.g.game.status === "live") && l.g.game.homeScore !== undefined && l.g.game.awayScore !== undefined
+        ? (l.g.game.homeScore - l.g.game.awayScore) * (l.g.isHome ? 1 : -1) : null,
+      outcome: l => { const w = l.g ? matchupOutcome(l.g.game, l.g.isHome) : null; return w ? (w === "win" ? 1 : 0) : null; },
+    }).map(({ t, devs, d, g, di, gi }) => {
+      const span = Math.max(1, devs.reduce((n, x) => n + x.games.length, 0));
+      const teamCell = <th scope={merged ? "rowgroup" : "row"} rowSpan={merged ? span : 1}><span className="team-name-cell"><Logo team={t} size={32} /><ResponsiveTeamName teamId={t.teamId} name={t.teamName} /></span></th>;
+      if (!d || !g) return <tr key={t.teamId}>{teamCell}<td colSpan={6} className="dmatch-ref">—</td></tr>;
+      const first = !merged || gi === 0;
+      const pairSpan = merged ? d.games.length : 1;
+      return <tr key={`${t.teamId}-${g.game.id}`}>
+        {(!merged || (di === 0 && gi === 0)) && teamCell}
+        {first && <td rowSpan={pairSpan}><ResponsiveTeamName teamId={d.opponentId} name={nameOf(d.opponentId)} /></td>}
+        {first && <td rowSpan={pairSpan}><span className={`dmatch-badge is-${d.direction}`}>{d.count}試合</span></td>}
+        <td>{d.count === 1 ? (g.isHome ? "H" : "A") : ""}</td>
+        <td className="dmatch-nowrap">{g.game.date.replace(/-/g, "/")}</td>
+        <td className="dmatch-nowrap">{(g.game.status === "final" || g.game.status === "live") && g.game.homeScore !== undefined
+          ? `${g.game.status === "live" ? "試合中 " : ""}${g.isHome ? g.game.homeScore : g.game.awayScore}-${g.isHome ? g.game.awayScore : g.game.homeScore}`
+          : MATCHUP_STATUS_LABELS[g.game.status]}</td>
+        <td className="dmatch-outcome">{(() => { const w = matchupOutcome(g.game, g.isHome); return w ? <span className={`result-badge ${w}`}>{w === "win" ? "勝" : "負"}</span> : null; })()}</td>
+      </tr>;
+    });
+  };
+
   return <section aria-label={TITLE} className="dmatch">
     <FilterBar axes={[clubAxis]} stateKey="figures:division-matchups" onClearAll={() => { setClub("all"); setDivision(NO_DIVISIONS); setExportScope("all"); }} />
     <div className="dmatch-layout">
@@ -177,24 +220,16 @@ export default function DivisionMatchupsFigure({ season, category }: FigureProps
                 <h3>{DIVISION_LABELS[dv]}</h3>
                 <div className="figure-scroll" tabIndex={0} role="region" aria-label={`${DIVISION_LABELS[dv]}のチーム別の、ふつうと違う対戦数の相手。狭い画面では横にスクロールできます。`}>
                   <table className="dmatch-list">
-                    <thead><tr><th scope="col">チーム</th><th scope="col">相手</th><th scope="col">対戦数</th><th scope="col">H/A</th><th scope="col">日付</th><th scope="col">結果・状態</th><th scope="col">勝敗</th></tr></thead>
-                    <tbody>{rowsOf.map(t => {
-                      const devs = byTeam.get(t.teamId) ?? [];
-                      const span = Math.max(1, devs.reduce((n, d) => n + d.games.length, 0));
-                      const teamCell = <th scope="rowgroup" rowSpan={span}><span className="team-name-cell"><Logo team={t} size={32} /><ResponsiveTeamName teamId={t.teamId} name={t.teamName} /></span></th>;
-                      if (devs.length === 0) return <tr key={t.teamId}>{teamCell}<td colSpan={6} className="dmatch-ref">—</td></tr>;
-                      return devs.flatMap((d, di) => d.games.map((g, gi) => <tr key={`${t.teamId}-${g.game.id}`}>
-                        {di === 0 && gi === 0 && teamCell}
-                        {gi === 0 && <td rowSpan={d.games.length}><ResponsiveTeamName teamId={d.opponentId} name={nameOf(d.opponentId)} /></td>}
-                        {gi === 0 && <td rowSpan={d.games.length}><span className={`dmatch-badge is-${d.direction}`}>{d.count}試合</span></td>}
-                        <td>{d.count === 1 ? (g.isHome ? "H" : "A") : ""}</td>
-                        <td className="dmatch-nowrap">{g.game.date.replace(/-/g, "/")}</td>
-                        <td className="dmatch-nowrap">{(g.game.status === "final" || g.game.status === "live") && g.game.homeScore !== undefined
-                          ? `${g.game.status === "live" ? "試合中 " : ""}${g.isHome ? g.game.homeScore : g.game.awayScore}-${g.isHome ? g.game.awayScore : g.game.homeScore}`
-                          : MATCHUP_STATUS_LABELS[g.game.status]}</td>
-                        <td className="dmatch-outcome">{(() => { const w = matchupOutcome(g.game, g.isHome); return w ? <span className={`result-badge ${w}`}>{w === "win" ? "勝" : "負"}</span> : null; })()}</td>
-                      </tr>));
-                    })}</tbody>
+                    <thead><tr>
+                      <SortTh table={listSort} sortKey="team" scope="col">チーム</SortTh>
+                      <SortTh table={listSort} sortKey="opponent" scope="col">相手</SortTh>
+                      <SortTh table={listSort} sortKey="count" scope="col">対戦数</SortTh>
+                      <SortTh table={listSort} sortKey="venue" scope="col">H/A</SortTh>
+                      <SortTh table={listSort} sortKey="date" scope="col">日付</SortTh>
+                      <SortTh table={listSort} sortKey="score" scope="col">結果・状態</SortTh>
+                      <SortTh table={listSort} sortKey="outcome" scope="col">勝敗</SortTh>
+                    </tr></thead>
+                    <tbody>{listRows(rowsOf)}</tbody>
                   </table>
                 </div>
               </section>;
