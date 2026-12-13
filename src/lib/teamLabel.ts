@@ -2,6 +2,7 @@
 // ページのタイトル・見出し（h1〜h4）以外のチーム名はすべてこれか ResponsiveTeamName を通す
 import { shortenTeamNamesInText, teamShortName } from "../../shared/teamNames";
 import type { TeamHistoryEntry } from "../../shared/types";
+import { TEAM_NAME_READINGS } from "./teamNameReadings";
 import { useMediaQuery } from "./useMediaQuery";
 
 export const NARROW_QUERY = "(max-width: 560px)";
@@ -16,12 +17,17 @@ export function useTeamLabel(): (teamId: string | null | undefined, name: string
   return (teamId, name) => (narrow ? (teamId ? teamShortName(teamId, name) : shortenTeamNamesInText(name)) : name);
 }
 
+/** 略称の文字列を、並べ替えに使う読み仮名にする。表に無い文字列（「複数チーム」「-」など）はそのまま返す */
+export function teamReadingSortValue(shortName: string): string {
+  return TEAM_NAME_READINGS[shortName] ?? shortName;
+}
+
 /**
- * チーム名の列を並べ替えるときの値。画面幅に関係なく略称の文字の順（スマホ幅の表示と同じ並び。旧名称のシーズンは当時の略称）。
- * name にはその行のシーズンの名称を渡す。読み仮名のデータは無いので、漢字はふりがな順にはならない（DESIGN.md 527章）
+ * チーム名の列を並べ替えるときの値。画面幅に関係なく、略称の読みのあいうえお順（旧名称のシーズンは当時の略称の読み）。
+ * name にはその行のシーズンの名称を渡す（DESIGN.md 528章）
  */
 export function teamNameSortValue(teamId: string | null | undefined, name: string): string {
-  return teamId ? teamShortName(teamId, name) : shortenTeamNamesInText(name);
+  return teamReadingSortValue(teamId ? teamShortName(teamId, name) : shortenTeamNamesInText(name));
 }
 
 /** 画面幅に応じて、文章の中のチーム名を略称にする関数 */

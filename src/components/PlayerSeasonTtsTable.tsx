@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
+import { teamReadingSortValue } from "../lib/teamLabel";
 import type { SeasonGameTypeFilter } from "../../shared/gameType";
 import { teamShortName } from "../../shared/teamNames";
 import type { League } from "../lib/league";
@@ -142,7 +143,7 @@ export function PlayerSeasonTtsTable({
             {[
               ...sortRowsBy(rows.filter((r) => r.kind !== "career"), table.sort, {
                 season: (r) => r.season,
-                team: (r) => r.teamLabel,
+                team: (r) => teamReadingSortValue(r.teamLabel),
                 ...Object.fromEntries(
                   COLUMNS.flatMap((c) => [
                     [`s:${c.key}`, (r: Row) => cellSortValue(cell(r, c.key)[0]!)],

@@ -1,4 +1,5 @@
 import { SEASON_ADVANCED_COLUMNS_WITH_FTR } from "../lib/ftrColumn";
+import { teamNameSortValue } from "../lib/teamLabel";
 import { formatPlayerTtsSeconds, PLAYER_TTS_FILTER_NOTE, PLAYER_TTS_TAB_LABEL, playerTtsAvg, playerTtsEligible, playerTtsByTeam, playerTtsRanks, playerTtsSeasonTotal, usePlayerTts } from "../lib/playerTts";
 import { seasonBoxColumnsFor } from "../lib/playerColumnsView";
 import { buildOpponentRecords } from "../lib/opponentStrength";
@@ -379,7 +380,7 @@ const teamColumn: Column<PlayerRow> = {
   key: "team",
   label: "チーム",
   align: "left",
-  sortValue: (r) => teamShortName(r.player.teamId, r.player.teamName),
+  sortValue: (r) => teamNameSortValue(r.player.teamId, r.player.teamName),
   format: (r) => teamShortName(r.player.teamId, r.player.teamName),
   // 保存画像だけチームの色で塗る（TeamChip）
   render: (r) => <TeamChip teamId={r.player.teamId}>{teamShortName(r.player.teamId, r.player.teamName)}</TeamChip>,
@@ -2340,7 +2341,7 @@ function PlayerRecentFormTab({ season, league }: { season: string; league: Leagu
       key: "team",
       label: "チーム",
       align: "left",
-      sortValue: (r) => teamShortName(r.player.teamId, r.player.teamName),
+      sortValue: (r) => teamNameSortValue(r.player.teamId, r.player.teamName),
       format: (r) => teamShortName(r.player.teamId, r.player.teamName),
       render: (r) => <TeamChip teamId={r.player.teamId}>{teamShortName(r.player.teamId, r.player.teamName)}</TeamChip>,
     },

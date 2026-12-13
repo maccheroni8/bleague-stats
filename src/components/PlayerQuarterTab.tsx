@@ -1,4 +1,5 @@
 import { useMemo, type ReactNode } from "react";
+import { teamReadingSortValue } from "../lib/teamLabel";
 import type { TabSituationalFilter } from "../lib/tabSituationalFilter";
 import { SeasonLink as RouterLink } from "./SeasonLink";
 import { TeamChip } from "./TeamChip";
@@ -144,7 +145,7 @@ export function PlayerQuarterTab({
           <tbody>
             {sortRowsBy(lines, table.sort, {
               period: (l) => lines.indexOf(l),
-              team: (l) => (l.kind === "row" ? l.row.teamLabel : null),
+              team: (l) => (l.kind === "row" ? teamReadingSortValue(l.row.teamLabel) : null),
               ...Object.fromEntries(columns.map((c) => [`c:${c.key}`, (l: (typeof lines)[number]) => (l.kind === "row" ? cellSortValue(String(c.format(l.row.ctx, displayMode))) : null)])),
             }).map((l) =>
               l.kind === "row" ? (

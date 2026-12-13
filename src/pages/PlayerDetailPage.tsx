@@ -1,4 +1,4 @@
-import { teamNameSortValue } from "../lib/teamLabel";
+import { teamNameSortValue, teamReadingSortValue } from "../lib/teamLabel";
 import { seasonBoxColumnsWithFtrPpp } from "../lib/pppColumn";
 import { useTabSituationalFilter } from "../lib/tabSituationalFilter";
 import { PlayerSeasonTtsTable } from "../components/PlayerSeasonTtsTable";
@@ -2323,7 +2323,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
       case "label":
         return row.label;
       case "team":
-        return row.teamLabel;
+        return teamReadingSortValue(row.teamLabel);
       case "oppWinPct":
         return row.oppWinPctAvg ?? -1;
       case "record":
@@ -4021,7 +4021,7 @@ function SeasonBreakdownTable({
       case "season":
         return r.season;
       case "team":
-        return r.teamLabel;
+        return teamReadingSortValue(r.teamLabel);
       case "record":
         return r.record.wins - r.record.losses + r.record.wins / 1000;
       case "winpct":

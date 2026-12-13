@@ -39,6 +39,7 @@
     "watchlist": "node --experimental-strip-types scripts/game-watchlist.ts",
     "validate:oncourt": "node --experimental-strip-types scripts/validate-oncourt.ts",
     "validate:one-league-data": "node --experimental-strip-types scripts/validate-one-league-data.ts",
+    "validate:team-name-readings": "node --experimental-strip-types scripts/validate-team-name-readings.ts",
     "validate:noindex": "node --experimental-strip-types scripts/validate-noindex.ts",
     "validate:update-workflow": "node --experimental-strip-types scripts/validate-update-workflow.ts",
     "validate:registrations": "node --experimental-strip-types scripts/validate-registrations.ts",
