@@ -569,10 +569,10 @@ export function ConditionalStandingsTable({
             />
           </div>
         )}
-        {/* 天皇杯・オールスターの区切りをまたぐ区間は前後の区間と重なる（設計書523章） */}
+        {/* 天皇杯・オールスター・EASL の区切りをまたぐ区間は前後の区間と重なる（設計書523章） */}
         {condition.kind === "biweekPeriod" && biweekPeriods.some((p) => p.spansBreak) && (
           <p className="standings-tab-note">
-            バイウィークの区間のうち、天皇杯・オールスターの区切りをまたぐ区間（{biweekPeriods.filter((p) => p.spansBreak).map((p) => `「${p.label}」`).join("")}）は、前後の区間と重なります。区間ごとの勝敗を足しても、シーズン全体の勝敗にはなりません。
+            バイウィークの区間のうち、天皇杯・オールスター・EASL の区切りをまたぐ区間（{biweekPeriods.filter((p) => p.spansBreak).map((p) => `「${p.label}」`).join("")}）は、前後の区間と重なります。区間ごとの勝敗を足しても、シーズン全体の勝敗にはなりません。
           </p>
         )}
       </SavableBlock>

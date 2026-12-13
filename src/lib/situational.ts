@@ -11,6 +11,7 @@
 
 import { efgPct, offensiveRating, pace, safeDiv, tsPct } from "../../shared/formulas";
 import { LEAGUE_BREAK_EVENTS, LEAGUE_BREAK_LABELS, breakKindInGap, type LeagueBreakEvent } from "./leagueBreakEvents";
+import { LEAGUE_BREAK_LEDGER, type LeagueBreakLedgerEntry } from "./leagueBreakLedger";
 import type { Category, Division, DivisionHistoryFile, GameSummary, PlayerGameLog, TeamGameLog } from "../../shared/types";
 import { teamDivisionForSeason } from "../../scripts/lib/divisions";
 import { isWeekdayGame, isWeekendGame } from "./japaneseHolidays";
@@ -350,7 +351,7 @@ export interface BiweekPeriod {
   start: string | null;
   /** この区間に含まれる最後の日付（含む）。nullはシーズン終了まで（上限なし） */
   end: string | null;
-  /** 天皇杯・オールスターの区切りをまたぐ区間（前後の本来のバイウィークで区切った区間）。ほかの区間と重なる（設計書523章） */
+  /** 天皇杯・オールスター・EASL の区切りをまたぐ区間（前後の本来のバイウィークで区切った区間）。ほかの区間と重なる（設計書523章） */
   spansBreak?: boolean;
 }
 
@@ -373,12 +374,13 @@ export function buildBiweekPeriods(
   games: GameSummary[],
   scheduledDates: readonly string[] = [],
   breakEvents: readonly LeagueBreakEvent[] = LEAGUE_BREAK_EVENTS,
+  breakLedger: readonly LeagueBreakLedgerEntry[] = LEAGUE_BREAK_LEDGER,
 ): BiweekPeriod[] {
   const gaps = findBiweekGaps(games, scheduledDates);
   if (gaps.length === 0) return [];
 
-  // 空白に天皇杯・オールスターの試合が入っている区切りは、本来のバイウィーク（代表活動の期間）でないので呼び名で分ける（設計書523章）
-  const kinds = gaps.map((g) => breakKindInGap(g.before, g.after, breakEvents));
+  // 空白に天皇杯・オールスター・EASL（台帳を含む）が入っている区切りは、本来のバイウィーク（代表活動の期間）でないので呼び名で分ける（設計書523章）
+  const kinds = gaps.map((g) => breakKindInGap(g.before, g.after, breakEvents, breakLedger));
   const afterName = (k: number) => (kinds[k] ? LEAGUE_BREAK_LABELS[kinds[k]!] : `${monthOf(gaps[k]!.after)}月バイウィーク`);
   const beforeName = (k: number) => (kinds[k] ? LEAGUE_BREAK_LABELS[kinds[k]!] : `${monthOf(gaps[k]!.before)}月バイウィーク`);
   const labelOf = (from: number | null, to: number | null) =>
@@ -391,7 +393,7 @@ export function buildBiweekPeriods(
     periods.push({ label: labelOf(i === 0 ? null : i - 1, i === gaps.length ? null : i), start, end });
   }
 
-  // 天皇杯・オールスターの区切りをまたぐ区間（前後の本来のバイウィーク〔または開幕・シーズン終わり〕で区切る）。重ならない区間の後ろに時系列で足す。
+  // 天皇杯・オールスター・EASL の区切りをまたぐ区間（前後の本来のバイウィーク〔または開幕・シーズン終わり〕で区切る）。重ならない区間の後ろに時系列で足す。
   // 本来のバイウィークが1つも無い季や、またぐ区間がレギュラーシーズンの全試合を含む季（旧B2 の、レギュラーシーズンとプレーオフの間の空白だけが残る季など）は、
   // またぐ区間がシーズン全体と同じになるので足さない
   const regularDates = [...games.filter((g) => g.gameType !== "playoff").map((g) => g.date), ...scheduledDates];
