@@ -51,7 +51,17 @@ for (const season of seasons) {
     check(`${label} 番号が重ならない`, new Set(nos).size === nos.length, nos.join(","));
     plain.forEach((p, i) => check(`${label} 重ならない区間の番号`, p.no === i, `${p.label} ${p.no}`));
     check(`${label} またぐ区間の番号`, spans.every((p) => (p.no ?? -1) >= plain.length), spans.map((p) => `${p.label}:${p.no}`).join(","));
-    const keys: string[] = biweekSituationGroup<{ date: string }>(periods).rows.map((r: { key: string }) => r.key);
+    // 呼び名（設計書535章）: 季の中で重ならない・同じ休みは前の区間の「〜X前」と次の区間の「X以降〜」で同じ X
+    const labels = periods.map((p) => p.label);
+    check(`${label} 区間名が重ならない`, new Set(labels).size === labels.length, labels.join(","));
+    for (let i = 1; i < plain.length; i++) {
+      const prev = plain[i - 1]!.label;
+      const next = plain[i]!.label;
+      const endName = prev.slice(prev.lastIndexOf("〜") + 1).replace(/前$/, "");
+      const startName = next.slice(0, next.indexOf("以降〜"));
+      check(`${label} 前後の区間で同じ休みの名前`, endName !== "" && endName === startName, `${prev} → ${next}`);
+    }
+    const keys: string[] =biweekSituationGroup<{ date: string }>(periods).rows.map((r: { key: string }) => r.key);
     check(`${label} シチュエーションのキー`, keys.every((k: string, i: number) => k === `p${nos[i]}`), keys.join(","));
   }
 }

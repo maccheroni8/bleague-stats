@@ -345,7 +345,7 @@ export function findBiweekGaps(games: GameSummary[], scheduledDates: readonly st
 }
 
 export interface BiweekPeriod {
-  /** 表示用ラベル（例:「開幕〜11月バイウィーク前」「11月バイウィーク以降〜2月バイウィーク前」） */
+  /** 表示用ラベル（例:「開幕〜11月バイウィーク前」「11月バイウィーク以降〜2月バイウィーク前」。同じ休みは前後とも休みが始まった月で呼ぶ） */
   label: string;
   /** この区間に含まれる最初の日付（含む）。nullはシーズン開幕から（下限なし） */
   start: string | null;
@@ -365,9 +365,13 @@ export function biweekPeriodNo(period: BiweekPeriod, index: number): number {
   return period.no ?? index;
 }
 
-/** 日付文字列（YYYY-MM-DD）から月（1〜12）を取り出す */
-function monthOf(date: string): number {
-  return Number(date.slice(5, 7));
+/**
+ * 休みが始まった月（1〜12）。休みの始まり＝休みの前の最後の試合日の翌日（設計書535章）。
+ * 同じ休みは、前の区間（「〜◯月バイウィーク前」）でも後ろの区間（「◯月バイウィーク以降〜」）でもこの月で呼ぶ
+ */
+export function breakStartMonth(gap: BiweekGap): number {
+  const [y, m, d] = gap.before.split("-").map(Number) as [number, number, number];
+  return new Date(Date.UTC(y, m - 1, d + 1)).getUTCMonth() + 1;
 }
 
 /**
@@ -391,10 +395,10 @@ export function buildBiweekPeriods(
 
   // 空白に天皇杯・オールスター・EASL（台帳を含む）が入っている区切りは、本来のバイウィーク（代表活動の期間）でないので呼び名で分ける（設計書523章）
   const kinds = gaps.map((g) => breakKindInGap(g.before, g.after, breakEvents, breakLedger));
-  const afterName = (k: number) => (kinds[k] ? LEAGUE_BREAK_LABELS[kinds[k]!] : `${monthOf(gaps[k]!.after)}月バイウィーク`);
-  const beforeName = (k: number) => (kinds[k] ? LEAGUE_BREAK_LABELS[kinds[k]!] : `${monthOf(gaps[k]!.before)}月バイウィーク`);
+  // 呼び名は休みごとに1つ（本来のバイウィークは休みが始まった月。前の区間でも後ろの区間でも同じ名前。設計書535章）
+  const breakName = (k: number) => (kinds[k] ? LEAGUE_BREAK_LABELS[kinds[k]!] : `${breakStartMonth(gaps[k]!)}月バイウィーク`);
   const labelOf = (from: number | null, to: number | null) =>
-    from === null ? `開幕〜${beforeName(to!)}前` : to === null ? `${afterName(from)}以降〜` : `${afterName(from)}以降〜${beforeName(to)}前`;
+    from === null ? `開幕〜${breakName(to!)}前` : to === null ? `${breakName(from)}以降〜` : `${breakName(from)}以降〜${breakName(to)}前`;
 
   const periods: BiweekPeriod[] = [];
   for (let i = 0; i <= gaps.length; i++) {
