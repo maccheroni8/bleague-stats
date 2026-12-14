@@ -51,8 +51,8 @@ for (const season of seasons) {
     check(`${label} 番号が重ならない`, new Set(nos).size === nos.length, nos.join(","));
     plain.forEach((p, i) => check(`${label} 重ならない区間の番号`, p.no === i, `${p.label} ${p.no}`));
     check(`${label} またぐ区間の番号`, spans.every((p) => (p.no ?? -1) >= plain.length), spans.map((p) => `${p.label}:${p.no}`).join(","));
-    const keys = biweekSituationGroup(periods).rows.map((r) => r.key);
-    check(`${label} シチュエーションのキー`, keys.every((k, i) => k === `p${nos[i]}`), keys.join(","));
+    const keys: string[] = biweekSituationGroup<{ date: string }>(periods).rows.map((r: { key: string }) => r.key);
+    check(`${label} シチュエーションのキー`, keys.every((k: string, i: number) => k === `p${nos[i]}`), keys.join(","));
   }
 }
 console.log(`validate:biweek-order ${ok}件OK、失敗${failures}件（またぐ区間のある季・リーグ ${spanSeasons}）`);
