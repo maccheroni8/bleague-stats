@@ -275,6 +275,7 @@ B.LEAGUE（B.PREMIER優先）の個人用スタッツサイト。設計と各機
 - 206章: 集計結果（導出データ）はコミットせず、デプロイのときに元データから作る（データの仕分け、`npm run build:data`、キャッシュ）
 - 155章: ペイント内外（Mid-range）は公式の区分（インサイドペイント／アウトサイドペイント）で数える
 - 529章: **サイト上部の検索（選手・チーム）**。一覧 `data/search-index.json.gz` は公開用のビルドと確認用サーバーで `vite.config.ts` が作る（`scripts/lib/searchIndexBuild.ts`。抜き出すだけ・`data/` にコミットしない）。検証は `npm run validate:site-search`。**キー不変**
+- 530章: **サイト上部は全ページ同じ形**（`src/components/AppHeader.tsx` と `index.css` の「サイト上部」だけで決める。`data-design` などのページの条件で上部を変えない。上部に足すボタン・選択は `header-control`）。虫めがねは明暗の切り替えの左隣。検証は `npm run validate:header`。**キー不変**
 
 ## 作業の心得
 

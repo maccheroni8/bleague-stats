@@ -42,7 +42,7 @@ export function SiteSearch() {
 
   return (
     <>
-      <button ref={buttonRef} type="button" className="site-search-button" onClick={show} aria-label="選手・チームを検索" title="選手・チームを検索">
+      <button ref={buttonRef} type="button" className="header-control header-button site-search-button" onClick={show} aria-label="選手・チームを検索" title="選手・チームを検索">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
           <circle cx="10.5" cy="10.5" r="6.5" />
           <line x1="15.5" y1="15.5" x2="21" y2="21" />

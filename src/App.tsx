@@ -2,15 +2,13 @@ import { Suspense, useEffect } from "react";
 import { RookieProvider } from "./components/RookieProvider";
 import { HashRouter, Navigate, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { canonicalPlayerId } from "./lib/playerIdAlias";
-import { SeasonLink, SeasonNavLink } from "./components/SeasonLink";
-import { ThemeToggle } from "./components/ThemeToggle";
-import { SiteSearch } from "./components/SiteSearch";
+import { AppHeader } from "./components/AppHeader";
 import { ExportDebugPanel } from "./components/ExportDebugPanel";
 import { PageErrorBoundary } from "./components/PageErrorBoundary";
 import { currentSeason } from "./lib/season";
 import { fetchSeasons } from "./lib/data";
 import { useJsonData } from "./lib/useJsonData";
-import { LEAGUE_VIEWS, LEAGUE_VIEW_LABELS, isLeagueSeason, latestLeagueSeason, leagueFromParams, leagueSwitchUrl, leagueViewOf, viewSeasonEntries, writeLeagueParam, type LeagueView } from "./lib/league";
+import { isLeagueSeason, latestLeagueSeason, leagueFromParams, leagueSwitchUrl, leagueViewOf, viewSeasonEntries, writeLeagueParam, type LeagueView } from "./lib/league";
 import { setPostseasonViewLeague } from "./lib/postseasonLabels";
 import { LeagueGate } from "./components/LeagueGate";
 import { lazyPage } from "./lib/lazyPage";
@@ -111,6 +109,16 @@ function AppShell() {
   // リーグを切り替えたときの行き先（season とリーグだけを残す・チーム詳細と試合詳細は一覧・日程へ。league.ts）
   const changeLeague = (next: LeagueView) => navigate(leagueSwitchUrl(location.pathname, season, seasons, next));
 
+  // 個人一覧・チーム一覧・ランキングでは、シーズンを変えてもフィルタのクエリはそのまま残す（DESIGN.md 163章）。
+  // ほかのページ（比較等）は従来どおり season だけにする
+  const changeSeason = (nextSeason: string) =>
+    setSearchParams((prev) => {
+      const next = URL_FILTER_PAGES.includes(location.pathname) ? new URLSearchParams(prev) : new URLSearchParams();
+      next.set("season", nextSeason);
+      writeLeagueParam(next, league);
+      return next;
+    });
+
   // ?season=が無い場合は、seasons.jsonの読み込みが終わるまでデフォルトシーズンが確定しない。
   // 確定前に描画すると誤ったシーズンで一瞬フェッチしてしまうため、読み込み中は待つ
   if (!explicitSeason && seasonsLoading) {
@@ -119,73 +127,13 @@ function AppShell() {
 
   return (
     <div className="app-shell">
-      <header className="app-header">
-        <SeasonLink to="/" className="app-title">
-          B.LEAGUE Stats
-        </SeasonLink>
-        <select
-          className="season-select league-select"
-          aria-label="リーグ"
-          value={leagueView}
-          onChange={(e) => changeLeague(e.target.value as LeagueView)}
-        >
-          {LEAGUE_VIEWS.map((l) => (
-            <option key={l} value={l}>
-              {LEAGUE_VIEW_LABELS[l]}
-            </option>
-          ))}
-        </select>
-        <select
-          className="season-select"
-          aria-label="シーズン"
-          value={season}
-          onChange={(e) =>
-            // 個人一覧・チーム一覧・ランキングでは、シーズンを変えてもフィルタのクエリはそのまま残す（DESIGN.md 163章）。
-            // ほかのページ（比較等）は従来どおり season だけにする
-            setSearchParams((prev) => {
-              const next = URL_FILTER_PAGES.includes(location.pathname) ? new URLSearchParams(prev) : new URLSearchParams();
-              next.set("season", e.target.value);
-              writeLeagueParam(next, league);
-              return next;
-            })
-          }
-        >
-          {[...headerSeasonEntries].reverse().map((s) => (
-            <option key={s.season} value={s.season}>
-              {s.season}シーズン
-            </option>
-          ))}
-        </select>
-        <SiteSearch />
-        <ThemeToggle />
-        <nav className="app-nav">
-          <SeasonNavLink to="/" end className={({ isActive }) => (isActive ? "active" : "")}>
-            ホーム
-          </SeasonNavLink>
-          <SeasonNavLink to="/teams" className={({ isActive }) => (isActive ? "active" : "")}>
-            チーム
-          </SeasonNavLink>
-          <SeasonNavLink to="/players" className={({ isActive }) => (isActive ? "active" : "")}>
-            個人
-          </SeasonNavLink>
-          <SeasonNavLink to="/schedule" className={({ isActive }) => (isActive ? "active" : "")}>
-            日程
-          </SeasonNavLink>
-          <SeasonNavLink to="/rankings" className={({ isActive }) => (isActive ? "active" : "")}>
-            ランキング
-          </SeasonNavLink>
-          <SeasonNavLink to="/compare" className={({ isActive }) => (isActive ? "active" : "")}>
-            比較
-          </SeasonNavLink>
-          <SeasonNavLink to="/standings" className={({ isActive }) => (isActive ? "active" : "")}>
-            順位表
-          </SeasonNavLink>
-          <SeasonNavLink to="/figures" className={({ isActive }) => (isActive ? "active" : "")}>図解</SeasonNavLink>
-          <SeasonNavLink to="/glossary" className={({ isActive }) => (isActive ? "active" : "")}>
-            用語集
-          </SeasonNavLink>
-        </nav>
-      </header>
+      <AppHeader
+        leagueView={leagueView}
+        onLeagueChange={changeLeague}
+        season={season}
+        seasonEntries={headerSeasonEntries}
+        onSeasonChange={changeSeason}
+      />
       <main className="app-main">
         <PageErrorBoundary resetKey={location.pathname + location.search}>
           {/* リーグを切り替えたらページを作り直す（前のリーグの状態・読み込みを持ち越さない） */}
