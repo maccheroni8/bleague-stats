@@ -2,24 +2,22 @@
 // 結果は区分（チーム → 選手）ごとに出す。区分を足すときは ResultSection を1つ足す。
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { flushSync } from "react-dom";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import { teamShortName } from "../../shared/teamNames";
 import { fetchSearchIndex } from "../lib/data";
 import { searchLeagueOf, type SearchIndexFile, type SearchLeague, type SearchPlayer } from "../lib/searchIndex";
 import { searchPlayers, searchTeams, type TeamHit } from "../lib/siteSearch";
 import { useTeamLabel } from "../lib/teamLabel";
 import { PlayerPhoto } from "./PlayerPhoto";
+import { SeasonLink } from "./SeasonLink";
 import { TeamLogo } from "./TeamLogo";
 
 /** 選手の結果を最初に出す数と、「もっと見る」で足す数 */
 const PLAYER_PAGE = 10;
 const PLAYER_MORE = 30;
 
-const linkTo = (path: string, season: string, league: SearchLeague): string =>
-  `${path}?season=${season}${searchLeagueOf(league) === "one" ? "&league=one" : ""}`;
-
-const playerSearchPath = (p: SearchPlayer): string => linkTo(`/players/${p.id}`, p.page, p.league);
-const teamSearchPath = (h: TeamHit): string => linkTo(`/teams/${h.team.id}`, h.season, h.league);
+/** 季とリーグを必ず書いた行き先（今見ているリーグを引き継がない。B.PREMIER の league=premier は SeasonLink が外す） */
+const resultUrl = (path: string, season: string, resultLeague: SearchLeague): string => `${path}?season=${season}&league=${searchLeagueOf(resultLeague)}`;
 
 export function SiteSearch() {
   const [open, setOpen] = useState(false);
@@ -68,7 +66,6 @@ function SearchPanel({
   onPicked: () => void;
   inputRef: RefObject<HTMLInputElement>;
 }) {
-  const navigate = useNavigate();
   const teamLabel = useTeamLabel();
   const [index, setIndex] = useState<SearchIndexFile | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -90,11 +87,7 @@ function SearchPanel({
   const teams = useMemo(() => (index ? searchTeams(index, text) : []), [index, text]);
   const players = useMemo(() => (index ? searchPlayers(index, text) : []), [index, text]);
 
-  const go = (path: string) => {
-    onPicked();
-    navigate(path);
-  };
-  const first = teams[0] ? teamSearchPath(teams[0]) : players[0] ? playerSearchPath(players[0]) : null;
+  const resultsRef = useRef<HTMLDivElement>(null);
 
   return (
     <div
@@ -106,8 +99,9 @@ function SearchPanel({
         <form
           className="site-search-form"
           onSubmit={(e) => {
+            // Enter は、いちばん上の結果を開く
             e.preventDefault();
-            if (first) go(first);
+            resultsRef.current?.querySelector<HTMLAnchorElement>(".site-search-row")?.click();
           }}
         >
           <input
@@ -128,7 +122,7 @@ function SearchPanel({
             閉じる
           </button>
         </form>
-        <div className="site-search-results">
+        <div className="site-search-results" ref={resultsRef}>
           {error ? (
             <p className="site-search-note">
               検索の一覧を読み込めませんでした（{error}）
@@ -147,7 +141,7 @@ function SearchPanel({
               {teams.length > 0 && (
                 <ResultSection title="チーム" count={teams.length}>
                   {teams.map((h) => (
-                    <ResultRow key={h.team.id} path={teamSearchPath(h)} onPick={go}>
+                    <ResultRow key={h.team.id} to={resultUrl(`/teams/${h.team.id}`, h.season, h.league)} onPick={onPicked}>
                       <span className="site-search-image">
                         <TeamLogo teamId={h.team.id} season={h.season} size={32} placeholder />
                       </span>
@@ -171,7 +165,7 @@ function SearchPanel({
               {players.length > 0 && (
                 <ResultSection title="選手" count={players.length}>
                   {players.slice(0, limit).map((p) => (
-                    <ResultRow key={p.id} path={playerSearchPath(p)} onPick={go}>
+                    <ResultRow key={p.id} to={resultUrl(`/players/${p.id}`, p.page, p.league)} onPick={onPicked}>
                       <span className="site-search-image">
                         <PlayerPhoto playerId={p.id} season={p.to} teamId={p.teamId} size={40} placeholder />
                       </span>
@@ -210,21 +204,12 @@ function ResultSection({ title, count, children }: { title: string; count: numbe
   );
 }
 
-function ResultRow({ path, onPick, children }: { path: string; onPick: (path: string) => void; children: ReactNode }) {
+function ResultRow({ to, onPick, children }: { to: string; onPick: () => void; children: ReactNode }) {
   return (
     <li>
-      {/* 新しいタブでも開けるよう、行はリンクにする（HashRouter なので href は #/ から） */}
-      <a
-        className="site-search-row"
-        href={`#${path}`}
-        onClick={(e) => {
-          if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-          e.preventDefault();
-          onPick(path);
-        }}
-      >
+      <SeasonLink className="site-search-row" to={to} onClick={onPick}>
         {children}
-      </a>
+      </SeasonLink>
     </li>
   );
 }
