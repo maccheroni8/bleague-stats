@@ -50,6 +50,7 @@ import { usePlayerHighlight } from './usePlayerHighlight';
 import type { FigureProps } from './catalog';
 import './RatingsScatterFigure.css';
 import './TopScorersFigure.css';
+import { figureScopeLabels, isFigureRangeOption, useFigureBiweek } from "./figureBiweek";
 
 const DEFAULT: SituationalFilter = { range: { kind: 'all' } };
 const DEFAULT_RATIO = 85;
@@ -79,6 +80,7 @@ const avgText = (v: number, kind: ReturnType<typeof inferFreeAxis>) => kind.unit
 
 export default function PlayerFreeScatterFigure({ season, category }: FigureProps) {
   const [filter, setFilter] = useUrlState(rangeCodec, DEFAULT);
+  const bw = useFigureBiweek(season, category, filter);
   const [gameType, setGameType] = useUrlState(gameCodec, 'regular');
   const [classification, setClassification] = useUrlState(CLASSIFICATION_PARAM, 'all');
   const [yId, setYId] = useUrlState(yCodec, DEFAULT_PLAYER_FREE_Y);
@@ -141,8 +143,8 @@ export default function PlayerFreeScatterFigure({ season, category }: FigureProp
   // 反転している軸の名前には「（反転）」を付ける（軸の見出し・タイトル・保存画像）。一覧の見出しは項目の名前のまま
   const yName = invertedName(yBase, invY), xName = invertedName(xBase, invX);
   const rangeReason = seasonTotals ? 'Shooting・PER はシーズン通算の値のため、期間・試合種別・会場の絞り込みは効きません。' : undefined;
-  const rangeAxes = situationalAxes(filter, v => setFilter({ range: v.range })).filter(a => a.id === 's.range' || (filter.range.kind === 'dateRange' && (a.id === 's.dateStart' || a.id === 's.dateEnd')))
-    .map(a => a.kind === 'select' ? { ...a, options: a.options.filter(o => ['all', 'recent:5', 'recent:10', 'custom'].includes(o.value)), disabledReason: rangeReason } : { ...a, tier: 'primary' as const, disabledReason: rangeReason });
+  const rangeAxes = situationalAxes(filter, v => setFilter({ range: v.range }), { biweekPeriods: bw.periods }).filter(a => a.id === 's.range' || (filter.range.kind === 'dateRange' && (a.id === 's.dateStart' || a.id === 's.dateEnd')))
+    .map(a => a.kind === 'select' ? { ...a, options: a.options.filter(isFigureRangeOption), disabledReason: rangeReason } : { ...a, tier: 'primary' as const, disabledReason: rangeReason });
   // 項目を選んだら、小さいほど良い項目なら反転のチェックを自動で入れる（そうでなければ外す。あとから手で変えられる）
   const pickItem = (id: string, setId: (v: string) => void, setInv: (v: boolean) => void, setRange: (v: typeof NO_AXIS_RANGE) => void) => { const item = playerFreeItems(season).find(i => i.id === id); setId(id); setInv(!!item && defaultInvert(item.key)); setRange(NO_AXIS_RANGE); };
   const itemAxis = (id: string, label: string, value: string, defaultValue: string, onChange: (v: string) => void): FilterAxis => ({
@@ -163,8 +165,9 @@ export default function PlayerFreeScatterFigure({ season, category }: FigureProp
     pf.clubAxis, pf.positionAxis, highlightAxis(hl.axis, ph, { value: photoSize, onChange: setPhotoSize }),
     overlapOrderAxis({ slots: overlap, onChange: setOverlap, options: playerFreeItems(season).map(i => { const reason = blocked(i.id); return { value: i.id, label: i.label, group: i.categoryLabel, disabled: !!reason, reason }; }) }),
     withSubsetRatioReason(ratioEligibilityAxis({ id: 'pfreeRatio', value: minRatio, max: maxRatio, defaultValue: DEFAULT_RATIO, onChange: (a, b) => { setMinRatio(a); setMaxRatio(b); }, achievable: ach.axis }), period)], ['pfreeY', 'pfreeYInvert', 'pfreeYRange'], ['pfreeX', 'pfreeXInvert', 'pfreeXRange']);
-  const [periodLabel] = situationalFilterLabels(seasonTotals ? { range: { kind: 'all' } } : filter);
-  const conditions = [`${season} ${periodLabel}`, seasonGameTypeLabels(season)[seasonTotals ? 'regular' : gameType], ...(seasonTotals ? [] : [...figurePeriodLabels(period), ...venueConditionLabel(venue)]), mode === 'total' ? '合計' : '1試合平均',
+  const [periodLabel] = situationalFilterLabels(seasonTotals ? { range: { kind: 'all' } } : filter, { biweekPeriods: bw.periods });
+  const bwScope = seasonTotals ? { ...bw, scopeExtra: undefined } : bw;
+  const conditions = [...figureScopeLabels(season, periodLabel, bwScope), seasonGameTypeLabels(season)[seasonTotals ? 'regular' : gameType], ...(seasonTotals ? [] : [...figurePeriodLabels(period), ...venueConditionLabel(venue)]), mode === 'total' ? '合計' : '1試合平均',
     ...pf.labels, ...figurePlayerEligibilityLabels(period, eligibilityLabels({ gamesRatio: minRatio / 100, gamesRatioMax: maxRatio / 100, achievable: ach.achievable }))].filter(Boolean);
   const classTitle = figureClassTitle(classification);
   const baseDate = { kind: 'season' as const, season, gameType: seasonTotals ? 'regular' as const : gameType };
@@ -183,7 +186,7 @@ export default function PlayerFreeScatterFigure({ season, category }: FigureProp
       <p className="figure-count">{inView.length}人を表示{hiddenCount ? `（範囲外${hiddenCount}人）` : ''}</p>
       <FigureExportButton targetRef={target} filename={`選手_${yBase}_${xBase}_${[classTitle, ...conditions].filter(Boolean).join('_')}`} baseDate={baseDate} />
       <ExportTarget ref={target} className={`ratings-export scorers-export scorers-size-${photoSize} axis-scatter-export`} baseDate={baseDate}>
-        <ConditionTitle title={`${yBase} × ${xBase}`} classLabel={classTitle} exportScope={`${season}シーズン`} conditions={conditions} />
+        <ConditionTitle title={`${yBase} × ${xBase}`} classLabel={classTitle} exportScopeExtra={bwScope.scopeExtra} exportScope={`${season}シーズン`} conditions={conditions} />
         <AxisScatter points={plotted} overlapOrdered={overlapRules.length > 0} xDomain={xDomain} yDomain={yDomain} xLabel={xName} yLabel={yName}
           xTick={v => freeTickText(v, xKind, xDomain)} yTick={v => freeTickText(v, yKind, yDomain)}
           xReversed={invX} yReversed={invY} avgX={avgX} avgY={avgY} avgXText={avgX === null ? '' : avgText(avgX, xKind)} avgYText={avgY === null ? '' : avgText(avgY, yKind)}

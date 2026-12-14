@@ -25,6 +25,7 @@ import { ShootLegend, ShootTableView, type ShootSort, type ShootViewColumn } fro
 import type { FigureProps } from "./catalog";
 import { FIGURE_PERIOD_PARAM, figurePeriodAxis, figurePeriodIsSubset, figurePeriodLabels, FIGURE_TEAM_SUBSET_NOTE, useFigureTeamPeriod } from "../lib/figurePeriod";
 import "./RatingsScatterFigure.css";
+import { figureScopeLabels, isFigureRangeOption, useFigureBiweek } from "./figureBiweek";
 
 const DEFAULT: SituationalFilter = { range: { kind: "all" } };
 const rangeCodec: UrlCodec<SituationalFilter> = {
@@ -53,6 +54,7 @@ const sortCodec: UrlCodec<ShootSort | null> = {
 
 export default function TeamShootTableFigure({ season, category }: FigureProps) {
   const [filter, setFilter] = useUrlState(rangeCodec, DEFAULT);
+  const bw = useFigureBiweek(season, category, filter);
   const [gameType, setGameType] = useUrlState(gameCodec, "regular");
   const [division, setDivision] = useUrlState(divisionCodec, NO_DIVISIONS);
   const [view, setView] = useUrlState(viewCodec, "own");
@@ -93,15 +95,17 @@ export default function TeamShootTableFigure({ season, category }: FigureProps) 
     text: r => cells.get(r.teamId)![def.key]!.text,
     level: r => { const v = cells.get(r.teamId)![def.key]!.value; return def.color && v !== null ? percentileLevel(v, reference[def.key]!, higher) : null; },
   }));
-  const rangeAxes = situationalAxes(filter, v => setFilter({ range: v.range })).filter(a => a.id === "s.range" || (filter.range.kind === "dateRange" && (a.id === "s.dateStart" || a.id === "s.dateEnd")))
-    .map(a => a.kind === "select" ? { ...a, options: a.options.filter(o => ["all", "recent:5", "recent:10", "custom"].includes(o.value)) } : { ...a, tier: "primary" as const });
+  const rangeAxes = situationalAxes(filter, v => setFilter({ range: v.range }), { biweekPeriods: bw.periods }).filter(a => a.id === "s.range" || (filter.range.kind === "dateRange" && (a.id === "s.dateStart" || a.id === "s.dateEnd")))
+    .map(a => a.kind === "select" ? { ...a, options: a.options.filter(isFigureRangeOption) } : { ...a, tier: "primary" as const });
   const viewAxis: FilterAxis = { kind: "select", id: "shootView", label: "視点", tier: "primary", value: view, defaultValue: "own", options: TEAM_SHOOT_VIEWS.map(v => ({ value: v, label: TEAM_SHOOT_VIEW_LABELS[v] })), onChange: v => setView(v as TeamShootView) };
   const axes: FilterAxis[] = [...rangeAxes, gameTypeAxis(gameType, setGameType, season), figurePeriodAxis(period, setPeriod), viewAxis,
     divisionMultiAxis<"unknown">({ id: "shootTeamDivision", divisions: present.filter((d): d is Division => d !== "unknown"), extra: present.includes("unknown") ? [{ value: "unknown", label: "地区不明" }] : [], selected: activeDivision, onChange: setDivision }),
     highlightAxis(hl.axis)];
-  const [periodLabel] = situationalFilterLabels(filter);
+  const [periodLabel] = situationalFilterLabels(filter, { biweekPeriods: bw.periods });
+  const scopeLabels = figureScopeLabels(season, periodLabel, bw);
+  const withScopeLabels = (labels: string[]) => [labels[0]!, ...scopeLabels.slice(1), ...labels.slice(1)];
   const sortText = shootSortLabel(columns.find(c => c.key === sortKey.key)?.label ?? "", sortKey.descending);
-  const conditions = visibleConditionLabels(teamShootConditions({ scope: `${season} ${periodLabel}`, gameType: seasonGameTypeLabels(season)[gameType], period: figurePeriodLabels(period), view, division: activeDivision.length === 0 ? [] : [activeDivision.map(divisionLabel).join("・")], highlights: hl.labels, sort: sortText }));
+  const conditions = visibleConditionLabels(withScopeLabels(teamShootConditions({ scope: scopeLabels[0]!, gameType: seasonGameTypeLabels(season)[gameType], period: figurePeriodLabels(period), view, division: activeDivision.length === 0 ? [] : [activeDivision.map(divisionLabel).join("・")], highlights: hl.labels, sort: sortText })));
   const baseDate = { kind: "season" as const, season, gameType };
   const toggleSort = (key: string) => setSort({ key, descending: sortKey.key === key ? !sortKey.descending : true });
   return <section aria-label="シュート成功率（チーム）">
@@ -109,7 +113,7 @@ export default function TeamShootTableFigure({ season, category }: FigureProps) 
     {request.loading || pp.loading ? <p role="status">読み込み中…</p> : pp.failed ? <p role="alert">Q別の記録を読み込めませんでした。ページを読み直してください。</p> : request.error || request.data?.missing ? <p role="alert">チームの試合データを読み込めませんでした。ページを読み直してください。</p> : !model || !sorted.length ? <p className="empty-message">この条件で表示できるチームがありません。</p> : <>
       <FigureExportButton targetRef={target} filename={`チーム_${shootTitle(view)}_${conditions.join("_")}`} baseDate={baseDate} />
       <ExportTarget ref={target} className="ratings-export shoot-export" baseDate={baseDate}>
-        <ConditionTitle title={shootTitle(view)} exportScope={`${season}シーズン`} conditions={conditions} />
+        <ConditionTitle title={shootTitle(view)} exportScopeExtra={bw.scopeExtra} exportScope={`${season}シーズン`} conditions={conditions} />
         <ShootTableView rows={sorted} rowKey={r => r.teamId} columns={columns} sort={sortKey} onSort={toggleSort} ranks={ranks} nameHeader="TEAM" ariaLabel="シュート成功率（チーム）" highlight={r => hl.has([r.teamId])}
           renderName={r => <span className="shoot-team-line"><TeamLogo teamId={r.teamId} size={24} /><ResponsiveTeamName teamId={r.teamId} name={r.teamName} lineFirst /></span>} />
         <ShootLegend reversed={!higher} />

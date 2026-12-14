@@ -276,6 +276,7 @@ B.LEAGUE（B.PREMIER優先）の個人用スタッツサイト。設計と各機
 - 155章: ペイント内外（Mid-range）は公式の区分（インサイドペイント／アウトサイドペイント）で数える
 - 529章: **サイト上部の検索（選手・チーム）**。一覧 `data/search-index.json.gz` は公開用のビルドと確認用サーバーで `vite.config.ts` が作る（`scripts/lib/searchIndexBuild.ts`。抜き出すだけ・`data/` にコミットしない）。検証は `npm run validate:site-search`。**キー不変**
 - 530章: **サイト上部は全ページ同じ形**（`src/components/AppHeader.tsx` と `index.css` の「サイト上部」だけで決める。`data-design` などのページの条件で上部を変えない。上部に足すボタン・選択は `header-control`）。虫めがねは明暗の切り替えの左隣。検証は `npm run validate:header`。**キー不変**
+- 531章: **図解の対象期間に「バイウィーク」の区間**（対象期間の選択欄がある図すべて。ランキングと同じ区切り・呼び名・値〔期間指定の日付〕。部品は `src/figures/figureBiweek.ts`。保存画像は季の行の下に区間名〔525章の形〕）。年齢分布・最強ラインナップ・地区間の対戦数は対象期間が無く足していない。**画面だけの変更でキー不変**
 
 ## 作業の心得
 

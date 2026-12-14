@@ -45,6 +45,7 @@ import { playerCountLines } from '../lib/figurePlayerCounts';
 import './RatingsScatterFigure.css';
 import './ScoringScatterFigure.css';
 import './TopScorersFigure.css';
+import { figureScopeLabels, isFigureRangeOption, useFigureBiweek } from "./figureBiweek";
 const DEFAULT:SituationalFilter={range:{kind:'all'}};
 const rangeCodec:UrlCodec<SituationalFilter>={keys:['rng'],read:p=>{const range=situationalParam.read(p)?.range;return range&&(range.kind!=='recent'||range.n===5||range.n===10)?{range}:undefined;},write:(p,v)=>situationalParam.write(p,{range:v.range})};
 const gameCodec=enumParam<SeasonGameTypeFilter>('gt',['regular','playoff','both'],'regular');
@@ -56,6 +57,7 @@ const ratioMaxCodec = ratioMaxParam('sgpx');
 const valueText=(v:number|null,axis:ScorerAxis)=>v===null?'—':axis==='win'?formatWinPct(v/100):axis==='min'?formatMinutesColon(v):axis==='share'||axis==='efg'?formatPct100(v):formatDecimal(v);
 export default function TopScorersFigure({season,category}:FigureProps){
  const [filter,setFilter]=useUrlState(rangeCodec,DEFAULT),[gameType,setGameType]=useUrlState(gameCodec,'regular');
+ const bw = useFigureBiweek(season, category, filter);
  const [classification,setClassification]=useUrlState(clsCodec,'all'),[xParam,setX]=useUrlState(xCodec,'win');
  const [minRatio,setMinRatio]=useUrlState(ratioCodec,DEFAULT_RATIO);
  const [maxRatio, setMaxRatio] = useUrlState(ratioMaxCodec, 100);
@@ -85,14 +87,14 @@ export default function TopScorersFigure({season,category}:FigureProps){
  const countLines=playerCountLines(plotted.map(p=>p.playerId),request.data?.players??[],request.data?.registrations,classification);
  const xDomain=scorerDomain(points.map(p=>p.values[axis]),axis),yDomain=scorerDomain(points.map(p=>p.pts),'pts');
  const x=(v:number)=>(v-xDomain.min)/(xDomain.max-xDomain.min)*100,y=(v:number)=>(yDomain.max-v)/(yDomain.max-yDomain.min)*100;
- const rangeAxes=situationalAxes(filter,v=>setFilter({range:v.range})).filter(a=>a.id==='s.range'||(filter.range.kind==='dateRange'&&(a.id==='s.dateStart'||a.id==='s.dateEnd'))).map(a=>a.kind==='select'?{...a,options:a.options.filter(o=>['all','recent:5','recent:10','custom'].includes(o.value))}:{...a,tier:'primary' as const});
+ const rangeAxes=situationalAxes(filter, v => setFilter({ range: v.range }), { biweekPeriods: bw.periods }).filter(a=>a.id==='s.range'||(filter.range.kind==='dateRange'&&(a.id==='s.dateStart'||a.id==='s.dateEnd'))).map(a=>a.kind==='select'?{...a,options:a.options.filter(isFigureRangeOption)}:{...a,tier:'primary' as const});
  const axes:FilterAxis[]=[...rangeAxes,gameTypeAxis(gameType,setGameType,season),
  {kind:'select',id:'scorerX',label:'横軸',tier:'primary',value:axis,defaultValue:'win',options:axesAvailable.map(a=>({value:a,label:SCORER_LABELS[a]})),onChange:v=>setX(v as ScorerAxis)},
  classificationAxis(classification,setClassification,{season}),
  pf.clubAxis, pf.positionAxis,
  highlightAxis(hl.axis, ph),
  ratioEligibilityAxis({id:'scorerRatio',value:minRatio,max:maxRatio,defaultValue:DEFAULT_RATIO,onChange: (a, b) => { setMinRatio(a); setMaxRatio(b); }, achievable:ach.axis})];
- const conditions=[season,seasonGameTypeLabels(season)[gameType],...situationalFilterLabels(filter),...pf.labels,...eligibilityLabels({gamesRatio:minRatio/100,gamesRatioMax:maxRatio/100,achievable:ach.achievable})];
+ const conditions=[season,seasonGameTypeLabels(season)[gameType],...situationalFilterLabels(filter, { biweekPeriods: bw.periods }),...pf.labels,...eligibilityLabels({gamesRatio:minRatio/100,gamesRatioMax:maxRatio/100,achievable:ach.achievable})];
  const classTitle=figureClassTitle(classification);
  const baseDate={kind:'season' as const,season,gameType};
  const select=(p:ScorerPoint)=>{setHover(p.id);};
@@ -109,7 +111,7 @@ export default function TopScorersFigure({season,category}:FigureProps){
   <p className="figure-count">{plotted.length}人を表示</p>
   <FigureExportButton targetRef={target} filename={`トップスコアラー_${SCORER_LABELS[axis]}_${[classTitle,...conditions].filter(Boolean).join('_')}`} baseDate={baseDate}/>
   <ExportTarget ref={target} className="ratings-export scorers-export" baseDate={baseDate}>
-   <ConditionTitle title={`各チームのトップスコアラー3人：${SCORER_LABELS[axis]} × 平均得点`} classLabel={classTitle} exportScope={`${season}シーズン`} conditions={conditions}/>
+   <ConditionTitle title={`各チームのトップスコアラー3人：${SCORER_LABELS[axis]} × 平均得点`} classLabel={classTitle} exportScopeExtra={bw.scopeExtra} exportScope={`${season}シーズン`} conditions={conditions}/>
    <div className="ratings-chart" onPointerDown={e=>{if(!(e.target as Element).closest('.ratings-point'))setHover(null);}}><div className="ratings-plot-wrap">
     <span className="ratings-y-label">↑ 平均得点（PTS）</span>
     <div className="ratings-plot">

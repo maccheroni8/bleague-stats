@@ -63,10 +63,11 @@ export function foulPointNotes(_season: string, rule: FoulPointRule): string[] {
   return [line1, line2];
 }
 
-export function TeamFoulPointsTable({ season, category, range, gameType, conditions }: {
+export function TeamFoulPointsTable({ season, category, range, gameType, conditions, scopeExtra }: {
   season: string; category: Category; range: SituationalRange; gameType: SeasonGameTypeFilter;
   /** 見出しの下の条件（レギュラーシーズンのもの） */
   conditions: string[];
+  scopeExtra?: string;
 }) {
   const rule = foulPointRuleFor(season);
   const request = useJsonData(() => fetchFoulPoints(season, category), [season, category]);
@@ -82,7 +83,7 @@ export function TeamFoulPointsTable({ season, category, range, gameType, conditi
   }
   if (request.loading) return <p role="status">読み込み中…</p>;
   if (request.error || !request.data) return <section className="fouls-block" aria-label={title}><p className="empty-message">このシーズンの反則ポイントの記録はありません。</p></section>;
-  return <FoulTable title={title} exportLabel="反則ポイント" filename="チーム_反則ポイント" season={season} conditions={conditions} gameType="regular"
+  return <FoulTable title={title} exportLabel="反則ポイント" filename="チーム_反則ポイント" season={season} conditions={conditions} scopeExtra={scopeExtra} gameType="regular"
     rows={rows} rowKey={r => r.teamId} rowName={r => r.teamName} columns={columns} mainKey="total" sortParam="fsp" nameHeader="TEAM" average
     emptyText="この条件で表示できるチームがありません。" className="fouls-points-table" exportNotes={foulPointNotes(season, rule)}
     exportExtra={<FineTable season={season} category={category} rule={rule} />}

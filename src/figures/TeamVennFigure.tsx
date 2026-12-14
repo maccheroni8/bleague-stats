@@ -39,6 +39,7 @@ import {
 } from '../lib/figureCondWinPct';
 import { useCondEnv } from '../lib/useCondEnv';
 import { CondPicker } from './CondPicker';
+import { figureScopeLabels, isFigureRangeOption, useFigureBiweek } from "./figureBiweek";
 
 const DEFAULT: SituationalFilter = { range: { kind: 'all' } };
 const rangeCodec: UrlCodec<SituationalFilter> = {
@@ -60,6 +61,7 @@ const SLOT_COLORS = ['venn-a', 'venn-b', 'venn-c'];
 
 export default function TeamVennFigure({ season, category }: FigureProps) {
   const [filter, setFilter] = useUrlState(rangeCodec, DEFAULT);
+  const bw = useFigureBiweek(season, category, filter);
   const [gameType, setGameType] = useUrlState(gameCodec, 'regular');
   const [venue, setVenue] = useUrlState(venueCodec, 'all');
   const [period, setPeriod] = useUrlState(FIGURE_PERIOD_PARAM, 'all');
@@ -128,16 +130,16 @@ export default function TeamVennFigure({ season, category }: FigureProps) {
     setSel(selection.map((s, i) => i === slot ? { ...s, ...next } : s));
     if (next.item !== undefined || next.perspective !== undefined) setThr(thrParam.map((t, i) => i === slot ? null : t));
   };
-  const rangeAxes = situationalAxes(filter, v => setFilter({ range: v.range })).filter(a => a.id === 's.range' || (filter.range.kind === 'dateRange' && (a.id === 's.dateStart' || a.id === 's.dateEnd')))
-    .map(a => a.kind === 'select' ? { ...a, options: a.options.filter(o => ['all', 'recent:5', 'recent:10', 'custom'].includes(o.value)) } : { ...a, tier: 'primary' as const });
+  const rangeAxes = situationalAxes(filter, v => setFilter({ range: v.range }), { biweekPeriods: bw.periods }).filter(a => a.id === 's.range' || (filter.range.kind === 'dateRange' && (a.id === 's.dateStart' || a.id === 's.dateEnd')))
+    .map(a => a.kind === 'select' ? { ...a, options: a.options.filter(isFigureRangeOption) } : { ...a, tier: 'primary' as const });
   // 「絞り方」と「上位◯」は、強調の右の空いている場所に並べる（上位◯は順位で絞るときだけ）
   const basisAxis: FilterAxis = { kind: 'select', id: 'venn.basis', label: '絞り方', tier: 'primary', value: basis, defaultValue: 'rank', chip: false, onChange: v => setBasis(v === 'value' ? 'value' : 'rank'),
     options: [{ value: 'rank', label: '順位で絞る' }, { value: 'value', label: '値で絞る' }] };
   const topAxis: FilterAxis = { kind: 'range', id: 'venn.top', label: '上位', tier: 'primary', value: String(top), defaultValue: String(DEFAULT_VENN_TOP), chip: false, onChange: v => setTop(Number(v)),
     min: 1, max: teamCount, step: 1, display: `${top}位` };
   const axes: FilterAxis[] = [...rangeAxes, gameTypeAxis(gameType, setGameType, season), figurePeriodAxis(period, setPeriod), venueAxis(venue, setVenue), highlightAxis(hl.axis), basisAxis, ...(basis === 'rank' ? [topAxis] : [])];
-  const [periodLabel] = situationalFilterLabels(filter);
-  const conditions = [`${season} ${periodLabel}`, seasonGameTypeLabels(season)[gameType], ...figurePeriodLabels(period), ...venueConditionLabel(venue), ...hl.labels];
+  const [periodLabel] = situationalFilterLabels(filter, { biweekPeriods: bw.periods });
+  const conditions = [...figureScopeLabels(season, periodLabel, bw), seasonGameTypeLabels(season)[gameType], ...figurePeriodLabels(period), ...venueConditionLabel(venue), ...hl.labels];
   const baseDate = { kind: 'season' as const, season, gameType };
   const counts = model ? model.members.map(m => m.length) : [0, 0, 0];
   const tipRow = hover ? byId.get(hover) : undefined;
@@ -186,7 +188,7 @@ export default function TeamVennFigure({ season, category }: FigureProps) {
     {request.loading || pp.loading || (usesWin && envLoading && !request.error) ? <p role="status">読み込み中…</p> : pp.failed ? <p role="alert">Q別の記録を読み込めませんでした。ページを読み直してください。</p> : periodOn && usesWin ? <p className="empty-message">勝率の円は試合全体の勝敗で数えるため、区間（Q別・前後半・延長・クラッチタイム）では選べません。別の項目を選ぶか、区間を「試合全体」に戻してください。</p> : request.error || request.data?.missing ? <p role="alert">チームの試合データを読み込めませんでした。ページを読み直してください。</p> : !model ? <p className="empty-message">この条件で表示できるチームがありません。</p> : <>
       <FigureExportButton targetRef={target} filename={`ベン図_${circleNames.join('_')}_${conditions.slice(0, 2).join('_')}`} baseDate={baseDate} />
       <ExportTarget ref={target} className="ratings-export venn-export" baseDate={baseDate}>
-        <ConditionTitle title={circleNames.join('・')} exportScope={`${season}シーズン`} conditions={conditions} />
+        <ConditionTitle title={circleNames.join('・')} exportScopeExtra={bw.scopeExtra} exportScope={`${season}シーズン`} conditions={conditions} />
         <div onPointerDown={e => { if (!(e.target as Element).closest('.venn-team')) setHover(null); }}>
           <VennChart {...chartProps} />
           <VennChart {...chartProps} exportOnly />

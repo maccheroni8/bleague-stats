@@ -30,6 +30,7 @@ import { highlightAxis } from './highlightAxis';
 import "./RatingsScatterFigure.css";
 import "./ScoringScatterFigure.css";
 import "./WinPctScatterFigure.css";
+import { figureScopeLabels, isFigureRangeOption, useFigureBiweek } from "./figureBiweek";
 
 const DEFAULT_RANGE: SituationalFilter = {range:{kind:"all"}};
 const rangeCodec: UrlCodec<SituationalFilter> = {
@@ -52,6 +53,7 @@ const rText=(r:number|null)=>r===null?"—":`${r>=0?"+":"-"}${Math.abs(r).toFixe
 
 export default function WinPctScatterFigure({season,category}:FigureProps) {
   const [filter,setFilter]=useUrlState(rangeCodec,DEFAULT_RANGE);
+  const bw = useFigureBiweek(season, category, filter);
   const [gameType,setGameType]=useUrlState(gameCodec,"regular");
   const [division,setDivision]=useUrlState(divisionCodec,NO_DIVISIONS);
   const [classParam,setClassParam]=useUrlState(classCodec,"intl");
@@ -96,8 +98,8 @@ export default function WinPctScatterFigure({season,category}:FigureProps) {
     observer.observe(el);return ()=>observer.disconnect();
   },[model,visible.length]);
   const labelStep=scoringLabelStep(plotWidth,domain,metric==="diff"?34:26);
-  const rangeAxes=situationalAxes(filter,next=>setFilter({range:next.range})).filter(axis=>axis.id === "s.range" || (filter.range.kind === "dateRange" && (axis.id === "s.dateStart" || axis.id === "s.dateEnd"))).map(axis=>{
-    if(axis.kind === "select") return {...axis,options:axis.options.filter(option=>["all","recent:5","recent:10","custom"].includes(option.value))};
+  const rangeAxes=situationalAxes(filter, next => setFilter({ range: next.range }), { biweekPeriods: bw.periods }).filter(axis=>axis.id === "s.range" || (filter.range.kind === "dateRange" && (axis.id === "s.dateStart" || axis.id === "s.dateEnd"))).map(axis=>{
+    if(axis.kind === "select") return {...axis,options:axis.options.filter(isFigureRangeOption)};
     return {...axis,tier:"primary" as const};
   });
   const axes:FilterAxis[]=[...rangeAxes,gameTypeAxis(gameType,setGameType,season),{
@@ -107,7 +109,7 @@ export default function WinPctScatterFigure({season,category}:FigureProps) {
     kind:"select",id:"winPctMetric",label:"横軸",tier:"primary",value:metric,defaultValue:"pts",
     options:(["pts","opp","diff"] as const).map(m=>({value:m,label:WIN_PCT_METRIC_LABELS[m]})),onChange:value=>setMetric(value as WinPctMetric),
   },divisionMultiAxis<"unknown">({id:"winPctDivision",divisions:present.filter((d):d is Division=>d!=="unknown"),extra:present.includes("unknown")?[{value:"unknown",label:"地区不明"}]:[],selected:activeDivision,onChange:setDivision}),highlightAxis(hl.axis)];
-  const conditions=[season,seasonGameTypeLabels(season)[gameType],...(filter.range.kind === "all"?[]:situationalFilterLabels(filter)),...(activeDivision.length === 0?[]:[activeDivision.map(divisionLabel).join("・")]),...hl.labels];
+  const conditions=[season,seasonGameTypeLabels(season)[gameType],...(filter.range.kind === "all"?[]:situationalFilterLabels(filter, { biweekPeriods: bw.periods })),...(activeDivision.length === 0?[]:[activeDivision.map(divisionLabel).join("・")]),...hl.labels];
   const xName=`${WIN_PCT_CLASS_LABELS[cls]}の${WIN_PCT_METRIC_LABELS[metric]}`;
   const color=WIN_PCT_METRIC_COLORS[metric];
   const columns:Column<WinPctPoint>[]=[
@@ -125,7 +127,7 @@ export default function WinPctScatterFigure({season,category}:FigureProps) {
     {request.loading?<p role="status">読み込み中…</p>:request.error || request.data?.missing.length?<p role="alert">チームの試合データを読み込めませんでした。ページを読み直してください。</p>:!average || !visible.length?<p className="empty-message">この条件で表示できるチームがありません。</p>:<>
       <FigureExportButton targetRef={target} filename={`勝率_${xName}_${conditions.join("_")}`} baseDate={baseDate}/>
       <ExportTarget ref={target} className="ratings-export scoring-export winpct-export" baseDate={baseDate}>
-        <ConditionTitle title={`勝率 × ${xName}`} exportScope={`${season}シーズン`} conditions={conditions} />
+        <ConditionTitle title={`勝率 × ${xName}`} exportScopeExtra={bw.scopeExtra} exportScope={`${season}シーズン`} conditions={conditions} />
         <div className="ratings-legend">{present.map(d=><span key={d}><i style={{borderColor:DIVISION_RATING_COLORS[d]}}/>{divisionLabel(d)}</span>)}<span><i className="winpct-trend-key" style={{"--trend":color} as CSSProperties}/>傾向線</span><span><i className="scoring-average-key"/>平均</span>{metric==="diff"&&<span><i className="winpct-zero-key"/>0</span>}</div>
         <div ref={plot} onPointerDown={event=>{if(!(event.target as Element).closest(".ratings-point"))setTooltipId(null);}}>
           <div className="ratings-chart">

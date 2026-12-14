@@ -23,7 +23,7 @@ const DQ_COLUMNS: Col[] = [{ key: "dq", label: "DQ", value: r => r.dq }];
 const teamName = (r: TeamFoulRow) => r.teamName;
 
 export default function TeamFoulsFigure({ season, category }: FigureProps) {
-  const { scope, conditions, regularConditions, filterBar, request } = useFoulsScope(season, category, "figures:team-fouls");
+  const { scope, scopeExtra, conditions, regularConditions, filterBar, request } = useFoulsScope(season, category, "figures:team-fouls");
   const rows = useMemo(() => request.data ? teamFoulRows(request.data, scope) : [], [request.data, scope.gameType, scope.range]);
   const split = foulSplitSeason(season);
   // 初めの並びは主な数（合計・UF・DQ）の多い順。表の列の並びは指定どおり（2026-27 からは フレグラント／ディスラプティブ／合計）
@@ -36,9 +36,9 @@ export default function TeamFoulsFigure({ season, category }: FigureProps) {
   return <section aria-label="ファウル（チーム）" className="fouls-figure">
     {filterBar}
     {status ?? (rows.length === 0 ? <p className="empty-message">この条件で表示できるチームがありません。</p> : tables.map(t =>
-      <FoulTable key={`${t.id}:${split}`} title={t.title} exportLabel={t.label} filename={t.file} season={season} conditions={conditions} gameType={scope.gameType}
+      <FoulTable key={`${t.id}:${split}`} title={t.title} exportLabel={t.label} filename={t.file} season={season} conditions={conditions} scopeExtra={scopeExtra} gameType={scope.gameType}
         rows={rows} rowKey={r => r.teamId} rowName={teamName} columns={t.columns} mainKey={t.mainKey} sortParam={t.sortParam} nameHeader="TEAM" average emptyText="この条件で表示できるチームがありません。" exportNotes={t.notes}
         renderName={r => <span className="fouls-team-line"><TeamLogo teamId={r.teamId} size={24} /><ResponsiveTeamName teamId={r.teamId} name={r.teamName} lineFirst /></span>} />))}
-    {!status && <TeamFoulPointsTable key={`points:${season}:${category}`} season={season} category={category} range={scope.range} gameType={scope.gameType} conditions={regularConditions} />}
+    {!status && <TeamFoulPointsTable key={`points:${season}:${category}`} season={season} category={category} range={scope.range} gameType={scope.gameType} conditions={regularConditions} scopeExtra={scopeExtra} />}
   </section>;
 }

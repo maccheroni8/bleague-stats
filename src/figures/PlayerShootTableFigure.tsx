@@ -34,6 +34,7 @@ import { usePlayerHighlight } from "./usePlayerHighlight";
 import { ShootLegend, ShootTableView, type ShootSort, type ShootViewColumn } from "./ShootTableView";
 import type { FigureProps } from "./catalog";
 import "./RatingsScatterFigure.css";
+import { figureScopeLabels, isFigureRangeOption, useFigureBiweek } from "./figureBiweek";
 
 const DEFAULT: SituationalFilter = { range: { kind: "all" } };
 const DEFAULT_RATIO = 85;
@@ -61,6 +62,7 @@ const sortCodec: UrlCodec<ShootSort> = {
 };
 export default function PlayerShootTableFigure({ season, category }: FigureProps) {
   const [filter, setFilter] = useUrlState(rangeCodec, DEFAULT);
+  const bw = useFigureBiweek(season, category, filter);
   const [gameType, setGameType] = useUrlState(gameCodec, "regular");
   const [period, setPeriod] = useUrlState(FIGURE_PERIOD_PARAM, "all");
   const pp = useFigurePlayerPeriod(season, category, period);
@@ -100,8 +102,8 @@ export default function PlayerShootTableFigure({ season, category }: FigureProps
     level: p => { const v = cells.get(p.id)![def.key]!.value; return def.color && v !== null ? percentileLevel(v, reference[def.key]!, def.higherIsBetter) : null; },
   }));
   const names = sorted.map(p => p.name);
-  const rangeAxes = situationalAxes(filter, v => setFilter({ range: v.range })).filter(a => a.id === "s.range" || (filter.range.kind === "dateRange" && (a.id === "s.dateStart" || a.id === "s.dateEnd")))
-    .map(a => a.kind === "select" ? { ...a, options: a.options.filter(o => ["all", "recent:5", "recent:10", "custom"].includes(o.value)) } : { ...a, tier: "primary" as const });
+  const rangeAxes = situationalAxes(filter, v => setFilter({ range: v.range }), { biweekPeriods: bw.periods }).filter(a => a.id === "s.range" || (filter.range.kind === "dateRange" && (a.id === "s.dateStart" || a.id === "s.dateEnd")))
+    .map(a => a.kind === "select" ? { ...a, options: a.options.filter(isFigureRangeOption) } : { ...a, tier: "primary" as const });
   const selectionSummary = shootSelectionLabel(selection);
   const selectionAxis: FilterAxis = {
     kind: "popover", id: "shootSelect", label: "対象の選手", tier: "primary", value: `${kind}:${kind === "min" ? minPts : topN}`, defaultValue: `min:${DEFAULT_SHOOT_MIN_PTS}`,
@@ -115,9 +117,11 @@ export default function PlayerShootTableFigure({ season, category }: FigureProps
   const axes: FilterAxis[] = [...rangeAxes, gameTypeAxis(gameType, setGameType, season), figurePeriodAxis(period, setPeriod), selectionAxis,
     classificationAxis(classification, setClassification, { season }), pf.clubAxis, pf.positionAxis, highlightAxis(hl.axis, ph),
     withSubsetRatioReason(ratioEligibilityAxis({ id: "shootRatio", value: minRatio, max: maxRatio, defaultValue: DEFAULT_RATIO, onChange: (a, b) => { setMinRatio(a); setMaxRatio(b); }, achievable: ach.axis }), period)];
-  const [periodLabel] = situationalFilterLabels(filter);
+  const [periodLabel] = situationalFilterLabels(filter, { biweekPeriods: bw.periods });
+  const scopeLabels = figureScopeLabels(season, periodLabel, bw);
+  const withScopeLabels = (labels: string[]) => [labels[0]!, ...scopeLabels.slice(1), ...labels.slice(1)];
   const sortText = shootSortLabel(shown.find(c => c.key === sortKey.key)?.label ?? "PTS", sortKey.descending);
-  const conditions = visibleConditionLabels(playerShootConditions({ scope: `${season} ${periodLabel}`, gameType: seasonGameTypeLabels(season)[gameType], period: figurePeriodLabels(period), selection, classification: classificationConditionLabels(classification), filters: pf.labels, eligibility: figurePlayerEligibilityLabels(period, eligibilityLabels({ gamesRatio: minRatio / 100, gamesRatioMax: maxRatio / 100, achievable: ach.achievable })), highlights: [], sort: sortText }));
+  const conditions = visibleConditionLabels(withScopeLabels(playerShootConditions({ scope: scopeLabels[0]!, gameType: seasonGameTypeLabels(season)[gameType], period: figurePeriodLabels(period), selection, classification: classificationConditionLabels(classification), filters: pf.labels, eligibility: figurePlayerEligibilityLabels(period, eligibilityLabels({ gamesRatio: minRatio / 100, gamesRatioMax: maxRatio / 100, achievable: ach.achievable })), highlights: [], sort: sortText })));
   const classTitle = classTitleLabel(classification);
   const baseDate = { kind: "season" as const, season, gameType };
   const toggleSort = (key: string) => setSort(prev => ({ key, descending: prev.key === key ? !prev.descending : true }));
@@ -129,7 +133,7 @@ export default function PlayerShootTableFigure({ season, category }: FigureProps
       <p className="figure-count">{sorted.length}人を表示</p>
       <FigureExportButton targetRef={target} filename={`シュート成功率_${[classTitle, ...conditions].filter(Boolean).join("_")}`} baseDate={baseDate} />
       <ExportTarget ref={target} className="ratings-export shoot-export" baseDate={baseDate}>
-        <ConditionTitle title={shootTitle(null)} classLabel={classTitle} exportScope={`${season}シーズン`} conditions={conditions} />
+        <ConditionTitle title={shootTitle(null)} classLabel={classTitle} exportScopeExtra={bw.scopeExtra} exportScope={`${season}シーズン`} conditions={conditions} />
         <PlayerNamePool names={names}>
           <ShootTableView rows={sorted} rowKey={p => p.id} columns={columns} sort={sortKey} onSort={toggleSort} ranks={ranks} nameHeader="PLAYER" highlight={p => ph.has(p.teamIds, p.playerId)} ariaLabel="シュート成功率（選手）"
             renderName={p => <div className="shoot-who">

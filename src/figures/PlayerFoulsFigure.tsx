@@ -29,7 +29,7 @@ const DQ_COLUMNS: Col[] = [{ key: "dq", label: "DQ", value: r => r.dq }];
 const playerName = (r: PlayerFoulRow) => r.name;
 
 export default function PlayerFoulsFigure({ season, category }: FigureProps) {
-  const { scope, conditions, filterBar, request } = useFoulsScope(season, category, "figures:player-fouls");
+  const { scope, scopeExtra, conditions, filterBar, request } = useFoulsScope(season, category, "figures:player-fouls");
   const rows = useMemo(() => request.data ? playerFoulRows(request.data, scope) : [], [request.data, scope.gameType, scope.range]);
   // 今季の表だけ、今の名簿（B.PREMIER か B.ONE）にいない選手を「最終所属：〜」にする（サイトの決まり。過去のシーズンの表はそのシーズンのチーム）
   const isCurrent = season === currentSeason();
@@ -49,7 +49,7 @@ export default function PlayerFoulsFigure({ season, category }: FigureProps) {
       const listed = rows.filter(r => t.main.value(r) > 0);
       const names = listed.map(r => r.name);
       return <PlayerNamePool key={`${t.id}:${split}`} names={names}>
-        <FoulTable title={t.title} exportLabel={t.label} filename={t.file} season={season} conditions={conditions} gameType={scope.gameType}
+        <FoulTable title={t.title} exportLabel={t.label} filename={t.file} season={season} conditions={conditions} scopeExtra={scopeExtra} gameType={scope.gameType}
           rows={listed} rowKey={r => r.playerId} rowName={playerName} columns={t.columns} mainKey={t.main.key} sortParam={t.sortParam} nameHeader="PLAYER" emptyText="この条件で吹かれた選手はいません。" exportNotes={t.notes}
           renderName={r => <div className="fouls-who">
             <PlayerPhoto playerId={r.playerId} size={40} className="player-cell-photo" placeholder season={season} teamId={r.lastTeamId} />

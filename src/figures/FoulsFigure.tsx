@@ -19,6 +19,7 @@ import { ConditionTitle } from "../components/ConditionTitle";
 import { FigureExportButton } from "./FigureExport";
 import "./FoulsFigure.css";
 import { SortMark } from "../components/SortMark";
+import { figureScopeLabels, isFigureRangeOption, useFigureBiweek } from "./figureBiweek";
 
 const DEFAULT: SituationalFilter = { range: { kind: "all" } };
 const rangeCodec: UrlCodec<SituationalFilter> = {
@@ -31,17 +32,18 @@ const gameCodec = { ...enumParam<SeasonGameTypeFilter>("gt", ["regular", "playof
 /** 試合の範囲・試合区分（今ある図解の表と同じ選び方）と、ファウルの導出データの読み込み */
 export function useFoulsScope(season: string, category: Category, stateKey: string) {
   const [filter, setFilter] = useUrlState(rangeCodec, DEFAULT);
+  const bw = useFigureBiweek(season, category, filter);
   const [gameType, setGameType] = useUrlState(gameCodec, "regular");
   const request = useJsonData(() => fetchFoulsIndex(season, category), [season, category]);
-  const rangeAxes = situationalAxes(filter, v => setFilter({ range: v.range })).filter(a => a.id === "s.range" || (filter.range.kind === "dateRange" && (a.id === "s.dateStart" || a.id === "s.dateEnd")))
-    .map(a => a.kind === "select" ? { ...a, options: a.options.filter(o => ["all", "recent:5", "recent:10", "custom"].includes(o.value)) } : { ...a, tier: "primary" as const });
+  const rangeAxes = situationalAxes(filter, v => setFilter({ range: v.range }), { biweekPeriods: bw.periods }).filter(a => a.id === "s.range" || (filter.range.kind === "dateRange" && (a.id === "s.dateStart" || a.id === "s.dateEnd")))
+    .map(a => a.kind === "select" ? { ...a, options: a.options.filter(isFigureRangeOption) } : { ...a, tier: "primary" as const });
   const axes: FilterAxis[] = [...rangeAxes, gameTypeAxis(gameType, setGameType, season)];
-  const [periodLabel] = situationalFilterLabels(filter);
+  const [periodLabel] = situationalFilterLabels(filter, { biweekPeriods: bw.periods });
   const conditions = visibleConditionLabels([periodLabel ?? "", seasonGameTypeLabels(season)[gameType]].filter(Boolean));
   // 反則ポイントの表は試合区分によらずレギュラーシーズンだけを数えるので、その表の見出しの条件はレギュラーシーズンのもの
   const regularConditions = visibleConditionLabels([periodLabel ?? "", seasonGameTypeLabels(season).regular].filter(Boolean));
   const filterBar = <FilterBar axes={axes} stateKey={stateKey} onClearAll={() => { setFilter(DEFAULT); setGameType("regular"); }} />;
-  return { scope: { gameType, range: filter.range }, conditions, regularConditions, filterBar, request: request as { data: FoulsIndexFile | null | undefined; loading: boolean; error: unknown } };
+  return { scope: { gameType, range: filter.range }, scopeExtra: bw.scopeExtra, conditions, regularConditions, filterBar, request: request as { data: FoulsIndexFile | null | undefined; loading: boolean; error: unknown } };
 }
 
 /** テクニカルファウルの表の保存画像の注記（2026-27 以降のシーズン） */
@@ -77,8 +79,10 @@ function sortCodec(param: string, keys: readonly string[], mainKey: string): Url
  * 順位は並べている列の多い順の順位（少ない順は並びだけ逆）。塗りは並べ替えに関係なく列ごとのトップ3（0 は塗らない）。
  * 保存画像は画面の並びのまま、サブタイトルに並び順（「合計▼」）
  */
-export function FoulTable<R>({ title, exportLabel, filename, season, conditions, gameType, rows, rowKey, rowName, columns, mainKey, sortParam, nameHeader, renderName, average, emptyText, exportNotes, exportExtra, className }: {
+export function FoulTable<R>({ title, exportLabel, filename, season, conditions, scopeExtra, gameType, rows, rowKey, rowName, columns, mainKey, sortParam, nameHeader, renderName, average, emptyText, exportNotes, exportExtra, className }: {
   title: string; exportLabel: string; filename: string; season: string; conditions: string[]; gameType: SeasonGameTypeFilter;
+  /** 選んでいるバイウィークの区間名（保存画像で見出しの1行目の下に出し、条件の行から外す） */
+  scopeExtra?: string;
   /** 並べる前の行 */
   rows: readonly R[]; rowKey: (row: R) => string; rowName: (row: R) => string; columns: readonly FoulColumn<R>[];
   /** 初めに並べる列（その表の主な数） */
@@ -110,7 +114,7 @@ export function FoulTable<R>({ title, exportLabel, filename, season, conditions,
   return <section className="fouls-block" aria-label={title}>
     <FigureExportButton label={exportLabel} targetRef={target} filename={`${filename}_${[season, ...titleConditions].join("_")}`} baseDate={baseDate} />
     <ExportTarget ref={target} className="fouls-export" baseDate={baseDate}>
-      <ConditionTitle title={title} exportScope={`${season}シーズン`} conditions={titleConditions} />
+      <ConditionTitle title={title} exportScopeExtra={scopeExtra} exportScope={`${season}シーズン`} conditions={titleConditions} />
       {rows.length === 0 ? <p className="empty-message">{emptyText}</p> :
         <div className="fouls-scroll" tabIndex={0} role="region" aria-label={title}>
           <table className={`fouls-table fouls-cols-${columns.length}${className ? ` ${className}` : ""}`}>

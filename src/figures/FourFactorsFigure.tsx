@@ -24,6 +24,7 @@ import { useTeamLabel } from "../lib/teamLabel";
 import type { FigureProps } from "./catalog";
 import "./FourFactorsFigure.css";
 import { SortMark, sortOrderLabel } from "../components/SortMark";
+import { figureScopeLabels, isFigureRangeOption, useFigureBiweek } from "./figureBiweek";
 
 const DEFAULT_RANGE: SituationalFilter = {range:{kind:"all"}};
 // 期間だけを共通のURL形式で読む（ORtg・DRtgの図と同じ）。
@@ -60,6 +61,7 @@ const GROUPS=[
 
 export default function FourFactorsFigure({season,category}:FigureProps) {
   const [filter,setFilter]=useUrlState(rangeCodec,DEFAULT_RANGE);
+  const bw = useFigureBiweek(season, category, filter);
   const [gameType,setGameType]=useUrlState(gameCodec,"regular");
   const [division,setDivision]=useUrlState(divisionCodec,NO_DIVISIONS);
   const [sort,setSort]=useUrlState(sortCodec,DEFAULT_SORT);
@@ -98,14 +100,14 @@ export default function FourFactorsFigure({season,category}:FigureProps) {
     return ()=>{document.removeEventListener("pointerdown",outside);window.removeEventListener("scroll",onScroll,true);window.removeEventListener("resize",hide);};
   },[tip]);
   const tipRow=tip?rows.find(row=>row.item.teamId===tip.teamId):undefined;
-  const rangeAxes=situationalAxes(filter,next=>setFilter({range:next.range})).filter(axis=>axis.id === "s.range" || (filter.range.kind === "dateRange" && (axis.id === "s.dateStart" || axis.id === "s.dateEnd"))).map(axis=>{
-    if(axis.kind === "select") return {...axis,options:axis.options.filter(option=>["all","recent:5","recent:10","custom"].includes(option.value))};
+  const rangeAxes=situationalAxes(filter, next => setFilter({ range: next.range }), { biweekPeriods: bw.periods }).filter(axis=>axis.id === "s.range" || (filter.range.kind === "dateRange" && (axis.id === "s.dateStart" || axis.id === "s.dateEnd"))).map(axis=>{
+    if(axis.kind === "select") return {...axis,options:axis.options.filter(isFigureRangeOption)};
     return {...axis,tier:"primary" as const};
   });
   const axes:FilterAxis[]=[...rangeAxes,gameTypeAxis(gameType,setGameType,season),divisionMultiAxis<"unknown">({id:"fourFactorsDivision",divisions:present.filter((d):d is Division=>d!=="unknown"),extra:present.includes("unknown")?[{value:"unknown",label:"地区不明"}]:[],selected:activeDivision,onChange:setDivision})];
-  const [periodLabel]=situationalFilterLabels(filter);
+  const [periodLabel]=situationalFilterLabels(filter, { biweekPeriods: bw.periods });
   // 副題は「期間／試合種別／（絞り込んだときだけ）地区」。期間は「シーズン全体」のときも書く
-  const conditions=[`${season} ${periodLabel}`,seasonGameTypeLabels(season)[gameType],...(activeDivision.length === 0?[]:[activeDivision.map(divisionLabel).join("・")])];
+  const conditions=[...figureScopeLabels(season, periodLabel, bw),seasonGameTypeLabels(season)[gameType],...(activeDivision.length === 0?[]:[activeDivision.map(divisionLabel).join("・")])];
   // 並べている項目と向き（▼＝値が大きい順、▲＝小さい順。ランキングと同じ印）。副題の末尾に書く
   const sortLabel=sortOrderLabel(FF_DEF[sort.key].label,sort.bestFirst===FF_DEF[sort.key].higherIsBetter);
   const baseDate={kind:"season" as const,season,gameType};
@@ -116,7 +118,7 @@ export default function FourFactorsFigure({season,category}:FigureProps) {
     {request.loading?<p role="status">読み込み中…</p>:request.error || request.data?.missing.length?<p role="alert">チームの試合データを読み込めませんでした。ページを読み直してください。</p>:!model || !rows.length?<p className="empty-message">この条件で表示できるチームがありません。</p>:<>
       <FigureExportButton targetRef={targetRef} filename={`Four_Factors_${conditions.join("_")}`} baseDate={baseDate}/>
       <ExportTarget ref={targetRef} className="ratings-export fourfactors-export" baseDate={baseDate}>
-        <ConditionTitle title="Four Factors" exportScope={`${season}シーズン`} conditions={[...conditions,sortLabel]} />
+        <ConditionTitle title="Four Factors" exportScopeExtra={bw.scopeExtra} exportScope={`${season}シーズン`} conditions={[...conditions,sortLabel]} />
         <div className="fourfactors-scroll" tabIndex={0} role="region" aria-label="Four Factors とレーティングの表">
           <table className="fourfactors-table">
             <colgroup><col className="ff-col-rank"/><col className="ff-col-team"/>{FF_DEFS.map(def=><col key={def.key} className="ff-col-value"/>)}</colgroup>
