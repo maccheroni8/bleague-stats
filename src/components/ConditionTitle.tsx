@@ -79,9 +79,9 @@ export function ConditionTitle({
   title: string;
   /**
    * 保存画像だけ、見出しの1行目（リーグと季）のすぐ下に同じ色・大きさで出す場面（ランキングで選んだバイウィークの区間名。DESIGN.md 525章）。
-   * 渡したラベルは保存画像の条件の行から外す（画面の条件の行は変えない）
+   * 渡したラベルは保存画像の条件の行から外す（画面の条件の行は変えない）。複数渡すと「／」でつないで1行にする（図解の区間と場面。531・532章）
    */
-  exportScopeExtra?: string;
+  exportScopeExtra?: string | readonly string[];
   /** 登録区分名（「日本人」）。選んでいるときだけ渡す。タイトルの頭に付ける（画面・保存画像とも。条件の行には入れない。DESIGN.md 475章） */
   classLabel?: string;
   /** 保存画像の見出しにだけ使うタイトル（画面の見出しは title のまま。登録区分を頭に付ける個人のランキングなど。DESIGN.md 472章） */
@@ -124,8 +124,9 @@ export function ConditionTitle({
   );
   // 保存画像だけ条件のラベルを減らすときは、画面用（export-hide）と保存画像用（export-only）の2つを出す
   const exportShownBase = exportConditions ? visibleConditionLabels(exportConditions) : exportOmitLabels ? shown.filter((label) => !exportOmitLabels.includes(label)) : shown;
-  const exportShown = exportScopeExtra ? exportShownBase.filter((label) => label !== exportScopeExtra) : exportShownBase;
-  const splitConditions = exportConditions !== undefined || exportScopeExtra ? exportShown.join("\0") !== shown.join("\0") : exportOmitLabels !== undefined && exportShown.length !== shown.length;
+  const scopeExtras = exportScopeExtra === undefined ? [] : typeof exportScopeExtra === "string" ? [exportScopeExtra] : exportScopeExtra;
+  const exportShown = scopeExtras.length > 0 ? exportShownBase.filter((label) => !scopeExtras.includes(label)) : exportShownBase;
+  const splitConditions = exportConditions !== undefined || scopeExtras.length > 0 ? exportShown.join("\0") !== shown.join("\0") : exportOmitLabels !== undefined && exportShown.length !== shown.length;
   return (
     <div className={`condition-title${section ? " condition-title-section" : ""}`}>
       {/* クラッチタイムの条件のときの目印。保存画像のフッターに定義を足す（lib/exportImage.ts。設計書387章） */}
@@ -133,7 +134,7 @@ export function ConditionTitle({
       <h2 className="export-hide">{renderTitle(title, classLabel)}</h2>
       <div className="export-only export-heading">
         {!exportScopeHidden && <p className="export-heading-scope">{heading.scope}</p>}
-        {!exportScopeHidden && exportScopeExtra && <p className="export-heading-scope export-heading-scope-extra">{exportScopeExtra}</p>}
+        {!exportScopeHidden && scopeExtras.length > 0 && <p className="export-heading-scope export-heading-scope-extra">{scopeExtras.join("／")}</p>}
         {!exportNameHidden && <h2>{renderTitle(heading.name, classLabel)}</h2>}
       </div>
       {(shown.length > 0 || (splitConditions && exportShown.length > 0)) &&

@@ -24,7 +24,8 @@ import { useTeamLabel } from "../lib/teamLabel";
 import type { FigureProps } from "./catalog";
 import "./FourFactorsFigure.css";
 import { SortMark, sortOrderLabel } from "../components/SortMark";
-import { figureScopeLabels, isFigureRangeOption, useFigureBiweek } from "./figureBiweek";
+import { figureScopeExtras, figureScopeLabels, isFigureRangeOption, useFigureBiweek } from "./figureBiweek";
+import { useFigureTeamSituation } from "./figureSituation";
 
 const DEFAULT_RANGE: SituationalFilter = {range:{kind:"all"}};
 // 期間だけを共通のURL形式で読む（ORtg・DRtgの図と同じ）。
@@ -74,7 +75,8 @@ export default function FourFactorsFigure({season,category}:FigureProps) {
     const missing=entries.filter(([,logs])=>logs===null).map(([id])=>id);
     return {teams,divisions,missing,logs:new Map(entries.map(([id,logs])=>[id,logs??[]]))};
   },[season,category]);
-  const model=useMemo(()=>request.data && !request.data.missing.length ? buildRatingScatter(request.data.teams,request.data.logs,request.data.divisions,{season,category,range:filter.range,gameType}) : null,[request.data,season,category,filter,gameType]);
+  const ts = useFigureTeamSituation({ season, category, gameType, range: filter.range, logs: request.data?.logs, biweekPeriods: bw.periods });
+  const model=useMemo(()=>request.data && !ts.waiting && !request.data.missing.length ? buildRatingScatter(request.data.teams,ts.apply(request.data.logs),request.data.divisions,{season,category,range:filter.range,gameType}) : null,[ts.apply, ts.waiting, request.data,season,category,filter,gameType]);
   const present=useMemo(()=>{
     const values=new Set(model?.points.map(point=>point.division??"unknown"));
     return [...divisionOrder(category).filter(d=>values.has(d)),...(values.has("unknown")?["unknown" as const]:[])];
@@ -104,21 +106,21 @@ export default function FourFactorsFigure({season,category}:FigureProps) {
     if(axis.kind === "select") return {...axis,options:axis.options.filter(isFigureRangeOption)};
     return {...axis,tier:"primary" as const};
   });
-  const axes:FilterAxis[]=[...rangeAxes,gameTypeAxis(gameType,setGameType,season),divisionMultiAxis<"unknown">({id:"fourFactorsDivision",divisions:present.filter((d):d is Division=>d!=="unknown"),extra:present.includes("unknown")?[{value:"unknown",label:"地区不明"}]:[],selected:activeDivision,onChange:setDivision})];
+  const axes:FilterAxis[]=[...rangeAxes, ts.axis,gameTypeAxis(gameType,setGameType,season),divisionMultiAxis<"unknown">({id:"fourFactorsDivision",divisions:present.filter((d):d is Division=>d!=="unknown"),extra:present.includes("unknown")?[{value:"unknown",label:"地区不明"}]:[],selected:activeDivision,onChange:setDivision})];
   const [periodLabel]=situationalFilterLabels(filter, { biweekPeriods: bw.periods });
   // 副題は「期間／試合種別／（絞り込んだときだけ）地区」。期間は「シーズン全体」のときも書く
-  const conditions=[...figureScopeLabels(season, periodLabel, bw),seasonGameTypeLabels(season)[gameType],...(activeDivision.length === 0?[]:[activeDivision.map(divisionLabel).join("・")])];
+  const conditions=[...figureScopeLabels(season, periodLabel, bw), ...(ts.label ? [ts.label] : []),seasonGameTypeLabels(season)[gameType],...(activeDivision.length === 0?[]:[activeDivision.map(divisionLabel).join("・")])];
   // 並べている項目と向き（▼＝値が大きい順、▲＝小さい順。ランキングと同じ印）。副題の末尾に書く
   const sortLabel=sortOrderLabel(FF_DEF[sort.key].label,sort.bestFirst===FF_DEF[sort.key].higherIsBetter);
   const baseDate={kind:"season" as const,season,gameType};
   const targetRef=useRef<HTMLDivElement>(null);
   const toggleSort=(key:FfKey)=>setSort(previous=>({key,bestFirst:previous.key===key?!previous.bestFirst:true}));
   return <section aria-label="Four Factors とレーティングの色分け表">
-    <FilterBar axes={axes} stateKey="figures:fourfactors" onClearAll={()=>{setFilter(DEFAULT_RANGE);setGameType("regular");setDivision(NO_DIVISIONS);setSort(DEFAULT_SORT);}} />
+    <FilterBar axes={axes} stateKey="figures:fourfactors" onClearAll={()=>{ ts.clear();setFilter(DEFAULT_RANGE);setGameType("regular");setDivision(NO_DIVISIONS);setSort(DEFAULT_SORT);}} />
     {request.loading?<p role="status">読み込み中…</p>:request.error || request.data?.missing.length?<p role="alert">チームの試合データを読み込めませんでした。ページを読み直してください。</p>:!model || !rows.length?<p className="empty-message">この条件で表示できるチームがありません。</p>:<>
       <FigureExportButton targetRef={targetRef} filename={`Four_Factors_${conditions.join("_")}`} baseDate={baseDate}/>
       <ExportTarget ref={targetRef} className="ratings-export fourfactors-export" baseDate={baseDate}>
-        <ConditionTitle title="Four Factors" exportScopeExtra={bw.scopeExtra} exportScope={`${season}シーズン`} conditions={[...conditions,sortLabel]} />
+        <ConditionTitle title="Four Factors" exportScopeExtra={figureScopeExtras(bw, ts.label)} exportScope={`${season}シーズン`} conditions={[...conditions,sortLabel]} />
         <div className="fourfactors-scroll" tabIndex={0} role="region" aria-label="Four Factors とレーティングの表">
           <table className="fourfactors-table">
             <colgroup><col className="ff-col-rank"/><col className="ff-col-team"/>{FF_DEFS.map(def=><col key={def.key} className="ff-col-value"/>)}</colgroup>

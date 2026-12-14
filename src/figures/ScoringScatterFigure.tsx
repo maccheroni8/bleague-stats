@@ -30,7 +30,8 @@ import { highlightAxis } from './highlightAxis';
 import { FIGURE_PERIOD_PARAM, figurePeriodAxis, figurePeriodLabels, figurePeriodIsSubset, FIGURE_TEAM_SUBSET_NOTE, useFigureTeamPeriod } from "../lib/figurePeriod";
 import "./RatingsScatterFigure.css";
 import "./ScoringScatterFigure.css";
-import { figureScopeLabels, isFigureRangeOption, useFigureBiweek } from "./figureBiweek";
+import { figureScopeExtras, figureScopeLabels, isFigureRangeOption, useFigureBiweek } from "./figureBiweek";
+import { useFigureTeamSituation } from "./figureSituation";
 
 const DEFAULT_RANGE: SituationalFilter = {range:{kind:"all"}};
 const rangeCodec: UrlCodec<SituationalFilter> = {
@@ -79,7 +80,8 @@ export default function ScoringScatterFigure({season,category}:FigureProps) {
     const missing=entries.filter(([,logs])=>logs===null).map(([id])=>id);
     return {teams,divisions,missing,logs:new Map(entries.map(([id,logs])=>[id,logs??[]]))};
   },[season,category]);
-  const model=useMemo(()=>request.data && !request.data.missing.length && !pp.waiting ? buildScoringScatter(request.data.teams,request.data.logs,request.data.divisions,{season,category,range:filter.range,gameType,period,periodSource:pp.source}) : null,[request.data,season,category,filter,gameType,period,pp.source,pp.waiting]);
+  const ts = useFigureTeamSituation({ season, category, gameType, range: filter.range, logs: request.data?.logs, biweekPeriods: bw.periods });
+  const model=useMemo(()=>request.data && !ts.waiting && !request.data.missing.length && !pp.waiting ? buildScoringScatter(request.data.teams,ts.apply(request.data.logs),request.data.divisions,{season,category,range:filter.range,gameType,period,periodSource:pp.source}) : null,[ts.apply, ts.waiting, request.data,season,category,filter,gameType,period,pp.source,pp.waiting]);
   const present=useMemo(()=>{
     const values=new Set(model?.points.map(point=>point.division??"unknown"));
     return [...divisionOrder(category).filter(d=>values.has(d)),...(values.has("unknown")?["unknown" as const]:[])];
@@ -106,12 +108,12 @@ export default function ScoringScatterFigure({season,category}:FigureProps) {
     if(axis.kind === "select") return {...axis,options:axis.options.filter(isFigureRangeOption)};
     return {...axis,tier:"primary" as const};
   });
-  const axes:FilterAxis[]=[...rangeAxes,gameTypeAxis(gameType,setGameType,season),figurePeriodAxis(period,setPeriod),perspectiveAxis(perspective,setPerspective),{
+  const axes:FilterAxis[]=[...rangeAxes, ts.axis,gameTypeAxis(gameType,setGameType,season),figurePeriodAxis(period,setPeriod),perspectiveAxis(perspective,setPerspective),{
     kind:"select",id:"scoringY",label:"縦軸",tier:"primary",value:yMode,defaultValue:modes[0]!,
     options:modes.map(m=>({value:m,label:SCORING_Y_LABELS[m]})),onChange:value=>setYParam(value as ScoringYMode),
     ...(modes.length<2?{disabledReason:"このシーズンは外国籍だけを分けて見られません。外国籍・帰化・アジアの合計で表示します。"}:{}),
   },divisionMultiAxis<"unknown">({id:"scoringDivision",divisions:present.filter((d):d is Division=>d!=="unknown"),extra:present.includes("unknown")?[{value:"unknown",label:"地区不明"}]:[],selected:activeDivision,onChange:setDivision}),highlightAxis(hl.axis)];
-  const conditions=[season,seasonGameTypeLabels(season)[gameType],...(filter.range.kind === "all"?[]:situationalFilterLabels(filter, { biweekPeriods: bw.periods })),...figurePeriodLabels(period),...(activeDivision.length === 0?[]:[activeDivision.map(divisionLabel).join("・")]),...hl.labels];
+  const conditions=[season,seasonGameTypeLabels(season)[gameType],...(filter.range.kind === "all"?[]:situationalFilterLabels(filter, { biweekPeriods: bw.periods })),...(ts.label ? [ts.label] : []),...figurePeriodLabels(period),...(activeDivision.length === 0?[]:[activeDivision.map(divisionLabel).join("・")]),...hl.labels];
   const xName=statName(xKey,perspective), yName=statName(yKey,perspective);
   const cellNum=(value:number)=>perGameText(value,perspective).replace(/点$/,"");
   const cellShare=(value:number|null)=>shareText(value,perspective).replace(/ポイント$/,"");
@@ -132,11 +134,11 @@ export default function ScoringScatterFigure({season,category}:FigureProps) {
     <span>{yName} {perGameText(yOf(p),perspective)}（割合 {shareText(scoringShare(p,yKey,perspective),perspective)}）</span>
   </>;
   return <section aria-label="日本人と外国籍の得点の散布図" className="scoring-one-row">
-    <FilterBar axes={axes} stateKey="figures:scoring" onClearAll={()=>{setFilter(DEFAULT_RANGE);setGameType("regular");setPeriod("all");setDivision(NO_DIVISIONS);hl.setIds([]);setPerspective("own");setYParam("foreign");}} />
+    <FilterBar axes={axes} stateKey="figures:scoring" onClearAll={()=>{ ts.clear();setFilter(DEFAULT_RANGE);setGameType("regular");setPeriod("all");setDivision(NO_DIVISIONS);hl.setIds([]);setPerspective("own");setYParam("foreign");}} />
     {request.loading||pp.loading?<p role="status">読み込み中…</p>:pp.failed?<p role="alert">Q別の記録を読み込めませんでした。ページを読み直してください。</p>:request.error || request.data?.missing.length?<p role="alert">チームの試合データを読み込めませんでした。ページを読み直してください。</p>:!league || !visible.length?<p className="empty-message">この条件で表示できるチームがありません。</p>:<>
       <FigureExportButton targetRef={target} filename={`${xName}_${yName}_${conditions.join("_")}`} baseDate={baseDate}/>
       <ExportTarget ref={target} className="ratings-export scoring-export" baseDate={baseDate}>
-        <ConditionTitle title={`${xName} × ${yName}`} exportScopeExtra={bw.scopeExtra} exportScope={`${season}シーズン`} conditions={conditions} />
+        <ConditionTitle title={`${xName} × ${yName}`} exportScopeExtra={figureScopeExtras(bw, ts.label)} exportScope={`${season}シーズン`} conditions={conditions} />
         <p className="ratings-league">1試合平均　リーグ平均：{xName} {perGameText(xOf(league),perspective)} ／ {yName} {perGameText(yOf(league),perspective)}</p>
         <div className="ratings-legend">{present.map(d=><span key={d}><i style={{borderColor:DIVISION_RATING_COLORS[d]}}/>{divisionLabel(d)}</span>)}<span><i className="scoring-average-key"/>リーグ平均</span>{perspective==="diff"&&<span><i className="scoring-zero-key"/>0</span>}</div>
         <div ref={plot} onPointerDown={event=>{if(!(event.target as Element).closest(".ratings-point"))setTooltipId(null);}}>

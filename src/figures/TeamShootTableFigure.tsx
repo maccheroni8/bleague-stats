@@ -25,7 +25,8 @@ import { ShootLegend, ShootTableView, type ShootSort, type ShootViewColumn } fro
 import type { FigureProps } from "./catalog";
 import { FIGURE_PERIOD_PARAM, figurePeriodAxis, figurePeriodIsSubset, figurePeriodLabels, FIGURE_TEAM_SUBSET_NOTE, useFigureTeamPeriod } from "../lib/figurePeriod";
 import "./RatingsScatterFigure.css";
-import { figureScopeLabels, isFigureRangeOption, useFigureBiweek } from "./figureBiweek";
+import { figureScopeExtras, figureScopeLabels, isFigureRangeOption, useFigureBiweek } from "./figureBiweek";
+import { useFigureTeamSituation } from "./figureSituation";
 
 const DEFAULT: SituationalFilter = { range: { kind: "all" } };
 const rangeCodec: UrlCodec<SituationalFilter> = {
@@ -71,8 +72,9 @@ export default function TeamShootTableFigure({ season, category }: FigureProps) 
     return { teams, divisions, missing: entries.filter(([, l]) => l === null).length, logs: new Map(entries.map(([id, l]) => [id, l ?? []])) };
   }, [season, category]);
   const hl = useHighlightClubs({ season, category, teams: request.data?.teams ?? [], divisionOf: id => request.data?.divisions?.[category]?.[season]?.[id] });
-  const model = useMemo(() => request.data && !request.data.missing && !pp.waiting ? buildFreeRows(request.data.teams, request.data.logs, request.data.divisions, { season, category, range: filter.range, gameType, seasonTotals: false, period, periodSource: pp.source }) : null,
-    [request.data, season, category, filter, gameType, period, pp.source, pp.waiting]);
+  const ts = useFigureTeamSituation({ season, category, gameType, range: filter.range, logs: request.data?.logs, biweekPeriods: bw.periods });
+  const model = useMemo(() => request.data && !ts.waiting && !request.data.missing && !pp.waiting ? buildFreeRows(request.data.teams, ts.apply(request.data.logs), request.data.divisions, { season, category, range: filter.range, gameType, seasonTotals: false, period, periodSource: pp.source }) : null,
+    [ts.apply, ts.waiting, request.data, season, category, filter, gameType, period, pp.source, pp.waiting]);
   const allRows = model?.rows ?? [];
   const present = useMemo(() => {
     const values = new Set(allRows.map(r => r.division ?? "unknown"));
@@ -98,22 +100,22 @@ export default function TeamShootTableFigure({ season, category }: FigureProps) 
   const rangeAxes = situationalAxes(filter, v => setFilter({ range: v.range }), { biweekPeriods: bw.periods }).filter(a => a.id === "s.range" || (filter.range.kind === "dateRange" && (a.id === "s.dateStart" || a.id === "s.dateEnd")))
     .map(a => a.kind === "select" ? { ...a, options: a.options.filter(isFigureRangeOption) } : { ...a, tier: "primary" as const });
   const viewAxis: FilterAxis = { kind: "select", id: "shootView", label: "視点", tier: "primary", value: view, defaultValue: "own", options: TEAM_SHOOT_VIEWS.map(v => ({ value: v, label: TEAM_SHOOT_VIEW_LABELS[v] })), onChange: v => setView(v as TeamShootView) };
-  const axes: FilterAxis[] = [...rangeAxes, gameTypeAxis(gameType, setGameType, season), figurePeriodAxis(period, setPeriod), viewAxis,
+  const axes: FilterAxis[] = [...rangeAxes, ts.axis, gameTypeAxis(gameType, setGameType, season), figurePeriodAxis(period, setPeriod), viewAxis,
     divisionMultiAxis<"unknown">({ id: "shootTeamDivision", divisions: present.filter((d): d is Division => d !== "unknown"), extra: present.includes("unknown") ? [{ value: "unknown", label: "地区不明" }] : [], selected: activeDivision, onChange: setDivision }),
     highlightAxis(hl.axis)];
   const [periodLabel] = situationalFilterLabels(filter, { biweekPeriods: bw.periods });
-  const scopeLabels = figureScopeLabels(season, periodLabel, bw);
+  const scopeLabels = [...figureScopeLabels(season, periodLabel, bw), ...(ts.label ? [ts.label] : [])];
   const withScopeLabels = (labels: string[]) => [labels[0]!, ...scopeLabels.slice(1), ...labels.slice(1)];
   const sortText = shootSortLabel(columns.find(c => c.key === sortKey.key)?.label ?? "", sortKey.descending);
   const conditions = visibleConditionLabels(withScopeLabels(teamShootConditions({ scope: scopeLabels[0]!, gameType: seasonGameTypeLabels(season)[gameType], period: figurePeriodLabels(period), view, division: activeDivision.length === 0 ? [] : [activeDivision.map(divisionLabel).join("・")], highlights: hl.labels, sort: sortText })));
   const baseDate = { kind: "season" as const, season, gameType };
   const toggleSort = (key: string) => setSort({ key, descending: sortKey.key === key ? !sortKey.descending : true });
   return <section aria-label="シュート成功率（チーム）">
-    <FilterBar axes={axes} stateKey="figures:team-shoot-table" onClearAll={() => { setFilter(DEFAULT); setGameType("regular"); setPeriod("all"); setDivision(NO_DIVISIONS); setView("own"); setSort(null); hl.setIds([]); }} />
+    <FilterBar axes={axes} stateKey="figures:team-shoot-table" onClearAll={() => { ts.clear(); setFilter(DEFAULT); setGameType("regular"); setPeriod("all"); setDivision(NO_DIVISIONS); setView("own"); setSort(null); hl.setIds([]); }} />
     {request.loading || pp.loading ? <p role="status">読み込み中…</p> : pp.failed ? <p role="alert">Q別の記録を読み込めませんでした。ページを読み直してください。</p> : request.error || request.data?.missing ? <p role="alert">チームの試合データを読み込めませんでした。ページを読み直してください。</p> : !model || !sorted.length ? <p className="empty-message">この条件で表示できるチームがありません。</p> : <>
       <FigureExportButton targetRef={target} filename={`チーム_${shootTitle(view)}_${conditions.join("_")}`} baseDate={baseDate} />
       <ExportTarget ref={target} className="ratings-export shoot-export" baseDate={baseDate}>
-        <ConditionTitle title={shootTitle(view)} exportScopeExtra={bw.scopeExtra} exportScope={`${season}シーズン`} conditions={conditions} />
+        <ConditionTitle title={shootTitle(view)} exportScopeExtra={figureScopeExtras(bw, ts.label)} exportScope={`${season}シーズン`} conditions={conditions} />
         <ShootTableView rows={sorted} rowKey={r => r.teamId} columns={columns} sort={sortKey} onSort={toggleSort} ranks={ranks} nameHeader="TEAM" ariaLabel="シュート成功率（チーム）" highlight={r => hl.has([r.teamId])}
           renderName={r => <span className="shoot-team-line"><TeamLogo teamId={r.teamId} size={24} /><ResponsiveTeamName teamId={r.teamId} name={r.teamName} lineFirst /></span>} />
         <ShootLegend reversed={!higher} />

@@ -30,7 +30,8 @@ import { highlightAxis } from './highlightAxis';
 import "./RatingsScatterFigure.css";
 import "./ScoringScatterFigure.css";
 import "./WinPctScatterFigure.css";
-import { figureScopeLabels, isFigureRangeOption, useFigureBiweek } from "./figureBiweek";
+import { figureScopeExtras, figureScopeLabels, isFigureRangeOption, useFigureBiweek } from "./figureBiweek";
+import { useFigureTeamSituation } from "./figureSituation";
 
 const DEFAULT_RANGE: SituationalFilter = {range:{kind:"all"}};
 const rangeCodec: UrlCodec<SituationalFilter> = {
@@ -75,7 +76,8 @@ export default function WinPctScatterFigure({season,category}:FigureProps) {
     const missing=entries.filter(([,logs])=>logs===null).map(([id])=>id);
     return {teams,divisions,missing,logs:new Map(entries.map(([id,logs])=>[id,logs??[]]))};
   },[season,category]);
-  const model=useMemo(()=>request.data && !request.data.missing.length ? buildWinPctScatter(request.data.teams,request.data.logs,request.data.divisions,{season,category,range:filter.range,gameType}) : null,[request.data,season,category,filter,gameType]);
+  const ts = useFigureTeamSituation({ season, category, gameType, range: filter.range, logs: request.data?.logs, biweekPeriods: bw.periods, excludeGroups: ['result'] });
+  const model=useMemo(()=>request.data && !ts.waiting && !request.data.missing.length ? buildWinPctScatter(request.data.teams,ts.apply(request.data.logs),request.data.divisions,{season,category,range:filter.range,gameType}) : null,[ts.apply, ts.waiting, request.data,season,category,filter,gameType]);
   const present=useMemo(()=>{
     const values=new Set(model?.points.map(point=>point.division??"unknown"));
     return [...divisionOrder(category).filter(d=>values.has(d)),...(values.has("unknown")?["unknown" as const]:[])];
@@ -102,14 +104,14 @@ export default function WinPctScatterFigure({season,category}:FigureProps) {
     if(axis.kind === "select") return {...axis,options:axis.options.filter(isFigureRangeOption)};
     return {...axis,tier:"primary" as const};
   });
-  const axes:FilterAxis[]=[...rangeAxes,gameTypeAxis(gameType,setGameType,season),{
+  const axes:FilterAxis[]=[...rangeAxes, ts.axis,gameTypeAxis(gameType,setGameType,season),{
     kind:"select",id:"winPctClass",label:"登録区分",tier:"primary",value:cls,defaultValue:"intl",
     options:classes.map(c=>({value:c,label:WIN_PCT_CLASS_LABELS[c]})),onChange:value=>setClassParam(value as WinPctClass),
   },{
     kind:"select",id:"winPctMetric",label:"横軸",tier:"primary",value:metric,defaultValue:"pts",
     options:(["pts","opp","diff"] as const).map(m=>({value:m,label:WIN_PCT_METRIC_LABELS[m]})),onChange:value=>setMetric(value as WinPctMetric),
   },divisionMultiAxis<"unknown">({id:"winPctDivision",divisions:present.filter((d):d is Division=>d!=="unknown"),extra:present.includes("unknown")?[{value:"unknown",label:"地区不明"}]:[],selected:activeDivision,onChange:setDivision}),highlightAxis(hl.axis)];
-  const conditions=[season,seasonGameTypeLabels(season)[gameType],...(filter.range.kind === "all"?[]:situationalFilterLabels(filter, { biweekPeriods: bw.periods })),...(activeDivision.length === 0?[]:[activeDivision.map(divisionLabel).join("・")]),...hl.labels];
+  const conditions=[season,seasonGameTypeLabels(season)[gameType],...(filter.range.kind === "all"?[]:situationalFilterLabels(filter, { biweekPeriods: bw.periods })),...(ts.label ? [ts.label] : []),...(activeDivision.length === 0?[]:[activeDivision.map(divisionLabel).join("・")]),...hl.labels];
   const xName=`${WIN_PCT_CLASS_LABELS[cls]}の${WIN_PCT_METRIC_LABELS[metric]}`;
   const color=WIN_PCT_METRIC_COLORS[metric];
   const columns:Column<WinPctPoint>[]=[
@@ -123,11 +125,11 @@ export default function WinPctScatterFigure({season,category}:FigureProps) {
   const x=(value:number)=>(value-domain.min)/(domain.max-domain.min)*100, y=(value:number)=>100-value;
   const tooltipText=(p:WinPctPoint)=>`勝率 ${formatWinPct(winPctRate(p))}（${p.wins}勝${p.games-p.wins}敗）`;
   return <section aria-label="勝率と登録区分別の得失点の散布図">
-    <FilterBar axes={axes} stateKey="figures:winpct" onClearAll={()=>{setFilter(DEFAULT_RANGE);setGameType("regular");setDivision(NO_DIVISIONS);hl.setIds([]);setClassParam("intl");setMetric("pts");}} />
+    <FilterBar axes={axes} stateKey="figures:winpct" onClearAll={()=>{ ts.clear();setFilter(DEFAULT_RANGE);setGameType("regular");setDivision(NO_DIVISIONS);hl.setIds([]);setClassParam("intl");setMetric("pts");}} />
     {request.loading?<p role="status">読み込み中…</p>:request.error || request.data?.missing.length?<p role="alert">チームの試合データを読み込めませんでした。ページを読み直してください。</p>:!average || !visible.length?<p className="empty-message">この条件で表示できるチームがありません。</p>:<>
       <FigureExportButton targetRef={target} filename={`勝率_${xName}_${conditions.join("_")}`} baseDate={baseDate}/>
       <ExportTarget ref={target} className="ratings-export scoring-export winpct-export" baseDate={baseDate}>
-        <ConditionTitle title={`勝率 × ${xName}`} exportScopeExtra={bw.scopeExtra} exportScope={`${season}シーズン`} conditions={conditions} />
+        <ConditionTitle title={`勝率 × ${xName}`} exportScopeExtra={figureScopeExtras(bw, ts.label)} exportScope={`${season}シーズン`} conditions={conditions} />
         <div className="ratings-legend">{present.map(d=><span key={d}><i style={{borderColor:DIVISION_RATING_COLORS[d]}}/>{divisionLabel(d)}</span>)}<span><i className="winpct-trend-key" style={{"--trend":color} as CSSProperties}/>傾向線</span><span><i className="scoring-average-key"/>平均</span>{metric==="diff"&&<span><i className="winpct-zero-key"/>0</span>}</div>
         <div ref={plot} onPointerDown={event=>{if(!(event.target as Element).closest(".ratings-point"))setTooltipId(null);}}>
           <div className="ratings-chart">

@@ -42,3 +42,9 @@ export function figureScopeLabels(season: string, periodLabel: string | undefine
   if (biweek.scopeExtra) return [season, biweek.scopeExtra];
   return [`${season} ${periodLabel ?? ""}`.trim()];
 }
+
+/** 保存画像の見出しの1行目の下に出す名前（選んでいるバイウィークの区間と場面。どちらも無ければ undefined） */
+export function figureScopeExtras(biweek: FigureBiweek, situationLabel?: string): string[] | undefined {
+  const list = [biweek.scopeExtra, situationLabel].filter((v): v is string => !!v);
+  return list.length > 0 ? list : undefined;
+}
