@@ -35,6 +35,7 @@ import {
 } from "../lib/data";
 import { findSituationRow, playedMonths, playerSituationGroupDefs, recentPlayedKeys, situationText, situationValue } from "../lib/playerSituationGroups";
 import { leagueBiweekPeriods } from "../lib/biweekSituation";
+import { playerTenureScope } from "../lib/playerSituationScope";
 import { useJsonData } from "../lib/useJsonData";
 import { BOX_CATEGORY_TABS, CATEGORY_LABELS, type BoxCategoryKey } from "../lib/categoryLabels";
 import { useYahooPbpCoverage } from "../lib/useSeasonCoverage";
@@ -862,47 +863,22 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
   const applySituation = (scopedLogs: PlayerGameLog[], allLogs: PlayerGameLog[]): { logs: PlayerGameLog[]; teamGames: number } => {
     if (!situationActive) return { logs: scopedLogs, teamGames: 0 };
     if (!situationFound) return { logs: [], teamGames: 0 };
-    const spans = new Map<string, { from: string; to: string }>();
-    const teamOfKey = new Map<string, string>();
-    for (const g of allLogs) {
-      const t = ownTeamOf?.(g);
-      if (!t) continue;
-      teamOfKey.set(g.scheduleKey, t);
-      const sp = spans.get(t);
-      if (!sp) spans.set(t, { from: g.date, to: g.date });
-      else {
-        if (g.date < sp.from) sp.from = g.date;
-        if (g.date > sp.to) sp.to = g.date;
-      }
-    }
-    const teamLogsInSpan = [...spans].map(([t, sp]) => {
-      const list = (teamGameLogsByTeam?.get(t) ?? []).filter((l) => l.date >= sp.from && l.date <= sp.to);
-      for (const l of list) if (!teamOfKey.has(l.scheduleKey)) teamOfKey.set(l.scheduleKey, t);
-      return [t, list] as const;
+    const { logs, teamGames } = playerTenureScope({
+      allLogs,
+      scopedLogs,
+      ownTeamOf: (g) => ownTeamOf?.(g),
+      teamLogs: teamGameLogsByTeam ?? new Map(),
+      scopeTeam: (list, t) =>
+        filterByGameType(
+          filterGameLogs(list, { ...situationalFilter, includePlayoffs: true }, opponentRecords, divisionHistory, season, () => t, league),
+          gameType,
+        ),
+      situation: {
+        base: { season, league, divisionHistory, opponentRecords, backToBack: situationBackToBack, biweekPeriods: situationBiweekPeriods },
+        value: situationRaw,
+      },
     });
-    const defs = playerSituationGroupDefs({
-      season,
-      league,
-      divisionHistory,
-      opponentRecords,
-      backToBack: situationBackToBack,
-      monthsWithData: playedMonths(scopedLogs),
-      recentKeys: recentPlayedKeys(scopedLogs),
-      ownTeamOf: (key) => teamOfKey.get(key),
-      biweekPeriods: situationBiweekPeriods,
-    });
-    const row = findSituationRow(defs, situationRaw)?.row;
-    if (!row) return { logs: [], teamGames: 0 };
-    let teamGames = 0;
-    for (const [t, list] of teamLogsInSpan) {
-      const scopedTeam = filterByGameType(
-        filterGameLogs(list, { ...situationalFilter, includePlayoffs: true }, opponentRecords, divisionHistory, season, () => t, league),
-        gameType,
-      );
-      // 判定に使う項目（勝敗・日付・会場・相手・試合中の点差・外国籍の人数）はチームの試合ログにも同じ名前である
-      teamGames += scopedTeam.filter((l) => row.predicate(l as unknown as PlayerGameLog)).length;
-    }
-    return { logs: scopedLogs.filter(row.predicate), teamGames };
+    return { logs, teamGames };
   };
   const filterActive = !isDefaultFilter(situationalFilter) || gameType !== "regular" || classRecompute || situationActive;
   // 場面を選んでいるときは「達成可能」を使わない（場面の残り試合は数えられない）。掲載基準は場面の試合の出場率（設計書522章）

@@ -6,7 +6,7 @@ import type { ResultOnlyGameEntry } from "../../shared/resultOnlyGames";
 import type { UpcomingGameEntry } from "../../shared/types";
 import { pendingUpcomingGames } from "../../shared/pendingUpcoming";
 import { resultOnlySummaries } from "./resultOnlyGames";
-import { buildBiweekPeriods, matchesBiweekPeriod, type BiweekPeriod } from "./situational";
+import { biweekPeriodNo, buildBiweekPeriods, matchesBiweekPeriod, type BiweekPeriod } from "./situational";
 
 /** 区切りに使う日程（schedule.json のうち、結果だけの試合と、これからの試合） */
 export interface BiweekScheduleInput {
@@ -59,7 +59,8 @@ export function biweekSituationGroup<T extends { date: string }>(
     key: BIWEEK_GROUP_KEY,
     label: BIWEEK_GROUP_LABEL,
     rows: (periods ?? []).map((period, index) => ({
-      key: `p${index}`,
+      // キーは区間の番号（並びを変えても前の URL が同じ区間を指す。設計書533章）
+      key: `p${biweekPeriodNo(period, index)}`,
       label: period.label,
       predicate: (g: T) => matchesBiweekPeriod(g, period),
     })),

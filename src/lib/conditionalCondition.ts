@@ -4,6 +4,7 @@ import type { League } from "./league";
 import { isWeekdayGame } from "./japaneseHolidays";
 import {
   backToBackGameLabels,
+  biweekPeriodNo,
   matchesBiweekPeriod,
   matchesDivision,
   matchesMonth,
@@ -375,7 +376,8 @@ export function buildConditionGroups({ presentDivisions, backToBackStatus, regul
     {
       label: "バイウィーク（リーグ全体で10日以上試合が無い期間で区切った区間）",
       options: biweekPeriods.map((period, index) => ({
-        key: `biweek-${index}`,
+        // キーは区間の番号（並びを変えても前の URL・保存した設定が同じ区間を指す。設計書533章）
+        key: `biweek-${biweekPeriodNo(period, index)}`,
         label: period.label,
         condition: { kind: "biweekPeriod", index, period } as ConditionalCondition,
       })),

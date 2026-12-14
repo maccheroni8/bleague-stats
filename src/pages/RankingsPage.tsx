@@ -61,6 +61,7 @@ import { teamShortName } from "../../shared/teamNames";
 import { TeamChip } from "../components/TeamChip";
 import type { SituationalFilter } from "../lib/situational";
 import { biweekPeriodIndexOfRange } from "../lib/biweekSituation";
+import { ACHIEVABLE_HIDDEN_REASONS, scopedRatioLabels } from "../lib/playerSituationScope";
 import type { BiweekPeriod } from "../lib/situational";
 import { SEASON_BOX_TABS } from "../lib/playerSeasonBoxscore";
 import { SHOT_TYPE_DISPLAY_ORDER, shotTypeLabel } from "../lib/shotTypeBreakdown";
@@ -967,7 +968,7 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
   const urlAchievable = rawUrlAchievable && !allTime;
   // 掲載基準の「達成可能」は、残り試合数が正しいときだけ（B.ONE は、クラブの日程が60試合そろうまで出さない）
   const achievableSupported = useAchievableSupport(season, league);
-  const achievable = urlAchievable && achievableSupported;
+  const achievableRaw = urlAchievable && achievableSupported;
   // 項目ごとの追加の基準（3P% なら 3PM 1.5・Shooting の成功率なら試投数がチームの試合数の半分）は、詳細フィルタのスタッツの条件の1行目に最初から入っている。
   // 数を変える・以下の行で上限をつける・行を消して基準なしにする、を詳細フィルタだけでできる（DESIGN.md 478章）
   const extraRule = EXTRA_ELIGIBILITY_RULES[extraRuleKey(statKey)];
@@ -998,6 +999,17 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
   // 区間を選んだときは、そのシーズンのピリオド別の索引から組み立てる（DESIGN.md 256章。以前は対象選手全員分の試合の生データを読んでいた）
   const [urlPeriod, setPeriod] = useUrlState(PLAYER_SEASON_PERIOD_PARAM, "all");
   const period = allTime ? "all" : urlPeriod;
+  // バイウィークの区間を選んだときは、掲載基準の出場率を「所属していた間のチームの試合のうち、区間の試合」で数え、「達成可能」は使わない（設計書533章）。
+  // 期間指定（日付）のとき・期間が効かないカテゴリ（Shooting・Profile・Career）・延長とクラッチタイム（試合数の基準）は今までどおり
+  const biweekRatio =
+    !allTime &&
+    biweekPeriodIndexOfRange(filter.range, biweekPeriods) >= 0 &&
+    category !== "shooting" &&
+    category !== "profile" &&
+    category !== "career" &&
+    period !== "ot" &&
+    period !== "clutch";
+  const achievable = achievableRaw && !biweekRatio;
   // スタッツの条件（DESIGN.md 162章）。ブラウザバックで戻っても保持する。歴代では、試合ログから判定する項目の条件は使わない（選べなくする）
   const [urlAllConditions, setStatConditions] = useUrlState(critCodec, critInitial);
   const allConditions = useMemo(
@@ -1021,6 +1033,7 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
     gamesRatio,
     gamesRatioMax,
     achievable,
+    biweekRatio,
     extraThreshold,
     extraMax: extraRule ? crit.max : undefined,
     ...(shotMinApplies ? { shotMin: crit.min, shotMax: crit.max } : {}),
@@ -1245,7 +1258,7 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
         // 切り替えの対象外の項目（割合・Profile・Career）では書かない
         modeApplies ? displayModeLabels(rankMode) : [],
         playerScopeLabels,
-        registeredTarget ? "登録選手" : overtimeActive ? (period === "clutch" ? clutchRatioLabel(clutchRatio) : (subsetEligibilityLabel(period) ?? OVERTIME_ELIGIBILITY_LABEL)) : [...eligibilityLabels({ gamesRatio, gamesRatioMax, achievable }), ...critParts.criterion],
+        registeredTarget ? "登録選手" : overtimeActive ? (period === "clutch" ? clutchRatioLabel(clutchRatio) : (subsetEligibilityLabel(period) ?? OVERTIME_ELIGIBILITY_LABEL)) : [...scopedRatioLabels(biweekRatio ? "biweek" : "season", eligibilityLabels({ gamesRatio, gamesRatioMax, achievable })), ...critParts.criterion],
       );
   const playerStatJa = statJa(selectedItem.label);
   const playerScreenTitle = makeRankingTitle("個人", season, playerStatJa, playerConditions(false));
@@ -1269,7 +1282,7 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
         : undefined;
   const clutchEligibility = period === "clutch" && !registeredTarget;
   // クラッチタイムの掲載基準は、ボタンの幅（狭い）に収まる「50%以上」と書く（条件の行・保存画像には全文「クラッチタイム出場率50%以上」）
-  const eligibilitySummary = clutchEligibility ? clutchRatioLabel(clutchRatio) : eligibilityLabels({ gamesRatio, gamesRatioMax, achievable }).join(LABEL_SEPARATOR);
+  const eligibilitySummary = clutchEligibility ? clutchRatioLabel(clutchRatio) : scopedRatioLabels(biweekRatio ? "biweek" : "season", eligibilityLabels({ gamesRatio, gamesRatioMax, achievable })).join(LABEL_SEPARATOR);
   const eligibilityAxis: FilterAxis = {
     kind: "popover",
     id: "eligibility",
@@ -1303,9 +1316,10 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
             setGamesRatioMax(b / 100);
           }}
         />
-        {achievableSupported && !allTime && (
+        {achievableSupported && !allTime && !biweekRatio && (
           <AchievableCheckbox checked={achievable} onChange={setAchievable} />
         )}
+        {achievableSupported && !allTime && biweekRatio && <p className="filter-bar-note ratio-scope-note">{ACHIEVABLE_HIDDEN_REASONS.biweek}</p>}
       </>
     ),
   };

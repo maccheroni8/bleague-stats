@@ -46,7 +46,9 @@ import { ScorerSilhouette } from './TopScorersFigure';
 import { PlayerPhoto } from '../components/PlayerPhoto';
 import { DIVISION_RATING_COLORS } from '../lib/figureRatings';
 import { NumberTextInput, type NumberTextInputHandle } from '../components/NumberTextInput';
-import { figureScopeLabels, isFigureRangeOption, useFigureBiweek } from "./figureBiweek";
+import { figureScopeExtras, figureScopeLabels, isFigureRangeOption, useFigureBiweek } from "./figureBiweek";
+import { useFigurePlayerSituation } from "./figurePlayerSituation";
+import { figureRatioLabels } from "./eligibilityAxis";
 
 const DEFAULT: SituationalFilter = { range: { kind: 'all' } };
 const DEFAULT_RATIO = 85;
@@ -82,6 +84,7 @@ const SLOT_COLORS = ['venn-a', 'venn-b', 'venn-c'];
 export default function PlayerVennFigure({ season, category }: FigureProps) {
   const [filter, setFilter] = useUrlState(rangeCodec, DEFAULT);
   const bw = useFigureBiweek(season, category, filter);
+  const ps = useFigurePlayerSituation({ season, category, biweekPeriods: bw.periods, biweekSelected: !!bw.scopeExtra });
   const [gameType, setGameType] = useUrlState(gameCodec, 'regular');
   const [venue, setVenue] = useUrlState(venueCodec, 'all');
   const [period, setPeriod] = useUrlState(FIGURE_PERIOD_PARAM, 'all');
@@ -100,9 +103,11 @@ export default function PlayerVennFigure({ season, category }: FigureProps) {
   const divisionOf = (id: string) => request.data?.divisions?.[category]?.[season]?.[id];
   const hl = useHighlightClubs({ season, category, teams, divisionOf });
   const blocked = splitClassificationBlocked(figureClassGroup(classification), season);
-  const base = useMemo(() => request.data && !blocked && !pp.waiting ? buildPlayerFigurePoints(request.data, { season, category, range: filter.range, gameType, classification, venue, period, periodSource: pp.source }) : [], [request.data, blocked, season, category, filter, gameType, classification, venue, period, pp.source, pp.waiting]);
+  const base = useMemo(() => request.data && !blocked && !pp.waiting && !ps.waiting ? buildPlayerFigurePoints(request.data, { season, category, range: filter.range, gameType, classification, venue, period, periodSource: pp.source, tenure: ps.tenure }) : [], [request.data, blocked, season, category, filter, gameType, classification, venue, period, pp.source, pp.waiting, ps.tenure, ps.waiting]);
   const ach = useFigureAchievable(season, category, { range: filter.range, gameType, venue });
-  const ratioPassed = useMemo(() => base.filter(p => passesRatio(p, minRatio, maxRatio, ach.remaining)), [base, minRatio, maxRatio, ach.remaining]);
+  // 場面・バイウィークの区間を選んでいるときは「達成可能」を使わない（DESIGN.md 533章）
+  const achOn = ach.achievable && ps.ratioScope === 'season', achRemaining = ps.ratioScope === 'season' ? ach.remaining : undefined;
+  const ratioPassed = useMemo(() => base.filter(p => passesRatio(p, minRatio, maxRatio, achRemaining)), [base, minRatio, maxRatio, achRemaining]);
   // 表示するクラブと詳細フィルター（スタッツの条件）。円の中の選手・人数・一覧・保存画像のすべてに効く
   const pf = usePlayerFigureFilter({ season, category, teams, divisionOf, ratioPassed, rankBase: base, clubKey: 'vcl', axisId: 'vennClubs' });
   const eligible = pf.eligible;
@@ -140,11 +145,11 @@ export default function PlayerVennFigure({ season, category }: FigureProps) {
   };
   const rangeAxes = situationalAxes(filter, v => setFilter({ range: v.range }), { biweekPeriods: bw.periods }).filter(a => a.id === 's.range' || (filter.range.kind === 'dateRange' && (a.id === 's.dateStart' || a.id === 's.dateEnd')))
     .map(a => a.kind === 'select' ? { ...a, options: a.options.filter(isFigureRangeOption) } : { ...a, tier: 'primary' as const });
-  const axes: FilterAxis[] = [...rangeAxes, gameTypeAxis(gameType, setGameType, season), figurePeriodAxis(period, setPeriod), venueAxis(venue, setVenue), classificationAxis(classification, setClassification, { season }),
+  const axes: FilterAxis[] = [...rangeAxes, gameTypeAxis(gameType, setGameType, season), ps.axis, figurePeriodAxis(period, setPeriod), venueAxis(venue, setVenue), classificationAxis(classification, setClassification, { season }),
     { kind: 'select', id: 'vennDisplay', label: '選手の表示', tier: 'primary', value: display, defaultValue: 'photo', options: [{ value: 'photo', label: '写真' }, { value: 'name', label: '名前' }], onChange: v => setDisplay(v as VennDisplay) },
-    pf.clubAxis, pf.positionAxis, highlightAxis(hl.axis, ph), withSubsetRatioReason(ratioEligibilityAxis({ id: 'vennRatio', value: minRatio, max: maxRatio, defaultValue: DEFAULT_RATIO, onChange: (a, b) => { setMinRatio(a); setMaxRatio(b); }, achievable: ach.axis }), period)];
+    pf.clubAxis, pf.positionAxis, highlightAxis(hl.axis, ph), withSubsetRatioReason(ratioEligibilityAxis({ id: 'vennRatio', value: minRatio, max: maxRatio, defaultValue: DEFAULT_RATIO, onChange: (a, b) => { setMinRatio(a); setMaxRatio(b); }, achievable: ach.axis, ratioScope: ps.ratioScope }), period)];
   const [periodLabel] = situationalFilterLabels(filter, { biweekPeriods: bw.periods });
-  const conditions = [...figureScopeLabels(season, periodLabel, bw), seasonGameTypeLabels(season)[gameType], ...figurePeriodLabels(period), ...venueConditionLabel(venue), ...figurePlayerEligibilityLabels(period, eligibilityLabels({ gamesRatio: minRatio / 100, gamesRatioMax: maxRatio / 100, achievable: ach.achievable })), ...pf.labels].filter(Boolean);
+  const conditions = [...figureScopeLabels(season, periodLabel, bw), seasonGameTypeLabels(season)[gameType], ...figurePeriodLabels(period), ...venueConditionLabel(venue), ...(ps.label ? [ps.label] : []), ...figurePlayerEligibilityLabels(period, figureRatioLabels(ps.ratioScope, eligibilityLabels({ gamesRatio: minRatio / 100, gamesRatioMax: maxRatio / 100, achievable: achOn }))), ...pf.labels].filter(Boolean);
   const classTitle = figureClassTitle(classification);
   const baseDate = { kind: 'season' as const, season, gameType };
   const columns: Column<PlayerFigurePoint>[] = [
@@ -158,7 +163,7 @@ export default function PlayerVennFigure({ season, category }: FigureProps) {
   const thrInputs = useRef<(NumberTextInputHandle | null)[]>([]);
   const signed = itemIds.map((_, i) => (thresholds[i] ?? 0) < 0 || sampleValues[i]!.some(v => v.value < 0 || /^[+-]/.test(v.text.trim())));
   return <section aria-label="ベン図">
-    <FilterBar axes={axes} stateKey="figures:player-venn" advancedExtra={pf.advancedExtra} onClearAll={() => { pf.reset(); setFilter(DEFAULT); setGameType('regular'); setPeriod('all'); setVenue('all'); setClassification('all'); setMinRatio(DEFAULT_RATIO); setMaxRatio(100); ach.reset(); setDisplay('photo'); setSel(NO_SELECTION); setThr(NO_THRESHOLDS); hl.setIds([]); ph.reset(); setHover(null); setOpenMask(null); }} />
+    <FilterBar axes={axes} stateKey="figures:player-venn" advancedExtra={pf.advancedExtra} onClearAll={() => { pf.reset(); setFilter(DEFAULT); setGameType('regular'); setPeriod('all'); setVenue('all'); setClassification('all'); setMinRatio(DEFAULT_RATIO); setMaxRatio(100); ach.reset(); ps.clear(); setDisplay('photo'); setSel(NO_SELECTION); setThr(NO_THRESHOLDS); hl.setIds([]); ph.reset(); setHover(null); setOpenMask(null); }} />
     <div className="venn-pickers">
       {itemIds.map((id, i) => <div key={i} className={`venn-picker ${SLOT_COLORS[i]}`}>
         <span className="venn-dot" aria-hidden="true" />
@@ -176,10 +181,10 @@ export default function PlayerVennFigure({ season, category }: FigureProps) {
         {signed[i] && <button type="button" className="venn-sign" aria-label={`${labels[i]}の基準の値の符号（−）を付け外し`} onMouseDown={e => e.preventDefault()} onClick={() => thrInputs.current[i]?.toggleSign()}>−</button>}
       </div>)}
     </div>
-    {blocked ? <p>{SPLIT_CLASSIFICATION_UNAVAILABLE_REASON}</p> : request.loading || pp.loading ? <p role="status">選手の試合データを読み込み中…</p> : pp.failed ? <p role="alert">Q別の記録を読み込めませんでした。ページを読み直してください。</p> : request.error ? <p role="alert">データを読み込めませんでした。ページを読み直してください。</p> : !model ? <p className="empty-message">この条件で表示できる選手がいません。</p> : <>
+    {blocked ? <p>{SPLIT_CLASSIFICATION_UNAVAILABLE_REASON}</p> : request.loading || pp.loading || ps.waiting ? <p role="status">選手の試合データを読み込み中…</p> : pp.failed ? <p role="alert">Q別の記録を読み込めませんでした。ページを読み直してください。</p> : request.error ? <p role="alert">データを読み込めませんでした。ページを読み直してください。</p> : !model ? <p className="empty-message">この条件で表示できる選手がいません。</p> : <>
       <FigureExportButton targetRef={target} filename={`選手_ベン図_${circleNames.join('_')}_${[...conditions.slice(0, 2), classTitle].filter(Boolean).join('_')}`} baseDate={baseDate} />
       <ExportTarget ref={target} className="ratings-export venn-export" baseDate={baseDate}>
-        <ConditionTitle title={circleNames.join('・')} classLabel={classTitle} exportScopeExtra={bw.scopeExtra} exportScope={`${season}シーズン`} conditions={conditions} />
+        <ConditionTitle title={circleNames.join('・')} classLabel={classTitle} exportScopeExtra={figureScopeExtras(bw, ps.label)} exportScope={`${season}シーズン`} conditions={conditions} />
         <div onPointerDown={e => { if (!(e.target as Element).closest('.venn-team')) setHover(null); }}>
           <VennChart {...chartProps} />
           <VennChart {...chartProps} exportOnly />

@@ -34,7 +34,9 @@ import { usePlayerHighlight } from "./usePlayerHighlight";
 import { ShootLegend, ShootTableView, type ShootSort, type ShootViewColumn } from "./ShootTableView";
 import type { FigureProps } from "./catalog";
 import "./RatingsScatterFigure.css";
-import { figureScopeLabels, isFigureRangeOption, useFigureBiweek } from "./figureBiweek";
+import { figureScopeExtras, figureScopeLabels, isFigureRangeOption, useFigureBiweek } from "./figureBiweek";
+import { useFigurePlayerSituation } from "./figurePlayerSituation";
+import { figureRatioLabels } from "./eligibilityAxis";
 
 const DEFAULT: SituationalFilter = { range: { kind: "all" } };
 const DEFAULT_RATIO = 85;
@@ -63,6 +65,7 @@ const sortCodec: UrlCodec<ShootSort> = {
 export default function PlayerShootTableFigure({ season, category }: FigureProps) {
   const [filter, setFilter] = useUrlState(rangeCodec, DEFAULT);
   const bw = useFigureBiweek(season, category, filter);
+  const ps = useFigurePlayerSituation({ season, category, biweekPeriods: bw.periods, biweekSelected: !!bw.scopeExtra });
   const [gameType, setGameType] = useUrlState(gameCodec, "regular");
   const [period, setPeriod] = useUrlState(FIGURE_PERIOD_PARAM, "all");
   const pp = useFigurePlayerPeriod(season, category, period);
@@ -77,10 +80,12 @@ export default function PlayerShootTableFigure({ season, category }: FigureProps
   const request = usePlayerFigureData(season, category);
   const teams = request.data?.teams ?? [];
   const divisionOf = (id: string) => request.data?.divisions?.[category]?.[season]?.[id];
-  const base = useMemo(() => request.data && !pp.waiting ? buildPlayerFigurePoints(request.data, { season, category, range: filter.range, gameType, classification, period, periodSource: pp.source }) : [], [request.data, season, category, filter, gameType, classification, period, pp.source, pp.waiting]);
+  const base = useMemo(() => request.data && !pp.waiting && !ps.waiting ? buildPlayerFigurePoints(request.data, { season, category, range: filter.range, gameType, classification, period, periodSource: pp.source, tenure: ps.tenure }) : [], [request.data, season, category, filter, gameType, classification, period, pp.source, pp.waiting, ps.tenure, ps.waiting]);
   // 掲載基準（出場率）を満たした全員。色の基準はこの全員の中での位置で、表示する人を絞っても変わらない
   const ach = useFigureAchievable(season, category, { range: filter.range, gameType });
-  const ratioPassed = useMemo(() => base.filter(p => passesRatio(p, minRatio, maxRatio, ach.remaining)), [base, minRatio, maxRatio, ach.remaining]);
+  // 場面・バイウィークの区間を選んでいるときは「達成可能」を使わない（DESIGN.md 533章）
+  const achOn = ach.achievable && ps.ratioScope === "season", achRemaining = ps.ratioScope === "season" ? ach.remaining : undefined;
+  const ratioPassed = useMemo(() => base.filter(p => passesRatio(p, minRatio, maxRatio, achRemaining)), [base, minRatio, maxRatio, achRemaining]);
   const pf = usePlayerFigureFilter({ season, category, teams, divisionOf, ratioPassed, rankBase: base, clubKey: "stcl", axisId: "shootClubs" });
   const hl = useHighlightClubs({ season, category, teams, divisionOf });
   const ph = usePlayerHighlight({ clubHas: hl.has, rankIndex: pf.rankIndex, points: pf.eligible, teams });
@@ -114,26 +119,27 @@ export default function PlayerShootTableFigure({ season, category }: FigureProps
       <label><input type="radio" name="shoot-kind" checked={kind === "top"} onChange={() => setKind("top")} /> 得点の上位 <NumberTextInput kind="count" aria-label="人数" disabled={kind !== "top"} value={String(topN)} onCommit={t => { const n = Math.floor(Number(t)); if (Number.isFinite(n) && n >= 1) setTopN(n); }} size={3} /> 人</label>
     </div>,
   };
-  const axes: FilterAxis[] = [...rangeAxes, gameTypeAxis(gameType, setGameType, season), figurePeriodAxis(period, setPeriod), selectionAxis,
+  const axes: FilterAxis[] = [...rangeAxes, gameTypeAxis(gameType, setGameType, season), ps.axis, figurePeriodAxis(period, setPeriod), selectionAxis,
     classificationAxis(classification, setClassification, { season }), pf.clubAxis, pf.positionAxis, highlightAxis(hl.axis, ph),
-    withSubsetRatioReason(ratioEligibilityAxis({ id: "shootRatio", value: minRatio, max: maxRatio, defaultValue: DEFAULT_RATIO, onChange: (a, b) => { setMinRatio(a); setMaxRatio(b); }, achievable: ach.axis }), period)];
+    withSubsetRatioReason(ratioEligibilityAxis({ id: "shootRatio", value: minRatio, max: maxRatio, defaultValue: DEFAULT_RATIO, onChange: (a, b) => { setMinRatio(a); setMaxRatio(b); }, achievable: ach.axis, ratioScope: ps.ratioScope }), period)];
   const [periodLabel] = situationalFilterLabels(filter, { biweekPeriods: bw.periods });
   const scopeLabels = figureScopeLabels(season, periodLabel, bw);
-  const withScopeLabels = (labels: string[]) => [labels[0]!, ...scopeLabels.slice(1), ...labels.slice(1)];
+  // 季のあとに区間名・場面名（保存画像では見出しの1行目の下に出る）
+  const withScopeLabels = (labels: string[]) => [labels[0]!, ...scopeLabels.slice(1), ...(ps.label ? [ps.label] : []), ...labels.slice(1)];
   const sortText = shootSortLabel(shown.find(c => c.key === sortKey.key)?.label ?? "PTS", sortKey.descending);
-  const conditions = visibleConditionLabels(withScopeLabels(playerShootConditions({ scope: scopeLabels[0]!, gameType: seasonGameTypeLabels(season)[gameType], period: figurePeriodLabels(period), selection, classification: classificationConditionLabels(classification), filters: pf.labels, eligibility: figurePlayerEligibilityLabels(period, eligibilityLabels({ gamesRatio: minRatio / 100, gamesRatioMax: maxRatio / 100, achievable: ach.achievable })), highlights: [], sort: sortText })));
+  const conditions = visibleConditionLabels(withScopeLabels(playerShootConditions({ scope: scopeLabels[0]!, gameType: seasonGameTypeLabels(season)[gameType], period: figurePeriodLabels(period), selection, classification: classificationConditionLabels(classification), filters: pf.labels, eligibility: figurePlayerEligibilityLabels(period, figureRatioLabels(ps.ratioScope, eligibilityLabels({ gamesRatio: minRatio / 100, gamesRatioMax: maxRatio / 100, achievable: achOn }))), highlights: [], sort: sortText })));
   const classTitle = classTitleLabel(classification);
   const baseDate = { kind: "season" as const, season, gameType };
   const toggleSort = (key: string) => setSort(prev => ({ key, descending: prev.key === key ? !prev.descending : true }));
   // 移籍した選手は、表示中の範囲で最後に出場した試合のチームの略称
   const teamAbbr = (p: PlayerFigurePoint) => teamShortName(p.lastTeamId, teams.find(t => t.teamId === p.lastTeamId)?.teamName ?? p.teamName);
   return <section aria-label="シュート成功率（選手）">
-    <FilterBar axes={axes} stateKey="figures:player-shoot-table" advancedExtra={pf.advancedExtra} onClearAll={() => { setFilter(DEFAULT); setGameType("regular"); setPeriod("all"); setClassification("all"); setKind("min"); setMinPts(DEFAULT_SHOOT_MIN_PTS); setTopN(DEFAULT_SHOOT_TOP_N); setSort(DEFAULT_SORT); pf.reset(); setMinRatio(DEFAULT_RATIO); setMaxRatio(100); ach.reset(); hl.setIds([]); ph.reset(); }} />
-    {splitClassificationBlocked(figureClassGroup(classification), season) ? <p>{SPLIT_CLASSIFICATION_UNAVAILABLE_REASON}</p> : request.loading || pp.loading ? <p role="status">選手の試合データを読み込み中…</p> : pp.failed ? <p role="alert">Q別の記録を読み込めませんでした。ページを読み直してください。</p> : request.error ? <p role="alert">データを読み込めませんでした。ページを読み直してください。</p> : !sorted.length ? <p className="empty-message">この条件に該当する選手はいません。</p> : <>
+    <FilterBar axes={axes} stateKey="figures:player-shoot-table" advancedExtra={pf.advancedExtra} onClearAll={() => { setFilter(DEFAULT); setGameType("regular"); setPeriod("all"); setClassification("all"); setKind("min"); setMinPts(DEFAULT_SHOOT_MIN_PTS); setTopN(DEFAULT_SHOOT_TOP_N); setSort(DEFAULT_SORT); pf.reset(); setMinRatio(DEFAULT_RATIO); setMaxRatio(100); ach.reset(); ps.clear(); hl.setIds([]); ph.reset(); }} />
+    {splitClassificationBlocked(figureClassGroup(classification), season) ? <p>{SPLIT_CLASSIFICATION_UNAVAILABLE_REASON}</p> : request.loading || pp.loading || ps.waiting ? <p role="status">選手の試合データを読み込み中…</p> : pp.failed ? <p role="alert">Q別の記録を読み込めませんでした。ページを読み直してください。</p> : request.error ? <p role="alert">データを読み込めませんでした。ページを読み直してください。</p> : !sorted.length ? <p className="empty-message">この条件に該当する選手はいません。</p> : <>
       <p className="figure-count">{sorted.length}人を表示</p>
       <FigureExportButton targetRef={target} filename={`シュート成功率_${[classTitle, ...conditions].filter(Boolean).join("_")}`} baseDate={baseDate} />
       <ExportTarget ref={target} className="ratings-export shoot-export" baseDate={baseDate}>
-        <ConditionTitle title={shootTitle(null)} classLabel={classTitle} exportScopeExtra={bw.scopeExtra} exportScope={`${season}シーズン`} conditions={conditions} />
+        <ConditionTitle title={shootTitle(null)} classLabel={classTitle} exportScopeExtra={figureScopeExtras(bw, ps.label)} exportScope={`${season}シーズン`} conditions={conditions} />
         <PlayerNamePool names={names}>
           <ShootTableView rows={sorted} rowKey={p => p.id} columns={columns} sort={sortKey} onSort={toggleSort} ranks={ranks} nameHeader="PLAYER" highlight={p => ph.has(p.teamIds, p.playerId)} ariaLabel="シュート成功率（選手）"
             renderName={p => <div className="shoot-who">

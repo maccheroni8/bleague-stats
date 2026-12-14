@@ -5082,6 +5082,12 @@ table.compare-table th .compare-condition-line {
   content: "ⓘ ";
 }
 
+/* 掲載基準の小窓で「達成可能」を出さない理由（図解の場面・バイウィークの区間。DESIGN.md 533章） */
+.ratio-scope-note {
+  max-width: 22em;
+  line-height: 1.5;
+}
+
 .filter-chips {
   display: flex;
   flex-wrap: wrap;

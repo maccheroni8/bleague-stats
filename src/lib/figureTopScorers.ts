@@ -8,6 +8,8 @@ import { filterGameLogs, type SituationalRange } from './situational';
 import { sumPlayerGameLogs, sumTeamGameLogsFor, buildSeasonBoxscoreCtx, onCourtSharePct } from './playerSeasonBoxscore';
 import { pppOfRaw } from './pppColumn';
 import { onOffTotalsFromLogs } from './playerOnOffColumns';
+import type { PlayerFigureTenure } from './figurePlayerPoints';
+import { playerTenureScope } from './playerSituationScope';
 import { changedRegistrations, scopedPlayerMatches, scopeLogsByClassification } from './registrationScopeCore';
 import { figureClassGroup, type FigureClass } from './figureAge';
 import { statJa } from './statNames';
@@ -25,13 +27,22 @@ export interface ScorerData {
   playerLogs:Map<string,PlayerGameLog[]>; teamLogs:Map<string,TeamGameLog[]>;
   divisions:DivisionHistoryFile|null; registrations:SeasonRegistrationFile|null;
 }
-export interface ScorerQuery {season:string;category:Category;range:SituationalRange;gameType:SeasonGameTypeFilter;classification:FigureClass;minRatio:number;/** 出場率の上限（%。省略は100＝上限なし） */maxRatio?:number;/** 出場率を「達成可能」で判定するときの、チームごとの残り試合数 */remainingByTeam?:ReadonlyMap<string,number>;/** 詳細フィルターなどで絞った選手（無ければ全員） */allowed?:ReadonlySet<string>}
+export interface ScorerQuery {season:string;category:Category;range:SituationalRange;gameType:SeasonGameTypeFilter;classification:FigureClass;minRatio:number;/** 出場率の上限（%。省略は100＝上限なし） */maxRatio?:number;/** 出場率を「達成可能」で判定するときの、チームごとの残り試合数 */remainingByTeam?:ReadonlyMap<string,number>;/** 詳細フィルターなどで絞った選手（無ければ全員） */allowed?:ReadonlySet<string>;/** 出場率の分母を所属していた間のチームの試合で数える（場面・バイウィークの区間。DESIGN.md 533章） */tenure?:PlayerFigureTenure|null}
 export function buildTopScorers(data:ScorerData,q:ScorerQuery):ScorerPoint[] {
   const changed=changedRegistrations(data.registrations),group=figureClassGroup(q.classification);
   const points:ScorerPoint[]=[];
   const ownTeams=new Map<string,string>();
   for(const [teamId,list] of data.teamLogs)for(const g of list)ownTeams.set(`${g.scheduleKey}|${g.isHome}`,teamId);
   const ownTeamOf=(g:{scheduleKey:string;isHome:boolean})=>ownTeams.get(`${g.scheduleKey}|${g.isHome}`);
+  const scopeLogs=<T extends Parameters<typeof filterGameLogs>[0][number]>(list:T[])=>filterByGameType(filterGameLogs(list,{range:q.range,includePlayoffs:true},undefined,undefined,undefined,undefined,q.category),q.gameType);
+  // 場面・バイウィークの区間: 選手ごとに、所属していた間のチームの試合（チームごと）と、場面に当てはまる本人の試合を決める
+  const tenureByPlayer=new Map<string,ReturnType<typeof playerTenureScope>>();
+  if(q.tenure)for(const p of data.players){
+    if(q.allowed&&!q.allowed.has(p.playerId))continue;
+    if(!scopedPlayerMatches(p,group,changed))continue;
+    const all=scopeLogsByClassification(data.playerLogs.get(p.playerId)??[],p.playerId,group,changed);
+    tenureByPlayer.set(p.playerId,playerTenureScope({allLogs:all,scopedLogs:scopeLogs(all),ownTeamOf,teamLogs:data.teamLogs,scopeTeam:list=>scopeLogs(list),situation:q.tenure.situation}));
+  }
   for(const team of data.teams){
     const allTeamLogs=data.teamLogs.get(team.teamId)??[];
     const scoped=filterByGameType(filterGameLogs(allTeamLogs,{range:q.range,includePlayoffs:true},undefined,undefined,undefined,undefined,q.category),q.gameType);
@@ -41,9 +52,13 @@ export function buildTopScorers(data:ScorerData,q:ScorerQuery):ScorerPoint[] {
     for(const p of data.players){
       if(q.allowed&&!q.allowed.has(p.playerId))continue;
       if(!scopedPlayerMatches(p,group,changed))continue;
-      const logs=scopeLogsByClassification(data.playerLogs.get(p.playerId)??[],p.playerId,group,changed)
+      const tenure=q.tenure?tenureByPlayer.get(p.playerId):undefined;
+      if(q.tenure&&!tenure)continue;
+      const logs=(tenure?tenure.logs:scopeLogsByClassification(data.playerLogs.get(p.playerId)??[],p.playerId,group,changed))
         .filter(g=>g.min>0&&byKey.get(g.scheduleKey)?.isHome===g.isHome);
-      if(!logs.length||!matchesGamesPlayedRatioRange(logs.length,scoped.length,q.minRatio,q.maxRatio??100,q.remainingByTeam?q.remainingByTeam.get(p.teamId)??0:undefined))continue;
+      // 分母: ふだんはこのチームの対象期間の全試合、場面・区間のときは所属していた間のこのチームの試合のうち場面に当てはまる試合
+      const teamGames=tenure?tenure.teamGamesByTeam.get(team.teamId)??0:scoped.length;
+      if(!logs.length||!matchesGamesPlayedRatioRange(logs.length,teamGames,q.minRatio,q.maxRatio??100,q.remainingByTeam?q.remainingByTeam.get(p.teamId)??0:undefined))continue;
       const raw=sumPlayerGameLogs(logs);
       // 条件ありは個人詳細のシチュエーションと同じく本人の出場試合のチーム合計。
       const full=q.range.kind==='all'&&q.gameType==='regular'&&!(group!=='all'&&changed.has(p.playerId));
@@ -54,7 +69,7 @@ export function buildTopScorers(data:ScorerData,q:ScorerQuery):ScorerPoint[] {
       const wins=logs.filter(g=>g.win).length;
       const singleTeam=(data.playerLogs.get(p.playerId)??[]).filter(g=>g.min>0&&g.gameType==='regular').length===logs.length;
       candidates.push({id:`${p.playerId}@${team.teamId}`,playerId:p.playerId,name:p.name,...team,
-        division:data.divisions?.[q.category]?.[q.season]?.[team.teamId],games:logs.length,teamGames:scoped.length,wins,
+        division:data.divisions?.[q.category]?.[q.season]?.[team.teamId],games:logs.length,teamGames,wins,
         pts:raw.pts/raw.gamesPlayed,totalPts:raw.pts,minutes:raw.min,
         values:{win:100*wins/logs.length,min:raw.gamesPlayed>0?raw.min/raw.gamesPlayed:null,share:!onCourtShareSeasonUnsupported(q.season)?onCourtSharePct(raw,raw.ocPts,raw.ocTeamPts):null,
           efg:raw.fga>0?100*(raw.fgm+0.5*raw.tpm)/raw.fga:null,

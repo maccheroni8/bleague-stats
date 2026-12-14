@@ -353,6 +353,16 @@ export interface BiweekPeriod {
   end: string | null;
   /** 天皇杯・オールスター・EASL の区切りをまたぐ区間（前後の本来のバイウィークで区切った区間）。ほかの区間と重なる（設計書523章） */
   spansBreak?: boolean;
+  /**
+   * 区間の番号（重ならない区間を時系列に 0, 1, …、続けてまたぐ区間を時系列に）。シチュエーション別の行のキー（p0…）・条件別順位表のキー（biweek-0…）に使う。
+   * 並び（配列の順）は時期の順で、またぐ区間はまたいでいる最後の区間のすぐ後ろ（設計書533章）。番号は並びを変える前のままなので、前に保存した URL も同じ区間を指す
+   */
+  no?: number;
+}
+
+/** 区間のキーに使う番号（no の無い古い形はその並びの位置） */
+export function biweekPeriodNo(period: BiweekPeriod, index: number): number {
+  return period.no ?? index;
 }
 
 /** 日付文字列（YYYY-MM-DD）から月（1〜12）を取り出す */
@@ -390,8 +400,10 @@ export function buildBiweekPeriods(
   for (let i = 0; i <= gaps.length; i++) {
     const start = i === 0 ? null : gaps[i - 1]!.after;
     const end = i === gaps.length ? null : gaps[i]!.before;
-    periods.push({ label: labelOf(i === 0 ? null : i - 1, i === gaps.length ? null : i), start, end });
+    periods.push({ label: labelOf(i === 0 ? null : i - 1, i === gaps.length ? null : i), start, end, no: i });
   }
+  /** またぐ区間を、またいでいる最後の区間（終わりが同じ区間）のすぐ後ろに置くための位置。重ならない区間の番号 */
+  const lastCovered = new Map<BiweekPeriod, number>();
 
   // 天皇杯・オールスター・EASL の区切りをまたぐ区間（前後の本来のバイウィーク〔または開幕・シーズン終わり〕で区切る）。重ならない区間の後ろに時系列で足す。
   // 本来のバイウィークが1つも無い季や、またぐ区間がレギュラーシーズンの全試合を含む季（旧B2 の、レギュラーシーズンとプレーオフの間の空白だけが残る季など）は、
@@ -413,10 +425,19 @@ export function buildBiweekPeriods(
         spansBreak: true,
       };
       if (regularDates.every((date) => matchesBiweekPeriod({ date }, span))) continue;
+      span.no = periods.length;
+      lastCovered.set(span, hi);
       periods.push(span);
     }
   }
-  return periods;
+  // 並びは時期の順。またぐ区間は、それがまたいでいる区間のうち最後の区間（重ならない区間の hi 番目）のすぐ後ろ（設計書533章）
+  const plain = periods.filter((p) => !p.spansBreak);
+  const ordered: BiweekPeriod[] = [];
+  plain.forEach((p, i) => {
+    ordered.push(p);
+    for (const span of periods) if (span.spansBreak && lastCovered.get(span) === i) ordered.push(span);
+  });
+  return ordered;
 }
 
 /** その試合の日付が、指定したバイウィーク区間（buildBiweekPeriods）に含まれるか */

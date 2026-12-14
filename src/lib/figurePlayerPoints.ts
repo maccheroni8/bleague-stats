@@ -17,6 +17,7 @@ import type { ScorerData, ScorerQuery } from './figureTopScorers';
 import { buildPeriodFilteredRawTotals, type GamePeriodTotals } from './playerSeasonBoxscore';
 import { CLUTCH_RATIO_DEFAULT, OVERTIME_MIN_GAMES, clutchCandidates, seasonPeriodTotalsOf, type SeasonPeriodSource } from './seasonPeriod';
 import type { PeriodRangeValue } from './periodRange';
+import { playerTenureScope, type PlayerSituationBase } from './playerSituationScope';
 
 export interface PlayerFigurePoint {
   id: string; playerId: string; name: string; teamId: string; teamName: string; division?: Division;
@@ -42,7 +43,9 @@ export function passesRatio(p: Pick<PlayerFigurePoint, 'ratio' | 'games' | 'team
   if (p.subset) return true;
   return matchesGamesPlayedRatioRange(p.games, p.teamGames, minRatio, maxRatio, remaining ? remaining.get(p.teamId) ?? 0 : undefined);
 }
-export type PlayerFigureQuery = Omit<ScorerQuery, 'minRatio'> & { /** 区間（省略は試合全体）と、区間を選んだときの索引。区間を選んでいて索引が無いときは空にする */ period?: PeriodRangeValue; periodSource?: SeasonPeriodSource | null; /** 全試合／ホーム／アウェイ（省略は全試合）。出場率の分母のチームの試合数も同じ会場で数える */ venue?: FigureVenue };
+export type PlayerFigureQuery = Omit<ScorerQuery, 'minRatio'> & { /** 区間（省略は試合全体）と、区間を選んだときの索引。区間を選んでいて索引が無いときは空にする */ period?: PeriodRangeValue; periodSource?: SeasonPeriodSource | null; /** 全試合／ホーム／アウェイ（省略は全試合）。出場率の分母のチームの試合数も同じ会場で数える */ venue?: FigureVenue; /** 出場率の分母を所属していた間のチームの試合で数える（場面・バイウィークの区間を選んだとき。DESIGN.md 533章）。situation は場面（全選手スタッツと同じ） */ tenure?: PlayerFigureTenure | null };
+/** 場面・バイウィークの区間を選んだときの出場率の数え方（DESIGN.md 522・533章） */
+export interface PlayerFigureTenure { situation?: { base: PlayerSituationBase; value: string } | null }
 
 /** 移籍選手は1選手1点（所属チームは teamIds）。期間は全選手スタッツと同じく、選手の試合ログに適用する。 */
 export function buildPlayerFigurePoints(data: ScorerData, q: PlayerFigureQuery): PlayerFigurePoint[] {
@@ -63,7 +66,9 @@ export function buildPlayerFigurePoints(data: ScorerData, q: PlayerFigureQuery):
     if (!scopedPlayerMatches(p, group, changed)) continue;
     const allLogs = data.playerLogs.get(p.playerId) ?? [];
     const classLogs = scopeLogsByClassification(allLogs, p.playerId, group, changed);
-    const logs = scope(classLogs);
+    // 場面・バイウィークの区間: 全選手スタッツの場面と同じく、所属していた間のチームの試合のうち、条件と場面に当てはまる試合で出場率を数える
+    const tenure = q.tenure ? playerTenureScope({ allLogs: classLogs, scopedLogs: scope(classLogs), ownTeamOf, teamLogs: data.teamLogs, scopeTeam: list => scope(list), situation: q.tenure.situation }) : null;
+    const logs = tenure ? tenure.logs : scope(classLogs);
     let raw = sumPlayerGameLogs(logs);
     if (!raw.gamesPlayed) continue;
     const played = logs.filter(g => g.min > 0);
@@ -85,7 +90,8 @@ export function buildPlayerFigurePoints(data: ScorerData, q: PlayerFigureQuery):
     const lastPlayed = logs.filter(g => g.min > 0).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0).map(ownTeamOf).filter((id): id is string => !!id).pop();
     // 移籍選手の出場率も、分母の計算と同じ所属期間で数える。
     let teamGames = scopedTeams.get(p.teamId)?.length ?? 0;
-    if (transferred) {
+    if (tenure) teamGames = tenure.teamGames;
+    else if (transferred) {
       teamGames = 0;
       for (const id of teamIds) {
         const dates = classLogs.filter(g => ownTeamOf(g) === id).map(g => g.date).sort();
