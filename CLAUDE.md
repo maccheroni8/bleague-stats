@@ -274,6 +274,7 @@ B.LEAGUE（B.PREMIER優先）の個人用スタッツサイト。設計と各機
 - 527・528章: **チーム名の列の並べ替えは略称の読みのあいうえお順**（PC・スマホ同じ。旧名称の季は当時の略称。読みは `src/lib/teamNameReadings.ts`。`src/lib/teamLabel.ts` の `teamNameSortValue`／`teamReadingSortValue`。チーム名の列を足すときはこれを通す。略称を足したら読みも足す）。**画面だけの変更でキー不変**
 - 206章: 集計結果（導出データ）はコミットせず、デプロイのときに元データから作る（データの仕分け、`npm run build:data`、キャッシュ）
 - 155章: ペイント内外（Mid-range）は公式の区分（インサイドペイント／アウトサイドペイント）で数える
+- 529章: **サイト上部の検索（選手・チーム）**。一覧 `data/search-index.json.gz` は公開用のビルドと確認用サーバーで `vite.config.ts` が作る（`scripts/lib/searchIndexBuild.ts`。抜き出すだけ・`data/` にコミットしない）。検証は `npm run validate:site-search`。**キー不変**
 
 ## 作業の心得
 

@@ -6,6 +6,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { dirname, join } from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
 import type { Plugin } from "vite";
+import { buildSearchIndex } from "./scripts/lib/searchIndexBuild.ts";
 import { playerRecordPartPath, teamRecordPartPath, TEAM_RECORD_PART_TABLES, type PlayerRecordPartGroup } from "./src/lib/leagueRecordParts";
 
 const projectRoot = fileURLToPath(new URL(".", import.meta.url)).replace(/\/$/, "");
@@ -88,6 +89,44 @@ function leagueRecordParts(): Plugin {
   };
 }
 
+/**
+ * サイト上部の検索の一覧（data/search-index.json.gz）を作る（DESIGN.md 529章）。元は各シーズンの1試合行の索引などで、
+ * 名前・季・チームを抜き出すだけ。公開用のビルドは dist/data/ に書き、確認用サーバーは求められたときに作って返す
+ */
+function searchIndex(): Plugin {
+  let outDir = "dist";
+  const make = () => {
+    const started = Date.now();
+    const { file, missing } = buildSearchIndex(join(projectRoot, "data"));
+    const bytes = gzipSync(JSON.stringify(file));
+    if (missing.length > 0) console.warn(`[search-index] 1試合行の索引が無いので入っていない: ${missing.join("・")}`);
+    console.log(`[search-index] 選手${file.players.length}人・${file.teams.length}チーム・${Math.round(bytes.length / 1024)}KB（${((Date.now() - started) / 1000).toFixed(2)}秒）`);
+    return bytes;
+  };
+  return {
+    name: "search-index",
+    configResolved(config) {
+      outDir = config.build.outDir.startsWith("/") ? config.build.outDir : join(projectRoot, config.build.outDir);
+    },
+    configureServer(server) {
+      let cached: Buffer | null = null;
+      server.middlewares.use((req, res, next) => {
+        if (!req.url?.split("?")[0]!.endsWith("/data/search-index.json.gz")) return next();
+        try {
+          res.setHeader("Content-Type", "application/gzip");
+          res.end((cached ??= make()));
+        } catch (e) {
+          next(e);
+        }
+      });
+    },
+    closeBundle() {
+      mkdirSync(join(outDir, "data"), { recursive: true });
+      writeFileSync(join(outDir, "data", "search-index.json.gz"), make());
+    },
+  };
+}
+
 const BUILD_COMMIT = buildCommit();
 const BUILD_TIME = new Date().toISOString();
 
@@ -100,6 +139,7 @@ export default defineConfig({
   plugins: [
     react(),
     leagueRecordParts(),
+    searchIndex(),
     {
       name: "build-info-meta",
       transformIndexHtml: () => [

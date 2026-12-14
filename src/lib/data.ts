@@ -70,8 +70,19 @@ import { seasonLogoPath } from "./teamSeasonLogos";
 import type { LeagueCompareFile } from "./leagueAverage";
 import { playerRecordPartPath, teamRecordPartPath, type PlayerRecordPartGroup, type TeamRecordPartTable } from "./leagueRecordParts";
 import { replacementGameOf } from "./replacementGames";
+import { SEARCH_INDEX_FILE, type SearchIndexFile } from "./searchIndex";
 
 const dataBase = `${import.meta.env.BASE_URL}data`;
+
+/** サイト上部の検索の一覧（公開用のビルドで作る。DESIGN.md 529章）。一度読めたら使い回す（失敗したら次に開いたときに読み直す） */
+let searchIndexCache: Promise<SearchIndexFile> | null = null;
+export function fetchSearchIndex(): Promise<SearchIndexFile> {
+  searchIndexCache ??= fetchJson<SearchIndexFile>(`${dataBase}/${SEARCH_INDEX_FILE}`).catch((e: unknown) => {
+    searchIndexCache = null;
+    throw e;
+  });
+  return searchIndexCache;
+}
 
 /** 全シーズンをまたぐ導出データ・リーグごとの王者と個人賞の置き場所（B.PREMIER は data/ 直下、B.ONE は data/one/。DESIGN.md 506-14章） */
 export function crossBase(league: League): string {

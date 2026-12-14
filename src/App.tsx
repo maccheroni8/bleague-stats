@@ -4,6 +4,7 @@ import { HashRouter, Navigate, Route, Routes, useLocation, useNavigate, useParam
 import { canonicalPlayerId } from "./lib/playerIdAlias";
 import { SeasonLink, SeasonNavLink } from "./components/SeasonLink";
 import { ThemeToggle } from "./components/ThemeToggle";
+import { SiteSearch } from "./components/SiteSearch";
 import { ExportDebugPanel } from "./components/ExportDebugPanel";
 import { PageErrorBoundary } from "./components/PageErrorBoundary";
 import { currentSeason } from "./lib/season";
@@ -155,6 +156,7 @@ function AppShell() {
             </option>
           ))}
         </select>
+        <SiteSearch />
         <ThemeToggle />
         <nav className="app-nav">
           <SeasonNavLink to="/" end className={({ isActive }) => (isActive ? "active" : "")}>
