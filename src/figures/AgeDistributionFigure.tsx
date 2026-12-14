@@ -1,6 +1,6 @@
 import { FilterBar } from "../components/FilterBar";
 import { useTeamLogoUrl } from "../lib/useTeamLogoUrl";
-import { classificationAxis, gameTypeAxis, type FilterAxis } from "../lib/filterAxes";
+import { classificationAxis, gameTypeAxis, situationalAxes, type FilterAxis } from "../lib/filterAxes";
 import { ratioEligibilityAxis } from "./eligibilityAxis";
 import { useFigureAchievable } from "./useFigureAchievable";
 import { CLASSIFICATION_PARAM } from "../lib/urlFilterParams";
@@ -13,7 +13,14 @@ import { seasonGameTypeLabels } from "../lib/postseasonLabels";
 import { fetchPlayoffRace, fetchStandingsHistory, fetchTeamColors, fetchPlayers, fetchTeams } from "../lib/data";
 import { loadPlayerGameIndex } from "../lib/gameIndexLoad";
 import { useJsonData } from "../lib/useJsonData";
-import { choiceNumberParam, enumParam, rangeParam, useUrlState } from "../lib/urlState";
+import { choiceNumberParam, enumParam, rangeParam, situationalParam, useUrlState, type UrlCodec } from "../lib/urlState";
+import type { SituationalFilter } from "../lib/situational";
+import { situationalFilterLabels } from "../lib/conditionLabels";
+import { figureScopeExtras, figureScopeLabels, isFigureRangeOption, useFigureBiweek, type FigureBiweek } from "./figureBiweek";
+import { useFigurePlayerSituation, type FigureRatioScope } from "./figurePlayerSituation";
+import { figureRatioLabels } from "./eligibilityAxis";
+import { usePlayerFigureData } from "./usePlayerFigureData";
+import { buildPlayerFigurePoints, passesRatio } from "../lib/figurePlayerPoints";
 import { ageSummary, figureAgeData, centeredAgeDots, figureMarkerShape, figureAgeReferences, type FigureReferenceMode, FIGURE_GAMES_RATIO_RANGE, isDefaultFigureGamesRatio, figureClassGroup } from "../lib/figureAge";
 import { classificationFilterLabel, includesJapanese, JAPANESE_DEEMED_NOTE, type ClassificationGroupFilter, SPLIT_CLASSIFICATION_UNAVAILABLE_REASON, splitClassificationBlocked, splitClassificationSeason } from "../lib/classificationFilter";
 import { pickerTeamOrder } from "../lib/playerPickerOrder";
@@ -36,6 +43,9 @@ const classCodec = CLASSIFICATION_PARAM;
 const gameCodec = enumParam<SeasonGameTypeFilter>("gt", ["regular", "playoff", "both"], "regular");
 const lineCodec = enumParam<FigureReferenceMode>("line", ["mean", "median", "both"], "mean");
 const ratioCodec = rangeParam("gp", FIGURE_GAMES_RATIO_RANGE, [0, 100]);
+// 対象期間（バイウィークの区間を含む。ほかの図と同じ rng）
+const DEFAULT_RANGE: SituationalFilter = { range: { kind: "all" } };
+const rangeCodec: UrlCodec<SituationalFilter> = { keys: ["rng"], read: p => { const range = situationalParam.read(p)?.range; return range && (range.kind !== "recent" || range.n === 5 || range.n === 10) ? { range } : undefined; }, write: (p, v) => situationalParam.write(p, { range: v.range }) };
 const oneDecimal = (n: number | null) => n === null ? "—" : n.toFixed(2);
 
 export default function AgeFigure({ season, category: league }: FigureProps) {
@@ -45,7 +55,16 @@ export default function AgeFigure({ season, category: league }: FigureProps) {
   const [line, setLine] = useUrlState(lineCodec, "mean");
   const [ratioRange, setRatioRange] = useUrlState(ratioCodec, FIGURE_GAMES_RATIO_RANGE);
   const [minRatio, maxRatio] = ratioRange;
-  const ach = useFigureAchievable(season, league);
+  const [filter, setFilter] = useUrlState(rangeCodec, DEFAULT_RANGE);
+  const bw = useFigureBiweek(season, league, filter);
+  const ps = useFigurePlayerSituation({ season, category: league, biweekPeriods: bw.periods, biweekSelected: !!bw.scopeExtra });
+  // 対象期間・場面を選んだときは、その試合だけで出場時間を数え直す（出場率・平均出場時間の基準もその試合で。DESIGN.md 534章）
+  const scoped = filter.range.kind !== "all" || !!ps.tenure;
+  const scopedRequest = usePlayerFigureData(season, league, scoped);
+  const ach = useFigureAchievable(season, league, scoped ? { range: filter.range, gameType } : undefined);
+  // 場面・バイウィークの区間を選んでいるときは「達成可能」を使わない（ほかの図と同じ。533章）
+  const achOn = ach.achievable && ps.ratioScope === "season";
+  const achRemaining = ps.ratioScope === "season" ? ach.remaining : undefined;
   const request = useJsonData(async () => {
     const [index, history, race, colors, players, teams] = await Promise.all([
       loadPlayerGameIndex(season, league), fetchStandingsHistory(season, league), fetchPlayoffRace(season, league), fetchTeamColors(), fetchPlayers(season, league), fetchTeams(season, league),
@@ -54,25 +73,39 @@ export default function AgeFigure({ season, category: league }: FigureProps) {
   }, [season, league]);
   const data = request.data;
   // 全選手スタッツと同じく、レギュラーシーズンの選手・所属チームのシーズン成績で先に判定。
+  const scopedData = scopedRequest.data;
+  const gameKeys = useMemo(() => {
+    if (!scoped || !scopedData || ps.waiting) return undefined;
+    // 図解（選手）と同じ点の作り方・掲載基準（所属していた間のチームの試合のうち、期間・場面の試合の出場率）
+    const points = buildPlayerFigurePoints(scopedData, { season, category: league, range: filter.range, gameType, classification, tenure: ps.tenure, withKeys: true });
+    return new Map(points.filter(p => passesRatio(p, minRatio, maxRatio, achRemaining)).map(p => [p.playerId, new Set(p.scheduleKeys)] as const));
+  }, [scoped, scopedData, ps.waiting, ps.tenure, season, league, filter, gameType, classification, minRatio, maxRatio, achRemaining]);
   const eligiblePlayerIds = useMemo(() => {
-    if (!data) return new Set<string>();
+    if (!data || scoped) return new Set<string>();
     const teamGames = new Map(data.teams.map(t => [t.teamId, t.gamesPlayed]));
     return new Set(data.players.filter(p => matchesGamesPlayedRatioRange(p.gamesPlayed, teamGames.get(p.teamId), minRatio, maxRatio, ach.remaining ? ach.remaining.get(p.teamId) ?? 0 : undefined)).map(p => p.playerId));
   }, [data, minRatio, maxRatio, ach.remaining]);
-  const model = useMemo(() => data?.index ? figureAgeData(data.index, { season, min, classification, gameType, eligiblePlayerIds }) : null, [data, season, min, classification, gameType, eligiblePlayerIds]);
+  const model = useMemo(() => !data?.index ? null : scoped ? (gameKeys ? figureAgeData(data.index, { season, min, classification, gameType, gameKeys }) : null) : figureAgeData(data.index, { season, min, classification, gameType, eligiblePlayerIds }), [data, season, min, classification, gameType, eligiblePlayerIds, scoped, gameKeys]);
+  const loading = request.loading || ps.waiting || (scoped && scopedRequest.loading);
+  const loadError = request.error || (scoped ? scopedRequest.error : null);
   const gameLabels = seasonGameTypeLabels(season);
   const classLabel = classificationFilterLabel(classification);
   // 分けた区分を 2025-26 以前で選んだら図の代わりに理由
   const classBlocked = splitClassificationBlocked(figureClassGroup(classification), season);
-  // 並びは「平均出場時間 → 試合区分 → 全体の縦線 → 登録区分 → 掲載基準（出場率）」
+  // 並びは「対象期間 → 試合区分 → シチュエーション → 平均出場時間 → 全体の縦線 → 登録区分 → 掲載基準（出場率）」（対象期間・場面はほかの図と同じ並び）
+  const rangeAxes = situationalAxes(filter, v => setFilter({ range: v.range }), { biweekPeriods: bw.periods }).filter(a => a.id === "s.range" || (filter.range.kind === "dateRange" && (a.id === "s.dateStart" || a.id === "s.dateEnd")))
+    .map(a => a.kind === "select" ? { ...a, options: a.options.filter(isFigureRangeOption) } : { ...a, tier: "primary" as const });
+  const [periodLabel] = situationalFilterLabels(filter, { biweekPeriods: bw.periods });
   const axes: FilterAxis[] = [
+    ...rangeAxes,
+    gameTypeAxis(gameType, setGameType, season),
+    ps.axis,
     { kind: "select", id: "ageMin", label: `平均${statJa("MIN")}`, tier: "primary", value: String(min), defaultValue: "15",
       options: [0, 10, 15, 20, 25].map(n => ({ value: String(n), label: n ? `${n}:00以上` : "なし（出場者）" })), onChange: v => setMin(Number(v) as typeof min) },
-    gameTypeAxis(gameType, setGameType, season),
     { kind: "select", id: "ageLine", label: "全体の縦線", tier: "primary", value: line, defaultValue: "mean",
       options: [{ value: "mean", label: "平均" }, { value: "median", label: "中央値" }, { value: "both", label: "両方" }], onChange: v => setLine(v as typeof line) },
     classificationAxis(classification, setClassification, { season }),
-    ratioEligibilityAxis({ id: "ageRatio", value: minRatio, max: maxRatio, defaultValue: FIGURE_GAMES_RATIO_RANGE[0], onChange: (a, b) => setRatioRange([a, b]), achievable: ach.axis }),
+    ratioEligibilityAxis({ id: "ageRatio", value: minRatio, max: maxRatio, defaultValue: FIGURE_GAMES_RATIO_RANGE[0], onChange: (a, b) => setRatioRange([a, b]), achievable: ach.axis, ratioScope: ps.ratioScope }),
   ];
   const title = min ? `平均${min}:00以上出場した選手の年齢分布` : "出場選手の年齢分布（出場時間の下限なし）";
   const teams = data ? withUnplayedTeams(data.history.at(-1)?.teams ?? [], data.race) : [];
@@ -91,13 +124,14 @@ export default function AgeFigure({ season, category: league }: FigureProps) {
     groups.set(key, group);
   }
   return <section aria-label={AGE_TITLE}>
-    <FilterBar axes={axes} stateKey="figures:age" onClearAll={() => { setRatioRange(FIGURE_GAMES_RATIO_RANGE); ach.reset(); setClassification("all"); setMin(15); setGameType("regular"); setLine("mean"); }} />
+    <FilterBar axes={axes} stateKey="figures:age" onClearAll={() => { setFilter(DEFAULT_RANGE); ps.clear(); setRatioRange(FIGURE_GAMES_RATIO_RANGE); ach.reset(); setClassification("all"); setMin(15); setGameType("regular"); setLine("mean"); }} />
     {includesJapanese(classification) && <p className="rule-change-footnote">※ {JAPANESE_DEEMED_NOTE}</p>}
-    {classBlocked ? <p className="empty-message">{SPLIT_CLASSIFICATION_UNAVAILABLE_REASON}</p> : request.loading ? <p role="status">読み込み中…</p> : request.error ? <p role="alert">図のデータを読み込めませんでした。ページを読み直してください。</p> : !model ? <p>このシーズンには図に必要なデータがありません。</p> : <>
+    {classBlocked ? <p className="empty-message">{SPLIT_CLASSIFICATION_UNAVAILABLE_REASON}</p> : loading ? <p role="status">{scoped ? "選手の試合データを読み込み中…" : "読み込み中…"}</p> : loadError ? <p role="alert">図のデータを読み込めませんでした。ページを読み直してください。</p> : !model ? <p>このシーズンには図に必要なデータがありません。</p> : <>
       {[...groups].map(([id, group]) => <AgeDistrict key={id}
         divisionLabel={group.label} teams={group.teams} model={model} colors={data!.colors}
         season={season} min={min} classification={classification} gameType={gameType} line={line}
-        classLabel={classLabel} title={title} lower={lower} upper={upper} ratioRange={ratioRange} achievable={ach.achievable} splitMarks={splitClassificationSeason(season)} />)}
+        classLabel={classLabel} title={title} lower={lower} upper={upper} ratioRange={ratioRange} achievable={achOn} splitMarks={splitClassificationSeason(season)}
+        biweek={bw} periodLabel={periodLabel} situationLabel={ps.label} ratioScope={ps.ratioScope} rangeAll={filter.range.kind === "all"} />)}
     </>}
   </section>;
 }
@@ -112,10 +146,11 @@ function FigureTeamLogo({ teamId }: { teamId: string }) {
 }
 
 type AgeTeam = Pick<StandingsTeamSnapshot, "teamId" | "teamName" | "division">;
-function AgeDistrict({ divisionLabel, teams, model, colors, season, min, classification, gameType, line, classLabel, title, lower, upper, ratioRange, achievable, splitMarks }: {
+function AgeDistrict({ divisionLabel, teams, model, colors, season, min, classification, gameType, line, classLabel, title, lower, upper, ratioRange, achievable, splitMarks, biweek, periodLabel, situationLabel, ratioScope, rangeAll }: {
   divisionLabel: string; teams: AgeTeam[]; model: ReturnType<typeof figureAgeData>; colors: Record<string, TeamColors>;
   season: string; min: number; classification: ClassificationGroupFilter; gameType: SeasonGameTypeFilter; line: FigureReferenceMode;
   classLabel: string; title: string; lower: number; upper: number; ratioRange: [number, number]; achievable: boolean; splitMarks: boolean;
+  biweek: FigureBiweek; periodLabel: string | undefined; situationLabel: string | undefined; ratioScope: FigureRatioScope; rangeAll: boolean;
 }) {
   const target = useRef<HTMLDivElement>(null);
   const [tip, setTip] = useState<{ id: string; x: number; top: number; bottom: number } | null>(null);
@@ -125,16 +160,19 @@ function AgeDistrict({ divisionLabel, teams, model, colors, season, min, classif
   const gameLabels = seasonGameTypeLabels(season);
   const baseDate = { kind: "season" as const, season, gameType };
   const references = figureAgeReferences(model.overall, line);
-  const ratioLabels = isDefaultFigureGamesRatio(ratioRange) && !achievable ? [] : gamesPlayedRatioRangeLabels(...ratioRange, achievable);
+  const ratioLabels = isDefaultFigureGamesRatio(ratioRange) && !achievable ? [] : figureRatioLabels(ratioScope, gamesPlayedRatioRangeLabels(...ratioRange, achievable));
+  const scopeLabels = figureScopeLabels(season, periodLabel, biweek);
+  // ファイル名には対象期間・場面を足す（初期値〔シーズン全体・すべての試合〕は書かない）
+  const scopeFileParts = [...(rangeAll ? [] : [biweek.scopeExtra ?? periodLabel ?? ""]), ...(situationLabel ? [situationLabel] : [])].filter(Boolean);
   const ratioLabel = ratioLabels.join(" · ");
   // 地区別の画像でも横軸と全体基準線は共通にして比較できるようにする。
   const x = (age: number) => 12 + (age - lower) / (upper - lower) * 576;
   return <section className="figure-age-district" aria-label={`${divisionLabel}の年齢分布`} onPointerDown={e => { if (!(e.target as Element).closest(".figure-age-dot")) setTip(null); }}>
       <h3>{divisionLabel}</h3>
-      <FigureExportButton label={divisionLabel} targetRef={target} filename={`年齢分布_${season}_${divisionLabel}_${min}-00_${classification}_${gameType}_${line}${ratioLabel ? `_gp${ratioRange[0]}-${ratioRange[1]}${achievable ? "_ach" : ""}` : ""}`} baseDate={baseDate} />
+      <FigureExportButton label={divisionLabel} targetRef={target} filename={`年齢分布_${season}_${divisionLabel}${scopeFileParts.map(s => `_${s}`).join("")}_${min}-00_${classification}_${gameType}_${line}${ratioLabel ? `_gp${ratioRange[0]}-${ratioRange[1]}${achievable ? "_ach" : ""}` : ""}`} baseDate={baseDate} />
       <ExportTarget ref={target} className="figure-age-export" baseDate={baseDate}>
         {/* 見出しと条件の行はほかのページと同じ部品（区切りは「／」、初期値〔全選手など〕は書かない。DESIGN.md 239章・296章） */}
-        <ConditionTitle title={title} exportScope={`${season}シーズン`} classLabel={classLabel === "全選手" ? undefined : classLabel} conditions={[season, divisionLabel, gameLabels[gameType], ...ratioLabels]} />
+        <ConditionTitle title={title} exportScope={`${season}シーズン`} exportScopeExtra={figureScopeExtras(biweek, situationLabel)} classLabel={classLabel === "全選手" ? undefined : classLabel} conditions={[...scopeLabels, divisionLabel, gameLabels[gameType], ...(situationLabel ? [situationLabel] : []), ...ratioLabels]} />
         <p className="figure-marker-legend figure-age-legend"><span><span aria-hidden="true" className={`figure-marker figure-marker-${figureMarkerShape("jp")}`} />日本人</span>
           {splitMarks ? <><span><span aria-hidden="true" className={`figure-marker figure-marker-${figureMarkerShape("foreign")}`} />外国籍</span><span><span aria-hidden="true" className={`figure-marker figure-marker-${figureMarkerShape("naturalized")}`} />帰化・アジア特別枠</span></>
             : <span><span aria-hidden="true" className={`figure-marker figure-marker-${figureMarkerShape("intl")}`} />外国籍・帰化・アジア</span>}

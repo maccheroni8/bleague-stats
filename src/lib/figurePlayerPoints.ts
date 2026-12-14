@@ -34,6 +34,8 @@ export interface PlayerFigurePoint {
   subset?: boolean;
   /** 区間を選んだとき、ランキングの順位の母集団に入れてよいか（延長＝3試合以上、クラッチタイム＝3試合以上かつクラッチタイム出場率50%以上。ほかの区間は出場率85%で判断する） */
   rankOk?: boolean;
+  /** 数えた試合（scheduleKey）。withKeys を渡したときだけ（年齢分布が索引の行を同じ試合に絞る。DESIGN.md 534章） */
+  scheduleKeys?: string[];
 }
 /**
  * 出場率の掲載基準（minRatio〜maxRatio は %）を満たすか。remaining を渡すと「85%以上達成可能」も条件にする（matchesGamesPlayedRatioRange）。残りは現在のチームの分
@@ -43,7 +45,7 @@ export function passesRatio(p: Pick<PlayerFigurePoint, 'ratio' | 'games' | 'team
   if (p.subset) return true;
   return matchesGamesPlayedRatioRange(p.games, p.teamGames, minRatio, maxRatio, remaining ? remaining.get(p.teamId) ?? 0 : undefined);
 }
-export type PlayerFigureQuery = Omit<ScorerQuery, 'minRatio'> & { /** 区間（省略は試合全体）と、区間を選んだときの索引。区間を選んでいて索引が無いときは空にする */ period?: PeriodRangeValue; periodSource?: SeasonPeriodSource | null; /** 全試合／ホーム／アウェイ（省略は全試合）。出場率の分母のチームの試合数も同じ会場で数える */ venue?: FigureVenue; /** 出場率の分母を所属していた間のチームの試合で数える（場面・バイウィークの区間を選んだとき。DESIGN.md 533章）。situation は場面（全選手スタッツと同じ） */ tenure?: PlayerFigureTenure | null };
+export type PlayerFigureQuery = Omit<ScorerQuery, 'minRatio'> & { /** 区間（省略は試合全体）と、区間を選んだときの索引。区間を選んでいて索引が無いときは空にする */ period?: PeriodRangeValue; periodSource?: SeasonPeriodSource | null; /** 全試合／ホーム／アウェイ（省略は全試合）。出場率の分母のチームの試合数も同じ会場で数える */ venue?: FigureVenue; /** 出場率の分母を所属していた間のチームの試合で数える（場面・バイウィークの区間を選んだとき。DESIGN.md 533章）。situation は場面（全選手スタッツと同じ） */ tenure?: PlayerFigureTenure | null; /** 点に数えた試合の scheduleKey を添える */ withKeys?: boolean };
 /** 場面・バイウィークの区間を選んだときの出場率の数え方（DESIGN.md 522・533章） */
 export interface PlayerFigureTenure { situation?: { base: PlayerSituationBase; value: string } | null }
 
@@ -101,7 +103,8 @@ export function buildPlayerFigurePoints(data: ScorerData, q: PlayerFigureQuery):
     points.push({ id: p.playerId, playerId: p.playerId, name: p.name, teamId: p.teamId, teamName: p.teamName,
       division: data.divisions?.[q.category]?.[q.season]?.[p.teamId], teamIds, lastTeamId: lastPlayed ?? teamIds[teamIds.length - 1] ?? p.teamId,
       games: raw.gamesPlayed, teamGames, ratio: teamGames ? 100 * raw.gamesPlayed / teamGames : 0, raw, team, summary: p, doubles,
-      ...(subset ? { subset: true, rankOk: clutchIds ? clutchIds.has(p.playerId) : true } : {}) });
+      ...(subset ? { subset: true, rankOk: clutchIds ? clutchIds.has(p.playerId) : true } : {}),
+      ...(q.withKeys ? { scheduleKeys: logs.map(g => g.scheduleKey) } : {}) });
   }
   return points;
 }

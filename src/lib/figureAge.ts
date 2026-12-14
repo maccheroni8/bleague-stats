@@ -41,12 +41,15 @@ export function figureRowRegistration(view: PlayerGameIndexView, i: number, fall
 
 export function figureAgeData(view: PlayerGameIndexView, options: {
   season: string; gameType: SeasonGameTypeFilter; min: number; classification: FigureClass; eligiblePlayerIds?: ReadonlySet<string>;
+  /** 対象期間・場面を選んだとき: 選手ごとの数える試合（scheduleKey）。ここに無い試合の行は数えない（DESIGN.md 534章） */
+  gameKeys?: ReadonlyMap<string, ReadonlySet<string>>;
 }) {
   const memberships = new Map<string, { playerId: string; name: string; teamId: string; birth: string; registration: string; minutes: number; games: number }>();
   for (let i = 0; i < view.size; i++) {
     const g = playerGameAt(view, i);
     const registrationKey = figureRowRegistration(view, i, g.classKey);
     if (options.eligiblePlayerIds && !options.eligiblePlayerIds.has(g.playerId)) continue;
+    if (options.gameKeys && !options.gameKeys.get(g.playerId)?.has(g.scheduleKey)) continue;
     if (options.gameType !== "both" && g.gameType !== options.gameType) continue;
     // 区分は試合ごと（2026-27 以降は行ごとの区分。その区分で出場した試合だけを数える）
     if (options.classification !== "all" && !indexRowClassMatches(view.file, i, figureClassGroup(options.classification))) continue;
