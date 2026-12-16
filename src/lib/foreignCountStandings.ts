@@ -1,5 +1,5 @@
 // 順位表「外国籍人数別」タブの集計（画面だけ。保存キーの対象外）。
-// 条件別順位表の「外国籍の人数」の条件（392章）と同じ判定（matchesForeignCount）で、チームごと・まとまりごとに試合数・勝敗を数える
+// 順位表の「条件別」の「外国籍の人数」の条件（392章）と同じ判定（matchesForeignCount）で、チームごと・まとまりごとに試合数・勝敗を数える
 import type { TeamGameLog } from "../../shared/types";
 import { matchesForeignCount, type CountMode, type ForeignMeasure } from "./situationalRecords";
 
@@ -33,7 +33,7 @@ export interface ForeignCountRecord {
   losses: number;
 }
 
-/** チームのレギュラーシーズンの試合ログから、そのまとまりの試合数・勝敗。条件別順位表の数え方と同じ（負け＝試合数−勝ち） */
+/** チームのレギュラーシーズンの試合ログから、そのまとまりの試合数・勝敗。順位表の「条件別」の数え方と同じ（負け＝試合数−勝ち） */
 export function foreignGroupRecord(regularLogs: readonly TeamGameLog[], group: ForeignCountGroup): ForeignCountRecord {
   let games = 0;
   let wins = 0;

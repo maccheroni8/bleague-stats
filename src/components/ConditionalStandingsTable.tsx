@@ -13,7 +13,7 @@ import { situationalParam, useUrlState, type UrlCodec } from "../lib/urlState";
 import { ConditionTitle } from "./ConditionTitle";
 import { sortOrderLabel } from "./SortMark";
 import { SavableBlock } from "./SavableBlock";
-import { topThreeRanks, type BetterDirection } from "../lib/topThreeTiers";
+import { bottomTierClass, isUniform, tierClasses, topThreeRanks, topTierClass, type BetterDirection } from "../lib/topThreeTiers";
 import { SaveColumnChoice, SaveColumnHide, useSaveHiddenColumns } from "./SaveColumnChoice";
 import { buildExportFilename, clubSelectionLabels, composeLabels, gameTypeLabels, multiSelectLabels, situationalFilterLabels } from "../lib/conditionLabels";
 import { formatPct, formatSigned, formatWinPct } from "../lib/format";
@@ -418,17 +418,21 @@ export function ConditionalStandingsTable({
     return { total, counted };
   }, [condition, gameLogsByTeam, opponentRecords, teams, selectedTeamIds, range]);
 
-  // 各項目の上位3位（良い数値）のマスの色。表に出ているクラブの中で、当てはまる試合があるクラブだけを比べる。
-  // 色の濃さは順位で変える（1位＝いちばん濃い）。良し悪しの無い項目（試合数・試合割合・残り試合数）と順位には付けない。負・失点は少ないほうが良い。連勝/連敗は連勝中の長いほう
+  // 各項目の上位3位（良い数値）のマスは緑、反対側の3位は赤。表に出ているクラブの中で、当てはまる試合があるクラブだけを比べる。
+  // 色の濃さは順位で変える（1位＝いちばん濃い）。順位には付けない。負・失点は少ないほうが良い。試合数・試合割合・残り試合数は多いほうを緑
+  // （外国籍人数別の「試合数」と同じ向き）。連勝/連敗は、連勝中の長いほうが緑・連敗中の長いほうが赤
   const tierRows = rows.filter((r) => r.gamesPlayed > 0);
-  const topClass = (valueOf: (r: ConditionalRow) => number | undefined, better: BetterDirection) => {
-    const top = new Map([...topThreeRanks(tierRows, valueOf, better)].map(([i, rank]) => [tierRows[i]!.team.teamId, rank] as const));
-    // 1位がいちばん濃く、2位・3位と薄くなる（rank-tier-1〜3）
-    return (r: ConditionalRow) => {
-      const rank = r.gamesPlayed > 0 ? top.get(r.team.teamId) : undefined;
-      return rank ? `rank-tier-top rank-tier-${rank}` : undefined;
-    };
+  const classOf = (byIndex: Map<number, string>) => {
+    const byTeam = new Map([...byIndex].map(([i, cls]) => [tierRows[i]!.team.teamId, cls] as const));
+    return (r: ConditionalRow) => (r.gamesPlayed > 0 ? byTeam.get(r.team.teamId) : undefined);
   };
+  const colorClass = (valueOf: (r: ConditionalRow) => number | undefined, better: BetterDirection) => classOf(tierClasses(tierRows, valueOf, better));
+  const streakClass = classOf(
+    new Map(isUniform(tierRows, (r) => r.streakValue) ? [] : [
+      ...[...topThreeRanks(tierRows, (r) => (r.streakValue < 0 ? -r.streakValue : undefined), "high")].map(([i, rank]) => [i, bottomTierClass(rank)] as const),
+      ...[...topThreeRanks(tierRows, (r) => (r.streakValue > 0 ? r.streakValue : undefined), "high")].map(([i, rank]) => [i, topTierClass(rank)] as const),
+    ]),
+  );
   const columns: Column<ConditionalRow>[] = [
     {
       key: "rank",
@@ -448,38 +452,39 @@ export function ConditionalStandingsTable({
         </span>
       ),
     },
-    { key: "g", label: "試合数", sortValue: (r) => r.gamesPlayed, format: (r) => String(r.gamesPlayed) },
-    { key: "wins", label: "勝", sortValue: (r) => r.wins, format: (r) => String(r.wins), cellClass: topClass((r) => r.wins, "high") },
-    { key: "losses", label: "負", sortValue: (r) => r.losses, format: (r) => String(r.losses), higherIsBetter: false, cellClass: topClass((r) => r.losses, "low") },
+    { key: "g", label: "試合数", sortValue: (r) => r.gamesPlayed, format: (r) => String(r.gamesPlayed), cellClass: colorClass((r) => r.gamesPlayed, "high") },
+    { key: "wins", label: "勝", sortValue: (r) => r.wins, format: (r) => String(r.wins), cellClass: colorClass((r) => r.wins, "high") },
+    { key: "losses", label: "負", sortValue: (r) => r.losses, format: (r) => String(r.losses), higherIsBetter: false, cellClass: colorClass((r) => r.losses, "low") },
     {
       key: "winPct",
       label: "勝率",
       sortValue: (r) => (r.gamesPlayed === 0 ? -1 : r.winPct),
       format: (r) => (r.gamesPlayed === 0 ? "-" : formatWinPct(r.winPct)),
-      cellClass: topClass((r) => r.winPct, "high"),
+      cellClass: colorClass((r) => r.winPct, "high"),
     },
-    { key: "pts", label: "得点", sortValue: (r) => r.pts, format: (r) => String(r.pts), cellClass: topClass((r) => r.pts, "high") },
-    { key: "oppPts", label: "失点", sortValue: (r) => r.oppPts, format: (r) => String(r.oppPts), higherIsBetter: false, cellClass: topClass((r) => r.oppPts, "low") },
-    { key: "pointDiff", label: "得失点差", sortValue: (r) => r.pointDiff, format: (r) => formatSigned(r.pointDiff, 0), cellClass: topClass((r) => r.pointDiff, "high") },
+    { key: "pts", label: "得点", sortValue: (r) => r.pts, format: (r) => String(r.pts), cellClass: colorClass((r) => r.pts, "high") },
+    { key: "oppPts", label: "失点", sortValue: (r) => r.oppPts, format: (r) => String(r.oppPts), higherIsBetter: false, cellClass: colorClass((r) => r.oppPts, "low") },
+    { key: "pointDiff", label: "得失点差", sortValue: (r) => r.pointDiff, format: (r) => formatSigned(r.pointDiff, 0), cellClass: colorClass((r) => r.pointDiff, "high") },
     {
       key: "streak",
       label: "連勝/連敗",
       sortValue: (r) => r.wins - r.losses,
       format: (r) => r.streakLabel,
-      // 連勝中のクラブだけが対象（連敗・なしは色なし）
-      cellClass: topClass((r) => (r.streakValue > 0 ? r.streakValue : undefined), "high"),
+      cellClass: streakClass,
     },
     {
       key: "gameShare",
       label: "試合割合",
       sortValue: (r) => (r.gamesPlayed === 0 ? -1 : r.gameShare),
       format: (r) => (r.gamesPlayed === 0 ? "-" : formatPct(r.gameShare)),
+      cellClass: colorClass((r) => r.gameShare, "high"),
     },
     {
       key: "remaining",
       label: "残り試合数",
       sortValue: (r) => r.remaining ?? -1,
       format: (r) => (r.remaining === null ? "-" : String(r.remaining)),
+      cellClass: colorClass((r) => r.remaining ?? undefined, "high"),
     },
   ];
 
@@ -577,7 +582,7 @@ export function ConditionalStandingsTable({
           </p>
         )}
       </SavableBlock>
-      <GlossaryNote anchor={GLOSSARY_ANCHORS.conditionalStandings} label="条件別順位表" />
+      <GlossaryNote anchor={GLOSSARY_ANCHORS.conditionalStandings} label="条件別" />
     </div>
   );
 }

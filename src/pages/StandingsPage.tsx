@@ -96,7 +96,7 @@ const TAB_LABELS: Record<StandingsTab, string> = {
   h2h: "星取り表",
   winLoss: "勝敗表",
   annual: "年間スケジュール",
-  conditional: "条件別順位表",
+  conditional: "条件別",
   foreignCount: "外国籍人数別",
   rankTrend: "順位推移",
   winsTrend: "勝ち星推移",

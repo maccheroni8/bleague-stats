@@ -15,6 +15,7 @@
   --rank-top-bg: rgba(46, 158, 91, 0.2);
   --rank-top-bg-soft: rgba(46, 158, 91, 0.11);
   --rank-bottom-bg: rgba(214, 69, 80, 0.17);
+  --rank-bottom-bg-soft: rgba(214, 69, 80, 0.094);
   --tier-top-1: rgba(46, 158, 91, 0.36);
   --tier-top-2: rgba(46, 158, 91, 0.2);
   --tier-top-3: rgba(46, 158, 91, 0.11);
@@ -43,6 +44,7 @@
     --rank-top-bg: rgba(66, 190, 120, 0.26);
   --rank-top-bg-soft: rgba(66, 190, 120, 0.143);
     --rank-bottom-bg: rgba(240, 98, 110, 0.24);
+    --rank-bottom-bg-soft: rgba(240, 98, 110, 0.132);
   /* 全チームスタッツの上位3・下位3: 1位＝いちばん濃い。同じ色の濃さ違いを1つの色で持つ（color-mix・重ね塗りを使わない） */
   --tier-top-1: rgba(66, 190, 120, 0.453);
   --tier-top-2: rgba(66, 190, 120, 0.26);
@@ -72,6 +74,7 @@
   --rank-top-bg: rgba(66, 190, 120, 0.26);
   --rank-top-bg-soft: rgba(66, 190, 120, 0.143);
   --rank-bottom-bg: rgba(240, 98, 110, 0.24);
+  --rank-bottom-bg-soft: rgba(240, 98, 110, 0.132);
   /* 全チームスタッツの上位3・下位3: 1位＝いちばん濃い。同じ色の濃さ違いを1つの色で持つ（color-mix・重ね塗りを使わない） */
   --tier-top-1: rgba(66, 190, 120, 0.453);
   --tier-top-2: rgba(66, 190, 120, 0.26);
@@ -8363,18 +8366,30 @@ table.sortable-table.lineup-search-table tbody th {
   background: var(--rank-bottom-bg);
 }
 
-/* 条件別順位表: 各項目の上位3位（良い数値）のマスの色。チーム詳細と同じ色（--rank-top-bg） */
+/* 順位表の条件別・外国籍人数別: 各項目の上位3位（良い数値）は緑、反対側の3位は赤。色はチーム詳細と同じ（--rank-top-bg・--rank-bottom-bg） */
 .sortable-table td.rank-tier-top {
   background: var(--rank-top-bg);
 }
 
-/* 1位〜3位で濃さを変える（1位＝いちばん濃い）。同じ緑（--rank-top-bg）を重ねる／薄めて作る */
-.sortable-table td.rank-tier-1 {
+.sortable-table td.rank-tier-bottom {
+  background: var(--rank-bottom-bg);
+}
+
+/* 1位〜3位で濃さを変える（1位＝いちばん濃い）。1位は同じ色を重ね、3位は薄い色にする（color-mix は使わない） */
+.sortable-table td.rank-tier-top.rank-tier-1 {
   background-image: linear-gradient(var(--rank-top-bg), var(--rank-top-bg));
 }
 
-.sortable-table td.rank-tier-3 {
-  background: color-mix(in srgb, var(--rank-top-bg) 55%, transparent);
+.sortable-table td.rank-tier-bottom.rank-tier-1 {
+  background-image: linear-gradient(var(--rank-bottom-bg), var(--rank-bottom-bg));
+}
+
+.sortable-table td.rank-tier-top.rank-tier-3 {
+  background: var(--rank-top-bg-soft);
+}
+
+.sortable-table td.rank-tier-bottom.rank-tier-3 {
+  background: var(--rank-bottom-bg-soft);
 }
 
 .sortable-table td.tier-top-1 { background-color: var(--tier-top-1); }
@@ -9921,7 +9936,7 @@ table.sortable-table.tts-table th {
   left: auto !important;
   box-shadow: none !important;
 }
-/* 上位3位の色は、まとまりごとの背景色の上に重ねる（背景色は残し、色の層だけ足す。濃さは 1位＞2位＞3位） */
+/* 上位・下位3位の色は、まとまりごとの背景色の上に重ねる（背景色は残し、色の層だけ足す。濃さは 1位＞2位＞3位） */
 .foreign-count-table td.rank-tier-top.rank-tier-1 {
   background-image: linear-gradient(var(--rank-top-bg), var(--rank-top-bg)), linear-gradient(var(--rank-top-bg), var(--rank-top-bg));
 }
@@ -9932,6 +9947,18 @@ table.sortable-table.tts-table th {
 
 .foreign-count-table td.rank-tier-top.rank-tier-3 {
   background-image: linear-gradient(var(--rank-top-bg-soft), var(--rank-top-bg-soft));
+}
+
+.foreign-count-table td.rank-tier-bottom.rank-tier-1 {
+  background-image: linear-gradient(var(--rank-bottom-bg), var(--rank-bottom-bg)), linear-gradient(var(--rank-bottom-bg), var(--rank-bottom-bg));
+}
+
+.foreign-count-table td.rank-tier-bottom.rank-tier-2 {
+  background-image: linear-gradient(var(--rank-bottom-bg), var(--rank-bottom-bg));
+}
+
+.foreign-count-table td.rank-tier-bottom.rank-tier-3 {
+  background-image: linear-gradient(var(--rank-bottom-bg-soft), var(--rank-bottom-bg-soft));
 }
 
 .fc-group-choice { flex-wrap: wrap; align-items: center; gap: 6px; }

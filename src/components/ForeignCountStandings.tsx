@@ -17,7 +17,7 @@ import {
 } from "../lib/foreignCountStandings";
 import { standingsStatCells, type StandingsTeam } from "../lib/standingsTeams";
 import { listParam, useUrlState } from "../lib/urlState";
-import { topThreeRanks, type BetterDirection } from "../lib/topThreeTiers";
+import { tierClasses, type BetterDirection } from "../lib/topThreeTiers";
 import type { Division, TeamColors, TeamGameLog } from "../../shared/types";
 
 interface Row {
@@ -66,17 +66,12 @@ function sortRows(rows: Row[], key: SortKey, dir: "asc" | "desc"): Row[] {
   });
 }
 
-type TierMap = Map<string, 1 | 2 | 3>;
+type TierMap = Map<string, string>;
 
-/** 勝・敗・勝率の上位3位（良い数値）。条件別順位表と同じ決まり（表の中のクラブで、その条件の試合があるクラブだけを比べる。敗は少ないほうが良い） */
+/** 勝・敗・勝率などの上位3位（良い数値）は緑、反対側の3位は赤。条件別と同じ決まり（表の中のクラブで、その条件の試合があるクラブだけを比べる。敗は少ないほうが良い） */
 function tierMapOf(rows: Row[], valueOf: (r: Row) => number | undefined, better: BetterDirection): TierMap {
   const base = rows.filter((r) => valueOf(r) !== undefined);
-  return new Map([...topThreeRanks(base, valueOf, better)].map(([i, rank]) => [base[i]!.team.teamId, rank] as const));
-}
-
-function tierClass(map: TierMap | undefined, teamId: string): string | undefined {
-  const rank = map?.get(teamId);
-  return rank ? `rank-tier-top rank-tier-${rank}` : undefined;
+  return new Map([...tierClasses(base, valueOf, better)].map(([i, cls]) => [base[i]!.team.teamId, cls] as const));
 }
 
 function cellText(r: ForeignCountRecord | undefined, col: (typeof SUB_COLUMNS)[number]): string {
@@ -86,7 +81,7 @@ function cellText(r: ForeignCountRecord | undefined, col: (typeof SUB_COLUMNS)[n
 
 /**
  * 順位表の「外国籍人数別」タブ。地区ごとの表で、左にシーズン全体（試合数・勝敗・勝率）、その右に選んだ人数のまとまりを並べる。
- * 数え方は条件別順位表の「外国籍の人数」の条件と同じ（foreignCountStandings.ts）。見出しを押すとその列で並べ替える
+ * 数え方は条件別の「外国籍の人数」の条件と同じ（foreignCountStandings.ts）。見出しを押すとその列で並べ替える
  */
 export function ForeignCountStandings({
   season,
@@ -190,7 +185,7 @@ export function ForeignCountStandings({
         {groups.map((g, gi) => {
           const key = g.division ?? "all";
           const rows = sortRows(rowsByGroup[gi]!, sort.key, sort.dir);
-          // 上位3位の色（試合数は多いほうが上位）。シーズン全体は試合をしたクラブ、まとまりはそのまとまりの試合があるクラブだけを比べる
+          // 上位3位は緑・下位3位は赤（試合数は多いほうが上位）。シーズン全体は試合をしたクラブ、まとまりはそのまとまりの試合があるクラブだけを比べる
           const tiers = new Map<string, TierMap>();
           const seasonPlayed = (r: Row) => !r.team.unplayed && r.team.wins + r.team.losses > 0;
           tiers.set("s:games", tierMapOf(rows, (r) => (seasonPlayed(r) ? r.team.wins + r.team.losses : undefined), "high"));
@@ -272,7 +267,7 @@ export function ForeignCountStandings({
                           </td>
                           {(["games", "wins", "losses", "winPct"] as const).map((c) => {
                             const text = c === "games" ? cells.games : c === "winPct" ? cells.winPct : seasonPlayed(r) ? String(c === "wins" ? r.team.wins : r.team.losses) : "-";
-                            const tier = seasonPlayed(r) ? tierClass(tiers.get(`s:${c}`), r.team.teamId) : undefined;
+                            const tier = seasonPlayed(r) ? tiers.get(`s:${c}`)?.get(r.team.teamId) : undefined;
                             return (
                               <td key={`s-${c}`} className={`align-right fc-season${tier ? ` ${tier}` : ""}`}>
                                 {text}
@@ -284,7 +279,7 @@ export function ForeignCountStandings({
                               const rec = r.records.get(fg.key);
                               const id = r.team.teamId;
                               const base = `align-right fc-g${FOREIGN_COUNT_GROUPS.indexOf(fg)}`;
-                              const tier = tierClass(tiers.get(`${fg.key}:${c}`), id);
+                              const tier = tiers.get(`${fg.key}:${c}`)?.get(id);
                               return (
                                 <td key={`${fg.key}-${c}`} className={tier ? `${base} ${tier}` : base}>
                                   {cellText(rec, c)}
