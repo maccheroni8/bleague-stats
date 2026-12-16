@@ -10,7 +10,7 @@ import { TeamSeasonRecordRanking } from "../components/TeamSeasonRecordRanking";
 import { PlayerCareerRecordRanking, TeamCareerRecordRanking } from "../components/CareerRecordRanking";
 import { ALLTIME_HEAVY_REASON, PlayerAllTimeRanking, TeamAllTimeRanking, type TeamRowsOf } from "../components/AllTimeSeasonRanking";
 import { DEFAULT_ROLE_SHARE_PERCENT, ROLE_PARAM, ROLE_SHARE_PARAM, roleAxis, roleLabels } from "../lib/appearanceRole";
-import { canonicalStatKey } from "../lib/statKeyAliases";
+import { canonicalStatKey, MOVED_TO_SCORING_KEYS } from "../lib/statKeyAliases";
 import { isPaint2Key, paintOf, paintRankable, paintRecord } from "../lib/teamPaint2";
 import { noGamesRanking, teamRecordText, yahooRecordByTeam } from "../lib/teamRankingRecord";
 import type { AllTeamsRow } from "../lib/teamStatsColumns";
@@ -421,7 +421,9 @@ function TeamRankingSection({ season, league, teamColors, allTime = false }: { s
   // 古い URL の項目のキー（%PoutP の pctpoutp など）は今のキーに読み替える
   const urlStatKey = canonicalStatKey(rawUrlStatKey);
   const movedToMisc = baseCategory === "scoring" && MOVED_TO_MISC_KEYS.has(urlStatKey);
-  const category: TeamRankingCategory = movedToMisc ? "misc" : baseCategory;
+  // PAINT2・MID2 は Scoring に移した。古い URL（Misc ＋ その項目）は Scoring で開く（DESIGN.md 539章）
+  const movedToScoring = baseCategory === "misc" && MOVED_TO_SCORING_KEYS.has(urlStatKey);
+  const category: TeamRankingCategory = movedToMisc ? "misc" : movedToScoring ? "scoring" : baseCategory;
   const defaultTeamStat = teamDefaultStatKey(category);
   const statKey = urlStatKey;
   // OFF FOUL・CHARGE は試合ログに無く、ピリオド別の索引から出す（その項目を選んだときだけ索引を読む）

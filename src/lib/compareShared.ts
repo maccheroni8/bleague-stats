@@ -3,6 +3,7 @@
 // トップレベル比較ページ（#/compare、ComparePage.tsx）も同じ列定義・表示ロジックを使うため
 // （DESIGN.md 100章）、ここに切り出して3箇所から共有する。詳細ページ側の挙動は変更していない。
 
+import { arrangeScoringInPlace } from "./scoringGroups";
 import { seasonBoxColumnsWithPpp } from "./pppColumn";
 import { isPaint2Key, paintOf, paintFormat, paintValue, paintCoverage, PAINT2_COVERAGE, leaguePaintComplete } from "./teamPaint2";
 import type { BoxscoreColumn, BoxscoreTabKey, ColumnCtx } from "../components/BoxscoreTable";
@@ -363,7 +364,7 @@ export function teamCompareDefs(
   const extras = teamLogTotalsDefs(tabKey, perspective, foulSplit);
   // 同じ項目がボックススコアの列と全チームスタッツの列の両方にあるとき（%PTSMID）は、全チームスタッツの式（内訳の記録がそろった試合の得点が分母）を使う
   const extraKeys = new Set(extras.map((e) => e.key));
-  return withTeamOverride(
+  const list = withTeamOverride(
     buildTeamCompareDefList(
       tabKey,
       perspective,
@@ -371,6 +372,8 @@ export function teamCompareDefs(
       extras,
     ),
   );
+  // Scoring は、表と同じまとまりの順にする（足した項目も、それぞれのまとまりに入る。DESIGN.md 539章）
+  return tabKey === "scoring" ? arrangeScoringInPlace(list, "team") : list;
 }
 
 function buildTeamCompareDefList(
@@ -580,5 +583,5 @@ export function seasonBoxCompareDefs(
     // 二桁得点試合（PTS10）も同じ数え方で TD3 の右に（DESIGN.md 299-5・304章）
     defs.push(count("dd", "DD2"), count("td", "TD3"), count("p10", "PTS10"));
   }
-  return defs;
+  return tabKey === "scoring" ? arrangeScoringInPlace(defs, "player") : defs;
 }

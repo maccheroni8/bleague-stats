@@ -1,6 +1,7 @@
 // 画面専用（図解の散布図の「重なり順」）。写真・ロゴが重なったとき、どれを上に出すかを第1〜第3優先で決める。
 // 第1優先で同じ値のときに第2、それでも同じなら第3で決める。項目は軸に選べる項目と「強調」（強調している選手・チームを上）。何も選ばないときは今までの重なり方。
 // URL は `por`（選手）・`for`（チーム）で、3つの枠を「項目:向き」（d＝多いほうを上、a＝少ないほうを上、強調は `hl`）にして「,」でつなぐ（空の枠は空）。サブタイトル・保存画像には出さない。
+import { canonicalStatKey } from './statKeyAliases';
 import type { UrlCodec } from './urlState';
 
 export const OVERLAP_HIGHLIGHT = 'hl';
@@ -21,7 +22,7 @@ export const overlapCodec = (key: string): UrlCodec<OverlapSlots> => ({
       if (s === OVERLAP_HIGHLIGHT) return { item: OVERLAP_HIGHLIGHT, dir: 'desc' };
       const i = s.lastIndexOf(':');
       const item = i < 0 ? s : s.slice(0, i), dir = i < 0 ? 'd' : s.slice(i + 1);
-      return item && (dir === 'd' || dir === 'a') ? { item, dir: dir === 'a' ? 'asc' : 'desc' } : null;
+      return item && (dir === 'd' || dir === 'a') ? { item: canonicalStatKey(item), dir: dir === 'a' ? 'asc' : 'desc' } : null;
     });
     while (slots.length < OVERLAP_SLOTS) slots.push(null);
     return slots.some(Boolean) ? slots : undefined;

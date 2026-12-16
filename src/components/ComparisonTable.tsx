@@ -1,4 +1,5 @@
-import type { CSSProperties, ReactNode } from "react";
+import { Fragment, type CSSProperties, type ReactNode } from "react";
+import { scoringGroupLabel, type ScoringGroup } from "../lib/scoringGroups";
 import { LABEL_SEPARATOR } from "../lib/conditionLabels";
 import { TeamChip } from "./TeamChip";
 import { NameText } from "./NameText";
@@ -36,6 +37,8 @@ export interface ComparisonStatDef<T> {
   higherIsBetter?: boolean;
   /** true のとき、良い方の値を強調しない（試投数など、多い・少ないに良し悪しが無い項目） */
   noHighlight?: boolean;
+  /** Scoring の項目のまとまり（印があると、まとまりの最初の行の前に名前の行を出す。lib/scoringGroups.ts） */
+  group?: ScoringGroup;
   /** 値の後ろに添える文字（G の「（3-3）」＝勝敗）。良い方の判定・「-」の判定には使わない（format の値だけで決める） */
   suffix?: (row: T) => string | undefined;
   /** 値（と suffix）の後ろに「※」を付け、カーソルを合わせたとき出す説明（結果だけの試合を公式の勝敗に含むチーム・シーズン） */
@@ -174,7 +177,7 @@ export function ComparisonTable<T>({
           </tr>
         </thead>
         <tbody>
-          {visibleDefs.map((def) => {
+          {visibleDefs.map((def, di) => {
             // 値を出さない対象（「-」。リーグ平均の +/- 等）は良い方の判定から外す
             const formattedAll = rows.map(({ item }) => def.format(item));
             const values = rows.map(({ item }) => def.value(item)).filter((_, i) => formattedAll[i] !== "-");
@@ -189,8 +192,19 @@ export function ComparisonTable<T>({
             const winners = bestText === null ? 0 : formatted.filter((f) => f === bestText).length;
             const isBest = (i: number) =>
               !def.noHighlight && compared > 1 && bestText !== null && winners < compared && formatted[i] === bestText;
+            const groupHeading = def.group && visibleDefs[di - 1]?.group !== def.group
+              ? scoringGroupLabel(def.group, visibleDefs.filter((d) => d.group === def.group).map((d) => d.key))
+              : null;
             return (
-              <tr key={def.key}>
+              <Fragment key={def.key}>
+              {groupHeading && (
+                <tr className="compare-group-row">
+                  <th colSpan={columns.length} className={interleaved ? "align-center" : "align-left"}>
+                    <span className="col-group-label">{groupHeading}</span>
+                  </th>
+                </tr>
+              )}
+              <tr>
                 {columns.map((col, ci) =>
                   col === "label" ? (
                     <td
@@ -228,6 +242,7 @@ export function ComparisonTable<T>({
                   ),
                 )}
               </tr>
+              </Fragment>
             );
           })}
         </tbody>

@@ -1,4 +1,5 @@
 import { SEASON_ADVANCED_COLUMNS_WITH_FTR } from "../lib/ftrColumn";
+import { groupOfColumn } from "../lib/scoringGroups";
 import { teamNameSortValue } from "../lib/teamLabel";
 import { formatPlayerTtsSeconds, PLAYER_TTS_FILTER_NOTE, PLAYER_TTS_TAB_LABEL, playerTtsAvg, playerTtsEligible, playerTtsByTeam, playerTtsRanks, playerTtsSeasonTotal, usePlayerTts } from "../lib/playerTts";
 import { seasonBoxColumnsFor } from "../lib/playerColumnsView";
@@ -440,6 +441,7 @@ function buildCtxColumns(cols: SeasonBoxscoreColumn[], mode: SeasonDisplayMode):
     ...cols.map((col) => ({
       key: col.key,
       label: col.label,
+      group: groupOfColumn(col),
       sortValue: (r: PlayerRow) => (r.ctx ? col.value(r.ctx, mode) : 0),
       format: (r: PlayerRow) => (r.ctx ? col.format(r.ctx, mode) : "-"),
     })),

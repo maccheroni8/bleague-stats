@@ -161,6 +161,9 @@ function runSeason(season: string, source: TeamPeriodSource, logsByTeam: Map<str
               }
               const expected = ref.format?.(allRow) ?? "-";
               stats.cells += 1;
+              // 試投0本の PAINT2%・MID2% は、この表は 0.00%・全チームスタッツは「-」（どちらも539章より前からの表示。列が同じ Scoring に並んだので比べる対象に入った）
+              const zoneAttempts = col.key === "paint2pct" ? "paint2a" : col.key === "mid2pct" ? "nonPaint2a" : null;
+              if (zoneAttempts && p !== "diff" && (p === "own" ? own : opp)[zoneAttempts] === 0 && shown === "0.00%" && expected === "-") continue;
               if (!sameDisplay(shown, expected, (col.key === "plusminus" && mode === "perGame") || (col.key === "poss" && mode === "total"))) {
                 stats.ng += 1;
                 if (stats.first.length < 12) stats.first.push(`${season} ${teamId} ${value} ${mode} ${p} ${tab} ${col.label}: ${shown} ≠ ${expected}`);

@@ -104,7 +104,7 @@ export const TEAM_SHOOT_VIEW_LABELS: Record<TeamShootView, string> = { own: "自
 export interface TeamShootSlot {
   key: string;
   color: boolean;
-  category: "traditional" | "advanced" | "misc";
+  category: "traditional" | "advanced" | "scoring";
   /** 全チームスタッツの列の key と視点 */
   source: (view: TeamShootView) => { column: string; perspective: TeamShootView };
   label: (view: TeamShootView) => string;
@@ -118,7 +118,7 @@ export const TEAM_SHOOT_SLOTS: readonly TeamShootSlot[] = [
   // 相手の視点は DRtg（失点側のレーティング）、差の視点は NetRtg
   { key: "rating", color: false, category: "advanced", source: view => ({ column: view === "own" ? "ortg" : view === "opp" ? "drtg" : "netrtg", perspective: "own" }), label: view => view === "own" ? "ORtg" : view === "opp" ? "DRtg" : "NetRtg" },
   rate("efg", "eFG%", "advanced"), rate("ts", "TS%", "advanced"), rate("3ppct", "3P%", "traditional"),
-  rate("mid2pct", "MID2%", "misc"), rate("paint2pct", "PAINT2%", "misc"), rate("ftpct", "FT%", "traditional"),
+  rate("mid2pct", "MID2%", "scoring"), rate("paint2pct", "PAINT2%", "scoring"), rate("ftpct", "FT%", "traditional"),
 ];
 /** 色の向き: 自チーム・差は高いほど緑、相手は低いほど緑（相手に決められていないほど良い） */
 export const teamShootHigherIsBetter = (view: TeamShootView) => view !== "opp";

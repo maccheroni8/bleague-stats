@@ -8,6 +8,7 @@ import { boxscoreColumnsFor, type BoxscoreColumn, type BoxscoreTabKey } from "..
 import { safeDiv } from "../../shared/formulas";
 import type { BoxscoreCounts } from "./boxscoreAggregate";
 import { formatPct100 } from "./format";
+import { arrangeScoringColumns } from "./scoringGroups";
 
 /** チームの表では出さない列（選手の「個人 ÷ チーム全体」で、チームの値にすると常に100%になる） */
 export const TEAM_HIDDEN_BOXSCORE_COLUMN_KEYS: ReadonlySet<string> = new Set(["pctpts", "pctfgm", "pctfga", "pctftm", "pctfta"]);
@@ -25,11 +26,13 @@ const FGA_SHARE: Record<string, (c: BoxscoreCounts) => number> = {
 const TEAM_SHARE_LABELS: Record<string, string> = { pct3pm: "%FGM3P", pct3pa: "%FGA3P", pct2pm: "%FGM2P", pct2pa: "%FGA2P" };
 
 export function teamBoxscoreColumnsFor(tab: BoxscoreTabKey, foulSplit: boolean): BoxscoreColumn[] {
-  return boxscoreColumnsFor(tab, foulSplit)
+  const cols: BoxscoreColumn[] = boxscoreColumnsFor(tab, foulSplit)
     .filter((col) => !TEAM_HIDDEN_BOXSCORE_COLUMN_KEYS.has(col.key))
     .map((col) => {
       const share = FGA_SHARE[col.key];
       if (!share) return col;
       return { ...col, label: TEAM_SHARE_LABELS[col.key] ?? col.label, format: (c: BoxscoreCounts) => formatPct100(share(c)), value: (c: BoxscoreCounts) => share(c) };
     });
+  // チームの %3PM・%3PA などは「ショット分布」なので、チームの列として並べ直す（DESIGN.md 539章）
+  return tab === "scoring" ? arrangeScoringColumns(cols, "team") : cols;
 }

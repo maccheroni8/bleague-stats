@@ -3,7 +3,7 @@ import type { PlayerGameLog, PlayerSummary, TeamGameLog, TeamHistoryEntry, TeamS
 import type { ScheduleFileExtended } from '../../shared/resultOnlyGames';
 import { buildOpponentSplitRows } from './opponentSplit';
 import { buildTraditionalColumns, buildAdvancedColumns, buildMiscColumns, sumTeamGameLogs, type AllTeamsRow } from './teamStatsColumns';
-import { paintOf, paintRankable, paintValue } from './teamPaint2';
+import { paintColumns, paintOf, paintRankable, paintValue } from './teamPaint2';
 import { buildSeasonBoxscoreCtx, sumPlayerGameLogs, seasonBoxColumnsFor, EMPTY_TEAM_TOTALS } from './playerSeasonBoxscore';
 import { EXTRA_ELIGIBILITY_RULES, MIN_GAMES_PLAYED_RATIO_FOR_RANKING } from './playerRankingEligibility';
 import { statJa } from './statNames';
@@ -75,7 +75,7 @@ export function aiTeamRow(team: AiRow['team'], allLogs: readonly TeamGameLog[]):
 export function aiMetrics(): AiMetric[] {
   return (['own', 'opp'] as const).flatMap(side => {
     const opp = side === 'opp';
-    const columns = [...buildTraditionalColumns('perGame', side), ...buildAdvancedColumns('perGame', side), ...buildMiscColumns('perGame', side, true, false)];
+    const columns = [...buildTraditionalColumns('perGame', side), ...buildAdvancedColumns('perGame', side), ...buildMiscColumns('perGame', side, true, false), ...paintColumns('perGame', side)];
     const specs: [string, readonly string[]][] = BASE.map(([key, deps]) => [key, deps]);
     if (!opp) specs.push(['ortg', ['teamScore', 'poss']], ['drtg', ['opponentScore', 'poss']], ['netrtg', ['teamScore', 'opponentScore', 'poss']], ['pace', ['min', 'poss']]);
     return specs.map(([key, dependencies]) => {

@@ -1,4 +1,6 @@
 import { useMemo, type ReactNode } from "react";
+import { ScoringGroupRow } from "./ScoringGroupRow";
+import { groupStartClass } from "../lib/scoringGroups";
 import { teamReadingSortValue } from "../lib/teamLabel";
 import type { TabSituationalFilter } from "../lib/tabSituationalFilter";
 import { SeasonLink as RouterLink } from "./SeasonLink";
@@ -132,11 +134,12 @@ export function PlayerQuarterTab({
       <div className="table-scroll player-sticky-2 player-sticky-season">
         <table className={`stats-table${rows.some((r) => r.isCombined) || new Set(rows.map((r) => r.teamId ?? r.teamLabel)).size > 1 ? "" : " save-hide-team"}`}>
           <thead>
+            <ScoringGroupRow columns={columns} leading={2} />
             <tr>
               <SortTh table={table} sortKey="period" className="align-left">区間</SortTh>
               <SortTh table={table} sortKey="team" className="align-left">チーム</SortTh>
-              {columns.map((c) => (
-                <SortTh table={table} sortKey={`c:${c.key}`} className="align-right" key={c.key} title={statDescription(c.label)}>
+              {columns.map((c, i) => (
+                <SortTh table={table} sortKey={`c:${c.key}`} className={`align-right ${groupStartClass(columns, i)}`} key={c.key} title={statDescription(c.label)}>
                   {c.label}
                 </SortTh>
               ))}
@@ -160,8 +163,8 @@ export function PlayerQuarterTab({
                       l.row.teamLabel
                     )}
                   </td>
-                  {columns.map((c) => (
-                    <td className="align-right" key={c.key}>
+                  {columns.map((c, i) => (
+                    <td className={`align-right ${groupStartClass(columns, i)}`} key={c.key}>
                       {c.format(l.row.ctx, displayMode)}
                     </td>
                   ))}
@@ -170,8 +173,8 @@ export function PlayerQuarterTab({
                 <tr key={`empty|${l.value}`}>
                   <td className="align-left">{l.label}</td>
                   <td className="align-left" />
-                  {columns.map((c) => (
-                    <td className="align-right" key={c.key}>
+                  {columns.map((c, i) => (
+                    <td className={`align-right ${groupStartClass(columns, i)}`} key={c.key}>
                       -
                     </td>
                   ))}

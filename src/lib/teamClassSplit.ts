@@ -212,7 +212,7 @@ export function withOppMinutes(totals: TeamTotals): TeamTotals {
 export function maskClassSplitColumns(columns: Column<AllTeamsRow>[], all: boolean): Column<AllTeamsRow>[] {
   return columns.map((c) =>
     all || CLASS_SPLIT_UNAVAILABLE_COLUMN_KEYS.has(c.key)
-      ? { key: c.key, label: c.label, sortValue: () => 0, format: () => "-", render: undefined, align: c.align }
+      ? { key: c.key, label: c.label, group: c.group, sortValue: () => 0, format: () => "-", render: undefined, align: c.align }
       : c,
   );
 }

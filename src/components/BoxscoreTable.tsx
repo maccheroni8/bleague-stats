@@ -43,6 +43,8 @@ import { usePlayerLabel } from "../lib/playerLabel";
 import { playTimeOrderIndex } from "../lib/boxscoreOrder";
 import { SortTh } from "./SortTh";
 import { cellSortValue, sortRowsBy, useTableSort } from "../lib/useTableSort";
+import { arrangeScoringColumns, arrangeScoringInPlace, groupStartClass } from "../lib/scoringGroups";
+import { ScoringGroupRow } from "./ScoringGroupRow";
 
 export type BoxscoreTabKey = BoxCategoryKey;
 
@@ -508,6 +510,9 @@ const SCORING_COLUMNS: BoxscoreColumn[] = [
   },
 ];
 
+// Scoring の並びとまとまり（DESIGN.md 539章）
+arrangeScoringInPlace(SCORING_COLUMNS, "player");
+
 const ALL_COLUMNS_BY_TAB: Record<BoxscoreTabKey, BoxscoreColumn[]> = {
   traditional: TRADITIONAL_COLUMNS,
   advanced: ADVANCED_COLUMNS,
@@ -572,10 +577,11 @@ const PPP_BOX_COLUMN: BoxscoreColumn = {
   value: (c) => playerPpp(c.pts, c.pt2a + c.pt3a, c.fta, c.tov),
 };
 
-/** Scoring に PC を足す。%PTS SELF（%PTS ASTED の右）の右（全選手スタッツの Scoring と同じ並び）。試合詳細・個人詳細の試合ログで共通 */
+/** Scoring に PC を足す。ショットゾーンのまとまりの右端（全選手スタッツの Scoring と同じ並び）。試合詳細・個人詳細の試合ログで共通 */
 export function withPcColumn(cols: BoxscoreColumn[]): BoxscoreColumn[] {
   const a = cols.findIndex((c) => c.key === "pctptsself");
-  return a < 0 ? [...cols, PC_BOX_COLUMN] : [...cols.slice(0, a + 1), PC_BOX_COLUMN, ...cols.slice(a + 1)];
+  const added = a < 0 ? [...cols, PC_BOX_COLUMN] : [...cols.slice(0, a + 1), PC_BOX_COLUMN, ...cols.slice(a + 1)];
+  return arrangeScoringColumns(added, "player");
 }
 
 /** Advanced に PPP を足す。FTR と PPS の間（339章。全選手スタッツの Advanced と同じ並び）。試合詳細・個人詳細の試合ログで共通 */
@@ -1095,10 +1101,11 @@ function BoxscoreTeamPanel({
         <div className="table-scroll">
           <table className={tableClassName}>
             <thead>
+              <ScoringGroupRow columns={columns} leading={1} />
               <tr>
                 <SortTh table={table} sortKey="__name" className="align-left">選手</SortTh>
-                {columns.map((col) => (
-                  <SortTh table={table} sortKey={col.key} key={col.key} title={statDescription(col.label)}>{col.label}</SortTh>
+                {columns.map((col, i) => (
+                  <SortTh table={table} sortKey={col.key} key={col.key} title={statDescription(col.label)} className={groupStartClass(columns, i) || undefined}>{col.label}</SortTh>
                 ))}
               </tr>
             </thead>
@@ -1150,10 +1157,11 @@ function BoxscoreTeamPanel({
         <div className="table-scroll">
           <table className={tableClassName}>
             <thead>
+              <ScoringGroupRow columns={summaryColumns} leading={1} />
               <tr>
                 <th className="align-left"> </th>
-                {summaryColumns.map((col) => (
-                  <th key={col.key} title={statDescription(col.label)}>{col.label}</th>
+                {summaryColumns.map((col, i) => (
+                  <th key={col.key} title={statDescription(col.label)} className={groupStartClass(summaryColumns, i) || undefined}>{col.label}</th>
                 ))}
               </tr>
             </thead>
@@ -1250,11 +1258,11 @@ function BoxscoreGroup({
           {p.dnp ? (
             <td colSpan={columns.length}>DNP</td>
           ) : (
-            columns.map((col) => {
+            columns.map((col, i) => {
               const val = col.value?.(p.counts, ctx);
               const isBest = val !== undefined && bestByColumn.get(col.key) === val;
               return (
-                <td key={col.key} className={isBest ? "boxscore-best" : undefined}>
+                <td key={col.key} className={`${isBest ? "boxscore-best " : ""}${groupStartClass(columns, i)}` || undefined}>
                   {col.format(p.counts, ctx)}
                 </td>
               );
@@ -1286,8 +1294,8 @@ function BoxscoreDataRow({
       <td className="align-left" title={note}>
         {label}
       </td>
-      {columns.map((col) => (
-        <td key={col.key}>{col.format(counts, ctx)}</td>
+      {columns.map((col, i) => (
+        <td key={col.key} className={groupStartClass(columns, i) || undefined}>{col.format(counts, ctx)}</td>
       ))}
     </tr>
   );

@@ -1174,10 +1174,10 @@ table.quarter-table td:first-child {
   background: var(--bg);
 }
 
-table.sortable-table thead tr:first-child th:first-child,
-table.stats-table thead tr:first-child th:first-child,
-table.boxscore-table thead tr:first-child th:first-child,
-table.quarter-table thead tr:first-child th:first-child {
+table.sortable-table thead tr:is(:first-child, .col-group-row + tr) th:first-child,
+table.stats-table thead tr:is(:first-child, .col-group-row + tr) th:first-child,
+table.boxscore-table thead tr:is(:first-child, .col-group-row + tr) th:first-child,
+table.quarter-table thead tr:is(:first-child, .col-group-row + tr) th:first-child {
   position: sticky;
   left: 0;
   z-index: 2;
@@ -1197,7 +1197,7 @@ table.stats-table tbody tr:hover td:first-child {
     position: static;
   }
 
-  table.sortable-table.team-lineups-table thead tr:first-child th:first-child {
+  table.sortable-table.team-lineups-table thead tr:is(:first-child, .col-group-row + tr) th:first-child {
     left: auto;
   }
 }
@@ -1224,7 +1224,7 @@ table.sortable-table.has-row-number td:nth-child(2) {
   background: var(--bg);
 }
 
-table.sortable-table.has-row-number thead tr:first-child th:nth-child(2) {
+table.sortable-table.has-row-number thead tr:is(:first-child, .col-group-row + tr) th:nth-child(2) {
   position: sticky;
   left: 32px;
   z-index: 2;
@@ -7103,26 +7103,26 @@ table.wl-grid tbody tr:hover td.wl-away {
 }
 
 [data-design="v2"] .player-sticky-2 tbody td:nth-child(2),
-[data-design="v2"] .player-sticky-2 thead tr:first-child th:nth-child(2) {
+[data-design="v2"] .player-sticky-2 thead tr:is(:first-child, .col-group-row + tr) th:nth-child(2) {
   position: sticky;
   z-index: 1;
   background: var(--bg);
   box-shadow: 1px 0 0 var(--border);
 }
 
-[data-design="v2"] .player-sticky-season :is(tbody td, thead tr:first-child th):nth-child(2) {
+[data-design="v2"] .player-sticky-season :is(tbody td, thead tr:is(:first-child, .col-group-row + tr) th):nth-child(2) {
   left: 84px;
 }
 
-[data-design="v2"] .player-sticky-situation :is(tbody td, thead tr:first-child th):nth-child(2) {
+[data-design="v2"] .player-sticky-situation :is(tbody td, thead tr:is(:first-child, .col-group-row + tr) th):nth-child(2) {
   left: 116px;
 }
 
-[data-design="v2"] .player-sticky-gamelog :is(tbody td, thead tr:first-child th):nth-child(2) {
+[data-design="v2"] .player-sticky-gamelog :is(tbody td, thead tr:is(:first-child, .col-group-row + tr) th):nth-child(2) {
   left: 104px;
 }
 
-[data-design="v2"] .player-sticky-2 thead tr:first-child th:nth-child(2) {
+[data-design="v2"] .player-sticky-2 thead tr:is(:first-child, .col-group-row + tr) th:nth-child(2) {
   z-index: 2;
 }
 
@@ -7135,7 +7135,7 @@ table.wl-grid tbody tr:hover td.wl-away {
 }
 
 /* シチュエーション別は見出し行が追随する（StickyHeaderScroll）。左上の2セルは横方向の固定のうえに重ねる */
-[data-design="v2"] .player-sticky-situation thead tr:first-child th:nth-child(-n + 2) {
+[data-design="v2"] .player-sticky-situation thead tr:is(:first-child, .col-group-row + tr) th:nth-child(-n + 2) {
   z-index: 4;
 }
 
@@ -10305,7 +10305,7 @@ table.sortable-table.lineup-search-table thead th:first-child {
   max-width: 112px;
 }
 
-[data-design="v2"] .export-rendering.player-save-target[data-save-key="quarter"] .player-sticky-season :is(tbody td, thead tr:first-child th):nth-child(2) {
+[data-design="v2"] .export-rendering.player-save-target[data-save-key="quarter"] .player-sticky-season :is(tbody td, thead tr:is(:first-child, .col-group-row + tr) th):nth-child(2) {
   left: 112px;
 }
 
@@ -10712,3 +10712,53 @@ table thead th.sortable-col[aria-sort] {
 /* ラインナップの平均年齢・平均身長（値と「（4人分）」の印。lib/lineupProfile.ts） */
 .lineup-average { white-space: nowrap; }
 .lineup-average-mark { font-size: 0.8em; color: var(--muted); }
+
+/* Scoring の表の「まとまりの名前」の段と、まとまりの境目の縦の線（ScoringGroupRow.tsx・lib/scoringGroups.ts。DESIGN.md 539章）。
+   色分けはしない。詳しさは、v2 の見出し（[data-design] table.xxx th）より強くする */
+table tr.col-group-row.col-group-row th {
+  padding-top: 4px;
+  padding-bottom: 2px;
+  border-bottom: 1px solid var(--border);
+  font-size: 11px;
+  text-align: left;
+  text-transform: none;
+  white-space: nowrap;
+  cursor: default;
+}
+
+table th.col-group-start.col-group-start,
+table td.col-group-start.col-group-start {
+  border-left: 1px solid var(--muted);
+}
+
+/* まとまりの名前は、横に動かしても固定した列のすぐ右に残す。固定した列の下には潜る */
+.col-group-label {
+  position: sticky;
+  left: var(--group-label-left, 6px);
+  display: inline-block;
+}
+
+/* 保存画像は横に動かさないので、まとまりの左端に置く */
+.export-rendering .col-group-label {
+  position: static;
+}
+
+/* 比較の表（行が項目）では、まとまりの名前を1行にして、そのまとまりの最初の項目の前に出す */
+table.compare-table tr.compare-group-row.compare-group-row th {
+  padding: 10px 8px 3px;
+  border-bottom: 1px solid var(--muted);
+  background: var(--bg);
+  color: var(--fg);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: default;
+  position: static;
+}
+
+table.compare-table tr.compare-group-row th.align-center {
+  text-align: center;
+}
+
+table.compare-table tr.compare-group-row th.align-left {
+  text-align: left;
+}

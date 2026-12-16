@@ -20,7 +20,7 @@ import {
   verifyLeaguePaint,
   type PaintInput,
 } from "../src/lib/teamPaint2";
-import { buildMiscColumns, sumTeamGameLogs, type AllTeamsRow } from "../src/lib/teamStatsColumns";
+import { buildScoringColumns, sumTeamGameLogs, type AllTeamsRow } from "../src/lib/teamStatsColumns";
 import { sumTeamPeriodTotals, type TeamPeriodSource } from "../src/lib/teamPeriodTotals";
 import { teamCompareDefs, teamTotalsFromBoxTotals, type TeamCompareColumnData } from "../src/lib/compareShared";
 import { RankedList } from "../src/components/RankedList";
@@ -102,7 +102,7 @@ for (const season of fs.readdirSync("data").filter((s) => /^20\d\d-\d\d$/.test(s
       for (const p of PERSPECTIVES) {
         for (const key of PAINT2_KEYS) {
           // チームスタッツの表の表示と一致する
-          const col = buildMiscColumns("perGame", p).find((c) => c.key === key)!;
+          const col = buildScoringColumns("perGame", p, true).find((c) => c.key === key)!;
           const row: AllTeamsRow = { team: { teamId: "", teamName: "" }, totals, gamesPlayed: scoped.length, wins: 0, losses: 0 };
           assert.equal(col.format!(row), paintFormat(s, key, "perGame", p));
           // 全試合の記録が揃うなら、既存の合計（TeamTotals）÷試合数／合計÷合計と一致する

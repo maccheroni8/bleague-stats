@@ -1,4 +1,6 @@
 import { teamNameSortValue, teamReadingSortValue } from "../lib/teamLabel";
+import { ScoringGroupRow } from "../components/ScoringGroupRow";
+import { groupOfColumn, groupStartClass } from "../lib/scoringGroups";
 import { seasonBoxColumnsWithFtrPpp } from "../lib/pppColumn";
 import { useTabSituationalFilter } from "../lib/tabSituationalFilter";
 import { PlayerSeasonTtsTable } from "../components/PlayerSeasonTtsTable";
@@ -281,6 +283,7 @@ function toGameLogColumns(tabKey: BoxscoreTabKey, foulSplit: boolean): Column<Ga
     .map((col: BoxscoreColumn) => ({
     key: col.key,
     label: col.label,
+    group: groupOfColumn(col),
     sortValue: (r) => (r.kind === "box" ? (col.value?.(r.box.counts, r.box.ctx) ?? col.format(r.box.counts, r.box.ctx)) : -Infinity),
     format: (r) => (r.kind === "box" ? col.format(r.box.counts, r.box.ctx) : "-"),
   }));
@@ -2959,6 +2962,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
             <StickyHeaderScroll className="player-sticky-2 player-sticky-situation">
               <table className={`stats-table${situationalMultiTeam ? "" : " save-hide-team"}`}>
                 <thead>
+                  <ScoringGroupRow columns={situationalStatsTab === "shooting" ? situationalStatsShotColumns : seasonBoxColumnsWithFtrPpp(situationalStatsTab, situationalFoulSplit)} leading={5} />
                   <tr>
                     <th
                       className="align-left sortable-col"
@@ -2989,10 +2993,10 @@ export function PlayerDetailPage({ season }: { season: string }) {
                       対戦相手勝率{situationalStatsSortIndicator("oppWinPct")}
                     </th>
                     {(situationalStatsTab === "shooting" ? situationalStatsShotColumns : seasonBoxColumnsWithFtrPpp(situationalStatsTab, situationalFoulSplit)).map(
-                      (col) => (
+                      (col, i, all) => (
                         <th
                           key={col.key}
-                          className="align-right sortable-col"
+                          className={`align-right sortable-col ${groupStartClass(all, i)}`}
                           title={statDescription(col.label)}
                           onClick={() => handleSituationalStatsHeaderClick(col.key)}
                           aria-sort={situationalStatsSortAria(col.key)}
@@ -3041,8 +3045,8 @@ export function PlayerDetailPage({ season }: { season: string }) {
                                   {col.format!(row)}
                                 </td>
                               ))
-                            : seasonBoxColumnsWithFtrPpp(situationalStatsTab, situationalFoulSplit).map((col) => (
-                                <td key={col.key} className="align-right">
+                            : seasonBoxColumnsWithFtrPpp(situationalStatsTab, situationalFoulSplit).map((col, i, all) => (
+                                <td key={col.key} className={`align-right ${groupStartClass(all, i)}`}>
                                   {col.format(row.ctx, situationalStatsDisplayMode)}
                                 </td>
                               ))}
@@ -4164,6 +4168,7 @@ function SeasonBreakdownTable({
       <div className="table-scroll player-sticky-2 player-sticky-season">
         <table className="stats-table">
           <thead>
+            <ScoringGroupRow columns={tab === "shooting" ? seasonShotColumns : columns} leading={2} trailing={3} />
             <tr>
               <th className="align-left sortable-col" onClick={() => handleHeaderClick("season")} aria-sort={sortAria("season")}>
                 シーズン{sortIndicator("season")}
@@ -4171,10 +4176,10 @@ function SeasonBreakdownTable({
               <th className="align-left sortable-col" onClick={() => handleHeaderClick("team")} aria-sort={sortAria("team")}>
                 チーム{sortIndicator("team")}
               </th>
-              {(tab === "shooting" ? seasonShotColumns : columns).map((col) => (
+              {(tab === "shooting" ? seasonShotColumns : columns).map((col, i, all) => (
                 <Fragment key={col.key}>
                   <th
-                    className="align-right sortable-col"
+                    className={`align-right sortable-col ${groupStartClass(all, i)}`}
                     title={statDescription(col.label)}
                     onClick={() => handleHeaderClick(col.key)}
                     aria-sort={sortAria(col.key)}
@@ -4232,9 +4237,9 @@ function SeasonBreakdownTable({
                         {col.format!({ breakdown: seasonShotBreakdownByKey.get(r.key), gamesPlayed: r.ctx.raw.gamesPlayed })}
                       </td>
                     ))
-                  : columns.map((col) => (
+                  : columns.map((col, i) => (
                       <Fragment key={col.key}>
-                        <td className="align-right">{col.format(r.ctx, displayMode)}</td>
+                        <td className={`align-right ${groupStartClass(columns, i)}`}>{col.format(r.ctx, displayMode)}</td>
                         {tab === "traditional" && col.key === "g" && (
                           <>
                             <td className="align-right">{formatGamesPlayedRatio(r.playedGames, r.teamGames)}</td>
@@ -4259,9 +4264,9 @@ function SeasonBreakdownTable({
                         {col.format!({ breakdown: seasonTotalShotBreakdown, gamesPlayed: seasonTotalShotGamesPlayed })}
                       </td>
                     ))
-                  : columns.map((col) => (
+                  : columns.map((col, i) => (
                       <Fragment key={col.key}>
-                        <td className="align-right">
+                        <td className={`align-right ${groupStartClass(columns, i)}`}>
                           {col.key === "eff"
                             ? formatDecimal(total.effValue, countDigits(displayMode))
                             : col.format(total.ctx, displayMode)}

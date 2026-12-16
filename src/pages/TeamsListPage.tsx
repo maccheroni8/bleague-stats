@@ -1777,6 +1777,7 @@ function AllTeamsStatsTab({ season, league }: { season: string; league: League }
               pinnedRows={leagueRow && teamPerspective === "own" ? [leagueRow] : undefined}
             />
           </div>
+          {boxTab === "scoring" && <p className="page-subtitle">{PAINT2_NOTE}</p>}
           {boxTab === "misc" && (
             <>
               <p className="page-subtitle">{PAINT2_NOTE}</p>

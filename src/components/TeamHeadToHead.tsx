@@ -1,4 +1,6 @@
 import { teamNameSortValue } from "../lib/teamLabel";
+import { ScoringGroupRow } from "./ScoringGroupRow";
+import { groupStartClass } from "../lib/scoringGroups";
 import { withoutCoverageColumn } from "../lib/teamPaint2";
 import { useMemo } from "react";
 import type { League } from "../lib/league";
@@ -344,13 +346,14 @@ export function TeamHeadToHead({
           <div className="table-scroll">
             <table className="sortable-table schedule-table">
               <thead>
+                <ScoringGroupRow columns={columns} leading={4} />
                 <tr>
                   <SortTh table={gameSort} sortKey="date" className="align-left">日付</SortTh>
                   <SortTh table={gameSort} sortKey="opponent" className="align-left">対戦相手</SortTh>
                   <SortTh table={gameSort} sortKey="venue" className="align-left">会場</SortTh>
                   <SortTh table={gameSort} sortKey="result" className="align-right">結果</SortTh>
-                  {columns.map((col) => (
-                    <SortTh table={gameSort} sortKey={`c:${col.key}`} key={col.key} className="align-right" title={statDescription(col.label, "team")}>
+                  {columns.map((col, i) => (
+                    <SortTh table={gameSort} sortKey={`c:${col.key}`} key={col.key} className={`align-right ${groupStartClass(columns, i)}`} title={statDescription(col.label, "team")}>
                       <StatHeaderLabel label={col.label} />
                     </SortTh>
                   ))}
@@ -394,8 +397,8 @@ export function TeamHeadToHead({
                           </span>
                         </Link>
                       </td>
-                      {columns.map((col) => (
-                        <td key={col.key} className="align-right">
+                      {columns.map((col, i) => (
+                        <td key={col.key} className={`align-right ${groupStartClass(columns, i)}`}>
                           {col.format ? col.format(row) : String(col.sortValue(row))}
                         </td>
                       ))}
@@ -414,8 +417,8 @@ export function TeamHeadToHead({
                       {formatDecimal(total.avgPts)}-{formatDecimal(total.avgOpp)}
                     </span>
                   </td>
-                  {averageColumns.map((col) => (
-                    <td key={col.key} className="align-right">
+                  {averageColumns.map((col, i) => (
+                    <td key={col.key} className={`align-right ${groupStartClass(averageColumns, i)}`}>
                       {col.format ? col.format(averageRow) : String(col.sortValue(averageRow))}
                     </td>
                   ))}

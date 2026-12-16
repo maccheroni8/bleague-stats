@@ -28,7 +28,7 @@ for (const fs of [false, true]) {
     if (i < 0 || adv.filter((k) => k === "ppp").length !== 1 || adv[i + 1] !== "pps" || adv[i - 1] !== prev) fail(`${name} Advanced の PPP の位置 (${adv.join(",")})`);
     const sc = fn("scoring", fs).map((c) => c.key);
     const j = sc.indexOf("pc");
-    if (j < 0 || sc.filter((k) => k === "pc").length !== 1 || sc[j - 1] !== "pctptsself") fail(`${name} Scoring の PC の位置 (${sc.join(",")})`);
+    if (j < 0 || sc.filter((k) => k === "pc").length !== 1 || sc[j - 1] !== "mid2pct") fail(`${name} Scoring の PC の位置 (${sc.join(",")})`);
     for (const tab of ["traditional", "misc"] as const) if (fn(tab, fs).some((c) => c.key === "pc" || c.key === "ppp")) fail(`${name} ${tab} に PC・PPP が出ている`);
     if (sc.includes("ppp") || adv.includes("pc")) fail(`${name} 違うタブに出ている`);
   }

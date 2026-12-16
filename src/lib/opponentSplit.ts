@@ -187,7 +187,7 @@ export function scoringCompositionColumns(perspective: TeamPerspective, opts: { 
   const lists = { share: buildPointsShareColumns(perspective), scoring: buildScoringColumns("perGame", perspective, opts.paintSupported) };
   return SCORING_COMPOSITION_KEYS.flatMap(({ from, key }) => {
     const col = lists[from].find((c) => c.key === key);
-    return col ? [col] : [];
+    return col ? [{ ...col, group: undefined }] : []; // 抜き出した項目だけの表なので、まとまりの見出しは付けない
   });
 }
 

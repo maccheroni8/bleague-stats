@@ -3,6 +3,7 @@
 // buildTeamSplitRows に渡す）。シーズンの途中で移籍した選手は、所属の違う試合も相手ごとに1行にまとめ、USG%・PPP・DRtg の分母は本人が出場した試合の所属チームの合計
 // （DESIGN.md 333章）。出場しなかった試合（出場時間0）は数えない。
 // 集計のコードから読まれない場所（保存キーの対象外）に置く。
+import { groupOfColumn } from "./scoringGroups";
 import { seasonBoxColumnsWithPpp } from "./pppColumn";
 import type { Column } from "../components/SortableTable";
 import type { OpponentRowBase } from "../components/OpponentSplitTable";
@@ -119,6 +120,7 @@ export function playerStandardColumns(category: SeasonBoxTabKey, mode: SeasonDis
     .map((c) => ({
       key: c.key,
       label: c.label,
+      group: groupOfColumn(c),
       sortValue: (r) => c.value(r.ctx, mode),
       format: (r) => c.format(r.ctx, mode),
       higherIsBetter: c.higherIsBetter,

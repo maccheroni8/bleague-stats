@@ -4,6 +4,8 @@ import { SeasonLink as Link } from "./SeasonLink";
 import { ExternalLinkIcon } from "./ExternalLinkIcon";
 import { StatHeaderLabel } from "./StatHeaderLabel";
 import { SortMark } from "./SortMark";
+import { ScoringGroupRow } from "./ScoringGroupRow";
+import { groupStartClass, type ScoringGroup } from "../lib/scoringGroups";
 import { leagueStatDescription, type StatScope } from "../lib/statDescriptions";
 
 export interface Column<T> {
@@ -23,6 +25,8 @@ export interface Column<T> {
   scalesWithGames?: boolean;
   /** この行のこの列のマスに付ける追加のクラス（上位3位の色 `rank-tier-top` など） */
   cellClass?: (row: T) => string | undefined;
+  /** Scoring の表のまとまり（印があると、見出しの上にまとまりの名前の段と境目の縦の線が出る。lib/scoringGroups.ts） */
+  group?: ScoringGroup;
 }
 
 interface SortableTableProps<T> {
@@ -118,17 +122,18 @@ export function SortableTable<T>({
   return (
     <table className={rowNumbers ? "sortable-table has-row-number" : "sortable-table"}>
       <thead>
+        <ScoringGroupRow columns={columns} leading={rowNumbers ? 1 : 0} />
         <tr>
           {rowNumbers && (
             <th className="align-right row-number-cell" title="今の並びでの上からの番号">
               #
             </th>
           )}
-          {columns.map((col) => (
+          {columns.map((col, i) => (
             <th
               key={col.key}
               data-col={col.key}
-              className={col.align === "left" ? "align-left sortable-col" : "align-right sortable-col"}
+              className={`${col.align === "left" ? "align-left sortable-col" : "align-right sortable-col"} ${groupStartClass(columns, i)}`}
               title={leagueStatDescription(col.label, statScope, league)}
               onClick={() => handleHeaderClick(col.key)}
               aria-sort={sortKey === col.key ? (sortDir === "asc" ? "ascending" : "descending") : undefined}
@@ -160,7 +165,7 @@ export function SortableTable<T>({
                   <td
                     key={col.key}
                     data-col={col.key}
-                    className={`${col.align === "left" ? "align-left" : "align-right"}${isFirst && accent ? " row-accent-cell" : ""}${external ? " has-external-link" : ""}${col.cellClass?.(row) ? ` ${col.cellClass(row)}` : ""}`}
+                    className={`${col.align === "left" ? "align-left" : "align-right"}${isFirst && accent ? " row-accent-cell" : ""}${external ? " has-external-link" : ""}${col.cellClass?.(row) ? ` ${col.cellClass(row)}` : ""} ${groupStartClass(columns, i)}`}
                     style={isFirst && accent ? { borderLeftColor: accent } : undefined}
                   >
                     {linkTo ? (
@@ -180,8 +185,8 @@ export function SortableTable<T>({
         {pinnedRows?.map((row) => (
           <tr key={`pinned-${rowKey(row)}`} className="pinned-row">
             {rowNumbers && <td className="align-right row-number-cell" />}
-            {columns.map((col) => (
-              <td key={col.key} data-col={col.key} className={col.align === "left" ? "align-left" : "align-right"}>
+            {columns.map((col, i) => (
+              <td key={col.key} data-col={col.key} className={`${col.align === "left" ? "align-left" : "align-right"} ${groupStartClass(columns, i)}`}>
                 {col.render ? col.render(row) : (col.format?.(row) ?? String(col.sortValue(row)))}
               </td>
             ))}

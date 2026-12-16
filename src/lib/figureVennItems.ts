@@ -1,4 +1,5 @@
 import { figureTeamMeetsPeriodMinimum, figureTeamTotals } from "./figurePeriod";
+import { canonicalStatKey } from './statKeyAliases';
 import type { PeriodRangeValue } from "./periodRange";
 import type { TeamPeriodSource } from "./teamPeriodTotals";
 // 画面専用（図解「ベン図」）。選べる項目は、ランキング（チーム・シーズン成績）で選べる Traditional・Advanced・Misc・Scoring の項目。
@@ -196,8 +197,9 @@ export const selectionCodec: UrlCodec<VennSelection[]> = {
     return SEL_KEYS.map((k, i) => {
       const raw = p.get(k);
       if (!raw) return DEFAULT_VENN_SELECTION[i]!;
-      const [item, persp] = raw.split('~');
-      const base: VennSelection = { item: item!, perspective: (VENN_PERSPECTIVES as readonly string[]).includes(persp ?? '') ? persp as VennPerspective : 'own' };
+      const [rawItem, persp] = raw.split('~');
+      const item = canonicalStatKey(rawItem!); // 古い URL の「misc.paint2m」などは今の項目に読み替える
+      const base: VennSelection = { item, perspective: (VENN_PERSPECTIVES as readonly string[]).includes(persp ?? '') ? persp as VennPerspective : 'own' };
       if (item === VENN_WINPCT_COND_ID) base.cond = parseCondSpec(p.get(COND_KEYS[i]!)) ?? DEFAULT_COND;
       if (item && isVennWinItem(item) && p.get(MODE_KEYS[i]!) === 'lt') base.mode = 'lt';
       return base;

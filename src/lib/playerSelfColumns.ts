@@ -6,6 +6,7 @@
 // 画面の入口（src/main.tsx）とこの列を使う検証から import する。このファイルを保存キーの対象のファイルから import しないこと。
 import { PLAYER_GAME_RECORD_STATS } from "../../shared/playerGameRecords";
 import { formatDecimal, formatPct100 } from "./format";
+import { arrangeScoringInPlace } from "./scoringGroups";
 import { countDigits, SEASON_SCORING_COLUMNS, type PlayerSeasonRawTotals, type SeasonBoxscoreColumn } from "./playerSeasonBoxscore";
 import { SELF_COUNT_DEFS, SELF_PCT_DEFS, selfCountsOf, selfPct, selfSplitOf, type SelfShotKind, type ShotMadeSource } from "./selfScoring";
 
@@ -128,7 +129,8 @@ export function installPlayerSelfColumns(cols: SeasonBoxscoreColumn[] = SEASON_S
   cols.splice(sPctAsted + 1, 0, PLAYER_PTS_SELF_COLUMN);
   cols.splice(sAstFt + 1, 0, ...PLAYER_SELF_COUNT_COLUMNS, ...PLAYER_SELF_PCT_COLUMNS);
   if (sFta >= 0) cols.splice(sFta + 1, 0, ...PLAYER_POINTS_SHARE_COLUMNS);
-  return cols;
+  // 並びとまとまり（ショットゾーン → チーム内シェア → 得点内訳 → アシスト・セルフ → ショット分布。DESIGN.md 539章）
+  return arrangeScoringInPlace(cols, "player");
 }
 
 installPlayerSelfColumns();

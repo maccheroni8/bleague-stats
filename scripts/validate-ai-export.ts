@@ -13,7 +13,7 @@ import { viewPlayerGameIndex, playerGameAt } from '../src/lib/gameIndex.ts';
 import type { PlayerGameIndexFile } from '../shared/gameIndex.ts';
 import { buildSeasonBoxscoreCtx, EMPTY_TEAM_TOTALS, sumPlayerGameLogs, seasonBoxColumnsFor } from '../src/lib/playerSeasonBoxscore.ts';
 import { filterEligiblePlayers, EXTRA_ELIGIBILITY_RULES } from '../src/lib/playerRankingEligibility.ts';
-import { paintPair, validPaint } from '../src/lib/teamPaint2.ts';
+import { paintPair, validPaint, paintColumns } from '../src/lib/teamPaint2.ts';
 function read<T>(path: string): T {
   const p = `data/${path}.json`;
   return JSON.parse(existsSync(p) ? readFileSync(p, 'utf8') : gunzipSync(readFileSync(p + '.gz')).toString('utf8')) as T;
@@ -53,7 +53,7 @@ for (const season of seasons) {
     for (const m of metrics) {
       if (m.value(row) === null) continue;
       const base = m.label.replace(/^opp /, '');
-      const col = [...buildTraditionalColumns('perGame', m.side), ...buildAdvancedColumns('perGame', m.side), ...buildMiscColumns('perGame', m.side, true, false)].find(c => c.label === base);
+      const col = [...buildTraditionalColumns('perGame', m.side), ...buildAdvancedColumns('perGame', m.side), ...buildMiscColumns('perGame', m.side, true, false), ...paintColumns('perGame', m.side)].find(c => c.label === base);
       if (col) {
         // ランキング・全チーム表と表示まで一致（符号の+だけは出力側の数値表現との差として許容）。
         assert.equal(Number.parseFloat(m.text(row)), Number.parseFloat(col.format!(row)), `${season}/${team.teamId}/${m.label}`);

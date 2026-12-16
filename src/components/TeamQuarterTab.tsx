@@ -1,4 +1,6 @@
 import { useMemo, useRef, useState } from "react";
+import { ScoringGroupRow } from "./ScoringGroupRow";
+import { groupStartClass } from "../lib/scoringGroups";
 import type { TabSituationalFilter } from "../lib/tabSituationalFilter";
 import { TeamRankScope, TeamRankText, rankTierClass, type TeamCellRank } from "./TeamRankScope";
 import { ConditionTitle } from "./ConditionTitle";
@@ -246,12 +248,13 @@ export function TeamQuarterTab({
             <div className="table-scroll">
               <table className="stats-table">
                 <thead>
+                  <ScoringGroupRow columns={columns} leading={3} />
                   <tr>
                     <SortTh table={statsSort} sortKey="label" className="align-left">区間</SortTh>
                     <SortTh table={statsSort} sortKey="record" className="align-right" title={statDescription("時間帯勝敗")}>時間帯勝敗</SortTh>
                     <SortTh table={statsSort} sortKey="winPct" className="align-right" title={statDescription("時間帯勝率")}>時間帯勝率</SortTh>
-                    {columns.map((c) => (
-                      <SortTh table={statsSort} sortKey={`c:${c.key}`} className="align-right" key={c.key} title={statDescription(c.label, "team")}>
+                    {columns.map((c, i) => (
+                      <SortTh table={statsSort} sortKey={`c:${c.key}`} className={`align-right ${groupStartClass(columns, i)}`} key={c.key} title={statDescription(c.label, "team")}>
                         <StatHeaderLabel label={c.label} />
                       </SortTh>
                     ))}
@@ -272,11 +275,11 @@ export function TeamQuarterTab({
                             <td className="align-left">{r.label}</td>
                             <td className="align-right">{ready ? formatPeriodRecord(r) : "-"}</td>
                             <td className="align-right">{ready ? formatWinPct(periodWinPct(r) ?? 0) : "-"}</td>
-                            {columns.map((c) => {
+                            {columns.map((c, i) => {
                               const text = seasonPeriodCell(formatters, c.label, r, teamId, teamName);
                               const rank = text === "-" ? undefined : rankOf(c);
                               return (
-                                <td className={`align-right${rankTierClass(rank)}`} key={c.key}>
+                                <td className={`align-right${rankTierClass(rank)} ${groupStartClass(columns, i)}`} key={c.key}>
                                   {text}
                                   <TeamRankText rank={rank} />
                                 </td>

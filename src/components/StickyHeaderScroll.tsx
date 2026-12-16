@@ -58,7 +58,8 @@ export function StickyHeaderScroll({ children, className }: { children: ReactNod
       clone.style.left = `${rect.left}px`;
       clone.style.width = `${scroll.clientWidth}px`;
 
-      const cells = [...thead.querySelectorAll("tr:first-child th")];
+      // 列の幅は見出しのいちばん下の行で測る（Scoring の表は、その上にまとまりの名前の行がある）
+      const cells = [...thead.querySelectorAll("tr:last-child th")];
       const widths = cells.map((c) => c.getBoundingClientRect().width);
       const signature = `${table.className}|${thead.textContent}|${widths.join(",")}|${[...thead.querySelectorAll("th[aria-sort]")].map((c) => c.getAttribute("aria-sort")).join(",")}`;
       if (signature !== lastSignature) {
@@ -66,8 +67,11 @@ export function StickyHeaderScroll({ children, className }: { children: ReactNod
         cloneTable.className = table.className;
         cloneTable.style.width = `${tableWidth}px`;
         cloneTable.style.tableLayout = "fixed";
-        cloneTable.replaceChildren(thead.cloneNode(true));
-        [...cloneTable.querySelectorAll("tr:first-child th")].forEach((c, i) => {
+        // 上の行が複数の列をまとめていても幅が崩れないように、列ごとの幅を colgroup にも持たせる
+        const colgroup = document.createElement("colgroup");
+        for (const w of widths) colgroup.appendChild(document.createElement("col")).style.width = `${w}px`;
+        cloneTable.replaceChildren(colgroup, thead.cloneNode(true));
+        [...cloneTable.querySelectorAll("thead tr:last-child th")].forEach((c, i) => {
           const w = `${widths[i] ?? 0}px`;
           (c as HTMLElement).style.width = w;
           (c as HTMLElement).style.minWidth = w;

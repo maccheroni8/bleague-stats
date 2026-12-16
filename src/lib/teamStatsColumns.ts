@@ -7,7 +7,8 @@ import { buildTeamGameBoxTotals, type SeasonDisplayMode } from "./playerSeasonBo
 import type { PeriodRangeOption } from "./periodRange";
 import { formatDecimal, formatPct, formatPct100, formatSigned } from "./format";
 import { formatMinutesFromSeconds } from "./boxscoreAggregate";
-import { midPtsColumn, paintColumns, paintOf, paintValidPoints, pointsShareValue, summarizePaintLogs, withPaint, type PointsShareKind } from "./teamPaint2";
+import { arrangeScoringInPlace } from "./scoringGroups";
+import { PAINT2_COVERAGE_KEY, midPtsColumn, paintColumns, paintOf, paintValidPoints, pointsShareValue, summarizePaintLogs, withPaint, type PointsShareKind } from "./teamPaint2";
 import { eff as effFormula, efgPct, ftRate, offensiveRating, orbPct, pace, safeDiv, tovPartPct, tovPct, tsPct } from "../../shared/formulas";
 
 /**
@@ -841,7 +842,8 @@ export function buildMiscColumns(
         }),
       ];
   return [
-    ...paintColumns(mode, perspective),
+    // 「記録のある試合数」は画面では隠し、md の書き出しにだけ出る（PAINT2・MID2 の列は Scoring に移した。539章）
+    ...paintColumns(mode, perspective).filter((c) => c.key === PAINT2_COVERAGE_KEY),
     countColumn("pitp", "PITP", (t) => t.pt2in, (t) => t.oppPt2in, mode, perspective),
     midPtsColumn(mode, perspective),
     countColumn("fbps", "FBPS", (t) => t.fb, (t) => t.oppFb, mode, perspective),
@@ -977,7 +979,9 @@ export function buildScoringColumns(
   paintSupported: boolean,
   classificationSupported = true,
 ): Column<AllTeamsRow>[] {
-  return [
+  return arrangeScoringInPlace<Column<AllTeamsRow>>([
+    // PAINT2・MID2（ショットゾーン。以前は Misc にあった。DESIGN.md 539章）
+    ...paintColumns(mode, perspective).filter((c) => c.key !== PAINT2_COVERAGE_KEY),
     // 得点の割合（先頭の4つ＋%PTS2P。ペイント内＋ミッドレンジ＋3P＋FT＝100%。468章）。%PTSMID は %FGAMID2M と同じく、内訳を出せないシーズンは「-」
     pointsShareColumn("pitppct", "%PTSPITP", "pitp", (t) => safeDiv(100 * t.pt2in, t.pts), (t) => safeDiv(100 * t.oppPt2in, t.oppPts), perspective),
     paintSupported
@@ -1118,7 +1122,7 @@ export function buildScoringColumns(
           perspective,
         )
       : unavailableColumn("pctmid2a", "%FGAMID2"),
-  ];
+  ], "team");
 }
 
 // --- ランキング（チーム・シーズン成績）に、比較ページの項目をそろえて足す列（DESIGN.md 405章） ---

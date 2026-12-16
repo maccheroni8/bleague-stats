@@ -1,4 +1,5 @@
 import { paintOf, withPaint } from "./teamPaint2";
+import { arrangeScoringInPlace } from "./scoringGroups";
 import { hasNoFlow, noFlowOf, withNoFlow } from "./selfScoring";
 import { rankDirectionProps } from "./rankDirection";
 import { useMemo } from "react";
@@ -139,7 +140,8 @@ export function buildTeamCategoryColumns(
       // 登録区分別の得点（日本人 PTS など）は Misc に移した（比較ページと同じタブ）。割合は Scoring のまま
       const columns = buildScoringColumns(mode, perspective, paintSupported, classificationSupported).filter((c) => !MOVED_TO_MISC_KEYS.has(c.key));
       const withClassShare = insertAfter(columns, "pctinternational3", buildSplitClassPointShareColumns(perspective, classificationSupported && context.classPointsSupported));
-      return [...withClassShare, ...buildPointsShareColumns(perspective)];
+      // 足した列も、それぞれのまとまりの中に入れる（539章）
+      return arrangeScoringInPlace([...withClassShare, ...buildPointsShareColumns(perspective)], "team");
     }
   }
 }
@@ -154,7 +156,7 @@ const PERIOD_UNAVAILABLE_KEYS: ReadonlySet<string> = INDEX_UNAVAILABLE_COLUMN_KE
 /** keys に当てはまる列を「-」固定にする（順位は付かない） */
 function maskColumns(columns: Column<AllTeamsRow>[], keys: ReadonlySet<string> | null): Column<AllTeamsRow>[] {
   if (!keys) return columns;
-  return columns.map((c) => (keys.has(c.key) ? { key: c.key, label: c.label, sortValue: () => Number.NaN, format: () => "-", render: undefined, align: c.align } : c));
+  return columns.map((c) => (keys.has(c.key) ? { key: c.key, label: c.label, group: c.group, sortValue: () => Number.NaN, format: () => "-", render: undefined, align: c.align } : c));
 }
 
 /** 登録区分別のランキングで選べない項目（全チームスタッツの区分で出せない列と、失点〔相手の得点は区分の選手の値ではない〕） */
