@@ -22,7 +22,7 @@
 .best-lineup-players { display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); column-gap:14px; row-gap:6px; }
 .best-lineup-player { display:flex; flex-direction:column; align-items:center; gap:2px; min-width:0; text-align:center; }
 .best-lineup-photo { width:44px; height:44px; border-radius:50%; object-fit:cover; background:color-mix(in srgb, var(--fg) 6%, var(--bg)); }
-.best-lineup-player-name { font-size:11px; line-height:1.25; word-break:keep-all; overflow-wrap:anywhere; }
+.best-lineup-player-name { width:100%; font-size:11px; line-height:1.25; word-break:keep-all; overflow-wrap:anywhere; }
 .best-lineup-metrics { display:grid; grid-template-columns:repeat(3, 64px); gap:4px; }
 .best-lineup-metric { display:flex; flex-direction:column; align-items:flex-end; }
 .best-lineup-metric-label { font-size:11px; color:var(--muted); }
@@ -43,6 +43,11 @@
   .best-lineup-player-name { font-size:10px; }
 }
 .export-rendering.best-lineup-export { width:1000px !important; }
+/* 保存画像は選手の欄が狭い（74px）ので、間を詰めて名前の字があまり小さくならないようにする */
+.export-rendering.best-lineup-export .best-lineup-players { column-gap:8px; }
+/* 名前（NameText の fitWords）は欄の幅を基準に測る */
+.best-lineup-player-name .name-text { display:block; }
+.best-lineup-player-name .name-text-break .name-piece { max-width:100%; white-space:normal; overflow-wrap:anywhere; }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .best-lineup-card.is-highlighted { --hl-color-shown:color-mix(in srgb, var(--hl-color) 62%, #ffffff); border-left-color:var(--hl-color-shown); background:color-mix(in srgb, var(--hl-color-shown) 12%, var(--bg)); }
   :root:not([data-theme="light"]) .best-lineup-card.is-highlighted .best-lineup-photo { outline-color:var(--hl-color-shown); }

@@ -32,7 +32,7 @@ export function teamNameUnits(name: string): string[] {
 /** 実際の列幅で最長の単位を測る。保存時は複製側の固定幅で呼び直す。 */
 export function fitNameText(el: HTMLElement): void {
   el.style.removeProperty("font-size");
-  el.classList.remove("name-text-wrap");
+  el.classList.remove("name-text-wrap", "name-text-break");
   // 1行のまま見せる名前（表の名前の欄。lineFirst）: 画面はそのまま。保存画像だけ、入りきらないときに字を小さくし、
   // 読める大きさ（12px）に収まらないときは単位（地名とクラブ名の間）で2行に折り返す
   // exportLineFirst（name-text-exportline）は保存画像（.export-rendering の中）だけ1行にする。画面は今までどおり折り返す（DESIGN.md 472章）
@@ -54,16 +54,20 @@ export function fitNameText(el: HTMLElement): void {
   if (width <= 0) return;
   const view = el.ownerDocument.defaultView!;
   const base = parseFloat(view.getComputedStyle(el).fontSize);
-  const minimum = view.matchMedia("(max-width: 560px)").matches ? 10 : 12;
+  const minimum = el.classList.contains("name-text-words") ? WORD_FIT_MINIMUM_PX : view.matchMedia("(max-width: 560px)").matches ? 10 : 12;
   const longest = Math.max(0, ...Array.from(el.children, (child) => child.getBoundingClientRect().width));
   if (longest > width) {
     const size = Math.max(Math.min(base, minimum), Math.floor((base * (width - 0.5) / longest) * 100) / 100);
     el.style.fontSize = `${size}px`;
+    // fitWords は下限まで小さくしても入らない語だけ、最後の手段として語の中で折り返す（隣の名前に重ねない）
+    if (el.classList.contains("name-text-words") && (longest * size) / base > width + 0.5) el.classList.add("name-text-break");
   }
 }
 
 /** 1行のまま縮める名前（lineFirst）の下限。これより小さくなるときは2行に折り返す */
 const LINE_FIT_MINIMUM_PX = 12;
+/** 欄の狭い図の名前（fitWords）の下限。長い1語はここまで小さくして欄に収める */
+const WORD_FIT_MINIMUM_PX = 7.5;
 
 export function fitNamesIn(root: HTMLElement): void {
   root.querySelectorAll<HTMLElement>(".name-text").forEach(fitNameText);
