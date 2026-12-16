@@ -562,7 +562,7 @@
           },
           "status": "upcoming",
           "neutral": false,
-          "venue": "TBC",
+          "venue": "Tsuen Wan Sports Centre",
           "source": "https://www.easl.basketball/schedule-results",
           "link": "https://www.easl.basketball/schedules/hongkongeasternvsryukyugoldenkings-dec232026081000pm"
         },
@@ -693,7 +693,7 @@
           "link": "https://www.easl.basketball/schedules/ryukyugoldenkingsvstaoyuanpauianpilots-jan202027074000pm"
         }
       ],
-      "easlUpdatedAt": "2026-12-09T18:37:23.552Z",
+      "easlUpdatedAt": "2026-12-16T18:40:21.425Z",
       "notes": [
         "天皇杯は B.PREMIER・B.ONE のクラブが出る試合を公式サイトから自動で取得しています（決まった試合と、勝ち上がった場合の予定を薄く表示）。ファイナルラウンドの大会期間は休養日を含みます。",
         "天皇杯・オールスターの大会期間は公式発表に基づく掲載です。日程変更は公式情報もご確認ください。"
