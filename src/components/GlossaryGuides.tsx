@@ -1,4 +1,5 @@
 import { useSearchParams } from "react-router-dom";
+import { LineupProfileGlossary } from "./LineupProfileGlossary";
 import { useLeague } from "../lib/league";
 import { postseasonFormat } from "../../shared/postseasonFormat";
 import { AGE_BASE_NOTE } from "../lib/age";
@@ -362,6 +363,7 @@ export function GlossaryGuides() {
           ラインナップ（オンザコート別）のレーティングは、試合の記録から数えた攻撃回数を使うため、チーム全体のレーティング（全チームスタッツなど）と少し違うことがあります。
           人数ごとの試合数・1試合平均は、組み合わせごとの試合数を足しても試合数にならないため出していません。
         </p>
+        <LineupProfileGlossary />
       </section>
 
       <section className="glossary-section" id={A.lineupSearch}>
@@ -395,6 +397,7 @@ export function GlossaryGuides() {
           2016-17 以降のすべてのシーズンで使えます。前後半5分の特別な試合（2016-17・2017-18 の{one ? 2 : 4}試合）とプレーバイプレーの無い試合は入りません。
           公式の記録の欠けなどで、5人を割り出せなかった時間は、どの結果にも入りません。
         </p>
+        <LineupProfileGlossary extra="ラインナップ検索では、2人以上を選んだときに、全員出場の行と、開いた組み合わせの行だけに出します。" />
       </section>
 
       <section className="glossary-section" id={A.lineupRanking}>
@@ -422,6 +425,7 @@ export function GlossaryGuides() {
         <p>
           2016-17 以降のすべてのシーズンで使えます（通算も全シーズンの合計です）。個人詳細の「オンコート／オフコート」も同じ数え方なので、同じ条件なら同じ値になります。
         </p>
+        <LineupProfileGlossary extra="2人・3人の組み合わせに出します（On/Off は1人なので出しません）。指標の欄で選ぶと、その順に並べます。通算は、その組が最後に出たシーズンの値です。" />
       </section>
 
       <section className="glossary-section" id={A.onOff}>
@@ -492,6 +496,7 @@ export function GlossaryGuides() {
           試合詳細の切り替えでは、前半は1Q＋2Q、後半は3Q＋4Qで、延長戦は含めません。延長戦のある試合には、すべての延長の合計「OT」を出し、延長が2回以上の試合は
           「OT1」「OT2」…も個別に選べます（並びは 1Q〜4Q・OT1・OT2…・前半・後半・OT）。
         </p>
+        <LineupProfileGlossary />
       </section>
 
       <section className="glossary-section" id={A.assists}>

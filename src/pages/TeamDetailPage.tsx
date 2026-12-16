@@ -119,6 +119,8 @@ import { LineupSearch } from "../components/LineupSearch";
 import { StartingLineupsTable } from "../components/StartingLineupsTable";
 import { buildStartingLineups } from "../lib/startingLineups";
 import { highlightStrength } from "../components/GameLineupTable";
+import { LineupAverageValue } from "../components/LineupAverageValue";
+import { LINEUP_PROFILE_NOTE, lineupProfile, lineupProfileMap } from "../lib/lineupProfile";
 import { TeamLineupOnCourtSummary } from "../components/TeamLineupOnCourtSummary";
 import { lineupBucket, lineupForeignCount, lineupSeasonTotals, seasonOnCourtSummary, seasonOnCourtSummaryFromDetail } from "../lib/teamLineupOnCourt";
 import { teamPeriodHasFoulColumns, useTeamPeriodSource, type TeamPeriodValue } from "../lib/teamPeriodTotals";
@@ -3901,6 +3903,9 @@ export function TeamDetailPage({ season }: { season: string }) {
   // 詳細フィルタの「直近N試合」は日付の昇順が前提（filterGameLogs）。ラインナップ・日程結果で使う
   const gameLogsByDate = [...(gameLogs ?? [])].sort((a, b) => a.date.localeCompare(b.date) || a.scheduleKey.localeCompare(b.scheduleKey));
   const playerNameById = new Map((players ?? []).map((p) => [p.playerId, p.name]));
+  // ラインナップの表の平均年齢・平均身長（スタメンの全パターン・よく使われるラインナップ・ラインナップ検索で同じもの）
+  const lineupProfiles = lineupProfileMap(players ?? [], season);
+  const lineupProfileOf = (ids: readonly string[]) => lineupProfile(ids, lineupProfiles);
   // よく使われるラインナップ: 使われた試合の平均で一定秒数以上、かつ使われた試合数がチームの試合数の一定割合以上（DESIGN.md 203章）。
   // 満たさない組み合わせは普段は隠し、「全パターンを表示」で開く。チームの試合数は、集計した試合の数（無い古いデータは試合ログの数）
   const allLineups = lineupsFile?.lineups ?? [];
@@ -4632,6 +4637,7 @@ export function TeamDetailPage({ season }: { season: string }) {
               playerName={(id) => (exporting ? (playerNameById.get(id) ?? id) : playerLabel(playerNameById.get(id) ?? id))}
               foreignCount={(ids) => lineupForeignCount({ playerIds: ids }, classifyLineupPlayer)}
               maxForeign={lineupMaxForeign}
+              profileOf={lineupProfileOf}
               accentColor={accentColor}
               exporting={exporting}
               initialSort={startingSortRef.current}
@@ -4642,6 +4648,7 @@ export function TeamDetailPage({ season }: { season: string }) {
             </p>
             {lineupTablePeriod === "ot" && <p className="rule-change-footnote">※ 延長は、延長ごとに1回と数えます。</p>}
             {lineupTableColumns === "perGame" && <p className="rule-change-footnote">※ 平均は、そのスタメンを使った試合で割った平均です。</p>}
+            <p className="rule-change-footnote">※ {LINEUP_PROFILE_NOTE}</p>
           </>
         )}
       </>
@@ -4728,6 +4735,8 @@ export function TeamDetailPage({ season }: { season: string }) {
                       <SortTh table={lineupSort} sortKey="ortg" className="align-right" title={statDescription(lineupRatingsReal ? "ラインナップORtg" : "ORtg（推定）")}>{lineupRatingsReal ? "ORtg" : "ORtg（推定）"}</SortTh>
                       <SortTh table={lineupSort} sortKey="drtg" className="align-right" title={statDescription(lineupRatingsReal ? "ラインナップDRtg" : "DRtg（推定）")}>{lineupRatingsReal ? "DRtg" : "DRtg（推定）"}</SortTh>
                       <SortTh table={lineupSort} sortKey="netrtg" className="align-right" title={statDescription(lineupRatingsReal ? "ラインナップNetRtg" : "NetRtg（推定）")}>{lineupRatingsReal ? "NetRtg" : "NetRtg（推定）"}</SortTh>
+                      <SortTh table={lineupSort} sortKey="age" className="align-right" title={statDescription("平均年齢", "team")}>平均年齢</SortTh>
+                      <SortTh table={lineupSort} sortKey="height" className="align-right" title={statDescription("平均身長", "team")}>平均身長</SortTh>
                     </tr>
                   </thead>
                   <tbody>
@@ -4742,9 +4751,12 @@ export function TeamDetailPage({ season }: { season: string }) {
                       ortg: (l) => lineupRatingsOf(l).off,
                       drtg: (l) => lineupRatingsOf(l).def,
                       netrtg: (l) => lineupRatingsOf(l).net,
+                      age: (l) => lineupProfileOf(l.playerIds).age.value,
+                      height: (l) => lineupProfileOf(l.playerIds).height.value,
                     }).map((l) => {
                       const ratings = lineupRatingsOf(l);
                       const oc = lineupForeignCount(l, classifyLineupPlayer);
+                      const profile = lineupProfileOf(l.playerIds);
                       // 試合詳細のラインナップ別成績と同じ塗り（4人はチームカラー、3人はその半分の濃さ）
                       const strength = highlightStrength(oc, lineupMaxForeign);
                       return (
@@ -4775,6 +4787,8 @@ export function TeamDetailPage({ season }: { season: string }) {
                         <td className="align-right">{ratings.off !== null ? formatDecimal(ratings.off) : "-"}</td>
                         <td className="align-right">{ratings.def !== null ? formatDecimal(ratings.def) : "-"}</td>
                         <td className="align-right">{ratings.net !== null ? formatSigned(ratings.net) : "-"}</td>
+                        <td className="align-right"><LineupAverageValue kind="age" average={profile.age} /></td>
+                        <td className="align-right"><LineupAverageValue kind="height" average={profile.height} /></td>
                       </tr>
                       );
                     })}
@@ -4783,6 +4797,7 @@ export function TeamDetailPage({ season }: { season: string }) {
               </div>
               {lineupTableColumns === "perGame" && <p className="rule-change-footnote">※ 平均は、その組み合わせが一緒に出た試合で割った平均です。</p>}
               {!lineupRatingsReal && <p className="rule-change-footnote">※ {ESTIMATED_RATING_NOTE}</p>}
+              <p className="rule-change-footnote">※ {LINEUP_PROFILE_NOTE}</p>
               {ocAllLineups.length > ocEligibleLineups.length && !exporting && (
                 <button className="load-more-button" type="button" onClick={() => setLineupsExpanded((v) => !v)}>
                   {lineupsExpanded ? "条件を満たすパターンだけを表示" : `全パターンを表示（全${ocAllLineups.length}パターン）`}
@@ -6722,6 +6737,7 @@ export function TeamDetailPage({ season }: { season: string }) {
 
 
           <LineupSearch
+            profiles={lineupProfiles}
             season={season}
             teamId={teamId ?? ""}
             playerNameById={playerNameById}
@@ -6742,6 +6758,7 @@ export function TeamDetailPage({ season }: { season: string }) {
                 {lineupSaveKey === "starting" && renderStartingLineups(true)}
                 {lineupSaveKey === "search" && (
                   <LineupSearch
+                    profiles={lineupProfiles}
                     season={season}
                     teamId={teamId ?? ""}
                     playerNameById={playerNameById}

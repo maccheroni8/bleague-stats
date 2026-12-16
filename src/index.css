@@ -10708,3 +10708,7 @@ table thead th.sortable-col[aria-sort] {
   width: auto;
   margin: 0 0 0 8px;
 }
+
+/* ラインナップの平均年齢・平均身長（値と「（4人分）」の印。lib/lineupProfile.ts） */
+.lineup-average { white-space: nowrap; }
+.lineup-average-mark { font-size: 0.8em; color: var(--muted); }

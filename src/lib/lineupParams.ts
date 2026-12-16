@@ -3,10 +3,14 @@
 // 試合区分 gt・登録区分 cls・ポジション pos・現役 act・試合の条件（res・ven・opp・ot・fm・mg・dv・div）は、ほかの個人のランキングと同じ
 import { LINEUP_METRICS, LINEUP_SHARE_DEFAULT, LINEUP_SHARE_RANGE, LINEUP_UNITS, type LineupMetric, type LineupRange, type LineupUnit } from "./lineupRanking";
 import type { PeriodRangeValue } from "./periodRange";
+import type { LineupProfileKind } from "./lineupProfile";
 import { enumParam, numberParam, type UrlCodec } from "./urlState";
 
 export const LINEUP_UNIT_PARAM = enumParam<LineupUnit>("lt", LINEUP_UNITS, "onoff");
-export const LINEUP_METRIC_PARAM = enumParam<LineupMetric>("lm", LINEUP_METRICS, "net");
+/** ランキングで選べる指標。平均年齢・平均身長は2人・3人の組み合わせだけ */
+export type LineupRankMetric = LineupMetric | LineupProfileKind;
+export const LINEUP_RANK_METRICS: LineupRankMetric[] = [...LINEUP_METRICS, "age", "height"];
+export const LINEUP_METRIC_PARAM = enumParam<LineupRankMetric>("lm", LINEUP_RANK_METRICS, "net");
 export const LINEUP_RANGE_PARAM = enumParam<LineupRange>("lr", ["season", "career"], "season", { career: "all" });
 
 const PERIOD_VALUES: PeriodRangeValue[] = ["all", "q1", "q2", "q3", "q4", "h1", "h2", "ot", ...Array.from({ length: 6 }, (_, i): PeriodRangeValue => `ot${i + 1}`)];

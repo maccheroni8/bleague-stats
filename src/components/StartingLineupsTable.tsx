@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { SortableTable, type Column } from "./SortableTable";
 import { highlightStrength } from "./GameLineupTable";
+import { LineupAverageValue } from "./LineupAverageValue";
+import type { LineupProfile } from "../lib/lineupProfile";
 import { formatDecimal, formatSigned } from "../lib/format";
 import { formatMinutesColon } from "../lib/minutesFormat";
 import type { StartingLineupRow } from "../lib/startingLineups";
@@ -23,6 +25,8 @@ interface Props {
   playerName: (playerId: string) => string;
   foreignCount: (playerIds: string[]) => number | null;
   maxForeign: number | undefined;
+  /** 5人の平均年齢・平均身長 */
+  profileOf: (playerIds: string[]) => LineupProfile;
   accentColor: string | undefined;
   /** 保存画像（一覧のポップアップを出さない） */
   exporting?: boolean;
@@ -115,7 +119,7 @@ function GamesCell({ row, gameInfo, overtime, exporting }: { row: StartingLineup
   );
 }
 
-export function StartingLineupsTable({ rows, mode, overtime, gameInfo, playerName, foreignCount, maxForeign, accentColor, exporting, initialSort, onSortChange }: Props) {
+export function StartingLineupsTable({ rows, mode, overtime, gameInfo, playerName, foreignCount, maxForeign, profileOf, accentColor, exporting, initialSort, onSortChange }: Props) {
   const per = (v: number, r: StartingLineupRow) => (mode === "perGame" ? (r.games > 0 ? v / r.games : 0) : v);
   const columns: Column<StartingLineupRow>[] = [
     { key: "oc", label: "OC", align: "left", sortValue: (r) => foreignCount(r.playerIds) ?? -1, format: (r) => String(foreignCount(r.playerIds) ?? "−") },
@@ -156,6 +160,8 @@ export function StartingLineupsTable({ rows, mode, overtime, gameInfo, playerNam
     { key: "ortg", label: "ORtg", align: "right", sortValue: (r) => r.off ?? Number.NaN, format: (r) => (r.off !== null ? formatDecimal(r.off) : "-") },
     { key: "drtg", label: "DRtg", align: "right", sortValue: (r) => r.def ?? Number.NaN, format: (r) => (r.def !== null ? formatDecimal(r.def) : "-") },
     { key: "nrtg", label: "NetRtg", align: "right", sortValue: (r) => r.net ?? Number.NaN, format: (r) => (r.net !== null ? formatSigned(r.net) : "-") },
+    { key: "age", label: "平均年齢", align: "right", sortValue: (r) => profileOf(r.playerIds).age.value ?? Number.NaN, render: (r) => <LineupAverageValue kind="age" average={profileOf(r.playerIds).age} /> },
+    { key: "height", label: "平均身長", align: "right", sortValue: (r) => profileOf(r.playerIds).height.value ?? Number.NaN, render: (r) => <LineupAverageValue kind="height" average={profileOf(r.playerIds).height} /> },
   ];
   return (
     <div className="table-scroll">

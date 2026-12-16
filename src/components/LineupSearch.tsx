@@ -34,6 +34,8 @@ import { ConditionTitle } from "./ConditionTitle";
 import { GlossaryNote } from "./GlossaryNote";
 import { PeriodRangeToggle } from "./PeriodRangeToggle";
 import { SortTh } from "./SortTh";
+import { LineupAverageValue } from "./LineupAverageValue";
+import { LINEUP_PROFILE_LABELS, LINEUP_PROFILE_NOTE, lineupProfile, type LineupProfileKind, type LineupProfileMap } from "../lib/lineupProfile";
 import { sortRowsBy, usePageTableSort, type SortValue, type TableSort } from "../lib/useTableSort";
 
 /** 選べる選手の人数の上限 */
@@ -71,6 +73,8 @@ interface Props {
   stints: TeamStintsFile | null;
   stintsLoading: boolean;
   stintsError: boolean;
+  /** このシーズンの選手の年齢・身長（平均年齢・平均身長の列） */
+  profiles: LineupProfileMap;
   /** 保存画像の版（チーム詳細の保存の枠の中だけ）。見出し（チーム名を含む）を渡す。操作の部品を出さず、組み合わせの行をすべて開く */
   exportTitle?: string;
   /** 画面の版で、保存に要る状態（選んだ人数・試合区分）を親に知らせる */
@@ -92,6 +96,7 @@ export function LineupSearch({
   stints,
   stintsLoading: loading,
   stintsError: error,
+  profiles,
   exportTitle,
   onSaveInfo,
 }: Props) {
@@ -188,9 +193,11 @@ export function LineupSearch({
             mode={statsMode}
             perspective={perspective}
             table={table}
+            profiles={profiles}
             allExpanded
           />
         )}
+        profileNote={selected.length >= 2}
         note={
           selected.length <= 1
             ? "※ Players Onはコートにいる時間、Players Offはベンチにいる時間（選んだ選手が出場した試合だけ）。平均はその状態が起きた試合の数で割ります。"
@@ -280,6 +287,7 @@ export function LineupSearch({
               mode={statsMode}
               perspective={perspective}
               table={table}
+              profiles={profiles}
             />
           )}
           {selected.length <= 1 ? (
@@ -292,6 +300,9 @@ export function LineupSearch({
               ※ 選んだ選手のうち何人がコートにいたかで時間を分けています（人数の行を押すと、出ていた選手の組み合わせごとの行が開きます）。
               選んだ選手のうち誰かが出場した試合だけが対象です。平均は、その状態が実際に起きた試合の数で割ります。差は 全員出場 − 全員ベンチ です。
             </p>
+          )}
+          {result !== null && selected.length >= 2 && (
+            <p className="rule-change-footnote">※ 平均年齢・平均身長は、行の選手がそろって決まる行（全員出場の行と、開いた組み合わせの行）だけに出します。{LINEUP_PROFILE_NOTE}</p>
           )}
           <GlossaryNote anchor={GLOSSARY_ANCHORS.lineupSearch} label="ラインナップ検索" />
         </>
@@ -429,6 +440,8 @@ interface RowSpec {
   /** 押すと組み合わせが開く人数の行 */
   expandable: boolean;
   count: number;
+  /** この行の選手（平均年齢・平均身長を出す行だけ。全員出場の行と組み合わせの行。組み合わせがいくつも混ざる行は null） */
+  ids: string[] | null;
 }
 
 function emptyLike(split: LineupSplitResult): LineupSplitTotals {
@@ -449,11 +462,12 @@ function buildRows(split: LineupSplitResult, selected: string[], labelOf: (id: s
   const rows: RowSpec[] = [];
   for (let c = size; c >= 0; c -= 1) {
     const expandable = size >= 2 && c > 0 && c < size;
-    rows.push({ key: `c${c}`, label: countLabel(size, c), totals: split.byCount[c]!, child: false, expandable, count: c });
+    rows.push({ key: `c${c}`, label: countLabel(size, c), totals: split.byCount[c]!, child: false, expandable, count: c, ids: c === size ? selected : null });
     if (expandable && expanded.has(c)) {
       for (const mask of masksOfCount(size, c)) {
-        const names = selected.filter((_, i) => mask & (1 << i)).map(labelOf);
-        rows.push({ key: `m${mask}`, label: names.join("・"), totals: split.byMask.get(mask) ?? emptyLike(split), child: true, expandable: false, count: c });
+        const ids = selected.filter((_, i) => mask & (1 << i));
+        const names = ids.map(labelOf);
+        rows.push({ key: `m${mask}`, label: names.join("・"), totals: split.byMask.get(mask) ?? emptyLike(split), child: true, expandable: false, count: c, ids });
       }
     }
   }
@@ -475,6 +489,7 @@ function ResultView({
   mode,
   perspective,
   table,
+  profiles,
   allExpanded = false,
 }: {
   split: LineupSplitResult;
@@ -485,6 +500,7 @@ function ResultView({
   mode: LineupStatsMode;
   perspective: TeamPerspective;
   table: TableSort;
+  profiles: LineupProfileMap;
   /** 保存画像: 組み合わせの行をすべて開いて載せる（開閉の印は出さない） */
   allExpanded?: boolean;
 }) {
@@ -515,6 +531,30 @@ function ResultView({
     <p className="lineup-search-hint">{zeroName}に当てはまる時間帯がありません</p>
   ) : null;
   const diffLabel = size === 1 ? "差（On−Off）" : "差（全員出場−全員ベンチ）";
+
+  // 平均年齢・平均身長の列（2人以上を選んだとき。1人だけならその選手の年齢・身長なので出さない）
+  const profileKinds: LineupProfileKind[] = size >= 2 ? ["age", "height"] : [];
+  const profileHeaders = profileKinds.map((k) => (
+    <SortTh table={table} sortKey={`${tab}:${k}`} key={k} className="align-right" title={statDescription(LINEUP_PROFILE_LABELS[k])}>
+      {LINEUP_PROFILE_LABELS[k]}
+    </SortTh>
+  ));
+  const profileCells = (r: RowSpec) => {
+    const profile = r.ids ? lineupProfile(r.ids, profiles) : null;
+    return profileKinds.map((k) => (
+      <td key={k} className="align-right">
+        {profile ? <LineupAverageValue kind={k} average={profile[k]} /> : "-"}
+      </td>
+    ));
+  };
+  const profileValues = Object.fromEntries(
+    profileKinds.map((k) => [`${tab}:${k}`, (r: RowSpec) => (r.ids ? lineupProfile(r.ids, profiles)[k].value : null)]),
+  );
+  const profileDiffCells = profileKinds.map((k) => (
+    <td key={k} className="align-right">
+      -
+    </td>
+  ));
 
   // 得失点・レーティングのタブは今までの12項目
   if (tab === "rating") {
@@ -566,6 +606,7 @@ function ResultView({
         },
       ]),
     );
+    Object.assign(ratingValues, profileValues);
     return (
       <>
         <div className="table-scroll">
@@ -578,6 +619,7 @@ function ResultView({
                     {m.label}
                   </SortTh>
                 ))}
+                {profileHeaders}
               </tr>
             </thead>
             <tbody>
@@ -591,6 +633,7 @@ function ResultView({
                         {cell(row, m)}
                       </td>
                     ))}
+                    {profileCells(r)}
                   </tr>
                 );
               })}
@@ -603,6 +646,7 @@ function ResultView({
                     {diffCell(m)}
                   </td>
                 ))}
+                {profileDiffCells}
               </tr>
             </tbody>
           </table>
@@ -624,6 +668,7 @@ function ResultView({
   const statValues = Object.fromEntries(
     cols.map((c) => [`${tab}:${c.key}`, (r: RowSpec) => (r.totals.games === 0 ? null : lineupStatValue(c, r.totals, mode, perspective))]),
   );
+  Object.assign(statValues, profileValues);
   return (
     <>
       <div className="table-scroll">
@@ -636,6 +681,7 @@ function ResultView({
                   {c.label}
                 </SortTh>
               ))}
+              {profileHeaders}
             </tr>
           </thead>
           <tbody>
@@ -647,6 +693,7 @@ function ResultView({
                     {statCell(r.totals, ci)}
                   </td>
                 ))}
+                {profileCells(r)}
               </tr>
             ))}
             <tr className="lineup-search-diff-row">
@@ -658,6 +705,7 @@ function ResultView({
                   {statDiff(ci)}
                 </td>
               ))}
+              {profileDiffCells}
             </tr>
           </tbody>
         </table>
@@ -700,18 +748,22 @@ function LineupSearchExport({
   conditionsOf,
   render,
   note,
+  profileNote,
 }: {
   title: string;
   season: string;
   conditionsOf: (short: boolean) => string[];
   render: (short: boolean) => ReactNode;
   note: string;
+  /** 平均年齢・平均身長の列があるとき、その注記を添える */
+  profileNote: boolean;
 }) {
   return (
     <div className="lineup-search-export" data-export-short-conditions={joinLabels(visibleConditionLabels(conditionsOf(true)))}>
       <ConditionTitle title={title} exportScope={`${season}シーズン`} conditions={conditionsOf(false)} />
       {render(false)}
       <p className="rule-change-footnote">{note}</p>
+      {profileNote && <p className="rule-change-footnote">※ {LINEUP_PROFILE_NOTE}</p>}
     </div>
   );
 }

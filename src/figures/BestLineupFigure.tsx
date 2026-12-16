@@ -10,7 +10,7 @@ import { type SeasonGameTypeFilter } from '../../shared/gameType';
 import { seasonGameTypeLabels } from '../lib/postseasonLabels';
 import { BEST_LINEUP_FIRST_SEASON, BEST_LINEUP_MIN_POSS_DEFAULT, BEST_LINEUP_SIZES, type BestLineupSize } from '../../shared/bestLineups';
 import {
-  BEST_LINEUP_COMBINES, BEST_LINEUP_COMBINE_LABELS, BEST_LINEUP_GAMES_SLIDER, BEST_LINEUP_SLIDER, BEST_LINEUP_SORTS, BEST_LINEUP_SORT_LABELS, bestLineupGroups, bestLineupGroupsInSeason, bestLineupMinLabel, clampBestLineupGames, clampBestLineupMin, highlightedBest, ocChoices, queryBestLineups, topBestLineups, type BestLineupCombine, type BestLineupSort, type RankedBestLineup,
+  BEST_LINEUP_COMBINES, BEST_LINEUP_COMBINE_LABELS, BEST_LINEUP_GAMES_SLIDER, BEST_LINEUP_SLIDER, BEST_LINEUP_LOW_FIRST, BEST_LINEUP_SORTS, BEST_LINEUP_SORT_LABELS, bestLineupProfileSort, bestLineupGroups, bestLineupGroupsInSeason, bestLineupMinLabel, clampBestLineupGames, clampBestLineupMin, highlightedBest, ocChoices, queryBestLineups, topBestLineups, type BestLineupCombine, type BestLineupSort, type RankedBestLineup,
 } from '../lib/bestLineups';
 import { formatDecimal } from '../lib/format';
 import { formatMinutesFromSeconds } from '../lib/boxscoreAggregate';
@@ -30,6 +30,9 @@ import type { FigureProps } from './catalog';
 import { useHighlightClubs } from './highlightClubs';
 import { highlightAxis } from './highlightAxis';
 import './BestLineupFigure.css';
+import { LINEUP_PROFILE_LABELS, LINEUP_PROFILE_NOTE, lineupProfile, type LineupProfile } from '../lib/lineupProfile';
+import { useLineupProfiles } from '../lib/useLineupProfiles';
+import { LineupAverageValue } from '../components/LineupAverageValue';
 import { sortOrderLabel } from '../components/SortMark';
 
 const SIZE_VALUES = BEST_LINEUP_SIZES.map(String) as `${BestLineupSize}`[];
@@ -71,7 +74,8 @@ const ocCodec: UrlCodec<number | null> = {
 };
 
 /** 並び順の書き方（▼＝値の大きい順、▲＝小さい順。ほかの図・ランキングと同じ印。381・383章） */
-const sortLabel = (s: BestLineupSort) => sortOrderLabel(BEST_LINEUP_SORT_LABELS[s], s !== 'def');
+const sortLabel = (s: BestLineupSort) => sortOrderLabel(BEST_LINEUP_SORT_LABELS[s], !BEST_LINEUP_LOW_FIRST.includes(s));
+const sortOptionWord = (s: BestLineupSort) => s === 'min' ? '長い順' : BEST_LINEUP_LOW_FIRST.includes(s) ? '低い順' : '高い順';
 const signed = (v: number | null) => v === null ? '-' : `${v > 0 ? '+' : ''}${formatDecimal(v)}`;
 
 export default function BestLineupFigure({ season, category }: FigureProps) {
@@ -110,13 +114,21 @@ export default function BestLineupFigure({ season, category }: FigureProps) {
   const groups = useMemo(() => teamId === null ? groupsInRange : groupsInRange.filter(g => g.teamId === teamId), [groupsInRange, teamId]);
   const ocValues = useMemo(() => ocChoices(groups, size), [groups, size]);
   const oc = ocParam !== null && ocValues.includes(ocParam) ? ocParam : null;
-  const ranked = useMemo(() => queryBestLineups(groups, { gameType, oc, minPoss, minGames, combine, sort }), [groups, gameType, oc, minPoss, minGames, combine, sort]);
+  // 平均年齢・平均身長は各シーズンの選手データから出す。並び順にするときは範囲のすべてのシーズン、それ以外は出ている組のシーズンだけを読む
+  const profileSort = bestLineupProfileSort(sort);
+  const sortSeasons = useMemo(() => profileSort ? [...new Set(groups.map(g => g.season))].sort() : [], [groups, profileSort]);
+  const sortProfiles = useLineupProfiles(sortSeasons, category);
+  const ranked = useMemo(() => queryBestLineups(groups, { gameType, oc, minPoss, minGames, combine, sort,
+    profileValue: (g, kind) => lineupProfile(g.players.map(p => p.id), sortProfiles.data?.get(g.season))[kind].value,
+  }), [groups, gameType, oc, minPoss, minGames, combine, sort, sortProfiles.data]);
   const shown = useMemo(() => topBestLineups(ranked, top), [ranked, top]);
   const hl = useHighlightClubs({ season, category, teams: clubs, divisionOf: () => undefined, allTime: true });
   // チームを選んでいるときは、強調するクラブは使わない（1チームだけの並びなので）
   const hlIds = teamId === null ? hl.ids : [];
   const outside = useMemo(() => highlightedBest(ranked, shown, hlIds), [ranked, shown, hlIds.join(',')]);
   const colors = useTeamColorsForChip();
+  const shownSeasons = useMemo(() => [...new Set([...shown, ...outside.flatMap(o => o.best ? [o.best] : [])].map(r => r.row.group.season))].sort(), [shown, outside]);
+  const shownProfiles = useLineupProfiles(shownSeasons, category);
   const colorOf = (teamId: string, season: string) => teamChipColor(teamId, colors, season)?.split('|')[0] ?? 'var(--accent)';
   const names = useMemo(() => [...shown, ...outside.flatMap(o => o.best ? [o.best] : [])].flatMap(r => r.row.group.players.map(p => p.name)), [shown, outside]);
   const playerLabel = usePlayerLabel(names);
@@ -129,7 +141,7 @@ export default function BestLineupFigure({ season, category }: FigureProps) {
     { kind: 'select', id: 'blRange', label: '範囲', tier: 'primary', value: rangeSeason ?? 'all', defaultValue: 'all', options: rangeOptions, onChange: v => { setRange(v === 'all' ? null : v); setOc(null); } },
     { kind: 'select', id: 'blTeam', label: 'チーム', tier: 'primary', value: teamId ?? 'all', defaultValue: 'all', options: [{ value: 'all', label: '全チーム' }, ...(clubs.length ? clubs.map(c => ({ value: c.teamId, label: teamShortName(c.teamId, c.teamName) })) : teamParam ? [{ value: teamParam, label: teamParam }] : [])], onChange: v => { setTeam(v === 'all' ? null : v); setOc(null); } },
     { kind: 'select', id: 'blSize', label: '人数', tier: 'primary', value: sizeParam, defaultValue: '5', options: SIZE_VALUES.map(v => ({ value: v, label: `${v}人` })), onChange: v => { setSize(v as `${BestLineupSize}`); setMin(null); setOc(null); } },
-    { kind: 'select', id: 'blSort', label: '並び順', tier: 'primary', value: sort, defaultValue: 'net', options: BEST_LINEUP_SORTS.map(s => ({ value: s, label: s === 'def' ? `${BEST_LINEUP_SORT_LABELS[s]}（低い順）` : `${BEST_LINEUP_SORT_LABELS[s]}（${s === 'min' ? '長い' : '高い'}順）` })), onChange: v => setSort(v as BestLineupSort) },
+    { kind: 'select', id: 'blSort', label: '並び順', tier: 'primary', value: sort, defaultValue: 'net', options: BEST_LINEUP_SORTS.map(s => ({ value: s, label: `${BEST_LINEUP_SORT_LABELS[s]}（${sortOptionWord(s)}）` })), onChange: v => setSort(v as BestLineupSort) },
     gameTypeAxis(gameType, setGameType, null),
     { kind: 'popover', id: 'blMin', label: '下限', tier: 'primary', value: `${minPoss}|${minGames}|${combine}`, defaultValue: `${BEST_LINEUP_MIN_POSS_DEFAULT[size]}|0|both`, onChange: () => { setMin(null); setGames(null); setCombine('both'); }, summary: minLabel, chipValue: minLabel,
       content: <div className="best-lineup-mins">
@@ -149,10 +161,10 @@ export default function BestLineupFigure({ season, category }: FigureProps) {
   const baseDate = rangeSeason === null ? { kind: 'allTime' as const, gameType } : isCurrent ? { kind: 'season' as const, season: rangeSeason, gameType } : undefined;
   const reset = () => { setRange(null); setTeam(null); setSize('5'); setSort('net'); setGameType('regular'); setTop('10'); setMin(null); setGames(null); setCombine('both'); setOc(null); hl.setIds([]); };
 
-  const card = (r: RankedBestLineup) => <LineupCard key={r.row.group.key} item={r} size={size} sort={sort} highlighted={hlIds.includes(r.row.group.teamId)} color={colorOf(r.row.group.teamId, r.row.group.season)} playerLabel={playerLabel} />;
+  const card = (r: RankedBestLineup) => <LineupCard key={r.row.group.key} item={r} size={size} sort={sort} highlighted={hlIds.includes(r.row.group.teamId)} color={colorOf(r.row.group.teamId, r.row.group.season)} playerLabel={playerLabel} profile={lineupProfile(r.row.group.players.map(p => p.id), shownProfiles.data?.get(r.row.group.season))} />;
   return <section aria-label="ベストラインナップ">
     <FilterBar axes={axes} stateKey="figures:best-lineup" onClearAll={reset} />
-    {request.loading ? <p role="status">読み込み中…</p> : request.error || !request.data ? <p role="alert">データを読み込めませんでした。ページを読み直してください。</p> : <>
+    {request.loading || (!!profileSort && sortProfiles.loading) ? <p role="status">読み込み中…</p> : request.error || (profileSort && sortProfiles.error) || !request.data ? <p role="alert">データを読み込めませんでした。ページを読み直してください。</p> : <>
       <p className="figure-count">対象 {ranked.length}組</p>
       <FigureExportButton targetRef={target} filename={`ベストラインナップ_${conditions.join('_')}`} baseDate={baseDate} />
       <ExportTarget ref={target} className="best-lineup-export" baseDate={baseDate}>
@@ -164,13 +176,14 @@ export default function BestLineupFigure({ season, category }: FigureProps) {
             {o.best && <ol className={`best-lineup-list best-lineup-size-${size}`}>{card(o.best)}</ol>}
           </div>)}
         </div>}
+        {shown.length > 0 && <p className="rule-change-footnote">※ {LINEUP_PROFILE_NOTE}</p>}
       </ExportTarget>
     </>}
   </section>;
 }
 
-function LineupCard({ item, size, sort, highlighted, color, playerLabel }: {
-  item: RankedBestLineup; size: BestLineupSize; sort: BestLineupSort; highlighted: boolean; color: string; playerLabel: (name: string) => string;
+function LineupCard({ item, size, sort, highlighted, color, playerLabel, profile }: {
+  item: RankedBestLineup; size: BestLineupSize; sort: BestLineupSort; highlighted: boolean; color: string; playerLabel: (name: string) => string; profile: LineupProfile;
 }) {
   const { row, rank } = item;
   const g = row.group;
@@ -192,6 +205,10 @@ function LineupCard({ item, size, sort, highlighted, color, playerLabel }: {
       {metric('net', 'NetRtg', signed(row.net))}
       {metric('off', 'ORtg', row.off === null ? '-' : formatDecimal(row.off))}
       {metric('def', 'DRtg', row.def === null ? '-' : formatDecimal(row.def))}
+      {(['age', 'height'] as const).map(k => <span key={k} className={`best-lineup-metric${bestLineupProfileSort(sort) === k ? ' is-active' : ''}`}>
+        <span className="best-lineup-metric-label">{LINEUP_PROFILE_LABELS[k]}</span>
+        <span className="best-lineup-metric-value"><LineupAverageValue kind={k} average={profile[k]} /></span>
+      </span>)}
     </span>
   </li>;
 }

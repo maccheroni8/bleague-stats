@@ -35,6 +35,7 @@ import { ResponsiveTeamName } from "../components/ResponsiveTeamName";
 import { useMediaQuery } from "../lib/useMediaQuery";
 import { PeriodRangeToggle } from "../components/PeriodRangeToggle";
 import { GameLineupTable } from "../components/GameLineupTable";
+import { lineupProfile, lineupProfileMap } from "../lib/lineupProfile";
 import { buildSurnameMap } from "../lib/playerSurname";
 import { isUnknownPlayerId } from "../lib/unknownPlayer";
 import { ResponsivePlayerName } from "../components/ResponsivePlayerName";
@@ -585,6 +586,8 @@ export function GameDetailPage({ season }: { season: string }) {
   const maxForeignOnCourt = seasonRules ? seasonRuleFor(seasonRules, game.season, league)?.maxForeignOnCourt : undefined;
   const homeLineupTotals = rangeTotals(selectedLineupPeriodOption, periodBoundaries, quarterScores.home, quarterScores.away);
   const awayLineupTotals = rangeTotals(selectedLineupPeriodOption, periodBoundaries, quarterScores.away, quarterScores.home);
+  const lineupProfiles = lineupProfileMap(players ?? [], game.season);
+  const lineupProfileOf = (ids: readonly string[]) => lineupProfile(ids, lineupProfiles);
   const lineupPlayerSurnames = buildSurnameMap(
     [homePlayers, awayPlayers].map((rows) => rows.map((r) => ({ id: r.PlayerID, name: r.PlayerNameJ }))),
   );
@@ -897,6 +900,7 @@ export function GameDetailPage({ season }: { season: string }) {
               color={homeColor}
               foreignCountOf={lineupForeignCount}
               maxForeignOnCourt={maxForeignOnCourt}
+              profileOf={lineupProfileOf}
               totals={homeLineupTotals}
             />
             <GameLineupTable
@@ -908,6 +912,7 @@ export function GameDetailPage({ season }: { season: string }) {
               color={awayColor}
               foreignCountOf={lineupForeignCount}
               maxForeignOnCourt={maxForeignOnCourt}
+              profileOf={lineupProfileOf}
               totals={awayLineupTotals}
             />
           </div>

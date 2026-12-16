@@ -12,6 +12,8 @@ import {
   type RangeTotals,
 } from "../lib/gameLineups";
 import { useMediaQuery } from "../lib/useMediaQuery";
+import { LineupAverageValue } from "./LineupAverageValue";
+import { LINEUP_PROFILE_NOTE, type LineupProfile } from "../lib/lineupProfile";
 import { SortTh } from "./SortTh";
 import { sortRowsBy, useTableSort } from "../lib/useTableSort";
 
@@ -32,6 +34,8 @@ interface GameLineupTableProps {
   foreignCountOf: (row: GameLineupRow) => number | null;
   /** そのシーズンに同時に出られる人数の上限（season-rules.json の maxForeignOnCourt）。不明ならオンザコート別の合計を出さない */
   maxForeignOnCourt?: number;
+  /** 5人の平均年齢・平均身長 */
+  profileOf: (playerIds: string[]) => LineupProfile;
   /** 選んだ範囲の試合時間・得点・失点（オンザコート別の合計の集計外を出すのに使う） */
   totals: RangeTotals;
 }
@@ -57,6 +61,7 @@ export function GameLineupTable({
   color,
   foreignCountOf,
   maxForeignOnCourt,
+  profileOf,
   totals,
 }: GameLineupTableProps) {
   const narrow = useMediaQuery("(max-width: 560px)");
@@ -88,6 +93,8 @@ export function GameLineupTable({
     { key: "ownPoints", label: "得点", sortValue: (r) => r.ownPoints },
     { key: "oppPoints", label: "失点", sortValue: (r) => r.oppPoints, higherIsBetter: false },
     { key: "netPoints", label: "得失点", sortValue: (r) => r.netPoints, format: (r) => formatSigned(r.netPoints, 0) },
+    { key: "age", label: "平均年齢", sortValue: (r) => profileOf(r.playerIds).age.value ?? Number.NaN, render: (r) => <LineupAverageValue kind="age" average={profileOf(r.playerIds).age} /> },
+    { key: "height", label: "平均身長", sortValue: (r) => profileOf(r.playerIds).height.value ?? Number.NaN, render: (r) => <LineupAverageValue kind="height" average={profileOf(r.playerIds).height} /> },
   ];
 
   const summary = maxForeignOnCourt === undefined ? null : summarizeByForeignCount(rows, foreignCountOf, maxForeignOnCourt, totals);
@@ -143,6 +150,7 @@ export function GameLineupTable({
               />
             </div>
           )}
+          {filteredRows.length > 0 && <p className="rule-change-footnote">※ {LINEUP_PROFILE_NOTE}</p>}
           {filteredRows.length > MAX_GAME_LINEUP_ROWS && (
             <button className="load-more-button" type="button" onClick={() => setExpanded((v) => !v)}>
               {expanded ? `上位${MAX_GAME_LINEUP_ROWS}パターンのみ表示` : `全パターン表示（全${filteredRows.length}パターン）`}

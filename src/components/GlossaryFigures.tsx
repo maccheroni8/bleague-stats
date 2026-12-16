@@ -1,4 +1,5 @@
 import { useLeague } from "../lib/league";
+import { LineupProfileGlossary } from "./LineupProfileGlossary";
 import { GLOSSARY_ANCHORS as A } from "../lib/glossaryAnchors";
 import { AGE_BASE_NOTE } from "../lib/age";
 
@@ -222,6 +223,7 @@ export function GlossaryFigures() {
           「強調」欄のクラブを選んでも順位は変わらず、その組に色を付けるだけです。選んだクラブの組が表示中の範囲に1つもないときは、そのクラブの最上位の組と全体の順位を、下の別の枠に出します。
           写真は現在保存されている1枚を使うため、当時のユニフォームとは限りません。写真がない選手は「NO PHOTO」の枠です。
         </p>
+        <LineupProfileGlossary extra="並び順で、平均年齢・平均身長の高い順・低い順も選べます。" />
       </section>
 
       <section className="glossary-section" id={A.figurePlayerScatter}>

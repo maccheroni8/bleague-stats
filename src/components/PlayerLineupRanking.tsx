@@ -17,7 +17,6 @@ import { DEFAULT_GAME_RECORD_CONDITIONS, cleanGameConditionsForSeason, gameRecor
 import { gameRecordAdvancedAxes, gameRecordPrimaryAxes } from "../lib/gameRecordAxes";
 import { GAME_RECORD_TIE_EXPAND_MAX } from "../lib/gameRecordQuery";
 import {
-  LINEUP_METRICS,
   LINEUP_METRIC_LABELS,
   LINEUP_MIN_POSSESSIONS,
   LINEUP_SHARE_DEFAULT,
@@ -37,7 +36,9 @@ import {
   type LineupUnit,
 } from "../lib/lineupRanking";
 import { statJa } from "../lib/statNames";
-import { LINEUP_METRIC_PARAM, LINEUP_PERIOD_PARAM, LINEUP_RANGE_PARAM, LINEUP_UNIT_PARAM, lineupShareParam } from "../lib/lineupParams";
+import { LINEUP_METRIC_PARAM, LINEUP_PERIOD_PARAM, LINEUP_RANGE_PARAM, LINEUP_RANK_METRICS, LINEUP_UNIT_PARAM, lineupShareParam } from "../lib/lineupParams";
+import { LINEUP_PROFILE_LABELS, LINEUP_PROFILE_NOTE, formatLineupAverage, lineupProfile } from "../lib/lineupProfile";
+import { useLineupProfiles } from "../lib/useLineupProfiles";
 import { SEASON_PERIOD_OPTIONS_NO_CLUTCH } from "../lib/seasonPeriod";
 import { rookieNote } from "../lib/rookieFilter";
 import { useNarrow } from "../lib/teamLabel";
@@ -154,7 +155,7 @@ export function PlayerLineupRanking({ season, teamColors }: { season: string; te
   const exportRef = useRef<HTMLDivElement>(null);
   const narrow = useNarrow();
   const [unit] = useUrlState(LINEUP_UNIT_PARAM, "onoff");
-  const [metric, setMetric] = useUrlState(LINEUP_METRIC_PARAM, "net");
+  const [metricParam, setMetric] = useUrlState(LINEUP_METRIC_PARAM, "net");
   const [range] = useUrlState(LINEUP_RANGE_PARAM, "season");
   const [gameType, setGameType] = useUrlState(GAME_TYPE_PARAM, "regular");
   const [group, setGroup] = useUrlState(PLAYER_GROUP_PARAM, "all");
@@ -181,6 +182,10 @@ export function PlayerLineupRanking({ season, teamColors }: { season: string; te
     [allTime, careerSeasons, splitGroup, supported, season],
   );
   const lineup = useLineupData(seasons, supported && !classBlocked, league);
+  // 2人・3人の組の平均年齢・平均身長（On/Off は1人なので出さない）。通算は、その組が最後に出たシーズンの値
+  const withProfile = unit !== "onoff";
+  const metric = !withProfile && (metricParam === "age" || metricParam === "height") ? "net" : metricParam;
+  const profiles = useLineupProfiles(withProfile && seasons ? seasons : [], league);
   const options = useGameRecordOptions(allTime ? "allTime" : "season", season, league);
   const rookies = useRookieFile(isRookieFilter(group), league, rookieKindOf(group) ?? "rookie");
   const active = useActivePlayerIds(activeOn);
@@ -235,7 +240,9 @@ export function PlayerLineupRanking({ season, teamColors }: { season: string; te
     const t = options.teams.find((o) => o.value === id);
     return t ? (narrow ? t.label : t.name) : id;
   };
-  const rows = useMemo(() => (result ? result.rows.filter((r) => lineupValue(r, unit, metric) !== null) : null), [result, unit, metric]);
+  const profileOf = (r: LineupRow) => lineupProfile(r.players.map((p) => p.id), profiles.data?.get(r.lastSeason));
+  const metricOf = (r: LineupRow) => (metric === "age" || metric === "height" ? profileOf(r)[metric].value : lineupValue(r, unit, metric));
+  const rows = useMemo(() => (result ? result.rows.filter((r) => metricOf(r) !== null) : null), [result, unit, metric, profiles.data]);
   const positionLabels = positions.length > 0 ? multiSelectLabels("ポジション", selectedPositionLabels(POSITION_OPTIONS, positions), "全ポジション") : [];
   // 条件の行: 画面は「登録区分: 日本人」を書き、保存画像はタイトルの頭に区分名を付けるので書かない（DESIGN.md 472章）
   const conditionLabelsFor = (classLabels: string[]) =>
@@ -250,7 +257,7 @@ export function PlayerLineupRanking({ season, teamColors }: { season: string; te
   const conditionLabels = conditionLabelsFor(group !== "all" ? classificationLabels(group) : []);
   const exportConditionLabels = conditionLabelsFor(group !== "all" ? classificationConditionLabels(group) : []);
   const scopeText = allTime ? `通算（${seasons?.[0] ?? FIRST_LEAGUE_SEASON}以降）` : `${season}シーズン`;
-  const metricLabel = LINEUP_METRIC_LABELS[metric];
+  const metricLabel = metric === "age" || metric === "height" ? LINEUP_PROFILE_LABELS[metric] : LINEUP_METRIC_LABELS[metric];
   // タイトル・ファイル名には日本語名（表の見出しは略称のまま）
   const metricJa = statJa(metricLabel);
   const unitText = unit === "onoff" ? `On/Off ${metricJa}差（On−Off）` : `${LINEUP_UNIT_LABELS[unit]}の組み合わせ ${metricJa}`;
@@ -258,7 +265,7 @@ export function PlayerLineupRanking({ season, teamColors }: { season: string; te
   const exportTitle = `${scopeText} ${classTitle ? `${classTitle} ` : ""}${unitText}`;
   const title = `${scopeText} ${unitText}`;
   const filename = buildExportFilename(["On/Off・組み合わせ", LINEUP_UNIT_LABELS[unit], metricJa, allTime ? "通算" : season, ...(classTitle ? [classTitle] : []), ...exportConditionLabels]);
-  const failure = lineup.error ?? careerError ?? rookies.error ?? active.error ?? current.error;
+  const failure = lineup.error ?? careerError ?? rookies.error ?? active.error ?? current.error ?? (withProfile ? profiles.error : null);
 
   const shareRange = LINEUP_SHARE_RANGE[unit];
   const shareDefault = LINEUP_SHARE_DEFAULT[unit];
@@ -323,8 +330,12 @@ export function PlayerLineupRanking({ season, teamColors }: { season: string; te
   };
 
   const among = useMemo(() => (rows ?? []).flatMap((r) => r.players.map((p) => p.name)), [rows]);
-  const valueOf = (r: LineupRow) => lineupValue(r, unit, metric) ?? 0;
+  const valueOf = (r: LineupRow) => metricOf(r) ?? 0;
   const formatValue = (r: LineupRow) => {
+    if (metric === "age" || metric === "height") {
+      // 一部の選手だけで平均した組は「（2人分）」を添える
+      return formatLineupAverage(metric, profileOf(r)[metric]);
+    }
     const v = valueOf(r);
     return unit === "onoff" || metric === "net" ? formatSigned(v) : formatDecimal(v);
   };
@@ -342,7 +353,10 @@ export function PlayerLineupRanking({ season, teamColors }: { season: string; te
             ...simpleSelectAxis({
               id: "lineupMetric",
               label: "指標",
-              options: LINEUP_METRICS.map((m) => ({ value: m, label: statJa(LINEUP_METRIC_LABELS[m]) })),
+              options: (withProfile ? LINEUP_RANK_METRICS : LINEUP_RANK_METRICS.filter((m) => m !== "age" && m !== "height")).map((m) => ({
+                value: m,
+                label: m === "age" || m === "height" ? LINEUP_PROFILE_LABELS[m] : statJa(LINEUP_METRIC_LABELS[m]),
+              })),
               value: metric,
               defaultValue: "net",
               onChange: (v) => setMetric(v as typeof metric),
@@ -370,7 +384,7 @@ export function PlayerLineupRanking({ season, teamColors }: { season: string; te
             再読み込み
           </button>
         </div>
-      ) : lineup.loading || rookies.loading || active.loading || current.loading || !result || !rows ? (
+      ) : lineup.loading || rookies.loading || active.loading || current.loading || (withProfile && profiles.loading) || !result || !rows ? (
         <div className="loading lineup-loading">
           <p>
             {lineup.loading ? "読み込み中..." : "集計中..."}
@@ -408,6 +422,17 @@ export function PlayerLineupRanking({ season, teamColors }: { season: string; te
                   format: formatValue,
                   higherIsBetter: metric !== "def",
                 }}
+                related={
+                  withProfile
+                    ? {
+                        labels: [LINEUP_PROFILE_LABELS.age, LINEUP_PROFILE_LABELS.height],
+                        of: (r) => {
+                          const p = profileOf(r);
+                          return [formatLineupAverage("age", p.age), formatLineupAverage("height", p.height)];
+                        },
+                      }
+                    : undefined
+                }
                 rowKey={(r) => r.key}
                 name={(r) =>
                   unit === "onoff" ? (
@@ -457,6 +482,7 @@ export function PlayerLineupRanking({ season, teamColors }: { season: string; te
                   : `※ 同じチームの${unit === "duo" ? "2人" : "3人"}が同時にコートにいた間の値です。実際に同時に出た組だけが対象で、登録区分・ポジション・現役・ルーキーの絞り込みは、組の全員が当てはまる組だけを表示します。`}
                 ORtgは自チームの100ポゼッションあたりの得点、DRtgは相手の100ポゼッションあたりの得点（低いほど守備が良い）、NetRtgはその差です。チーム詳細のラインナップ検索と同じ数え方です。
               </p>
+              {withProfile && <p className="rule-change-footnote">※ {LINEUP_PROFILE_NOTE}{allTime ? "通算は、その組が最後に出たシーズンの値です。" : ""}</p>}
               {periodOption.value === "ot" && (
                 <p className="rule-change-footnote">
                   ※ 延長は、すべての延長の合計です。延長はポゼッションが少なく、{LINEUP_MIN_POSSESSIONS}ポゼッション以上の基準を満たす選手・組がほとんど無いため、行が少ない（出ない）ことがあります。

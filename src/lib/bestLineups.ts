@@ -15,9 +15,15 @@ import {
 } from "../../shared/bestLineups";
 import { ratingsFromPossessions } from "./lineupRatings";
 
-export type BestLineupSort = "net" | "off" | "def" | "min";
-export const BEST_LINEUP_SORTS: readonly BestLineupSort[] = ["net", "off", "def", "min"];
-export const BEST_LINEUP_SORT_LABELS: Record<BestLineupSort, string> = { net: "NetRtg", off: "ORtg", def: "DRtg", min: "出場時間" };
+export type BestLineupSort = "net" | "off" | "def" | "min" | "age" | "ageLow" | "height" | "heightLow";
+export const BEST_LINEUP_SORTS: readonly BestLineupSort[] = ["net", "off", "def", "min", "age", "ageLow", "height", "heightLow"];
+export const BEST_LINEUP_SORT_LABELS: Record<BestLineupSort, string> = { net: "NetRtg", off: "ORtg", def: "DRtg", min: "出場時間", age: "平均年齢", ageLow: "平均年齢", height: "平均身長", heightLow: "平均身長" };
+/** 小さい順の並び */
+export const BEST_LINEUP_LOW_FIRST: readonly BestLineupSort[] = ["def", "ageLow", "heightLow"];
+/** 平均年齢・平均身長の並び（選手の年齢・身長を読む必要がある） */
+export function bestLineupProfileSort(sort: BestLineupSort): "age" | "height" | null {
+  return sort === "age" || sort === "ageLow" ? "age" : sort === "height" || sort === "heightLow" ? "height" : null;
+}
 export type BestLineupGameType = "regular" | "playoff" | "both";
 
 export interface BestLineupPlayer {
@@ -124,6 +130,8 @@ export interface BestLineupQuery {
   /** 2つの下限の組み合わせ方（省略は both） */
   combine?: BestLineupCombine;
   sort: BestLineupSort;
+  /** 平均年齢・平均身長の並びで使う値（分からなければ null。null の組は末尾） */
+  profileValue?: (group: BestLineupGroup, kind: "age" | "height") => number | null;
 }
 
 /** 下限の判定。試合数の下限が0（指定なし）のときはポゼッションの下限だけ */
@@ -136,9 +144,15 @@ export function passesBestLineupMins(t: BestLineupTotals, q: Pick<BestLineupQuer
 }
 
 /** 表示の値（順位の判定に使う）。率は小数第2位に丸めた値、時間は秒 */
-function rankValue(row: BestLineupRow, sort: BestLineupSort): number {
-  if (sort === "min") return row.seconds;
-  const v = row[sort]!;
+function rankValue(row: BestLineupRow, q: BestLineupQuery): number | null {
+  if (q.sort === "min") return row.seconds;
+  const kind = bestLineupProfileSort(q.sort);
+  if (kind) {
+    const value = q.profileValue?.(row.group, kind) ?? null;
+    // 年齢・身長は表示の小数第1位で順位を決める
+    return value === null ? null : Number(value.toFixed(1));
+  }
+  const v = row[q.sort as "net" | "off" | "def"]!;
   return Math.round(v * 100) / 100;
 }
 
@@ -155,12 +169,14 @@ export function queryBestLineups(groups: readonly BestLineupGroup[], q: BestLine
     if (r.net === null) continue;
     rows.push({ ...t, group: g, off: r.off, def: r.def, net: r.net });
   }
-  const dir = q.sort === "def" ? 1 : -1;
-  rows.sort((a, b) => dir * (rankValue(a, q.sort) - rankValue(b, q.sort)) || b.seconds - a.seconds || a.group.key.localeCompare(b.group.key));
+  const dir = BEST_LINEUP_LOW_FIRST.includes(q.sort) ? 1 : -1;
+  const values = new Map(rows.map((r) => [r, rankValue(r, q)]));
+  const compareValue = (a: number | null, b: number | null) => (a === null || b === null ? (a === b ? 0 : a === null ? 1 : -1) : dir * (a - b));
+  rows.sort((a, b) => compareValue(values.get(a)!, values.get(b)!) || b.seconds - a.seconds || a.group.key.localeCompare(b.group.key));
   const out: RankedBestLineup[] = [];
   rows.forEach((row, i) => {
     const prev = out[i - 1];
-    const rank = prev && rankValue(prev.row, q.sort) === rankValue(row, q.sort) ? prev.rank : i + 1;
+    const rank = prev && values.get(prev.row) === values.get(row) ? prev.rank : i + 1;
     out.push({ row, rank });
   });
   return out;
