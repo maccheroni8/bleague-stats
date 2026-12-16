@@ -18549,3 +18549,10 @@ B.LEAGUE 公式の用語集（bleague.jp/glossary）の書き方に合わせる�
 - **作り方**: 列の並びとまとまりの印は画面用の `src/lib/scoringGroups.ts`（`arrangeScoringInPlace`。同じキーでも選手とチームで意味が違う %3PM などがあるので、`player`／`team` を渡す）。個人の列の元の定義（`playerSeasonBoxscore.ts`）は保存キーの対象なので書き換えず、読み込んだあとに並べ替える。**Scoring の列を足すときは `scoringGroups.ts` のキーの一覧にも足す**（足さないと左端に残る）。
 - **見出しの段**: `src/components/ScoringGroupRow.tsx`（`<thead>` の1段目。列に印が無ければ何も出さない）と、セルの `col-group-start`（縦の線。`groupStartClass`）。**表を足すとき・列を作り直す関数を足すときは、印 `group` を落とさない**。比較の表（行が項目）は、まとまりの最初の項目の前に名前の行を出す。
 - 見出しが2段になるので、左の固定列の CSS は2段目にも当てる（`thead tr:is(:first-child, .col-group-row + tr)`）。画面の上端に付く見出しの複製（`StickyHeaderScroll`）は、列の幅をいちばん下の段で測り `colgroup` にも持たせる。まとまりの名前は固定列のすぐ右に残る（保存画像ではまとまりの左端）。
+
+## 540. 2026-27 登録区分の訂正：長崎のチェ ジュンヨンを「外国籍」から「アジア特別枠」へ（2026-12-17。**保存キーが変わる**）
+- 対象: 長崎ヴェルカ チェ ジュンヨン（51000730・大韓民国）。アジア特別枠での登録はユーザーが確認済み（出所の記録は `user-confirmed:2026-12-17`）。在籍は 2026-27 だけ。
+- きっかけ: `validate:on4-games` が試合506669（2026-12-16）で失敗（長崎のベンチが外国籍4・帰化とアジア特別枠0の判定なのに、4人同時が153秒）。
+- 直した3か所（386章と同じ）: `scripts/lib/playerClassificationOverrides.ts`・`data/players-master.json.gz`（区分の1項目だけ）・`data/2026-27/registrations.json.gz`（`record-registrations.ts --set`）。
+- 保存キー: allKey `d075b092eac84277659bd24893e21243` → `43a32f25ece9779159f9b59f2930cf57`（選手マスタの変更による。このデプロイは全シーズンの作り直し）。
+- 直したあと、外国籍の選手4人以上が同時に出た区間は 2026-27 の B.PREMIER・B.ONE に無い。
