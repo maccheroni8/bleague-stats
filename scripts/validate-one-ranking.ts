@@ -393,10 +393,14 @@ for (const g of orderedGames) {
 }
 
 // 6-4 On/Off: 出場時間と、出場した試合のチームの得点（On＋Off）
+// 公式の記録に抜けがあり、直るまで On/Off の突き合わせから外す試合（DESIGN.md 537章）。ほかの項目の検証には、この試合も入れたまま。
+// 公式が直って食い違いが無くなると「食い違いが無くなりました」と出るので、そのときはここから外す
+const KNOWN_ONOFF_GAP_GAMES = new Map<string, string>([
+  ["507467", "東京Z の出場区間が82秒、静岡の得点が3点足りない（2026-12-16 確認）"],
+]);
 {
-  const stints = new Map<string, ReturnType<typeof compactStints>>();
-  for (const t of teams) stints.set(t.teamId, compactStints((await readJson<TeamStintsFile>(path.join(oneDir, "team-stints", `${t.teamId}.json`)))!));
-  const rows = buildLineupRows({ data: [{ view: pView, stints }], unit: "onoff", gameType: "regular", conditions: DEFAULT_GAME_RECORD_CONDITIONS, group: "all", positions: [], rookies: null, periods: null });
+  const files: TeamStintsFile[] = [];
+  for (const t of teams) files.push((await readJson<TeamStintsFile>(path.join(oneDir, "team-stints", `${t.teamId}.json`)))!);
   const teamPointsByGame = new Map<string, number>();
   const teamOppByGame = new Map<string, number>();
   for (const g of rawGames) {
@@ -405,27 +409,41 @@ for (const g of orderedGames) {
     teamOppByGame.set(`${g.scheduleKey}:${g.homeTeam.id}`, g.awayScore);
     teamOppByGame.set(`${g.scheduleKey}:${g.awayTeam.id}`, g.homeScore);
   }
-  let secBad = 0, ptsBad = 0, checked = 0, maxSecDiff = 0, gamesDiffer = 0, ptsChecked = 0;
-  const samples: string[] = [];
-  for (const row of rows) {
-    const id = row.players[0]!.id;
-    const list = (rawAppearances.get(id) ?? []).filter((a) => a.teamId === row.teamId);
-    if (list.length === 0) continue;
-    checked += 1;
-    const rawSec = list.reduce((a, x) => a + x.seconds, 0);
-    const diff = Math.abs(rawSec - row.on.seconds);
-    maxSecDiff = Math.max(maxSecDiff, diff);
-    if (diff > list.length * 2) { secBad += 1; if (samples.length < 3) samples.push(`${row.players[0]!.name} 出場時間 区間${row.on.seconds}秒／元${rawSec}秒`); }
-    // 元のボックススコアでは出場していない（DNP）試合に、出場区間の記録だけ短く残っている選手がいる（公式の記録のずれ）。その試合を含む行は、得点の合計の突き合わせから外して数だけ報告する
-    if (row.on.games !== list.length) { gamesDiffer += 1; continue; }
-    const rawOwn = list.reduce((a, x) => a + (teamPointsByGame.get(`${x.key}:${row.teamId}`) ?? 0), 0);
-    const rawOpp = list.reduce((a, x) => a + (teamOppByGame.get(`${x.key}:${row.teamId}`) ?? 0), 0);
-    ptsChecked += 1;
-    if (row.off && (row.on.ownPoints + row.off.ownPoints !== rawOwn || row.on.oppPoints + row.off.oppPoints !== rawOpp)) { ptsBad += 1; if (samples.length < 6) samples.push(`${row.players[0]!.name} 得点 On+Off ${row.on.ownPoints + row.off.ownPoints}-${row.on.oppPoints + row.off.oppPoints}／元${rawOwn}-${rawOpp}`); }
+  /** use が真になる試合だけで、出場区間の集計と元のボックススコアを突き合わせる */
+  const compareOnOff = (use: (scheduleKey: string) => boolean) => {
+    const stints = new Map<string, ReturnType<typeof compactStints>>();
+    for (const f of files) stints.set(f.teamId, compactStints({ ...f, rows: f.rows.filter((r) => use(f.games[r[0]!]!)) }));
+    const rows = buildLineupRows({ data: [{ view: pView, stints }], unit: "onoff", gameType: "regular", conditions: DEFAULT_GAME_RECORD_CONDITIONS, group: "all", positions: [], rookies: null, periods: null });
+    let secBad = 0, ptsBad = 0, checked = 0, maxSecDiff = 0, gamesDiffer = 0, ptsChecked = 0;
+    const samples: string[] = [];
+    for (const row of rows) {
+      const id = row.players[0]!.id;
+      const list = (rawAppearances.get(id) ?? []).filter((a) => a.teamId === row.teamId && use(a.key));
+      if (list.length === 0) continue;
+      checked += 1;
+      const rawSec = list.reduce((a, x) => a + x.seconds, 0);
+      const diff = Math.abs(rawSec - row.on.seconds);
+      maxSecDiff = Math.max(maxSecDiff, diff);
+      if (diff > list.length * 2) { secBad += 1; if (samples.length < 3) samples.push(`${row.players[0]!.name} 出場時間 区間${row.on.seconds}秒／元${rawSec}秒`); }
+      // 元のボックススコアでは出場していない（DNP）試合に、出場区間の記録だけ短く残っている選手がいる（公式の記録のずれ）。その試合を含む行は、得点の合計の突き合わせから外して数だけ報告する
+      if (row.on.games !== list.length) { gamesDiffer += 1; continue; }
+      const rawOwn = list.reduce((a, x) => a + (teamPointsByGame.get(`${x.key}:${row.teamId}`) ?? 0), 0);
+      const rawOpp = list.reduce((a, x) => a + (teamOppByGame.get(`${x.key}:${row.teamId}`) ?? 0), 0);
+      ptsChecked += 1;
+      if (row.off && (row.on.ownPoints + row.off.ownPoints !== rawOwn || row.on.oppPoints + row.off.oppPoints !== rawOpp)) { ptsBad += 1; if (samples.length < 6) samples.push(`${row.players[0]!.name} 得点 On+Off ${row.on.ownPoints + row.off.ownPoints}-${row.on.oppPoints + row.off.oppPoints}／元${rawOwn}-${rawOpp}`); }
+    }
+    return { rows, secBad, ptsBad, checked, maxSecDiff, gamesDiffer, ptsChecked, samples };
+  };
+  const r = compareOnOff((key) => !KNOWN_ONOFF_GAP_GAMES.has(key));
+  const skipped = KNOWN_ONOFF_GAP_GAMES.size > 0 ? `。公式の記録の抜けがある試合 ${[...KNOWN_ONOFF_GAP_GAMES.keys()].join("・")} は除く` : "";
+  check(`On/Off: コートにいた時間（On）が、元のボックススコアの出場時間と一致（1試合あたり2秒以内。${r.checked}人。最大のずれ ${r.maxSecDiff.toFixed(1)}秒${skipped}）`, r.secBad === 0, r.samples.join(" / "));
+  check(`On/Off: 出場した試合の On と Off の得点・失点の合計が、その試合のチームの得点・失点（元の試合）と一致（${r.ptsChecked}人。出場区間の試合数が元の出場試合数と違う${r.gamesDiffer}人は除く${skipped}）`, r.ptsBad === 0 && r.gamesDiffer <= Math.ceil(r.checked * 0.01), r.samples.join(" / "));
+  for (const [key, reason] of KNOWN_ONOFF_GAP_GAMES) {
+    const k = compareOnOff((x) => x === key);
+    if (k.checked > 0 && k.secBad === 0 && k.ptsBad === 0) console.log(`     試合 ${key} の食い違いが無くなりました。KNOWN_ONOFF_GAP_GAMES から外してください`);
+    else console.log(`     既知の食い違い: 試合 ${key} ${reason}（出場時間 ${k.secBad}人・得点 ${k.ptsBad}人がずれる）`);
   }
-  check(`On/Off: コートにいた時間（On）が、元のボックススコアの出場時間と一致（1試合あたり2秒以内。${checked}人。最大のずれ ${maxSecDiff.toFixed(1)}秒）`, secBad === 0, samples.join(" / "));
-  check(`On/Off: 出場した試合の On と Off の得点・失点の合計が、その試合のチームの得点・失点（元の試合）と一致（${ptsChecked}人。出場区間の試合数が元の出場試合数と違う${gamesDiffer}人は除く）`, ptsBad === 0 && gamesDiffer <= Math.ceil(checked * 0.01), samples.join(" / "));
-  const ex = rows.find((r) => r.off && r.on.ownPoss > 500)!;
+  const ex = r.rows.find((x) => x.off && x.on.ownPoss > 500)!;
   console.log(`     On/Off の例: ${ex.players[0]!.name}（${ex.teamName}） On ${Math.round(ex.on.seconds)}秒・${Math.round(ex.on.ownPoss)}ポゼッション`);
 }
 

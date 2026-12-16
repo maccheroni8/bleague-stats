@@ -194,6 +194,11 @@ function LineupCard({ item, size, sort, highlighted, color, playerLabel, profile
     <span className="best-lineup-club">
       <span className="best-lineup-club-name"><TeamLogo teamId={g.teamId} season={g.season} size={20} /><TeamChip teamId={g.teamId} season={g.season}>{teamShortName(g.teamId, g.teamName)}</TeamChip><span className="best-lineup-season">{g.season}</span></span>
       <span className={`best-lineup-sub${sort === 'min' ? ' is-active' : ''}`}>{formatMinutesFromSeconds(row.seconds)}・{row.games}試合・POSS {row.ownPoss}／{row.oppPoss}</span>
+      <span className="best-lineup-profile">
+        {(['age', 'height'] as const).map(k => <span key={k} className={`best-lineup-profile-item${bestLineupProfileSort(sort) === k ? ' is-active' : ''}`}>
+          {LINEUP_PROFILE_LABELS[k]} <LineupAverageValue kind={k} average={profile[k]} />
+        </span>)}
+      </span>
     </span>
     <span className="best-lineup-players" style={{ '--bl-size': size } as CSSProperties}>
       {g.players.map(p => <span key={p.id} className="best-lineup-player">
@@ -205,10 +210,6 @@ function LineupCard({ item, size, sort, highlighted, color, playerLabel, profile
       {metric('net', 'NetRtg', signed(row.net))}
       {metric('off', 'ORtg', row.off === null ? '-' : formatDecimal(row.off))}
       {metric('def', 'DRtg', row.def === null ? '-' : formatDecimal(row.def))}
-      {(['age', 'height'] as const).map(k => <span key={k} className={`best-lineup-metric${bestLineupProfileSort(sort) === k ? ' is-active' : ''}`}>
-        <span className="best-lineup-metric-label">{LINEUP_PROFILE_LABELS[k]}</span>
-        <span className="best-lineup-metric-value"><LineupAverageValue kind={k} average={profile[k]} /></span>
-      </span>)}
     </span>
   </li>;
 }

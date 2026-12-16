@@ -15,6 +15,10 @@
 .best-lineup-season { font-weight:400; color:var(--muted); font-size:13px; }
 .best-lineup-sub { white-space:nowrap; font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums; }
 .best-lineup-sub.is-active { color:var(--accent); font-weight:700; }
+/* 平均年齢・平均身長は時間・試合数・POSS のすぐ下の行。「（4人分）」が付いて入りきらないときは項目ごとに折り返す */
+.best-lineup-profile { display:flex; flex-wrap:wrap; column-gap:8px; font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums; }
+.best-lineup-profile-item { white-space:nowrap; }
+.best-lineup-profile-item.is-active { color:var(--accent); font-weight:700; }
 .best-lineup-players { display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); column-gap:14px; row-gap:6px; }
 .best-lineup-player { display:flex; flex-direction:column; align-items:center; gap:2px; min-width:0; text-align:center; }
 .best-lineup-photo { width:44px; height:44px; border-radius:50%; object-fit:cover; background:color-mix(in srgb, var(--fg) 6%, var(--bg)); }
@@ -25,8 +29,6 @@
 .best-lineup-metric-value { font-size:15px; font-variant-numeric:tabular-nums; }
 .best-lineup-metric.is-active .best-lineup-metric-label { color:var(--accent); font-weight:700; }
 .best-lineup-metric.is-active .best-lineup-metric-value { color:var(--accent); font-weight:700; font-size:17px; }
-/* 平均年齢・平均身長の「（4人分）」は値の下に置く（列の幅を広げない） */
-.best-lineup-metric .lineup-average { display:flex; flex-direction:column; align-items:inherit; }
 .best-lineup-outside { margin-top:14px; padding-top:10px; border-top:1px dashed var(--border); display:flex; flex-direction:column; gap:8px; }
 .best-lineup-outside-title { margin:0 0 4px; font-size:13px; font-weight:700; }
 @media(max-width:560px) {
