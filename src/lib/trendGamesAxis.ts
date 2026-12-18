@@ -45,3 +45,26 @@ export function gamesRange(history: StandingsSnapshot[]): { lo: number; hi: numb
   }
   return lo <= hi ? { lo, hi } : { lo: 0, hi: 0 };
 }
+
+/** 「保存する横軸の終わり」を「シーズン全体」にするときの、シーズン最後までの延長。画面だけ・保存キーの対象外 */
+export interface TrendEndPad {
+  /** 日付の横軸: 最後の日の次から、レギュラーシーズン最終日までの試合のある日（昇順） */
+  dates: string[];
+  /** 試合数の横軸: レギュラーシーズンの試合数（60など） */
+  games: number;
+}
+
+/** 空の行（値なし）を後ろに足して、横軸だけをシーズン最後まで延ばす。線は延びず、ロゴは各チームの最後の値の位置のまま */
+export function padTrendRows(rows: TrendRow[], kind: "date" | "games", pad: TrendEndPad | null): TrendRow[] {
+  if (!pad || rows.length === 0) return rows;
+  const last = rows[rows.length - 1]!.date;
+  if (kind === "games") {
+    const hi = typeof last === "number" ? last : 0;
+    const extra: TrendRow[] = [];
+    for (let g = hi + 1; g <= pad.games; g++) extra.push({ date: g });
+    return extra.length > 0 ? [...rows, ...extra] : rows;
+  }
+  const lastDate = String(last);
+  const extra = pad.dates.filter((d) => d > lastDate).map((d) => ({ date: d }) as TrendRow);
+  return extra.length > 0 ? [...rows, ...extra] : rows;
+}

@@ -65,7 +65,7 @@ import { DIVISION_LABELS, divisionPresets, groupByDivision } from "../lib/divisi
 import { formatGamesBehind, standingsStatCells, withUnplayedTeams, type StandingsTeam } from "../lib/standingsTeams";
 import { PageTitleRow } from "../components/HeaderActions";
 import { findFebruaryBiweekGap } from "../lib/situational";
-import { gamesRange, toGamesAxis } from "../lib/trendGamesAxis";
+import { gamesRange, padTrendRows, toGamesAxis, type TrendEndPad } from "../lib/trendGamesAxis";
 import type {
   Division,
   HeadToHeadTeamRow,
@@ -629,6 +629,21 @@ function SaveRangeChoice({
   );
 }
 
+/** 「横軸の終わり」の選択（ここまで／シーズン全体）。選ぶと画面のグラフも同じ横軸になり、保存画像はその見た目になる */
+function SaveEndChoice({ value, onChange }: { value: "sofar" | "season"; onChange: (v: "sofar" | "season") => void }) {
+  return (
+    <span className="export-option-group" role="group" aria-label="横軸の終わり">
+      <span className="export-option-label">横軸の終わり</span>
+      <button type="button" className={value === "sofar" ? "active" : ""} onClick={() => onChange("sofar")}>
+        ここまで
+      </button>
+      <button type="button" className={value === "season" ? "active" : ""} onClick={() => onChange("season")}>
+        シーズン全体
+      </button>
+    </span>
+  );
+}
+
 /** 選んだ範囲以外のグラフ・表を保存画像から外すためのクラス（画面では何も変わらない） */
 function hideUnless(selected: string, key: string): string | undefined {
   return selected !== "all" && selected !== key ? "export-hide" : undefined;
@@ -648,6 +663,9 @@ function TrendSaveFrame({
   onRangeChange,
   videoCharts,
   videoDisabledReason,
+  endPad,
+  endMode,
+  onEndModeChange,
   children,
 }: {
   name: string;
@@ -660,13 +678,24 @@ function TrendSaveFrame({
   rangeOptions: { value: string; label: string }[];
   range: string;
   onRangeChange: (v: string) => void;
+  /** シーズン最後まで延ばせるか（まだ残り試合があるとき）。無ければ「横軸の終わり」の選択は出さない */
+  endPad: TrendEndPad | null;
+  endMode: "sofar" | "season";
+  onEndModeChange: (v: "sofar" | "season") => void;
   children: ReactNode;
 }) {
   const rangeLabel = rangeOptions.find((o) => o.value === range && o.value !== "all")?.label;
   return (
     <SavableBlock
-      extraControls={rangeOptions.length > 1 ? <SaveRangeChoice value={range} onChange={onRangeChange} options={rangeOptions} /> : undefined}
-      filename={buildExportFilename([seasonLabel, ...(rangeLabel ? [rangeLabel] : []), name, "レギュラーシーズン"])}
+      extraControls={
+        rangeOptions.length > 1 || endPad ? (
+          <>
+            {rangeOptions.length > 1 && <SaveRangeChoice value={range} onChange={onRangeChange} options={rangeOptions} />}
+            {endPad && <SaveEndChoice value={endMode} onChange={onEndModeChange} />}
+          </>
+        ) : undefined
+      }
+      filename={buildExportFilename([seasonLabel, ...(rangeLabel ? [rangeLabel] : []), name, "レギュラーシーズン", ...(endPad && endMode === "season" ? ["シーズン全体"] : [])])}
       baseDate={{ kind: "season", season, gameType: "regular" }}
       className="export-target-trend"
       unavailableReason={isAnimating ? "アニメーションの再生が終わると画像として保存できます（保存されるのは全期間の最後の形です）" : undefined}
@@ -738,6 +767,9 @@ type TrendTabProps = {
   onXAxisChange: (v: "date" | "games") => void;
   /** 貯金推移: 0の線を実線にする */
   zeroLine?: boolean;
+  endPad: TrendEndPad | null;
+  endMode: "sofar" | "season";
+  onEndModeChange: (v: "sofar" | "season") => void;
 };
 
 /**
@@ -755,10 +787,15 @@ function MetricTrendTab(props: TrendTabProps) {
   const games = props.xAxis === "games";
   // 横軸が試合数のときは、日ごとの行をチームごとの試合数の行に組み替える。再生の時計は「試合数−最小の試合数」の番号で進む
   const gamesBase = gamesRange(props.history).lo;
-  const data = useMemo(() => (games ? toGamesAxis(props.history, props.data) : props.data), [games, props.history, props.data]);
+  // 「横軸の終わり＝シーズン全体」のときだけ、横軸を最後まで延ばす（再生中は再生の時計の長さが変わるので延ばさない）
+  const pad = props.endMode === "season" && !props.isAnimating ? props.endPad : null;
+  const data = useMemo(
+    () => padTrendRows(games ? toGamesAxis(props.history, props.data) : props.data, games ? "games" : "date", pad),
+    [games, props.history, props.data, pad],
+  );
   const wildcardData = useMemo(
-    () => (games ? toGamesAxis(props.wildcardHistory, props.wildcardData) : props.wildcardData),
-    [games, props.wildcardHistory, props.wildcardData],
+    () => padTrendRows(games ? toGamesAxis(props.wildcardHistory, props.wildcardData) : props.wildcardData, games ? "games" : "date", pad),
+    [games, props.wildcardHistory, props.wildcardData, pad],
   );
   const common = {
     teamColors: props.teamColors,
@@ -785,7 +822,7 @@ function MetricTrendTab(props: TrendTabProps) {
           </button>
         </span>
       </div>
-      <TrendSaveFrame videoCharts={props.videoCharts} name={name} season={props.season} seasonLabel={props.seasonLabel} isAnimating={props.isAnimating} rangeOptions={props.rangeOptions} range={props.range} onRangeChange={props.onRangeChange}>
+      <TrendSaveFrame videoCharts={props.videoCharts} name={name} season={props.season} seasonLabel={props.seasonLabel} isAnimating={props.isAnimating} rangeOptions={props.rangeOptions} range={props.range} onRangeChange={props.onRangeChange} endPad={props.endPad} endMode={props.endMode} onEndModeChange={props.onEndModeChange}>
       {props.divisionGroups.length === 0 ? (
         <StandingsLineChart
           title={name}
@@ -895,10 +932,15 @@ export function StandingsPage({ season }: { season: string }) {
 
   // 星取り表以外のタブ（勝敗表・推移4種）の「保存する範囲」: all＝全地区まとめて、地区の値、wildcard（推移のみ）
   const [saveDiv, setSaveDiv] = useState<string>("all");
+  // 推移4タブの「横軸の終わり」（ここまで／シーズン全体）。初期値は「ここまで」
+  const [trendEnd, setTrendEnd] = useState<"sofar" | "season">("sofar");
   // タブを切り替えたら保存する範囲は「全地区まとめて」に戻す（前のタブの選択が残って何も保存されなくならないように）
   useEffect(() => {
     setSaveDiv("all");
   }, [tab]);
+  useEffect(() => {
+    setTrendEnd("sofar");
+  }, [season, league]);
   // 順位表タブの画像保存: 保存する表（地区順位〔全地区まとめて1枚〕・ワイルドカード順位表・全体順位表）を選ぶ。
   // 選んだ表を包む保存範囲の要素を、選択に応じてボタンへ渡す（DESIGN.md 393章）
   const [saveWhich, setSaveWhich] = useState<string>("divisions");
@@ -985,6 +1027,18 @@ export function StandingsPage({ season }: { season: string }) {
   const pendingUpcoming = pendingUpcomingGames(schedule?.upcomingGames, gameSummaries);
   const upcomingCountByTeamName = schedule ? countUpcomingGamesByTeamName(pendingUpcoming) : null;
   const raceById = new Map((playoffRace?.teams ?? []).map((r) => [r.teamId, r]));
+  // 「横軸の終わり＝シーズン全体」用の延長。残り試合がある（終わっていない）シーズンだけ。
+  // 試合数＝いま一番多く試合をしたチームの試合数＋そのチームの残り試合数のうち最大（レギュラーシーズンの試合数）、
+  // 日付＝まだ行われていないレギュラーシーズンの試合がある日
+  const trendEndPad: TrendEndPad | null = (() => {
+    const lastDate = history[history.length - 1]!.date;
+    const dates = [...new Set(pendingUpcoming.map((g) => g.date))].filter((d) => d > lastDate).sort();
+    let games = 0;
+    for (const t of playoffRace?.teams ?? []) games = Math.max(games, t.wins + t.losses + t.remaining);
+    const hi = gamesRange(history).hi;
+    if (games <= hi && dates.length === 0) return null;
+    return { dates, games };
+  })();
   const standingsTeams = withUnplayedTeams(teams, playoffRace ?? null);
   // 対戦相手の強さ（ここまで）と残り相手勝率（残り）は図解の散布図と同じ関数で出す（src/lib/standingsOpponentStrength.ts）。
   // 結果だけの試合も含めた全試合で数え、試合の記録を読み込むまでは出さない。残りは日程を読み込むまでは出さない
@@ -1244,6 +1298,8 @@ export function StandingsPage({ season }: { season: string }) {
   const highlightBar = (
     <FilterBar wide axes={[highlightAxis(trendHighlight.axis)]} stateKey="standings:trend-highlight" onClearAll={() => trendHighlight.setIds([])} />
   );
+  // 順位推移の横軸（日付）をシーズン最後まで延ばす（再生中は延ばさない）
+  const rankPadded = (rows: Record<string, number | string>[]) => padTrendRows(rows, "date", trendEnd === "season" && !isAnimating ? trendEndPad : null);
   // 勝ち星推移・勝率推移・貯金推移で共通の部品に渡すもの（再生・地区別・ワイルドカードの構成は3つで同じ）
   const trendTabShared = {
     season,
@@ -1267,6 +1323,9 @@ export function StandingsPage({ season }: { season: string }) {
     wildcardHistory,
     xAxis: trendXAxis,
     onXAxisChange: setTrendXAxis,
+    endPad: trendEndPad,
+    endMode: trendEnd,
+    onEndModeChange: setTrendEnd,
     highlightIds: trendHighlight.ids,
     highlightBar,
   };
@@ -1694,11 +1753,11 @@ export function StandingsPage({ season }: { season: string }) {
               {isAnimating ? "再生中..." : "▶ アニメーション再生"}
             </button>
           </div>
-          <TrendSaveFrame videoCharts={videoCharts("順位推移", "rank", rankData, divisionRankData, wildcardRankData)} name="順位推移" season={season} seasonLabel={seasonLabel} isAnimating={isAnimating} rangeOptions={trendRangeOptions} range={saveDiv} onRangeChange={setSaveDiv}>
+          <TrendSaveFrame videoCharts={videoCharts("順位推移", "rank", rankData, divisionRankData, wildcardRankData)} name="順位推移" season={season} seasonLabel={seasonLabel} isAnimating={isAnimating} rangeOptions={trendRangeOptions} range={saveDiv} onRangeChange={setSaveDiv} endPad={trendEndPad} endMode={trendEnd} onEndModeChange={setTrendEnd}>
           {divisionGroups.length === 0 ? (
             <StandingsLineChart
               title="順位推移"
-              data={rankData}
+              data={rankPadded(rankData)}
               teams={teams}
               reversed
               height={720}
@@ -1714,7 +1773,7 @@ export function StandingsPage({ season }: { season: string }) {
                 <div key={g.division} className={hideUnless(saveDiv, g.division)}>
                   <StandingsLineChart
                     title={`${DIVISION_LABELS[g.division]}順位推移`}
-                    data={divisionRankData}
+                    data={rankPadded(divisionRankData)}
                     teams={g.teams}
                     reversed
                     height={640}
@@ -1730,7 +1789,7 @@ export function StandingsPage({ season }: { season: string }) {
                 <div className={hideUnless(saveDiv, "wildcard")}>
                 <StandingsLineChart
                   title="ワイルドカード順位推移"
-                  data={wildcardRankData}
+                  data={rankPadded(wildcardRankData)}
                   teams={wildcardTeams}
                   reversed
                   height={640}
