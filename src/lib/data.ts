@@ -12,6 +12,7 @@
 // gzip圧縮されたバイト列のまま届く。`Content-Encoding`レスポンスヘッダの有無で判定し、
 // 両方の環境に対応する
 
+import { withPostseasonAwards } from "./postseasonAwards";
 import { leagueSeasonList } from "./league";
 import type { PlayerTtsFile } from "../../shared/playerTts";
 import type { SeasonRegistrationFile } from "../../shared/registration";
@@ -485,8 +486,9 @@ export function fetchPlayerHistory(): Promise<PlayerHistoryEntry[]> {
   return fetchJson<PlayerHistoryEntry[]>(`${dataBase}/player-history.json`);
 }
 
-export function fetchPlayerAwards(league: League = "premier"): Promise<PlayerAwardsFile> {
-  return fetchJson<PlayerAwardsFile>(`${crossBase(league)}/player-awards.json`);
+export async function fetchPlayerAwards(league: League = "premier"): Promise<PlayerAwardsFile> {
+  // チャンピオンシップMVP・ファイナル賞・プレーオフMVP は公式の個人ページの受賞歴に載らないので、手で持つ一覧を足す（postseasonAwards.ts）
+  return withPostseasonAwards(await fetchJson<PlayerAwardsFile>(`${crossBase(league)}/player-awards.json`), league);
 }
 
 /** そのシーズンのリーグ平均（data/{season}/league-average.json。DESIGN.md 149章） */

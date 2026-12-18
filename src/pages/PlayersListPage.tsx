@@ -1939,6 +1939,9 @@ function LeaguePlayerCareerRecords({ categoryAxis }: { categoryAxis: FilterAxis 
 // B.ONEバックフィルが2025-26シーズンのみ（DESIGN.md 14章）という既存のスコープ制約のため対応外
 const ANNUAL_AWARD_ORDER = [
   "レギュラーシーズン最優秀選手賞",
+  "チャンピオンシップMVP",
+  "ファイナル賞",
+  "プレーオフMVP",
   "レギュラーシーズンベストファイブ",
   "最優秀新人賞",
   "新人賞ベストファイブ",
@@ -2026,7 +2029,7 @@ function PlayerAwardsTimelineTab() {
   return (
     <div>
       <p className="page-subtitle">
-        シーズン別の個人受賞歴年表（MVP・ベストファイブ・新人賞・各部門王等、取得済みの全区分）。選手名クリックで受賞シーズン時点の個人詳細ページへ遷移できる
+        シーズン別の個人受賞歴年表（MVP・チャンピオンシップMVP・ファイナル賞・プレーオフMVP・ベストファイブ・新人賞・各部門王等、取得済みの全区分）。選手名クリックで受賞シーズン時点の個人詳細ページへ遷移できる
       </p>
 
       {playersLoading && !playersBySeason ? (

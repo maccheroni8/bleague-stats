@@ -145,6 +145,7 @@
     "validate:assist-distribution": "node --experimental-strip-types scripts/validate-assist-distribution.ts",
     "validate:season-photos": "node --experimental-strip-types --no-warnings scripts/validate-season-photos.ts",
     "fetch:season-photos": "node --experimental-strip-types scripts/fetch-season-photos.ts",
+    "validate:postseason-awards": "node --experimental-strip-types scripts/validate-postseason-awards.ts",
     "validate:season-key": "node --experimental-strip-types scripts/validate-season-key.ts",
     "validate:live-dead-tov": "esbuild scripts/validate-live-dead-tov.ts --bundle --platform=node --format=esm --packages=external --log-level=warning --outfile=node_modules/.cache/validate-live-dead-tov.mjs && node node_modules/.cache/validate-live-dead-tov.mjs",
     "sample:player-md": "esbuild scripts/make-player-md-sample.ts --bundle --platform=node --format=esm --packages=external --log-level=warning --loader:.css=empty --define:import.meta.env.BASE_URL='\"/\"' --define:__MEDIA_CATALOG_SEASONS__='[]' --outfile=node_modules/.cache/make-player-md-sample.mjs && node node_modules/.cache/make-player-md-sample.mjs",
