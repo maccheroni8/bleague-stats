@@ -1,6 +1,7 @@
 // 推移グラフのアニメーションを動画にして保存する（設計書395章）。
 // 画面の再生と同じ式（trendPlaybackGeometry.ts）で、画面とは別の canvas に線とロゴを毎フレーム描き、MediaRecorder で録画する。
 // 作るのはパソコンの Chrome が前提。形式は MP4（H.264）が録れるブラウザは MP4、録れなければ WebM（呼び出し側が画面に出す）。
+import { DIM_OPACITY } from "./trendHighlight";
 import { buildTeamTrack, tieStagesByIndex, trackTipAt, xAtProgress } from "./trendPlaybackGeometry";
 
 /** 動画の大きさ（ピクセル）。描く座標は 1280×720 の「論理」の大きさで、1.5倍にして 1920×1080 に描く（字・線・ロゴをぼやけさせない） */
@@ -24,6 +25,8 @@ export interface TrendVideoTeam {
   /** 凡例の名前（略称） */
   label: string;
   color: string;
+  /** true なら線とロゴを薄く描く（「強調」を選んでいて、このチームは選ばれていないとき） */
+  dim?: boolean;
 }
 
 export interface TrendVideoAxis {
@@ -212,6 +215,11 @@ export function prepareTrendVideo(spec: TrendVideoSpec, measure: CanvasRendering
     }
 
     // 線（いまの横位置より左だけ）とロゴ。順位が良いチームほど手前
+    // 描く順: 順位が良いチームほど手前。強調するチーム（薄くしないチーム）はさらにその手前
+    const reversedIdx = spec.teams.map((_, i) => i).reverse();
+    const paintOrder = spec.teams.some((t) => t.dim)
+      ? [...reversedIdx.filter((i) => spec.teams[i]!.dim), ...reversedIdx.filter((i) => !spec.teams[i]!.dim)]
+      : reversedIdx;
     const tipX = xAtProgress(xs.map((x) => x - L.left), Math.min(progress, n - 1));
     if (tipX !== null) {
       ctx.save();
@@ -221,12 +229,16 @@ export function prepareTrendVideo(spec: TrendVideoSpec, measure: CanvasRendering
       ctx.translate(L.left, 0);
       ctx.lineWidth = 2.5;
       ctx.lineJoin = "round";
-      for (let i = spec.teams.length - 1; i >= 0; i--) {
+      for (const i of paintOrder) {
         ctx.strokeStyle = spec.teams[i]!.color;
+        ctx.lineWidth = spec.teams.some((t) => t.dim) && !spec.teams[i]!.dim ? 4 : 2.5;
+        ctx.globalAlpha = spec.teams[i]!.dim ? DIM_OPACITY : 1;
         ctx.stroke(paths[i]!);
       }
+      ctx.globalAlpha = 1;
       ctx.restore();
-      for (let i = spec.teams.length - 1; i >= 0; i--) {
+      for (const i of paintOrder) {
+        ctx.globalAlpha = spec.teams[i]!.dim ? DIM_OPACITY : 1;
         const tip = trackTipAt(tracks[i]!, tipX);
         if (!tip) continue;
         const cx = L.left + tip.x - tip.tie * TIE_OFFSET_STEP;
@@ -243,6 +255,7 @@ export function prepareTrendVideo(spec: TrendVideoSpec, measure: CanvasRendering
           ctx.fill();
         }
       }
+      ctx.globalAlpha = 1;
     }
 
     // フッター

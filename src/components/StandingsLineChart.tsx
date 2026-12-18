@@ -7,6 +7,7 @@ import type { TeamColors } from "../../shared/types";
 import { ConditionLine } from "./ConditionTitle";
 import { StandingsTrendPlaybackLayer } from "./StandingsTrendPlaybackLayer";
 import type { TrendPlayback } from "../lib/trendPlayback";
+import { DIM_OPACITY, drawOrder } from "../lib/trendHighlight";
 
 export interface ChartTeam {
   teamId: string;
@@ -48,6 +49,9 @@ interface StandingsLineChartProps {
   zeroLine?: boolean;
   /** 横軸の種類。"games" のときは data の date が試合数（1, 2, 3…）になっている */
   xAxisKind?: "date" | "games";
+  /** 強調するチームのID（図解の「強調するクラブ」と同じ選び方）。空・未指定なら全チーム同じ濃さ。
+   * 指定すると、選んだチームの線を太く・手前にし、選んでいないチームの線とロゴを薄くする（設計書543章） */
+  highlightIds?: string[];
 }
 
 /** 縦軸を固定したいグラフ用の指定（設計書389章） */
@@ -92,7 +96,10 @@ export function StandingsLineChart({
   fixedYAxis,
   zeroLine = false,
   xAxisKind = "date",
+  highlightIds,
 }: StandingsLineChartProps) {
+  // 強調の選択が空なら null（全チーム通常の濃さ）
+  const highlight = useMemo(() => (highlightIds && highlightIds.length > 0 ? new Set(highlightIds) : null), [highlightIds]);
   const rankMax = Math.max(rankDomainMax ?? teams.length, 1);
   // アニメーション再生中はdataが徐々に伸びていくため、折れ線の末端（=最新地点）の位置は
   // dataの長さそのものではなく「そのチームの値が定義済みの最後のindex」から都度求める
@@ -211,14 +218,16 @@ export function StandingsLineChart({
               value: teamShortName(t.teamId, t.teamName),
               type: "line" as const,
               color: colorByTeamId.get(t.teamId) ?? "var(--fg)",
+              inactive: highlight ? !highlight.has(t.teamId) : false,
             }))}
           />
           {/* 末端ロゴの重なり順（同値の場合に順位が上のチームを手前に表示する）を制御するため、
               teams配列を反転させてLineの描画順（＝SVG内の記述順＝重なりの手前/奥）を逆にする。
               teams配列は常に「現在の順位が良い順」で渡される前提のため、これにより順位が良い
               チームほど後から描画され、他のチームより手前（視覚的に上）に表示される */}
-          {[...teams].reverse().map((t) => {
+          {drawOrder(teams, highlight).map((t) => {
             const color = colorByTeamId.get(t.teamId) ?? "var(--fg)";
+            const dim = highlight !== null && !highlight.has(t.teamId);
             return (
               <Line
                 key={t.teamId}
@@ -228,9 +237,9 @@ export function StandingsLineChart({
                 stroke={color}
                 dot={false}
                 // 再生中は再生用の層が描くので、こちらの線は見せない（位置の計算には使うので外さない）
-                strokeOpacity={playback ? 0 : 1}
+                strokeOpacity={playback ? 0 : dim ? DIM_OPACITY : 1}
                 activeDot={!playback}
-                strokeWidth={2}
+                strokeWidth={highlight && !dim ? 3.5 : 2}
                 connectNulls={connectGaps}
                 isAnimationActive={false}
               />
@@ -248,6 +257,7 @@ export function StandingsLineChart({
                   logoSource={logoSource}
                   failedLogos={failedLogos}
                   onLogoError={markLogoFailed}
+                  highlight={highlight}
                 />
               }
             />
@@ -265,6 +275,7 @@ export function StandingsLineChart({
                   tieOffsetStep={TIE_OFFSET_STEP}
                   failedLogos={failedLogos}
                   onLogoError={markLogoFailed}
+                  highlight={highlight}
                 />
               }
             />
@@ -284,6 +295,7 @@ function StandingsLogoLayer({
   logoSource,
   failedLogos,
   onLogoError,
+  highlight,
   formattedGraphicalItems,
 }: {
   teams: ChartTeam[];
@@ -293,6 +305,7 @@ function StandingsLogoLayer({
   logoSource: (teamId: string) => string;
   failedLogos: Set<string>;
   onLogoError: (teamId: string) => void;
+  highlight: Set<string> | null;
   formattedGraphicalItems?: any[];
 }) {
   const pointsByTeam = new Map<string, { x: number; y: number }[]>();
@@ -301,16 +314,17 @@ function StandingsLogoLayer({
     const points = item?.props?.points;
     if (typeof key === "string" && Array.isArray(points)) pointsByTeam.set(key, points);
   }
-  // 順位が良いチームほど手前（逆順に描く）
+  // 順位が良いチームほど手前（逆順に描く）。強調するチームはさらにその手前
   return (
     <g className="standings-logo-layer">
-      {[...teams].reverse().map((t) => {
+      {drawOrder(teams, highlight).map((t) => {
+        const opacity = highlight !== null && !highlight.has(t.teamId) ? DIM_OPACITY : 1;
         const index = lastValidIndexByTeam.get(t.teamId);
         const p = index === undefined ? undefined : pointsByTeam.get(t.teamId)?.[index];
         if (!p || p.x === undefined || p.y === undefined || !Number.isFinite(p.x) || !Number.isFinite(p.y)) return null;
         const x = p.x - (tieOffsetByTeam.get(t.teamId) ?? 0) * TIE_OFFSET_STEP;
         if (failedLogos.has(t.teamId)) {
-          return <circle key={`${t.teamId}-dot`} cx={x} cy={p.y} r={4} fill={colorByTeamId.get(t.teamId) ?? "var(--fg)"} />;
+          return <circle key={`${t.teamId}-dot`} cx={x} cy={p.y} r={4} fill={colorByTeamId.get(t.teamId) ?? "var(--fg)"} opacity={opacity} />;
         }
         return (
           <image
@@ -320,6 +334,7 @@ function StandingsLogoLayer({
             y={p.y - LOGO_SIZE / 2}
             width={LOGO_SIZE}
             height={LOGO_SIZE}
+            opacity={opacity}
             onError={() => onLogoError(t.teamId)}
           />
         );

@@ -1,6 +1,7 @@
 import { useId, useLayoutEffect, useMemo, useRef } from "react";
 import { useTeamLogoUrl } from "../lib/useTeamLogoUrl";
 import type { TrendPlayback } from "../lib/trendPlayback";
+import { DIM_OPACITY, drawOrder } from "../lib/trendHighlight";
 import { buildTeamTrack, tieStagesByIndex, trackTipAt, xAtProgress } from "../lib/trendPlaybackGeometry";
 
 interface LayerTeam {
@@ -19,6 +20,8 @@ interface StandingsTrendPlaybackLayerProps {
   tieOffsetStep: number;
   failedLogos: Set<string>;
   onLogoError: (teamId: string) => void;
+  /** 強調するチームのID（null なら全チーム通常の濃さ） */
+  highlight: Set<string> | null;
   // 以下は recharts の <Customized> が渡す、グラフの中の位置の情報
   formattedGraphicalItems?: any[];
   height?: number;
@@ -42,6 +45,7 @@ export function StandingsTrendPlaybackLayer({
   tieOffsetStep,
   failedLogos,
   onLogoError,
+  highlight,
   formattedGraphicalItems,
   height = 0,
 }: StandingsTrendPlaybackLayerProps) {
@@ -96,7 +100,7 @@ export function StandingsTrendPlaybackLayer({
 
   // 全チームの線を先に描き、ロゴは最後にまとめて描く（どのロゴも線より手前）。
   // 重なりの順は止まっているときと同じ（順位が良いチームほど手前）にするため、逆順に描く
-  const order = teams.map((t, i) => ({ t, i })).reverse();
+  const order = drawOrder(teams.map((t, i) => ({ t, i, teamId: t.teamId })), highlight);
   return (
     <g className="standings-trend-playback">
       <defs>
@@ -110,7 +114,8 @@ export function StandingsTrendPlaybackLayer({
           d={tracks[i]!.d}
           fill="none"
           stroke={colorByTeamId.get(t.teamId) ?? "var(--fg)"}
-          strokeWidth={2}
+          strokeWidth={highlight && highlight.has(t.teamId) ? 3.5 : 2}
+          strokeOpacity={highlight && !highlight.has(t.teamId) ? DIM_OPACITY : 1}
           clipPath={`url(#${clipId})`}
         />
       ))}
@@ -120,6 +125,7 @@ export function StandingsTrendPlaybackLayer({
           <g
             key={`logo-${t.teamId}`}
             display="none"
+            opacity={highlight && !highlight.has(t.teamId) ? DIM_OPACITY : 1}
             ref={(el) => {
               if (el) logoRefs.current.set(t.teamId, el);
               else logoRefs.current.delete(t.teamId);

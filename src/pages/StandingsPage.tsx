@@ -26,6 +26,8 @@ import { ResponsiveTeamName } from "../components/ResponsiveTeamName";
 import { WinLossGrid, WinLossLegend } from "../components/WinLossGrid";
 import { HeadToHeadMatrix } from "../components/HeadToHeadMatrix";
 import { FilterBar } from "../components/FilterBar";
+import { useHighlightClubs } from "../figures/highlightClubs";
+import { highlightAxis } from "../figures/highlightAxis";
 import { teamMultiAxis } from "../lib/filterAxes";
 import { playoffZonePreset } from "../lib/playoffZone";
 import { playoffLineSortValue, playoffLineStatus, playoffLineText, playoffWinLine, type PlayoffWinLine } from "../lib/playoffWinLine";
@@ -701,6 +703,9 @@ function saveColumnChoices(line: PlayoffWinLine | null): { key: string; label: s
 const SAVE_COLUMN_ALIAS = { rank: ["wildcardRank"] };
 
 type TrendTabProps = {
+  /** 強調するクラブのID（空なら強調なし）と、その選択欄 */
+  highlightIds: string[];
+  highlightBar: ReactNode;
   season: string;
   seasonLabel: string;
   /** タブの名前（グラフのタイトルの元。「東地区勝ち星推移」のように地区名・ワイルドカードを前に付ける） */
@@ -761,9 +766,11 @@ function MetricTrendTab(props: TrendTabProps) {
     fixedYAxis,
     zeroLine: props.zeroLine,
     xAxisKind: props.xAxis,
+    highlightIds: props.highlightIds,
   };
   return (
     <div>
+      {props.highlightBar}
       <div className="mode-toggle">
         <button type="button" className={props.isAnimating ? "active" : ""} onClick={props.onPlay} disabled={props.isAnimating}>
           {props.isAnimating ? "再生中..." : "▶ アニメーション再生"}
@@ -839,6 +846,15 @@ export function StandingsPage({ season }: { season: string }) {
   // 勝ち星・勝率・貯金の推移グラフの横軸（日付／試合数）
   const [trendXAxis, setTrendXAxis] = useUrlState(enumParam("xa", ["date", "games"] as const, "date"), "date");
   const { data: history, loading, error } = useJsonData(() => fetchStandingsHistory(season, league), [season, league]);
+  // 順位推移・勝ち星推移・勝率推移・貯金推移の「強調」: 図解の「強調するクラブ」と同じ部品。選んだクラブの線を強調し、
+  // 選んでいないクラブの線とロゴは薄くする。4つのグラフで同じ選択（URL hcl）を使う（設計書543章）
+  const trendTeams = history && history.length > 0 ? history[history.length - 1]!.teams : [];
+  const trendHighlight = useHighlightClubs({
+    season,
+    category: league,
+    teams: trendTeams,
+    divisionOf: (id) => trendTeams.find((t) => t.teamId === id)?.division,
+  });
   const {
     data: headToHead,
     loading: h2hLoading,
@@ -1177,6 +1193,7 @@ export function StandingsPage({ season }: { season: string }) {
       teamId: t.teamId,
       label: teamShortName(t.teamId, t.teamName),
       color: teamColors?.[t.teamId]?.primary ?? fallbackColor(i, list.length),
+      dim: trendHighlight.ids.length > 0 && !trendHighlight.ids.includes(t.teamId),
     }));
   const videoCharts = (
     name: string,
@@ -1223,6 +1240,10 @@ export function StandingsPage({ season }: { season: string }) {
         : []),
     ];
   };
+  // 推移4タブの上に出す「強調」の欄（図解の「強調するクラブ」と同じ。選ぶと、そのクラブの線を強調し、ほかは薄くする）
+  const highlightBar = (
+    <FilterBar wide axes={[highlightAxis(trendHighlight.axis)]} stateKey="standings:trend-highlight" onClearAll={() => trendHighlight.setIds([])} />
+  );
   // 勝ち星推移・勝率推移・貯金推移で共通の部品に渡すもの（再生・地区別・ワイルドカードの構成は3つで同じ）
   const trendTabShared = {
     season,
@@ -1246,6 +1267,8 @@ export function StandingsPage({ season }: { season: string }) {
     wildcardHistory,
     xAxis: trendXAxis,
     onXAxisChange: setTrendXAxis,
+    highlightIds: trendHighlight.ids,
+    highlightBar,
   };
 
   return (
@@ -1665,6 +1688,7 @@ export function StandingsPage({ season }: { season: string }) {
 
       {activeTab === "rankTrend" && (
         <div>
+          {highlightBar}
           <div className="mode-toggle">
             <button type="button" className={isAnimating ? "active" : ""} onClick={playAnimation} disabled={isAnimating}>
               {isAnimating ? "再生中..." : "▶ アニメーション再生"}
@@ -1679,6 +1703,7 @@ export function StandingsPage({ season }: { season: string }) {
               reversed
               height={720}
               teamColors={teamColors ?? undefined}
+              highlightIds={trendHighlight.ids}
               playback={playback}
               playingConditions={trendConditionsAt}
               conditions={trendConditions}
@@ -1694,6 +1719,7 @@ export function StandingsPage({ season }: { season: string }) {
                     reversed
                     height={640}
                     teamColors={teamColors ?? undefined}
+              highlightIds={trendHighlight.ids}
                     playback={playback}
                     playingConditions={trendConditionsAt}
                     conditions={trendConditions}
@@ -1709,6 +1735,7 @@ export function StandingsPage({ season }: { season: string }) {
                   reversed
                   height={640}
                   teamColors={teamColors ?? undefined}
+              highlightIds={trendHighlight.ids}
                   playback={playback}
                   playbackOffset={wildcardPlaybackOffset}
                   playingConditions={wildcardTrendConditionsAt}
