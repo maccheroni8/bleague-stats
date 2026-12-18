@@ -1,6 +1,7 @@
 // 保存画像（DESIGN.md 239章）の、画面・ブラウザに依存しない部分: データの基準日の求め方と書式、保存の選択のファイル名、上位N名の同率のまとめ。
 // html2canvas・データの取得（exportImage.ts・dataBaseDate.ts）から切り離してあるのは、検証スクリプト（validate:export-image）から使うため
 import type { GameSummary, GameType } from "../../shared/types";
+import type { ColumnPartSpec } from "./exportColumnSplit";
 
 export type BaseDateGameType = GameType | "both";
 
@@ -14,6 +15,8 @@ export interface ExportOptions {
   top10?: boolean;
   /** データの基準日（「2026/10/11」形式）。表に入っている試合のうち終わった試合の最も新しい試合日。分からないときは出さない */
   baseDate?: string;
+  /** 横に長い表を列で分けた、何枚目かの画像にする（個人詳細の保存。DESIGN.md 545章） */
+  columnPart?: ColumnPartSpec;
 }
 
 /** 「2026-10-11」→「2026/10/11」（保存画像のフッター用） */

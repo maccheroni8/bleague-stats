@@ -39,6 +39,7 @@ export function PlayerOpponentSplit({
   loading,
   category,
   onCategoryChange,
+  playerName,
   gameType,
   onGameTypeChange,
   displayMode,
@@ -61,6 +62,8 @@ export function PlayerOpponentSplit({
   teamLogsByTeamId: Map<string, TeamGameLog[]> | undefined;
   loading: boolean;
   category: PlayerOpponentCategory;
+  /** 保存画像の見出しに入れる選手名 */
+  playerName?: string;
   onCategoryChange: (c: PlayerOpponentCategory) => void;
   gameType: SeasonGameTypeFilter;
   onGameTypeChange: (v: SeasonGameTypeFilter) => void;
@@ -159,7 +162,12 @@ export function PlayerOpponentSplit({
 
   return (
     <div className="player-tab-panel">
-      <ConditionTitle section title={`${season}シーズン 対戦相手別：${categoryLabel}`} conditions={conditions} />
+      <ConditionTitle
+        section
+        title={`${season}シーズン 対戦相手別：${categoryLabel}`}
+        exportTitle={playerName ? `${season}シーズン ${playerName}　対戦相手別：${categoryLabel}` : undefined}
+        conditions={conditions}
+      />
       <FilterBar stateKey={`player:${playerId}:opponentSplitFilter`} axes={[...axes, ...situational.axes]} onClearAll={clearAll} />
       <div className="tab-bar">
         {PLAYER_OPPONENT_CATEGORIES.map((t) => (

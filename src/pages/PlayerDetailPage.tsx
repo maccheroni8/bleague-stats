@@ -7,7 +7,7 @@ import { PlayerSeasonTtsTable } from "../components/PlayerSeasonTtsTable";
 import { PLAYER_TTS_TAB_LABEL } from "../lib/playerTts";
 import { useOpponentRecords } from "../lib/useOpponentRecords";
 import { SaveMenu } from "../components/SaveMenu";
-import { ExportImageButton, type ExportChoice } from "../components/ExportImageButton";
+import { ExportImageButton, type ExportChoice, type ExportVariant } from "../components/ExportImageButton";
 import { ExportTarget } from "../components/ExportTarget";
 import { RankedList } from "../components/RankedList";
 import { PlayerNamePool } from "../components/PlayerNamePool";
@@ -289,6 +289,30 @@ function toGameLogColumns(tabKey: BoxscoreTabKey, foulSplit: boolean): Column<Ga
   }));
   return [...fixed, ...statColumns];
 }
+
+/** 保存の窓で選べる表の種類（DESIGN.md 545章）。split は、横に長いとき複数枚に分けてよい種類（Traditional・Advanced は1枚に収める） */
+interface SaveTypeDef {
+  key: string;
+  label: string;
+  split: boolean;
+}
+const BOX4_SAVE_TYPES: SaveTypeDef[] = [
+  { key: "traditional", label: CATEGORY_LABELS.traditional, split: false },
+  { key: "advanced", label: CATEGORY_LABELS.advanced, split: false },
+  { key: "misc", label: CATEGORY_LABELS.misc, split: true },
+  { key: "scoring", label: CATEGORY_LABELS.scoring, split: true },
+];
+const SEASON_SAVE_TYPES: SaveTypeDef[] = [
+  ...BOX4_SAVE_TYPES,
+  { key: "shooting", label: CATEGORY_LABELS.shooting, split: true },
+  { key: "onoff", label: ONOFF_TAB_LABEL, split: true },
+  { key: "tts", label: PLAYER_TTS_TAB_LABEL, split: true },
+];
+const OPPONENT_SAVE_TYPES: SaveTypeDef[] = [
+  ...BOX4_SAVE_TYPES,
+  { key: "shooting", label: CATEGORY_LABELS.shooting, split: true },
+  { key: "scoringComposition", label: CATEGORY_LABELS.scoringComposition, split: true },
+];
 
 type DetailTab = "stats" | "quarter" | "playedSplit" | "foreign" | "gamelog" | "opponentSplit" | "career" | "highs" | "compare";
 
@@ -850,7 +874,21 @@ export function PlayerDetailPage({ season }: { season: string }) {
   const onOffSaveRef = useRef<HTMLDivElement>(null);
   const quarterSaveRef = useRef<HTMLDivElement>(null);
   const highsSaveRef = useRef<HTMLDivElement>(null);
-  const saveOriginalRef = useRef<{ tab: DetailTab; scrollY: number } | null>(null);
+  const gameLogSaveRef = useRef<HTMLDivElement>(null);
+  const opponentSaveRef = useRef<HTMLDivElement>(null);
+  const careerSaveRef = useRef<HTMLDivElement>(null);
+  const saveOriginalRef = useRef<{
+    tab: DetailTab;
+    scrollY: number;
+    season: SeasonBoxTabKey | "shooting" | "scoringComposition" | "onoff" | "tts";
+    quarter: SeasonBoxTabKey;
+    opponent: PlayerOpponentCategory;
+    gameBox: BoxscoreTabKey;
+  } | null>(null);
+  // 保存の窓で選んだ表の種類（内容ごと。base は選んだときに画面で見ていた種類。画面の種類が変わったら選び直し＝いま見ている種類だけに戻る）
+  const [saveTypePick, setSaveTypePick] = useState<Record<string, { base: string; picked: string[] }>>({});
+  // 画面を種類に切り替えたあとに求めるファイル名（切り替えと描き直しのあとの最新の画面の条件から作る）
+  const saveNamesRef = useRef<Record<string, string>>({});
   // シチュエーション別成績の保存画像に載せない項目（区分の見出しの key。空なら全部載せる）
   const [situationalSaveOff, setSituationalSaveOff] = useState<string[]>([]);
   const [periodRawGames, setPeriodRawGames] = useState<Map<string, StoredGame>>(new Map());
@@ -2398,6 +2436,8 @@ export function PlayerDetailPage({ season }: { season: string }) {
   const seasonBreakdownConditions =
     seasonBreakdownTab === "scoringComposition"
       ? composeLabels(seasonBoxCategoryLabel(seasonBreakdownTab), SEASON_TOTAL_ONLY_LABELS)
+      : seasonBreakdownTab === "tts"
+      ? composeLabels(seasonBoxCategoryLabel(seasonBreakdownTab), gameTypeLabels(gameTypeFilter, null))
       : composeLabels(
     seasonBoxCategoryLabel(seasonBreakdownTab),
     displayModeLabels(seasonDisplayMode),
@@ -2499,6 +2539,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
   // 試合ログはシーズン内の全試合（レギュラー+プレーオフ）を1試合ずつ並べる表で、G・Pのトグルは無い
   const gameLogTitle = {
     title: `${season}シーズン 試合ログ：${BOXSCORE_TABS.find((t) => t.key === gameBoxTab)?.label ?? gameBoxTab}`,
+    exportTitle: `${season}シーズン ${player.name}　試合ログ：${BOXSCORE_TABS.find((t) => t.key === gameBoxTab)?.label ?? gameBoxTab}`,
     conditions: composeLabels(`レギュラー+${postseasonLabel(season)}`, "試合全体", gameLogSituational.labels),
   };
   // 「比較」タブ: スロットごとのシーズン・シチュエーションをタイトルに、共通の軸（カテゴリ・平均・G）を条件行に出す。
@@ -2519,7 +2560,16 @@ export function PlayerDetailPage({ season }: { season: string }) {
   // ---- 保存の窓（サイト共通の「保存」から開く。9つの内容をチェックで選んで1項目1枚）----
   // 保存の間だけ画面のタブを切り替え、描き終わるのを待ち、終わったら元のタブ・位置に戻す（チーム詳細の保存と同じ作り）
   const showForSave = async (target: DetailTab, ref: { readonly current: HTMLElement | null } | null, key: string | null, selector?: string) => {
-    if (saveOriginalRef.current === null) saveOriginalRef.current = { tab, scrollY: window.scrollY };
+    if (saveOriginalRef.current === null) {
+      saveOriginalRef.current = {
+        tab,
+        scrollY: window.scrollY,
+        season: seasonBreakdownTab,
+        quarter: quarterCategory,
+        opponent: opponentSplitCategory,
+        gameBox: gameBoxTab,
+      };
+    }
     setTab(target);
     if (selector) {
       await waitForSaveSelector(selector);
@@ -2535,6 +2585,11 @@ export function PlayerDetailPage({ season }: { season: string }) {
     saveOriginalRef.current = null;
     if (!original) return;
     setTab(original.tab);
+    setSeasonBreakdownTab(original.season);
+    setQuarterCategory(original.quarter);
+    setOpponentSplitCategory(original.opponent);
+    setGameBoxTab(original.gameBox);
+    setSaveTypePick({});
     window.setTimeout(() => window.scrollTo({ top: original.scrollY }), 50);
   };
   const withoutSeasonLabel = (labels: string[], label: string) => labels.filter((l) => l !== label);
@@ -2555,7 +2610,88 @@ export function PlayerDetailPage({ season }: { season: string }) {
     }
     return null;
   })();
+  // 表の種類のチェック（窓の中。内容にチェックを入れたときだけ出る）と、選んだ種類ごとの保存（DESIGN.md 545章）。
+  // 初めは、いま画面で見ている種類だけが入っている
+  const pickedSaveTypes = (content: string, current: string, defs: SaveTypeDef[]): string[] => {
+    const pick = saveTypePick[content];
+    const list = pick && pick.base === current ? pick.picked : [current];
+    return defs.filter((d) => list.includes(d.key)).map((d) => d.key);
+  };
+  const saveTypeOptions = (content: string, label: string, current: string, defs: SaveTypeDef[]) => {
+    const picked = pickedSaveTypes(content, current, defs);
+    const set = (next: string[]) => setSaveTypePick((prev) => ({ ...prev, [content]: { base: current, picked: next } }));
+    const splitLabels = defs.filter((d) => d.split && picked.includes(d.key)).map((d) => d.label);
+    return (
+      <span className="export-option-group export-multi-group" role="group" aria-label={`${label}の表の種類`}>
+        <span className="export-option-label">{label}の表の種類</span>
+        <label className="export-multi-item export-multi-all">
+          <input type="checkbox" checked={picked.length === defs.length} onChange={(e) => set(e.target.checked ? defs.map((d) => d.key) : [])} />
+          すべて選ぶ
+        </label>
+        {defs.map((d) => (
+          <label key={d.key} className="export-multi-item">
+            <input type="checkbox" checked={picked.includes(d.key)} onChange={(e) => set(e.target.checked ? [...picked, d.key] : picked.filter((k) => k !== d.key))} />
+            {d.label}
+          </label>
+        ))}
+        <span className="export-option-hint">
+          {picked.length === 0
+            ? "表の種類を1つ以上選んでください。"
+            : splitLabels.length > 0
+              ? `${splitLabels.join("・")}は、表が横に長いと複数枚（「_1of3」のように番号付き）に分けて保存します。Traditional・Advanced は1枚です。`
+              : "選んだ種類ごとに1枚ずつ保存します。"}
+        </span>
+      </span>
+    );
+  };
+  const typeVariants = (o: {
+    content: string;
+    label: string;
+    current: string;
+    defs: SaveTypeDef[];
+    tab: DetailTab;
+    saveKey: string;
+    ref: { readonly current: HTMLElement | null };
+    fixed: number;
+    setType: (key: string) => void;
+  }): ExportVariant[] => {
+    const picked = pickedSaveTypes(o.content, o.current, o.defs);
+    if (picked.length === 0) {
+      return [
+        {
+          key: `${o.content}:none`,
+          activate: async () => {
+            throw new Error(`${o.label}の表の種類を1つ以上選んでください`);
+          },
+        },
+      ];
+    }
+    return picked.map((k) => {
+      const def = o.defs.find((d) => d.key === k)!;
+      return {
+        key: `${o.content}:${k}`,
+        label: `${o.label}（${def.label}）`,
+        activate: async () => {
+          o.setType(k);
+          await showForSave(o.tab, o.ref, o.saveKey);
+        },
+        filenameOf: () => saveNamesRef.current[o.content] ?? "",
+        splitFixedColumns: def.split ? o.fixed : undefined,
+        // 「対応していません」などの表示になる種類（シュートの記録が無い季など）は、画像にせず最後に知らせる
+        skipWhenSelector: ".empty-message",
+      };
+    });
+  };
   const oneBlocked = (t: DetailTab) => (league === "one" ? ONE_PLAYER_DETAIL_TAB_REASONS[t] : undefined);
+  const seasonTypeLabel = seasonBoxCategoryLabel(seasonBreakdownTab);
+  // 既定の種類（Traditional など）の名前は条件のラベルから外れるので、ファイル名には「◯◯タブ」と書く（Q別と同じ）
+  const typeTab = (label: string) => `${label}タブ`;
+  saveNamesRef.current = {
+    season: buildExportFilename([...saveName, "シーズン別成績", typeTab(seasonTypeLabel), ...seasonBreakdownConditions.filter((l) => l !== seasonTypeLabel)]),
+    quarter: buildExportFilename([...saveName, "Q別", typeTab(CATEGORY_LABELS[quarterCategory])]),
+    gamelog: buildExportFilename([...saveName, "試合ログ", typeTab(CATEGORY_LABELS[gameBoxTab]), ...gameLogTitle.conditions]),
+    opponent: buildExportFilename([...saveName, "対戦相手別", typeTab(CATEGORY_LABELS[opponentSplitCategory])]),
+  };
   const playerSaveChoices: ExportChoice[] = [
     {
       key: "header",
@@ -2571,6 +2707,18 @@ export function PlayerDetailPage({ season }: { season: string }) {
       filename: buildExportFilename([...saveName, "シーズン別成績", ...seasonBreakdownConditions]),
       baseDate: { kind: "allTime", gameType: gameTypeFilter },
       activate: () => showForSave("stats", seasonSaveRef, "season"),
+      variants: () =>
+        typeVariants({
+          content: "season",
+          label: "シーズン別成績",
+          current: seasonBreakdownTab,
+          defs: SEASON_SAVE_TYPES,
+          tab: "stats",
+          saveKey: "season",
+          ref: seasonSaveRef,
+          fixed: 2,
+          setType: (k) => setSeasonBreakdownTab(k as typeof seasonBreakdownTab),
+        }),
     },
     {
       key: "situational",
@@ -2609,6 +2757,18 @@ export function PlayerDetailPage({ season }: { season: string }) {
       baseDate: { kind: "season", season, gameType: quarterGameType },
       disabledReason: oneBlocked("quarter"),
       activate: () => showForSave("quarter", quarterSaveRef, "quarter"),
+      variants: () =>
+        typeVariants({
+          content: "quarter",
+          label: "Q別スタッツ",
+          current: quarterCategory,
+          defs: BOX4_SAVE_TYPES,
+          tab: "quarter",
+          saveKey: "quarter",
+          ref: quarterSaveRef,
+          fixed: 2,
+          setType: (k) => setQuarterCategory(k as SeasonBoxTabKey),
+        }),
     },
     {
       key: "played",
@@ -2631,6 +2791,65 @@ export function PlayerDetailPage({ season }: { season: string }) {
       activate: () => showForSave("foreign", null, null, ".export-target-oc"),
     },
     {
+      key: "gamelog",
+      label: "試合ログ",
+      targetRef: gameLogSaveRef,
+      filename: buildExportFilename([...saveName, "試合ログ", typeTab(CATEGORY_LABELS[gameBoxTab])]),
+      baseDate: { kind: "season", season, gameType: "both" },
+      disabledReason: oneBlocked("gamelog"),
+      activate: () => showForSave("gamelog", gameLogSaveRef, "gamelog"),
+      variants: () =>
+        typeVariants({
+          content: "gamelog",
+          label: "試合ログ",
+          current: gameBoxTab,
+          defs: BOX4_SAVE_TYPES,
+          tab: "gamelog",
+          saveKey: "gamelog",
+          ref: gameLogSaveRef,
+          fixed: 3,
+          setType: (k) => setGameBoxTab(k as BoxscoreTabKey),
+        }),
+    },
+    {
+      key: "opponent",
+      label: "対戦相手別",
+      targetRef: opponentSaveRef,
+      filename: buildExportFilename([...saveName, "対戦相手別", typeTab(CATEGORY_LABELS[opponentSplitCategory])]),
+      baseDate: { kind: "season", season: opponentSplitSeason, gameType: opponentSplitGameType },
+      disabledReason: oneBlocked("opponentSplit"),
+      activate: () => showForSave("opponentSplit", opponentSaveRef, "opponent"),
+      variants: () =>
+        typeVariants({
+          content: "opponent",
+          label: "対戦相手別",
+          current: opponentSplitCategory,
+          defs: OPPONENT_SAVE_TYPES,
+          tab: "opponentSplit",
+          saveKey: "opponent",
+          ref: opponentSaveRef,
+          fixed: 3,
+          setType: (k) => setOpponentSplitCategory(k as PlayerOpponentCategory),
+        }),
+    },
+    {
+      key: "career",
+      label: "通算成績",
+      targetRef: careerSaveRef,
+      filename: buildExportFilename([player.name, "通算成績", ...careerConditions]),
+      baseDate: { kind: "allTime", gameType: careerGameTypeFilter },
+      disabledReason: oneBlocked("career"),
+      activate: () => showForSave("career", careerSaveRef, "career"),
+      variants: () => [
+        {
+          key: "career",
+          label: "通算成績",
+          activate: () => showForSave("career", careerSaveRef, "career"),
+          skipWhenSelector: ".empty-message, .error-message",
+        },
+      ],
+    },
+    {
       key: "highs",
       label: "キャリアハイ（開いた項目のランキング）",
       targetRef: highsSaveRef,
@@ -2646,7 +2865,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
     },
   ];
   const playerSaveDefaultKeys: string[] =
-    tab === "stats" ? ["season", "situational", "assist", "onoff"] : tab === "quarter" ? ["quarter"] : tab === "playedSplit" ? ["played"] : tab === "foreign" ? ["foreign"] : tab === "highs" && openedHighRef ? ["highs"] : ["header"];
+    tab === "stats" ? ["season", "situational", "assist", "onoff"] : tab === "quarter" ? ["quarter"] : tab === "playedSplit" ? ["played"] : tab === "foreign" ? ["foreign"] : tab === "gamelog" ? ["gamelog"] : tab === "opponentSplit" ? ["opponent"] : tab === "career" ? ["career"] : tab === "highs" && openedHighRef ? ["highs"] : ["header"];
   // キャリアハイのランキングの1行（個人1試合記録のランキングと同じ部品に渡す形。当時のチームは試合ログから）
   const highRowOf = (g: CareerHighGame): PlayerRecordRow => {
     const own = careerTeamData?.get(g.season)?.ownTeamByScheduleKey.get(g.scheduleKey);
@@ -2833,7 +3052,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
       {tab === "stats" && (
         <div className="player-tab-panel">
           <div ref={seasonSaveRef} className="player-save-target" data-save-key="season">
-          <ConditionTitle section title="シーズン別成績" exportTitle={`${player.name}　シーズン別成績`} exportScope="通算" conditions={seasonBreakdownConditions} />
+          <ConditionTitle section title="シーズン別成績" exportTitle={`${player.name}　シーズン別成績：${seasonBoxCategoryLabel(seasonBreakdownTab)}`} exportScope="通算" conditions={seasonBreakdownConditions} />
           <FilterBar
             simple
             stateKey={pk("seasonBreakdownFilter")}
@@ -3419,7 +3638,8 @@ export function PlayerDetailPage({ season }: { season: string }) {
           <p className="empty-message">試合ログがありません</p>
         ) : (
           <div className="player-tab-panel">
-            <ConditionTitle title={gameLogTitle.title} conditions={gameLogTitle.conditions} />
+            <div ref={gameLogSaveRef} className="player-save-target" data-save-key="gamelog">
+            <ConditionTitle title={gameLogTitle.title} exportTitle={gameLogTitle.exportTitle} conditions={gameLogTitle.conditions} />
             <FilterBar stateKey={pk("gameLogFilter")} axes={gameLogSituational.axes} onClearAll={gameLogSituational.clear} />
             <div className="tab-bar">
               {BOXSCORE_TABS.map((t) => (
@@ -3453,6 +3673,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
               </p>
             )}
             {gameBoxTab === "misc" && <RuleChangeFootnote seasons={[season]} />}
+            </div>
           </div>
         ))}
 
@@ -3505,8 +3726,10 @@ export function PlayerDetailPage({ season }: { season: string }) {
       )}
 
       {tab === "opponentSplit" && playerId && (
+        <div ref={opponentSaveRef} className="player-save-target" data-save-key="opponent">
         <PlayerOpponentSplit
           playerId={playerId}
+          playerName={player?.name ?? ""}
           season={opponentSplitSeason}
           seasonOptions={opponentSplitSeasons}
           onSeasonChange={setOpponentSplitSeason}
@@ -3525,12 +3748,14 @@ export function PlayerDetailPage({ season }: { season: string }) {
           shotsLoading={opponentSplitShotsLoading}
           yahooSupported={opponentSplitYahooSupported}
         />
+        </div>
       )}
 
       {tab === "career" && (
         <div className="player-tab-panel">
+          <div ref={careerSaveRef} className="player-save-target" data-save-key="career">
           <FilterBar simple stateKey={pk("careerFilter")} axes={careerFilterAxes} />
-          <ConditionTitle title="通算成績" conditions={careerConditions} />
+          <ConditionTitle title="通算成績" exportTitle={`${player.name}　通算成績`} exportScope="通算" conditions={careerConditions} />
           {careerCategoryLoading ? (
             <p className="loading">読み込み中...</p>
           ) : careerCategory === "premier" && league === "premier" && careerError ? (
@@ -3577,6 +3802,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
             </div>
           )}
           {careerCountTotals && <RuleChangeFootnote seasons={(careerCountTotalsSource ?? []).map((cd) => cd.season)} />}
+          </div>
         </div>
       )}
 
@@ -3792,6 +4018,10 @@ export function PlayerDetailPage({ season }: { season: string }) {
           defaultChoiceKeys={playerSaveDefaultKeys.filter((k) => !playerSaveChoices.find((c) => c.key === k)?.disabledReason)}
           restoreAfterSave={restorePlayerSave}
           choiceOptions={{
+            season: saveTypeOptions("season", "シーズン別成績", seasonBreakdownTab, SEASON_SAVE_TYPES),
+            quarter: saveTypeOptions("quarter", "Q別スタッツ", quarterCategory, BOX4_SAVE_TYPES),
+            gamelog: saveTypeOptions("gamelog", "試合ログ", gameBoxTab, BOX4_SAVE_TYPES),
+            opponent: saveTypeOptions("opponent", "対戦相手別", opponentSplitCategory, OPPONENT_SAVE_TYPES),
             situational: (
               <span className="export-option-group export-multi-group" role="group" aria-label="シチュエーション別成績に載せる項目">
                 <span className="export-option-label">シチュエーション別成績に載せる項目</span>

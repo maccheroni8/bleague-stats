@@ -18588,3 +18588,27 @@ B.LEAGUE 公式の用語集（bleague.jp/glossary）の書き方に合わせる�
 - **選手IDの結び付け**: 24件とも、その季の試合のボックススコアで「名前が同じ・そのクラブ・その季に出場」を確かめた（同名の別人なし）。`npm run validate:postseason-awards` が、件数・選手マスタの名前・その季の出場・足し方を見る。
 - **数えない**: ランキングの Career・通算の「個人賞」の回数（`playerAwardKinds.ts`）には入れない（賞名が当てはまらない）。
 - **毎年の足し方**: 新しい季のファイナルが終わったら、公式のお知らせで確かめて `CS_MVPS`・`FINAL_AWARDS`（B.PREMIER）・`PLAYOFF_MVPS`（B.ONE）に1行ずつ足し、`validate:postseason-awards` を通す。
+
+## 545. 個人詳細の保存の窓：表の種類を選べる・試合ログ／対戦相手別／通算成績を保存できる・横に長い表は複数枚に分ける（2026-12-19。**画面だけの変更でキー不変**）
+
+### 545-1 やったこと
+- 個人詳細の保存の窓に3つの内容を足した（試合ログ・対戦相手別・通算成績）。保存の枠は他の内容と同じ `.player-save-target`（`data-save-key` は `gamelog`・`opponent`・`career`）。
+- 表の種類を持つ内容は、チェックを入れると窓の中に「◯◯の表の種類」が出て、複数選べる（初めは画面で見ている種類だけ。「すべて選ぶ」あり）。種類ごとに1枚ずつ保存する。
+  - シーズン別成績: Traditional・Advanced・Misc・Scoring・Shooting・On/Off・Time to Shot（以前のTime to Shot の単独の保存メニューは、この窓に統合した）
+  - Q別: Traditional・Advanced・Misc・Scoring ／ 試合ログ: 同じ4つ ／ 対戦相手別: 上の4つ＋Shooting・Scoring %
+  - Scoring %（個人詳細のグラフ）は今までどおりグラフごとの保存。比較タブは対象外。
+- 種類は窓の後ろで画面を切り替えて写し（`ExportChoice.variants`／`ExportVariant`）、終わったら保存前の種類・タブ・スクロールに戻す（`saveOriginalRef`・`restorePlayerSave`）。
+  対応していない種類（シューティングの記録が無い季・B.ONE など）は画像にせず、最後に「保存しませんでした」と知らせる（`skipWhenSelector`）。
+
+### 545-2 横に長い表の扱い（ユーザーの決定）
+- **Traditional と Advanced は必ず1枚に収める**（幅は約2,400px〔3倍で7,100px〕まで。画面の表そのまま）。
+- **それ以外は、表の幅が1,600px（CSS）を超えるときだけ複数枚に分ける**（`src/lib/exportColumnSplit.ts`）。左の固定の列（シーズン・チーム／日付・対戦相手・結果／相手・G・勝敗）はどの枚にも残し、
+  見出しの上の段・合計の行・縦の線もそのまま。切り目は Scoring のまとまり（`col-group-start`）の境目を優先し、枚数が最小で、いちばん広い枚がなるべく狭くなるように決める（動的計画法）。
+  見出しは「（2/3）」、ファイル名は `_2of3`。複製側（html2canvas の iframe）の表だけを触るので、画面の部品は変えない。
+- 実測: 原 修太 2026-27 のシーズン別成績で Misc 1枚・Scoring 3枚・Shooting 7枚・On/Off 1枚・Time to Shot 1枚。試合ログ Misc 2枚・Scoring 3枚、対戦相手別 Scoring 4枚・Shooting 7枚。375px幅から保存しても同じ枚数（保存の間は1280px幅で描くため）。
+
+### 545-3 そのほか
+- 保存画像の見出し: 試合ログ「{季}シーズン {選手名}　試合ログ：{種類}」・対戦相手別（`PlayerOpponentSplit` に `playerName`）・通算成績「{選手名}　通算成績」。ファイル名は「◯◯タブ」。
+- 保存画像では、表の見出し行の `position: sticky` を外す（固定のまま写すと見出しが行の途中に重なった）。
+- 確認の道具 `scripts/export-player-save.mjs` に環境変数 `TAB`（開くタブ）・`CAT`（種類）・`TYPES`（窓で選ぶ種類。例 `season=Misc,Scoring`）を足した。検証は `npm run validate:export-column-split`。
+- 保存キーの対象のファイルは触っていない（`npm run build:data -- code-files` に出ない）ので**キー不変**。

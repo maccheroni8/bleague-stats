@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { resolveBaseDate, type BaseDateSpec } from "../lib/dataBaseDate";
 import { exportFilenameWithLeague } from "../lib/exportFormat";
+import { partFilename } from "../lib/exportColumnSplit";
 import { useLeague, useLeagueName } from "../lib/league";
 import { describeError, exportDebug, exportDebugEnd, exportDebugStart } from "../lib/exportDebugLog";
 import type { ExportPhase } from "../lib/exportFormat";
@@ -86,6 +87,29 @@ export interface ExportChoice {
   filenameOf?: () => string;
   /** 選べないときの理由（multi のチェックを薄くして選べなくする。「すべて選ぶ」・保存の対象にも入らない） */
   disabledReason?: string;
+  /**
+   * 1つの内容を、表の種類ごとなど複数の画像に分けて保存するとき（保存の直前に呼ぶ。選んだ種類ごとに1つ返す。空なら分けずにこの対象だけ保存）。
+   * 返した変種の値は、この対象の値より優先する。個人詳細の保存（DESIGN.md 545章）
+   */
+  variants?: () => ExportVariant[];
+}
+
+/** 1つの対象を分けて保存するときの、1枚分（表の種類など） */
+export interface ExportVariant {
+  key: string;
+  /** 画面をこの種類に切り替える（描き終わるまで待つ） */
+  activate: () => Promise<void>;
+  targetRef?: RefObject<HTMLElement | null>;
+  filename?: string;
+  /** activate のあとに求めるファイル名（画面の条件で決まるとき） */
+  filenameOf?: () => string;
+  baseDateOf?: () => BaseDateSpec | undefined;
+  /** 指定すると、表が横に長いときだけ複数枚に分ける（値は、どの枚にも残す左の列の数。指定しなければ1枚のまま） */
+  splitFixedColumns?: number;
+  /** 切り替えたあとの対象の中にこの要素があれば、表示できない種類として保存せず、あとで知らせる */
+  skipWhenSelector?: string;
+  /** 知らせるときの名前 */
+  label?: string;
 }
 
 /** 「まとめて保存」の選択肢（窓の中の最後のボタン。keys の対象を続けて保存する） */
@@ -209,11 +233,32 @@ export function ExportImageButton({
   const handleClick = async () => {
     // 保存する対象（まとめて保存のときは、続けて保存する対象すべて）
     const multiKeys = multi && choices ? (checkedKeys ?? defaultChoiceKeys ?? [defaultChoiceKey ?? choices[0]?.key ?? ""]) : null;
-    const items: { targetRef: RefObject<HTMLElement | null>; filename: string; baseDate?: BaseDateSpec; activate?: () => Promise<void>; filenameOf?: () => string; baseDateOf?: () => BaseDateSpec | undefined }[] =
+    type SaveItem = {
+      targetRef: RefObject<HTMLElement | null>;
+      filename: string;
+      baseDate?: BaseDateSpec;
+      activate?: () => Promise<void>;
+      filenameOf?: () => string;
+      baseDateOf?: () => BaseDateSpec | undefined;
+      splitFixedColumns?: number;
+      skipWhenSelector?: string;
+      label?: string;
+    };
+    // 種類ごとに分けて保存する対象（variants）は、選んだ種類の数だけの項目にする
+    const expand = (c: ExportChoice): SaveItem[] => {
+      const variants = c.variants?.() ?? [];
+      if (variants.length === 0) return [{ ...c, filename: exportFilenameWithLeague(c.filename, leagueLabel) }];
+      return variants.map((v) => ({
+        ...c,
+        ...v,
+        filename: exportFilenameWithLeague(v.filename ?? c.filename, leagueLabel),
+      }));
+    };
+    const items: SaveItem[] =
       multiKeys && choices
-        ? choices.filter((c) => multiKeys.includes(c.key) && !c.disabledReason).map((c) => ({ ...c, filename: exportFilenameWithLeague(c.filename, leagueLabel) }))
+        ? choices.filter((c) => multiKeys.includes(c.key) && !c.disabledReason).flatMap(expand)
         : chosenAll && choices
-        ? choices.filter((c) => allChoice!.keys.includes(c.key)).map((c) => ({ ...c, filename: exportFilenameWithLeague(c.filename, leagueLabel) }))
+        ? choices.filter((c) => allChoice!.keys.includes(c.key)).flatMap(expand)
         : [{ targetRef, filename, baseDate, activate: chosen?.activate }];
     if (busy || items.length === 0) return;
     if (!items.some((i) => i.activate) && !targetRef.current) return;
@@ -233,8 +278,10 @@ export function ExportImageButton({
       `判定: iPhone・iPad ${isIOSDevice() ? "はい" : "いいえ"}／広い画面で描く ${env.forceWide ? "はい" : "いいえ"}／canvas の上限 ${env.maxArea ?? "なし"}`,
     );
     let switched = false;
+    let skippedNotice: string | null = null;
     try {
       const made: PreparedExportImage[] = [];
+      const skipped: string[] = [];
       for (const item of items) {
         if (item.activate) {
           switched = true;
@@ -242,24 +289,48 @@ export function ExportImageButton({
         }
         const target = item.targetRef.current;
         if (!target) throw new Error("保存する表が見つかりません");
+        // 表示できない種類（「対応していません」などの表示）は、画像にせず最後に知らせる
+        if (item.skipWhenSelector && target.querySelector(item.skipWhenSelector)) {
+          skipped.push(item.label ?? item.filename);
+          continue;
+        }
         const itemFilename = item.filenameOf ? exportFilenameWithLeague(item.filenameOf(), leagueLabel) : item.filename;
-        const prepared = await prepareExportImage(target, itemFilename, {
-          options: { plain: ranking ? plain : false, top10: ranking ? top10 : false, teamNames: ranking?.media === "ロゴ" },
-          resolveBaseDate: (() => {
-            const spec = item.baseDateOf ? (item.baseDateOf() ?? item.baseDate) : item.baseDate;
-            return spec ? () => resolveBaseDate(spec, league) : undefined;
-          })(),
-          env,
-          onPhase: setPhase,
-        });
-        exportDebug(`画像ができた: ${prepared.info.width}×${prepared.info.height}・倍率 ${prepared.info.scale}（求めた倍率 ${prepared.info.requestedScale}）`);
-        made.push(prepared);
+        const resolveBase = (() => {
+          const spec = item.baseDateOf ? (item.baseDateOf() ?? item.baseDate) : item.baseDate;
+          return spec ? () => resolveBaseDate(spec, league) : undefined;
+        })();
+        // 横に長い表は複数枚に分ける。1枚目を作る複製の中で全部で何枚かが決まり、残りの枚を続けて作る
+        let partCount = 1;
+        for (let part = 0; part < partCount; part += 1) {
+          const prepared = await prepareExportImage(target, itemFilename, {
+            options: {
+              plain: ranking ? plain : false,
+              top10: ranking ? top10 : false,
+              teamNames: ranking?.media === "ロゴ",
+              ...(item.splitFixedColumns === undefined
+                ? {}
+                : { columnPart: { index: part, fixed: item.splitFixedColumns, report: (n: number) => (partCount = n) } }),
+            },
+            resolveBaseDate: resolveBase,
+            env,
+            onPhase: setPhase,
+          });
+          exportDebug(`画像ができた: ${prepared.info.width}×${prepared.info.height}・倍率 ${prepared.info.scale}（求めた倍率 ${prepared.info.requestedScale}）${partCount > 1 ? `・${part + 1}/${partCount}枚目` : ""}`);
+          // 分けたときは、ファイル名に「_1of3」を足す（枚数は1枚目の複製で決まるので、できたあとで付ける）
+          made.push(
+            partCount > 1
+              ? { ...prepared, file: new File([prepared.file], partFilename(prepared.file.name, part, partCount), { type: prepared.file.type }) }
+              : prepared,
+          );
+        }
       }
+      if (made.length === 0) throw new Error(`保存できる表がありませんでした（${skipped.join("・")}は、この条件では表示できません）`);
+      if (skipped.length > 0) skippedNotice = `${skipped.join("・")}は、この条件では表示できないため保存しませんでした。`;
       const reduced = made.map(reducedNotice).find((n) => !!n) ?? null;
       const files = made.map((m) => m.file);
       if (canShareExportImage(files)) {
         setPending(made);
-        setPreviewNotice(reduced);
+        setPreviewNotice([reduced, skippedNotice].filter(Boolean).join("") || null);
         setOpen(false);
         exportDebugEnd("共有の経路: できた画像を画面いっぱいに出した（「写真に保存」・長押しの案内）");
       } else {
@@ -267,7 +338,7 @@ export function ExportImageButton({
           if (i > 0) await new Promise((r) => setTimeout(r, 400));
           downloadExportImage(files[i]!);
         }
-        setNotice(reduced);
+        setNotice([reduced, skippedNotice].filter(Boolean).join("") || null);
         setOpen(false);
         exportDebugEnd(`ダウンロードの経路: ダウンロードを始めた（${files.length}枚・案内 ${reduced ? "あり（解像度を下げた）" : "なし"}）`);
       }

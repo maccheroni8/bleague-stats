@@ -18,9 +18,8 @@ import {
 } from "../lib/playerTts";
 import type { PlayerTtsFile } from "../../shared/playerTts";
 import { GlossaryNote } from "./GlossaryNote";
-import { SavableBlock } from "./SavableBlock";
 import { ConditionTitle } from "./ConditionTitle";
-import { buildExportFilename, composeLabels, gameTypeLabels } from "../lib/conditionLabels";
+import { composeLabels, gameTypeLabels } from "../lib/conditionLabels";
 import { GLOSSARY_ANCHORS } from "../lib/glossaryAnchors";
 import { SortTh } from "./SortTh";
 import { cellSortValue, sortRowsBy, useTableSort } from "../lib/useTableSort";
@@ -111,13 +110,10 @@ export function PlayerSeasonTtsTable({
   return (
     <>
       {loading > 0 && <p className="loading">読み込み中...（残り{loading}シーズン）</p>}
-      <SavableBlock
-        filename={buildExportFilename([playerName, "シーズン別成績", "Time to Shot", ...conditions])}
-        baseDate={{ kind: "allTime", gameType: gameType === "playoff" ? "playoff" : "regular" }}
-        className="export-target-standings"
-        menuLabel="画像（Time to Shot）"
-      >
+      {/* 保存はページの保存の窓（シーズン別成績の表の種類）から。保存画像の見出しはページ側のものを使う */}
+      <div className="export-hide">
       <ConditionTitle title={playerName + "　シーズン別成績：Time to Shot"} conditions={conditions} />
+      </div>
       <div className="table-scroll">
         <table className="stats-table tts-table">
           <thead>
@@ -171,7 +167,6 @@ export function PlayerSeasonTtsTable({
           </tbody>
         </table>
       </div>
-      </SavableBlock>
       {blocked && <p className="page-subtitle">{PLAYER_TTS_FILTER_NOTE}</p>}
       <GlossaryNote anchor={GLOSSARY_ANCHORS.timeToShot} label="Time to Shot" />
     </>

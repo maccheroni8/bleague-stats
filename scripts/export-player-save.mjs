@@ -41,6 +41,9 @@ function pngSize(file) {
 
 
 const [base, outDir, playerId, season, widthArg = "1280", keysArg = "", groupsArg = ""] = process.argv.slice(2);
+// 表の種類（環境変数 TYPES。例: "season=Misc,Scoring;gamelog=Advanced"。書かなければ画面で見ている種類だけ）。
+// 画面の種類を先に選ぶときは CAT（例: CAT=Advanced。ボタンの名前）、開く前のタブは TAB（例: TAB=試合ログ）
+const typesArg = process.env.TYPES ?? "";
 if (!base || !outDir || !playerId || !season) {
   console.error("使い方: node scripts/export-player-save.mjs <サイトのURL> <出力フォルダ> <選手ID> <シーズン> [width] [keys]");
   process.exit(2);
@@ -54,8 +57,13 @@ const LABELS = {
   quarter: "Q別スタッツ",
   played: "出場有無のスタッツ",
   foreign: "オンザコート割合",
+  gamelog: "試合ログ",
+  opponent: "対戦相手別",
+  career: "通算成績",
   highs: "キャリアハイ",
 };
+// 表の種類を選ぶ内容（窓の中の「◯◯の表の種類」のグループ名）
+const TYPE_GROUPS = { season: "シーズン別成績", quarter: "Q別スタッツ", gamelog: "試合ログ", opponent: "対戦相手別" };
 const keys = keysArg ? keysArg.split(",") : Object.keys(LABELS);
 const { chromium } = loadPlaywright();
 const executablePath = chromiumPath();
@@ -72,6 +80,14 @@ if (keys.includes("highs")) {
   await card.waitFor({ timeout: 60000 });
   await card.click();
   await page.getByRole("button", { name: "スタッツ", exact: true }).first().click();
+}
+if (process.env.TAB) {
+  await page.getByRole("button", { name: process.env.TAB, exact: true }).first().click();
+  await page.waitForTimeout(2500);
+}
+if (process.env.CAT) {
+  await page.getByRole("button", { name: process.env.CAT, exact: true }).first().click();
+  await page.waitForTimeout(1500);
 }
 await page.getByRole("button", { name: "保存", exact: true }).click();
 const imageItem = page.getByRole("menuitem", { name: "画像", exact: true });
@@ -95,13 +111,21 @@ if (groupsArg && keys.includes("situational")) {
   await opt.getByLabel("すべて選ぶ").uncheck();
   for (const g of groupsArg.split(",")) await opt.getByLabel(g, { exact: true }).check();
 }
+for (const spec of typesArg.split(";").filter(Boolean)) {
+  const [key, names] = spec.split("=");
+  const group = dialog.getByRole("group", { name: `${TYPE_GROUPS[key]}の表の種類` });
+  const boxes = group.locator(".export-multi-item:not(.export-multi-all) input");
+  for (let i = 0; i < (await boxes.count()); i += 1) if (await boxes.nth(i).isChecked()) await boxes.nth(i).uncheck();
+  for (const name of names.split(",")) await group.locator(".export-multi-item").filter({ hasText: name }).first().locator("input").check();
+}
 mkdirSync(resolve(outDir), { recursive: true });
 const downloads = [];
 page.on("download", (d) => downloads.push(d));
 await dialog.getByRole("button", { name: "保存する" }).click();
-const expected = await page.evaluate(() => [...document.querySelectorAll('[role="group"][aria-label="保存する内容"] .export-multi-item:not(.export-multi-all) input')].filter((i) => i.checked).length);
 const started = Date.now();
-while (downloads.length < expected && Date.now() - started < 300000) await page.waitForTimeout(500);
+await dialog.waitFor({ state: "hidden", timeout: 400000 }).catch(() => {});
+await page.waitForTimeout(2500);
+console.log("所要:", Math.round((Date.now() - started) / 1000), "秒");
 for (const d of downloads) {
   const file = resolve(outDir, d.suggestedFilename());
   await d.saveAs(file);

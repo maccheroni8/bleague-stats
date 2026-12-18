@@ -1,3 +1,4 @@
+import { applyColumnPart, labelColumnPart } from "./exportColumnSplit";
 import { fitHeadingIn } from "./exportHeadingFit";
 import { fitNamesIn } from "./nameLayout";
 import type html2canvas from "html2canvas";
@@ -335,6 +336,11 @@ function prepareClone(doc: Document, clonedEl: HTMLElement, options: ExportOptio
   if (options.plain) clonedEl.classList.add("export-plain");
   if (options.plain && options.teamNames) clonedEl.classList.add("export-plain-team");
   if (options.top10) clonedEl.classList.add("export-top10");
+  // 横に長い表は、指定された枚の列だけにする（分け方は表の幅から決まるので、全部の枚で同じ。DESIGN.md 545章）
+  if (options.columnPart) {
+    const count = applyColumnPart(clonedEl, options.columnPart);
+    labelColumnPart(clonedEl, options.columnPart.index, count);
+  }
   fitNamesIn(clonedEl);
   fitHeadingIn(clonedEl);
   fitShortConditionsIn(clonedEl);

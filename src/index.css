@@ -10789,3 +10789,21 @@ table.compare-table tr.compare-group-row th.align-center {
 table.compare-table tr.compare-group-row th.align-left {
   text-align: left;
 }
+
+/* 個人詳細の保存の窓: 表の種類の下の説明（複数枚に分けるものの案内）。DESIGN.md 545章 */
+.export-option-hint {
+  flex-basis: 100%;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* 横に長い表を複数枚に分けた画像の見出しの「（2/3）」（保存画像だけ） */
+.export-rendering .export-part-label {
+  white-space: nowrap;
+}
+
+/* 個人詳細の保存画像: 画面で見出しを上に固定している表（試合ログなど）は、固定を解いて表の先頭に置く（固定のまま写すと、見出しが行の途中に重なる）。DESIGN.md 545章 */
+.export-rendering.player-save-target thead :is(th, td) {
+  position: static !important;
+}
