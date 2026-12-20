@@ -88,7 +88,7 @@ export function TeamAttendanceRanking({ season, teamColors }: { season: string; 
     day !== "all" && DAY_LABELS[day],
     venue && venue,
   );
-  const title = `${allTime ? "歴代" : `${season}シーズン`} チームのホーム観客動員 ${item.label}ランキング`;
+  const title = `${allTime ? "歴代" : `${season}シーズン`} ホーム観客動員 ${item.label}ランキング`;
   const filename = buildExportFilename(["チーム観客動員", allTime ? "歴代" : season, item.label, ...conditions]);
 
   const axes: FilterAxis[] = [
@@ -152,7 +152,7 @@ export function TeamAttendanceRanking({ season, teamColors }: { season: string; 
             baseDate={baseDateOf(allTime, season, gameType)}
             ranking={{ media: "ロゴ", unit: "チーム", top: null }}
           />
-          <ExportTarget ref={exportRef} className="export-target-compact export-target-rankings-team" baseDate={baseDateOf(allTime, season, gameType)}>
+          <ExportTarget ref={exportRef} className={`export-target-compact export-target-rankings-team${item.key === "total" ? " export-target-attendance-total" : ""}`} baseDate={baseDateOf(allTime, season, gameType)}>
             <ConditionTitle title={title} conditions={conditions} />
             <RankedList
               rows={rows}

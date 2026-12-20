@@ -10530,6 +10530,24 @@ table.sortable-table.lineup-search-table thead th:first-child {
   --export-rank-value: 24px;
   --export-rank-width: 740px;
 }
+/* 観客動員の合計（7桁＋「人」）: 値の列を値の文字の大きさに合わせて広げ、右端で切れないようにする。
+ * 値の列の幅 = 値の文字×6.4倍 + 左の余白32px（既定は104px固定で、28pxの「1,709,871人」が収まらなかった）。表の幅は、広げた分だけ足して名前の列を減らさない */
+.export-wide.export-target-attendance-total table.rankings-table-compact th:last-child {
+  width: calc(var(--export-rank-value) * 6.4 + 32px);
+}
+.export-wide.export-target-attendance-total table.rankings-table-compact td.rank-value {
+  white-space: nowrap;
+}
+.export-wide.export-target-rankings-team.export-target-attendance-total {
+  --export-rank-width: 600px;
+}
+.export-rendering.export-target-rankings-team.export-target-attendance-total:not(.export-target-seasoncol) {
+  --export-rank-width: 810px;
+}
+.export-rendering.export-plain.export-target-rankings-team.export-target-attendance-total:not(.export-target-seasoncol) {
+  --export-rank-width: 840px;
+}
+
 .export-rendering.export-target-compare.export-target-rankings-team:not(.export-target-seasoncol) {
   --export-rank-width: 920px;
 }
