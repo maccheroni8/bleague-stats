@@ -39,7 +39,7 @@ import { ratioEligibilityAxis, ratioMaxParam } from './eligibilityAxis';
 import { useFigureAchievable } from './useFigureAchievable';
 import { eligibilityLabels } from '../lib/conditionLabels';
 
-import { FIGURE_PERIOD_PARAM, FIGURE_PLAYER_ALL_GAME_ONLY_REASON, figurePeriodAxis, figurePeriodLabels, figurePlayerEligibilityLabels, useFigurePlayerPeriod, withSubsetRatioReason } from '../lib/figurePeriod';
+import { figurePeriodHead, FIGURE_PERIOD_PARAM, FIGURE_PLAYER_ALL_GAME_ONLY_REASON, figurePeriodAxis, figurePeriodLabels, figurePlayerEligibilityLabels, useFigurePlayerPeriod, withSubsetRatioReason } from '../lib/figurePeriod';
 import { ScorerPhoto } from './TopScorersFigure';
 import { AxisScatter } from './AxisScatter';
 import { usePlayerFigureData } from './usePlayerFigureData';
@@ -192,7 +192,7 @@ export default function PlayerFreeScatterFigure({ season, category }: FigureProp
       <p className="figure-count">{inView.length}人を表示{hiddenCount ? `（範囲外${hiddenCount}人）` : ''}</p>
       <FigureExportButton targetRef={target} filename={`選手_${yBase}_${xBase}_${[classTitle, ...conditions].filter(Boolean).join('_')}`} baseDate={baseDate} />
       <ExportTarget ref={target} className={`ratings-export scorers-export scorers-size-${photoSize} axis-scatter-export`} baseDate={baseDate}>
-        <ConditionTitle title={`${yBase} × ${xBase}`} classLabel={classTitle} exportScopeExtra={figureScopeExtras(bwScope, ps.label)} exportScope={`${season}シーズン`} conditions={conditions} />
+        <ConditionTitle periodHead={figurePeriodHead(period)} title={`${yBase} × ${xBase}`} classLabel={classTitle} exportScopeExtra={figureScopeExtras(bwScope, ps.label)} exportScope={`${season}シーズン`} conditions={conditions} />
         <AxisScatter points={plotted} overlapOrdered={overlapRules.length > 0} xDomain={xDomain} yDomain={yDomain} xLabel={xName} yLabel={yName}
           xTick={v => freeTickText(v, xKind, xDomain)} yTick={v => freeTickText(v, yKind, yDomain)}
           xReversed={invX} yReversed={invY} avgX={avgX} avgY={avgY} avgXText={avgX === null ? '' : avgText(avgX, xKind)} avgYText={avgY === null ? '' : avgText(avgY, yKind)}

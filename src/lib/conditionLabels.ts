@@ -150,6 +150,18 @@ export function periodTitleHead(option: PeriodRangeOption | undefined): PeriodTi
   return { head: option.value === "h1" ? "前半" : option.value === "h2" ? "後半" : option.label, conditionLabel: periodLabels(option)[0]! };
 }
 
+/**
+ * 見出しに Q別・前後半の頭（「4Q」）を入れる（設計書549章）。先頭に範囲（「2026-27シーズン」「歴代」「通算」）があるときはその後ろ、
+ * after（登録区分名など）を渡したときはさらにその後ろ。範囲が無ければ見出しの頭。間は改行できない空白（NBSP）
+ */
+export function insertPeriodHead(title: string, head: PeriodTitleHead | undefined, after?: string): string {
+  if (!head) return title;
+  const m = /^(?:\d{4}-\d{2}シーズン|歴代|通算(?:（[^）]*）)?) /.exec(title);
+  let at = m ? m[0].length : 0;
+  if (after && title.startsWith(`${after} `, at)) at += after.length + 1;
+  return `${title.slice(0, at)}${head.head}\u00A0${title.slice(at)}`;
+}
+
 /** D軸: 平均/合計/30分換算 */
 export function displayModeLabels(mode: SeasonDisplayMode): string[] {
   return [SEASON_DISPLAY_MODE_LABELS[mode]];

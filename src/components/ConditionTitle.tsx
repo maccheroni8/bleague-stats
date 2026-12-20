@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import { hasClutchTimeLabel, joinLabels, LABEL_SEPARATOR, visibleConditionLabels } from "../lib/conditionLabels";
+import { hasClutchTimeLabel, insertPeriodHead, joinLabels, LABEL_SEPARATOR, visibleConditionLabels, type PeriodTitleHead } from "../lib/conditionLabels";
 import { exportHeadingLines } from "../lib/exportHeading";
 import { headingLeagueLabel, leagueScopeLabel, useLeague } from "../lib/league";
 import { useSearchParams } from "react-router-dom";
@@ -75,7 +75,16 @@ export function ConditionTitle({
   exportConditions,
   classLabel,
   exportScopeExtra,
+  periodHead,
+  periodHeadAfter,
 }: {
+  /**
+   * Q別・前後半を選んでいるとき（periodTitleHead）。見出し（画面・保存画像とも）の頭に「4Q」を付け、条件の行（画面・保存画像とも）からは同じ区分を外す
+   * （設計書549章。ランキングの548章と同じ決まり。ファイル名は呼び出し側が作るので変わらない）
+   */
+  periodHead?: PeriodTitleHead;
+  /** periodHead を入れる位置を、この語（登録区分名など。範囲のあとに続くもの）の後ろにする */
+  periodHeadAfter?: string;
   title: string;
   /**
    * 保存画像だけ、見出しの1行目（リーグと季）のすぐ下に同じ色・大きさで出す場面（ランキングで選んだバイウィークの区間名。DESIGN.md 525章）。
@@ -106,8 +115,14 @@ export function ConditionTitle({
   /** スタッツの条件の行を画面だけに出す（保存画像では exportConditions の1行に入れてあるとき。全選手スタッツ） */
   statConditionsScreenOnly?: boolean;
 }) {
+  // Q別・前後半は見出しの頭に移したぶん、条件の行から外す（画面・保存画像とも）
+  // 条件の行に同じ区分が入っているときだけ（区間が効かない画面で頭に付けない）
+  if (periodHead && ![...conditions, ...(exportConditions ?? [])].includes(periodHead.conditionLabel)) periodHead = undefined;
+  const dropPeriod = (labels: string[]) => (periodHead ? labels.filter((l) => l !== periodHead!.conditionLabel) : labels);
+  title = insertPeriodHead(title, periodHead, periodHeadAfter);
+  if (exportTitle !== undefined) exportTitle = insertPeriodHead(exportTitle, periodHead, periodHeadAfter);
   // 初期値のままの項目・カテゴリ名・登録区分は書かない（DESIGN.md 170章）
-  const shown = visibleConditionLabels(conditions);
+  const shown = dropPeriod(visibleConditionLabels(conditions));
   const league = useLeague();
   const [params] = useSearchParams();
   const heading = exportHeadingLines(exportTitle ?? title, headingLeagueLabel(league, params.get("season")), exportScope, leagueScopeLabel(league, true));
@@ -123,7 +138,7 @@ export function ConditionTitle({
     </p>
   );
   // 保存画像だけ条件のラベルを減らすときは、画面用（export-hide）と保存画像用（export-only）の2つを出す
-  const exportShownBase = exportConditions ? visibleConditionLabels(exportConditions) : exportOmitLabels ? shown.filter((label) => !exportOmitLabels.includes(label)) : shown;
+  const exportShownBase = exportConditions ? dropPeriod(visibleConditionLabels(exportConditions)) : exportOmitLabels ? shown.filter((label) => !exportOmitLabels.includes(label)) : shown;
   const scopeExtras = exportScopeExtra === undefined ? [] : typeof exportScopeExtra === "string" ? [exportScopeExtra] : exportScopeExtra;
   const exportShown = scopeExtras.length > 0 ? exportShownBase.filter((label) => !scopeExtras.includes(label)) : exportShownBase;
   const splitConditions = exportConditions !== undefined || scopeExtras.length > 0 ? exportShown.join("\0") !== shown.join("\0") : exportOmitLabels !== undefined && exportShown.length !== shown.length;

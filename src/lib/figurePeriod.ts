@@ -4,7 +4,7 @@
 import type { TeamGameLog } from "../../shared/types";
 import { PLAYER_SEASON_PERIOD_PARAM } from "./urlFilterParams";
 import { periodAxis, type FilterAxis } from "./filterAxes";
-import { periodLabels } from "./conditionLabels";
+import { periodLabels, periodTitleHead, type PeriodTitleHead } from "./conditionLabels";
 import { SEASON_PERIOD_OPTIONS, OVERTIME_MIN_GAMES, seasonPeriodOption, subsetEligibilityLabel, useSeasonPeriodSources, type SeasonPeriodSource } from "./seasonPeriod";
 import type { PeriodRangeValue } from "./periodRange";
 import { OVERTIME_MIN_TEAM_GAMES_FOR_RANKING, sumTeamPeriodTotals, useTeamPeriodSource, type TeamPeriodSource, type TeamPeriodValue } from "./teamPeriodTotals";
@@ -28,6 +28,11 @@ export function figurePeriodAxis(period: PeriodRangeValue, onChange: (v: PeriodR
 /** サブタイトル・保存画像の条件に入れる区間（試合全体のときは書かない） */
 export function figurePeriodLabels(period: PeriodRangeValue): string[] {
   return figurePeriodActive(period) ? periodLabels(seasonPeriodOption(period)) : [];
+}
+
+/** 図の見出しの頭に付ける区間（Q別・前後半。試合全体・クラッチタイムは付けない。設計書549章） */
+export function figurePeriodHead(period: PeriodRangeValue): PeriodTitleHead | undefined {
+  return figurePeriodActive(period) ? periodTitleHead(seasonPeriodOption(period)) : undefined;
 }
 
 /** 区間を選んだときだけチームのピリオド別の索引を読む（全チームスタッツと同じ）。読めなかったとき failed */

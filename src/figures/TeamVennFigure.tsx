@@ -30,7 +30,7 @@ import { FigureExportButton } from './FigureExport';
 import type { FigureProps } from './catalog';
 import { useHighlightClubs } from './highlightClubs';
 import { highlightAxis } from './highlightAxis';
-import { FIGURE_PERIOD_PARAM, figurePeriodActive, figurePeriodAxis, figurePeriodIsSubset, figurePeriodLabels, FIGURE_TEAM_SUBSET_NOTE, useFigureTeamPeriod } from '../lib/figurePeriod';
+import { figurePeriodHead, FIGURE_PERIOD_PARAM, figurePeriodActive, figurePeriodAxis, figurePeriodIsSubset, figurePeriodLabels, FIGURE_TEAM_SUBSET_NOTE, useFigureTeamPeriod } from '../lib/figurePeriod';
 import './RatingsScatterFigure.css';
 import './TeamVennFigure.css';
 import { NumberTextInput, type NumberTextInputHandle } from '../components/NumberTextInput';
@@ -190,7 +190,7 @@ export default function TeamVennFigure({ season, category }: FigureProps) {
     {request.loading || pp.loading || (usesWin && envLoading && !request.error) ? <p role="status">読み込み中…</p> : pp.failed ? <p role="alert">Q別の記録を読み込めませんでした。ページを読み直してください。</p> : periodOn && usesWin ? <p className="empty-message">勝率の円は試合全体の勝敗で数えるため、区間（Q別・前後半・延長・クラッチタイム）では選べません。別の項目を選ぶか、区間を「試合全体」に戻してください。</p> : request.error || request.data?.missing ? <p role="alert">チームの試合データを読み込めませんでした。ページを読み直してください。</p> : !model ? <p className="empty-message">この条件で表示できるチームがありません。</p> : <>
       <FigureExportButton targetRef={target} filename={`ベン図_${circleNames.join('_')}_${conditions.slice(0, 2).join('_')}`} baseDate={baseDate} />
       <ExportTarget ref={target} className="ratings-export venn-export" baseDate={baseDate}>
-        <ConditionTitle title={circleNames.join('・')} exportScopeExtra={figureScopeExtras(bw, ts.label)} exportScope={`${season}シーズン`} conditions={conditions} />
+        <ConditionTitle periodHead={figurePeriodHead(period)} title={circleNames.join('・')} exportScopeExtra={figureScopeExtras(bw, ts.label)} exportScope={`${season}シーズン`} conditions={conditions} />
         <div onPointerDown={e => { if (!(e.target as Element).closest('.venn-team')) setHover(null); }}>
           <VennChart {...chartProps} />
           <VennChart {...chartProps} exportOnly />

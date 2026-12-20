@@ -88,6 +88,7 @@ import {
   situationalFilterLabels,
   eligibilityLabels,
   periodLabels,
+  periodTitleHead,
   buildExportFilename,
   classTitleLabel,
   classificationConditionLabels,
@@ -1404,6 +1405,8 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
   const statConditionSummary = mergedStatConditionParts(statConditions, conditionItems, statLabelOpts).others.join(statConditions.match === "any" ? " または " : "／");
 
   // 保存画像の見出し（ランキングの個人の保存画像と同じ形: 登録区分はタイトルの頭・サブタイトルは1行〔スタッツの条件・並び順も同じ行〕）
+  // Q別・前後半は見出しの頭に出す（設計書549章）。条件の行に区間を入れるタブだけ（Scoring %・Shooting は入れない）
+  const periodHead = periodActive && tab !== "scoringComposition" && tab !== "shooting" ? periodTitleHead(periodOption) : undefined;
   const saveGraph = tab === "scoringComposition" ? PLAYER_SHARE_GRAPHS.find((g) => g.key === savePart) : undefined;
   const classTitle = classTitleLabel(classificationFilter);
   const exportTitle = `${season}シーズン ${classTitle ? `${classTitle} ` : ""}全選手スタッツ：${tabLabel}${saveGraph ? `　${saveGraph.name}` : ""}`;
@@ -1627,6 +1630,8 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
       {(tab !== "scoringComposition" || classBlocked || rookies.error || gameDataLoading || rookies.loading || classScope.loading) && (
         <ConditionTitle
           title={statsTitle.title}
+          periodHead={periodHead}
+          periodHeadAfter={classTitle}
           conditions={statsTitle.conditions}
           exportTitle={exportTitle}
           exportConditions={exportConditions}
@@ -1685,7 +1690,7 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
                 }),
               ]}
             />
-            <ConditionTitle title={saveGraph ? `${statsTitle.title}　${saveGraph.name}` : statsTitle.title} conditions={statsTitle.conditions} exportTitle={exportTitle} exportConditions={exportConditions} />
+            <ConditionTitle title={saveGraph ? `${statsTitle.title}　${saveGraph.name}` : statsTitle.title} periodHead={periodHead} periodHeadAfter={classTitle} conditions={statsTitle.conditions} exportTitle={exportTitle} exportConditions={exportConditions} />
             {((show: (key: string) => boolean) => (
                 <>
                     {show("score") && (

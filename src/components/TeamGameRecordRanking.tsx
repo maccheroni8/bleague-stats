@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { teamChipColor } from "../lib/teamChipColors";
 import { teamColorOf } from "../lib/teamSeasonColors";
 import type { TeamColors } from "../../shared/types";
-import { buildExportFilename, composeLabels, gameTypeLabels } from "../lib/conditionLabels";
+import { buildExportFilename, composeLabels, gameTypeLabels, periodTitleHead } from "../lib/conditionLabels";
 import { fetchLeagueTeamRecordTable, fetchTeamHistory, fetchTeams } from "../lib/data";
 import { useLeague } from "../lib/league";
 import { gameTypeAxis, periodAxis, simpleSelectAxis, statItemAxis, type FilterAxis } from "../lib/filterAxes";
@@ -327,7 +327,7 @@ export function TeamGameRecordRanking({ season, teamColors }: { season: string; 
             ranking={{ media: "ロゴ", unit: "件", top: TEAM_RECORD_TOP_N }}
           />
           <ExportTarget ref={exportRef} className="export-target-compact export-target-rankings-team" baseDate={baseDateOf(allTime, season, gameType)}>
-            <ConditionTitle title={title} conditions={conditionLabels} statConditions={critTitle} />
+            <ConditionTitle title={title} periodHead={periodTitleHead(GAME_RECORD_PERIOD_OPTIONS.find((o) => o.value === periodParam))} conditions={conditionLabels} statConditions={critTitle} />
             <RankedList
               rows={rows}
               def={{

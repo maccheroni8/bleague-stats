@@ -6,7 +6,7 @@ import type { PlayerGameRecordDef } from "../../shared/playerGameRecords";
 import type { TeamColors } from "../../shared/types";
 import { ACTIVE_LABEL, ACTIVE_PARAM, activeAxis, activeNote, useActivePlayerIds } from "../lib/activePlayers";
 import { useCurrentPlayerNames } from "../lib/currentPlayerNames";
-import { buildExportFilename, classTitleLabel, classificationConditionLabels, classificationLabels, composeLabels, gameTypeLabels, multiSelectLabels } from "../lib/conditionLabels";
+import { buildExportFilename, classTitleLabel, classificationConditionLabels, classificationLabels, composeLabels, gameTypeLabels, multiSelectLabels, periodTitleHead } from "../lib/conditionLabels";
 import { teamShortName } from "../../shared/teamNames";
 import { fetchLeaguePlayerGameRecordTable, fetchPlayerGameRecords } from "../lib/data";
 import type { PlayerRecordPartGroup } from "../lib/leagueRecordParts";
@@ -384,7 +384,7 @@ export function PlayerGameRecordRanking({ season, teamColors }: { season: string
             ranking={{ media: "写真", unit: "件", top: RANK_TOP_N }}
           />
           <ExportTarget ref={exportRef} className="export-target-compact export-target-rankings-player export-target-teamcol" baseDate={baseDateOf(allTime, season, gameType)}>
-            <ConditionTitle title={title} conditions={conditionLabels} exportTitle={exportTitle} exportConditions={exportConditionLabels} statConditions={critTitle} />
+            <ConditionTitle title={title} periodHead={periodTitleHead(GAME_RECORD_PERIOD_OPTIONS.find((o) => o.value === periodParam))} periodHeadAfter={classTitle} conditions={conditionLabels} exportTitle={exportTitle} exportConditions={exportConditionLabels} statConditions={critTitle} />
             <PlayerNamePool names={entries.map((e) => e.playerName)}>
               <RankedList
                 rows={entries}

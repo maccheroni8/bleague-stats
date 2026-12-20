@@ -33,7 +33,7 @@ import { ratioEligibilityAxis, ratioMaxParam } from './eligibilityAxis';
 import { useFigureAchievable } from './useFigureAchievable';
 import { eligibilityLabels } from '../lib/conditionLabels';
 
-import { FIGURE_PERIOD_PARAM, figurePeriodAxis, figurePeriodLabels, figurePlayerEligibilityLabels, useFigurePlayerPeriod, withSubsetRatioReason } from '../lib/figurePeriod';
+import { figurePeriodHead, FIGURE_PERIOD_PARAM, figurePeriodAxis, figurePeriodLabels, figurePlayerEligibilityLabels, useFigurePlayerPeriod, withSubsetRatioReason } from '../lib/figurePeriod';
 import { usePlayerFigureData } from './usePlayerFigureData';
 import { useHighlightClubs } from './highlightClubs';
 import { highlightAxis } from './highlightAxis';
@@ -184,7 +184,7 @@ export default function PlayerVennFigure({ season, category }: FigureProps) {
     {blocked ? <p>{SPLIT_CLASSIFICATION_UNAVAILABLE_REASON}</p> : request.loading || pp.loading || ps.waiting ? <p role="status">選手の試合データを読み込み中…</p> : pp.failed ? <p role="alert">Q別の記録を読み込めませんでした。ページを読み直してください。</p> : request.error ? <p role="alert">データを読み込めませんでした。ページを読み直してください。</p> : !model ? <p className="empty-message">この条件で表示できる選手がいません。</p> : <>
       <FigureExportButton targetRef={target} filename={`選手_ベン図_${circleNames.join('_')}_${[...conditions.slice(0, 2), classTitle].filter(Boolean).join('_')}`} baseDate={baseDate} />
       <ExportTarget ref={target} className="ratings-export venn-export" baseDate={baseDate}>
-        <ConditionTitle title={circleNames.join('・')} classLabel={classTitle} exportScopeExtra={figureScopeExtras(bw, ps.label)} exportScope={`${season}シーズン`} conditions={conditions} />
+        <ConditionTitle periodHead={figurePeriodHead(period)} title={circleNames.join('・')} classLabel={classTitle} exportScopeExtra={figureScopeExtras(bw, ps.label)} exportScope={`${season}シーズン`} conditions={conditions} />
         <div onPointerDown={e => { if (!(e.target as Element).closest('.venn-team')) setHover(null); }}>
           <VennChart {...chartProps} />
           <VennChart {...chartProps} exportOnly />

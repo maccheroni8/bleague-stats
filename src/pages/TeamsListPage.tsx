@@ -93,6 +93,7 @@ import {
   gameTypeLabels,
   leagueVenueLabels,
   periodLabels,
+  periodTitleHead,
   perspectiveLabels,
   teamClassLabels,
   SEASON_TOTAL_ONLY_LABELS,
@@ -580,6 +581,8 @@ function AllTeamsStatsTab({ season, league }: { season: string; league: League }
     boxTab === "scoringComposition" ||
     boxTab === "timeToShot";
   const periodActive = periodTab && period !== "all";
+  // Q別・前後半は見出しの頭に出す（設計書549章。試合全体・クラッチタイムは今のまま）
+  const periodHead = periodTab ? periodTitleHead(periodOption) : undefined;
   // 登録区分別（DESIGN.md 288章）。Traditional〜Scoring の4つのタブだけで効く。区間（Q別・前後半・延長）とも一緒に選べる（344章。選手のピリオド別の記録を区分ごとに足す）
   const [urlClassFilter, setClassFilter] = useUrlState(CLASSIFICATION_PARAM, "all");
   const classFilter = urlClassFilter;
@@ -1396,6 +1399,7 @@ function AllTeamsStatsTab({ season, league }: { season: string; league: League }
       {!(boxTab === "foreignPlayers" && foreignRows) && (
         <ConditionTitle
           title={statsTitle.title}
+          periodHead={periodHead}
           exportScope={`${season}シーズン`}
           conditions={savedConditions}
           statConditions={conditionTab ? mergedStatConditionsTitle(statConditions, conditionItems, statLabelOpts) : undefined}
@@ -1495,7 +1499,7 @@ function AllTeamsStatsTab({ season, league }: { season: string; league: League }
           {foreignRows ? (
             <>
               <ExportTarget ref={exportRef} className={`export-target-oc${ocSavePart ? ` oc-save-${ocSavePart}` : ""}`} baseDate={{ kind: "season", season, gameType }}>
-                <ConditionTitle title={statsTitle.title} conditions={statsTitle.conditions} />
+                <ConditionTitle title={statsTitle.title} periodHead={periodHead} conditions={statsTitle.conditions} />
                 <div className="oc-save-chart-part">
                   <ForeignPlayerCourtTimeChart
                     teams={foreignRows.map((r) => r.team)}

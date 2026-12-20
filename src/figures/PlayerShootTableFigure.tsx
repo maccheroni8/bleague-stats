@@ -23,7 +23,7 @@ import { PlayerPhoto } from "../components/PlayerPhoto";
 import { PlayerNamePool } from "../components/PlayerNamePool";
 import { ResponsivePlayerName } from "../components/ResponsivePlayerName";
 import { FigureExportButton } from "./FigureExport";
-import { FIGURE_PERIOD_PARAM, figurePeriodAxis, figurePeriodLabels, figurePlayerEligibilityLabels, useFigurePlayerPeriod, withSubsetRatioReason } from "../lib/figurePeriod";
+import { figurePeriodHead, FIGURE_PERIOD_PARAM, figurePeriodAxis, figurePeriodLabels, figurePlayerEligibilityLabels, useFigurePlayerPeriod, withSubsetRatioReason } from "../lib/figurePeriod";
 import { ratioEligibilityAxis, ratioMaxParam } from "./eligibilityAxis";
 import { useFigureAchievable } from "./useFigureAchievable";
 import { usePlayerFigureData } from "./usePlayerFigureData";
@@ -139,7 +139,7 @@ export default function PlayerShootTableFigure({ season, category }: FigureProps
       <p className="figure-count">{sorted.length}人を表示</p>
       <FigureExportButton targetRef={target} filename={`シュート成功率_${[classTitle, ...conditions].filter(Boolean).join("_")}`} baseDate={baseDate} />
       <ExportTarget ref={target} className="ratings-export shoot-export" baseDate={baseDate}>
-        <ConditionTitle title={shootTitle(null)} classLabel={classTitle} exportScopeExtra={figureScopeExtras(bw, ps.label)} exportScope={`${season}シーズン`} conditions={conditions} />
+        <ConditionTitle periodHead={figurePeriodHead(period)} title={shootTitle(null)} classLabel={classTitle} exportScopeExtra={figureScopeExtras(bw, ps.label)} exportScope={`${season}シーズン`} conditions={conditions} />
         <PlayerNamePool names={names}>
           <ShootTableView rows={sorted} rowKey={p => p.id} columns={columns} sort={sortKey} onSort={toggleSort} ranks={ranks} nameHeader="PLAYER" highlight={p => ph.has(p.teamIds, p.playerId)} ariaLabel="シュート成功率（選手）"
             renderName={p => <div className="shoot-who">
