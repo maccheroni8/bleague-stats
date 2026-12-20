@@ -136,6 +136,20 @@ export function periodLabels(option: PeriodRangeOption | undefined): string[] {
   return [option.label];
 }
 
+/**
+ * Q別・前後半（1Q〜4Q・OT・前半・後半）を選んでいるときの、タイトルの頭に付ける呼び名（「4Q ネットレーティングランキング」）。
+ * 試合全体・クラッチタイム（Q別・前後半ではない）は undefined。conditionLabel は、同じ区分が条件の行に出すラベル（periodLabels の1つ目）で、
+ * タイトルの頭に移したぶんだけ条件の行から外すのに使う。
+ */
+export interface PeriodTitleHead {
+  head: string;
+  conditionLabel: string;
+}
+export function periodTitleHead(option: PeriodRangeOption | undefined): PeriodTitleHead | undefined {
+  if (!option || option.periods === null || option.value === "clutch") return undefined;
+  return { head: option.value === "h1" ? "前半" : option.value === "h2" ? "後半" : option.label, conditionLabel: periodLabels(option)[0]! };
+}
+
 /** D軸: 平均/合計/30分換算 */
 export function displayModeLabels(mode: SeasonDisplayMode): string[] {
   return [SEASON_DISPLAY_MODE_LABELS[mode]];

@@ -97,6 +97,8 @@ import {
   gameTypeLabels,
   perspectiveLabels,
   periodLabels,
+  periodTitleHead,
+  type PeriodTitleHead,
   teamClassLabels,
   SEASON_TOTAL_ONLY_LABELS,
   SITUATIONAL_DEFAULT_LABEL,
@@ -174,11 +176,15 @@ function makeRankingTitle(
   conditions: string[],
   /** 個人で登録区分を選んでいるとき、タイトルの頭に付ける区分名（「日本人 スティールランキング」。DESIGN.md 470章） */
   classLabel?: string,
+  /** Q別・前後半を選んでいるとき（periodTitleHead）。見出しの頭（区分名のあと）に「4Q」を付け、条件の行からは外す（DESIGN.md 548章）。ファイル名の並びは変えない */
+  periodHead?: PeriodTitleHead,
 ): RankingTitleInfo {
+  // 「4Q」と項目名の頭が別の行に離れないよう、間は改行できない空白（NBSP）にする（見出しは ConditionTitle で半角スペースと文節の切れ目だけで折り返す）
+  const head = periodHead ? `${periodHead.head}\u00A0` : "";
   return {
     // 見出しは「2026-27シーズン 得点ランキング」。個人／チームの別と件数は書かない（行を見れば分かる。DESIGN.md 239章）
-    title: `${season}シーズン ${classLabel ? `${classLabel} ` : ""}${statLabel}ランキング`,
-    conditions,
+    title: `${season}シーズン ${classLabel ? `${classLabel} ` : ""}${head}${statLabel}ランキング`,
+    conditions: periodHead ? conditions.filter((label) => label !== periodHead.conditionLabel) : conditions,
     filename: buildExportFilename([`${kind}ランキング`, season, statLabel, ...(classLabel ? [classLabel] : []), ...conditions]),
   };
 }
@@ -613,6 +619,8 @@ function TeamRankingSection({ season, league, teamColors, allTime = false }: { s
       situationalFilterLabels(filter, { biweekPeriods }),
       periodLabels(periodOption),
     ),
+    undefined,
+    periodTitleHead(periodOption),
   );
   const teamShootingTitle = makeRankingTitle(
     "チーム",
@@ -1263,13 +1271,16 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
         registeredTarget ? "登録選手" : overtimeActive ? (period === "clutch" ? clutchRatioLabel(clutchRatio) : (subsetEligibilityLabel(period) ?? OVERTIME_ELIGIBILITY_LABEL)) : [...scopedRatioLabels(biweekRatio ? "biweek" : "season", eligibilityLabels({ gamesRatio, gamesRatioMax, achievable })), ...critParts.criterion],
       );
   const playerStatJa = statJa(selectedItem.label);
-  const playerScreenTitle = makeRankingTitle("個人", season, playerStatJa, playerConditions(false));
+  // Q別・前後半は、条件の行に periodLabels を入れる場合（下の else）だけ、見出しの頭に移す
+  const playerPeriodHead = category === "shooting" || category === "profile" || category === "career" || filterIgnoredForItem ? undefined : periodTitleHead(periodOption);
+  const playerScreenTitle = makeRankingTitle("個人", season, playerStatJa, playerConditions(false), undefined, playerPeriodHead);
   const playerTitle = makeRankingTitle(
     "個人",
     season,
     playerStatJa,
     playerConditions(true),
     selectedClassification !== "all" && classPartOf(selectedClassification) !== "all" ? classificationFilterLabel(selectedClassification) : undefined,
+    playerPeriodHead,
   );
 
   // フィルタバー（DESIGN.md 105章）。掲載基準（出場率＋項目固有の追加基準）はスライダーを

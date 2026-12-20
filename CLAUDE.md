@@ -276,6 +276,7 @@ B.LEAGUE（B.PREMIER優先）の個人用スタッツサイト。設計と各機
 - 540章: 2026-27 登録区分の訂正（長崎のチェ ジュンヨンを外国籍からアジア特別枠へ。386章と同じ3か所）。**保存キーが変わる**
 - 545章: **個人詳細の保存の窓で表の種類を選べる**（シーズン別成績・Q別・試合ログ・対戦相手別。`ExportChoice.variants`）、試合ログ・対戦相手別・通算成績を保存できる。**Traditional・Advanced は1枚、ほかは表が1,600px（CSS）を超えるとき列で複数枚に分ける**（`src/lib/exportColumnSplit.ts`。見出し「（2/3）」・ファイル名 `_2of3`）。検証は `npm run validate:export-column-split`。**画面だけの変更でキー不変**
 - 547章: 図解「年齢分布」の**「退団した選手」**（初期値「除く（在籍中のみ）」・URL `ros=all`。今の名簿 `current-roster` で外す。対象期間が最新の試合を含まない・名簿が無い・シーズンが違うときは外さず理由。`src/lib/figureRoster.ts`）。547-2章: **シーズンの最終戦が終わった夜の名簿を `data/final-rosters.json.gz` に固定**（夜間の `scripts/freeze-final-roster.ts`。固定済みは上書きしない・新しい試合が載ったときだけ写し直す。画面は固定があればそれを使う。元データで集計は読まない。検証は `validate:final-roster`）
+- 548章: **ランキング（チーム・個人のシーズン成績）の見出しで、Q別・前後半を見出しの頭に出す**（「4Q ネットレーティングランキング」。条件の行からは外す。試合全体・クラッチタイムは今までどおり。ファイル名は変えない。`makeRankingTitle` の `periodHead`・`periodTitleHead`）。**画面だけの変更でキー不変**
 - 206章: 集計結果（導出データ）はコミットせず、デプロイのときに元データから作る（データの仕分け、`npm run build:data`、キャッシュ）
 - 155章: ペイント内外（Mid-range）は公式の区分（インサイドペイント／アウトサイドペイント）で数える
 - 529章: **サイト上部の検索（選手・チーム）**。一覧 `data/search-index.json.gz` は公開用のビルドと確認用サーバーで `vite.config.ts` が作る（`scripts/lib/searchIndexBuild.ts`。抜き出すだけ・`data/` にコミットしない）。検証は `npm run validate:site-search`。**キー不変**
