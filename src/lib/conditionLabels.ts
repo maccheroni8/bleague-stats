@@ -152,13 +152,13 @@ export function periodTitleHead(option: PeriodRangeOption | undefined): PeriodTi
 
 /**
  * 見出しに Q別・前後半の頭（「4Q」）を入れる（設計書549章）。先頭に範囲（「2026-27シーズン」「歴代」「通算」）があるときはその後ろ、
- * after（登録区分名など）を渡したときはさらにその後ろ。範囲が無ければ見出しの頭。間は改行できない空白（NBSP）
+ * after（登録区分名の後ろの空白まで・「チーム名　」など。そのまま続いているときだけ）を渡したときはさらにその後ろ。範囲が無ければ見出しの頭。間は改行できない空白（NBSP）
  */
 export function insertPeriodHead(title: string, head: PeriodTitleHead | undefined, after?: string): string {
   if (!head) return title;
   const m = /^(?:\d{4}-\d{2}シーズン|歴代|通算(?:（[^）]*）)?) /.exec(title);
   let at = m ? m[0].length : 0;
-  if (after && title.startsWith(`${after} `, at)) at += after.length + 1;
+  if (after && title.startsWith(after, at)) at += after.length;
   return `${title.slice(0, at)}${head.head}\u00A0${title.slice(at)}`;
 }
 

@@ -8,7 +8,7 @@ import { isRookieFilter, rookieKindOf, withRookie, splitSeasonsOnly, SPLIT_CLASS
 import { ClassificationNotes } from "./ClassificationNotes";
 import { ACTIVE_LABEL, ACTIVE_PARAM, activeAxis, activeNote, useActivePlayerIds } from "../lib/activePlayers";
 import { selectedPositionLabels } from "../lib/classificationFilter";
-import { buildExportFilename, classTitleLabel, classificationConditionLabels, classificationLabels, composeLabels, gameTypeLabels, multiSelectLabels, periodLabels } from "../lib/conditionLabels";
+import { buildExportFilename, classTitleLabel, classificationConditionLabels, classificationLabels, composeLabels, gameTypeLabels, multiSelectLabels, periodLabels, periodTitleHead } from "../lib/conditionLabels";
 import { useCurrentPlayerNames } from "../lib/currentPlayerNames";
 import { classificationAxis, rookieAxis, gameTypeAxis, multiSelectAxis, simpleSelectAxis, type FilterAxis } from "../lib/filterAxes";
 import { formatDecimal, formatInteger, formatSigned } from "../lib/format";
@@ -411,7 +411,7 @@ export function PlayerLineupRanking({ season, teamColors }: { season: string; te
             className={`export-target-compact export-target-rankings-player export-target-teamcol${unit === "onoff" ? "" : " export-target-pairs"}${unit === "trio" ? " export-target-trio" : ""}`}
             baseDate={baseDateOf(allTime, season, gameType)}
           >
-            <ConditionTitle title={title} conditions={conditionLabels} exportTitle={exportTitle} exportConditions={exportConditionLabels} />
+            <ConditionTitle title={title} periodHead={periodTitleHead(periodOption)} periodHeadAfter={classTitle ? `${classTitle} ` : undefined} conditions={conditionLabels} exportTitle={exportTitle} exportConditions={exportConditionLabels} />
             <PlayerNamePool names={among}>
               <RankedList
                 rows={rows}

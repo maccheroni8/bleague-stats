@@ -10,7 +10,8 @@ import { useTtsView } from "../lib/ttsView";
 import { SavableBlock } from "./SavableBlock";
 import { ResponsiveTeamName } from "./ResponsiveTeamName";
 import { ConditionTitle } from "./ConditionTitle";
-import { buildExportFilename } from "../lib/conditionLabels";
+import { buildExportFilename, periodTitleHead } from "../lib/conditionLabels";
+import { seasonPeriodOption } from "../lib/seasonPeriod";
 import { perspectiveFilePart, perspectiveTitleSuffix } from "../lib/titlePerspective";
 import { GLOSSARY_ANCHORS } from "../lib/glossaryAnchors";
 
@@ -104,7 +105,7 @@ export function TeamSeasonTtsTable({
         className="export-target-standings"
         menuLabel="画像（Time to Shot）"
       >
-      <ConditionTitle title={teamName + "　シーズン別成績：Time to Shot" + perspectiveTitleSuffix(perspective)} conditions={conditions} />
+      <ConditionTitle title={teamName + "　シーズン別成績：Time to Shot" + perspectiveTitleSuffix(perspective)} periodHead={periodTitleHead(seasonPeriodOption(period))} periodHeadAfter={`${teamName}　`} conditions={conditions} />
       <div className="table-scroll">
         <TtsTable
           view={view}

@@ -1631,7 +1631,7 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
         <ConditionTitle
           title={statsTitle.title}
           periodHead={periodHead}
-          periodHeadAfter={classTitle}
+          periodHeadAfter={classTitle ? `${classTitle} ` : undefined}
           conditions={statsTitle.conditions}
           exportTitle={exportTitle}
           exportConditions={exportConditions}
@@ -1690,7 +1690,7 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
                 }),
               ]}
             />
-            <ConditionTitle title={saveGraph ? `${statsTitle.title}　${saveGraph.name}` : statsTitle.title} periodHead={periodHead} periodHeadAfter={classTitle} conditions={statsTitle.conditions} exportTitle={exportTitle} exportConditions={exportConditions} />
+            <ConditionTitle title={saveGraph ? `${statsTitle.title}　${saveGraph.name}` : statsTitle.title} periodHead={periodHead} periodHeadAfter={classTitle ? `${classTitle} ` : undefined} conditions={statsTitle.conditions} exportTitle={exportTitle} exportConditions={exportConditions} />
             {((show: (key: string) => boolean) => (
                 <>
                     {show("score") && (

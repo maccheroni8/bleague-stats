@@ -183,6 +183,7 @@ import {
   periodLabels,
   situationalFilterLabels,
   LABEL_SEPARATOR,
+  periodTitleHead,
 } from "../lib/conditionLabels";
 import { isWeekdayGame, isWeekendGame } from "../lib/japaneseHolidays";
 import {
@@ -4563,7 +4564,7 @@ export function TeamDetailPage({ season }: { season: string }) {
   const renderLineupOc = (exporting: boolean, summary: NonNullable<typeof lineupOcSummary>) => (
     <>
                   {exporting ? (
-                    <ConditionTitle title={`${season}シーズン ${team.teamName}　オンザコート別`} exportScope={`${season}シーズン`} conditions={composeLabels(
+                    <ConditionTitle title={`${season}シーズン ${team.teamName}　オンザコート別`} periodHead={lineupOcFromIndex ? periodTitleHead(seasonPeriodOption(lineupOcPeriodValue)) : undefined} periodHeadAfter={`${team.teamName}　`} exportScope={`${season}シーズン`} conditions={composeLabels(
                       lineupOcFromIndex ? displayModeLabels(lineupOcDisplay) : displayModeLabels("total"),
                       lineupOcFromIndex ? gameTypeLabels(lineupOcGameType, season) : gameTypeLabels("both", season),
                       lineupOcFromIndex ? situationalFilterLabels(lineupSituationalFilter) : null,
@@ -4641,6 +4642,8 @@ export function TeamDetailPage({ season }: { season: string }) {
         {exporting ? (
           <ConditionTitle
             title={`${season}シーズン ${team.teamName}　スタメンの全パターン`}
+            periodHead={periodTitleHead(seasonPeriodOption(lineupTablePeriod))}
+            periodHeadAfter={`${team.teamName}　`}
             exportScope={`${season}シーズン`}
             conditions={[...(patterns ? [patterns] : []), ...conditions]}
           />
@@ -4689,6 +4692,8 @@ export function TeamDetailPage({ season }: { season: string }) {
               {exporting ? (
                 <ConditionTitle
                   title={`${season}シーズン ${team.teamName}　よく使われるラインナップ`}
+                  periodHead={periodTitleHead(seasonPeriodOption(lineupTablePeriod))}
+                  periodHeadAfter={`${team.teamName}　`}
                   exportScope={`${season}シーズン`}
                   conditions={[`${ocEligibleLineups.length}パターン（全${ocAllLineups.length}パターン中）`, ...composeLabels(
                   displayModeLabels(lineupTableColumns),
@@ -5227,7 +5232,7 @@ export function TeamDetailPage({ season }: { season: string }) {
                 {CATEGORY_LABELS.periods}
               </button>
             </div>
-            <ConditionTitle title={scheduleTitle.title} conditions={scheduleTitle.conditions} />
+            <ConditionTitle title={scheduleTitle.title} periodHead={periodTitleHead(schedulePeriodOption)} conditions={scheduleTitle.conditions} />
             {scheduleDataLoading && scheduleBoxTab !== "periods" && <p className="loading">読み込み中...</p>}
             {scheduleFilteredRows.length === 0 ? (
               <p className="empty-message">{scheduleOvertimeOnly ? "延長のあった試合はありません" : "該当する試合がありません"}</p>
@@ -5647,7 +5652,7 @@ export function TeamDetailPage({ season }: { season: string }) {
 
       {tab === "teamStats" && (
         <div className="team-tab-panel">
-          <ConditionTitle section title="シーズン別成績" conditions={seasonBoxConditions} />
+          <ConditionTitle section title="シーズン別成績" periodHead={seasonBoxPeriodOn ? periodTitleHead(seasonPeriodOption(seasonBoxPeriodValue)) : undefined} conditions={seasonBoxConditions} />
           {nameHistory.length > 1 && (
             <p className="page-subtitle">
               名称変更履歴:{" "}
@@ -6273,7 +6278,7 @@ export function TeamDetailPage({ season }: { season: string }) {
           />
           <ExportTarget ref={situationalSaveRef} className="export-target-standings" baseDate={{ kind: "season", season, gameType: situationalTeamGameType }}>
           <div data-save-key={situationalTeamBoxTab}>
-          <ConditionTitle title={situationalTeamTitle} exportScope={`${season}シーズン`} conditions={situationalTeamConditions} />
+          <ConditionTitle title={situationalTeamTitle} periodHead={periodTitleHead(situationalTeamPeriodOption)} periodHeadAfter={`${team.teamName}　`} exportScope={`${season}シーズン`} conditions={situationalTeamConditions} />
           {situationalTeamBoxTab === "periods" ? (
             situationalPeriodGroups.length === 0 ? (
               <p className="empty-message">該当する試合がありません</p>
@@ -6571,7 +6576,7 @@ export function TeamDetailPage({ season }: { season: string }) {
                 <>
                 <ExportTarget ref={playerStatsSaveRef} className="export-target-standings" baseDate={{ kind: "season", season, gameType: playerStatsGameType }}>
                 <div data-save-key={playerStatsBoxTab}>
-                <ConditionTitle title={playerStatsTitle.title} exportTitle={playerStatsExportTitle} exportScope={`${season}シーズン`} conditions={playerStatsTitle.conditions} />
+                <ConditionTitle title={playerStatsTitle.title} exportTitle={playerStatsExportTitle} periodHead={periodTitleHead(playerStatsPeriodOption)} periodHeadAfter={`${team.teamName}　`} exportScope={`${season}シーズン`} conditions={playerStatsTitle.conditions} />
                 <TeamPlayerStatsTable
                   rows={playerStatsRows}
                   pageTeamId={teamId ?? ""}

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { GameType, TeamStintsFile } from "../../shared/types";
 import { SEASON_GAME_TYPE_KEYS, type SeasonGameTypeFilter } from "../../shared/gameType";
 import { seasonGameTypeLabels } from "../lib/postseasonLabels";
-import { composeLabels, displayModeLabels, gameTypeLabels, joinLabels, periodLabels, perspectiveLabels, visibleConditionLabels } from "../lib/conditionLabels";
+import { composeLabels, displayModeLabels, gameTypeLabels, joinLabels, periodLabels, periodTitleHead, perspectiveLabels, visibleConditionLabels, type PeriodTitleHead } from "../lib/conditionLabels";
 import { CATEGORY_LABELS } from "../lib/categoryLabels";
 import { formatDecimal, formatSigned } from "../lib/format";
 import { formatMinutesColon, formatSignedMinutesColon } from "../lib/minutesFormat";
@@ -172,6 +172,7 @@ export function LineupSearch({
       <LineupSearchExport
         title={`${exportTitle}：${tabLabel}`}
         season={season}
+        periodHead={periodTitleHead(periodOption)}
         conditionsOf={(short) =>
           composeLabels(
             `${season}シーズン`,
@@ -745,6 +746,7 @@ function surnameOf(name: string): string {
 function LineupSearchExport({
   title,
   season,
+  periodHead,
   conditionsOf,
   render,
   note,
@@ -752,6 +754,8 @@ function LineupSearchExport({
 }: {
   title: string;
   season: string;
+  /** Q別・前後半（見出しの頭に出し、条件の行から外す。設計書549章） */
+  periodHead?: PeriodTitleHead;
   conditionsOf: (short: boolean) => string[];
   render: (short: boolean) => ReactNode;
   note: string;
@@ -759,8 +763,8 @@ function LineupSearchExport({
   profileNote: boolean;
 }) {
   return (
-    <div className="lineup-search-export" data-export-short-conditions={joinLabels(visibleConditionLabels(conditionsOf(true)))}>
-      <ConditionTitle title={title} exportScope={`${season}シーズン`} conditions={conditionsOf(false)} />
+    <div className="lineup-search-export" data-export-short-conditions={joinLabels(visibleConditionLabels(conditionsOf(true).filter((l) => l !== periodHead?.conditionLabel)))}>
+      <ConditionTitle title={title} periodHead={periodHead} exportScope={`${season}シーズン`} conditions={conditionsOf(false)} />
       {render(false)}
       <p className="rule-change-footnote">{note}</p>
       {profileNote && <p className="rule-change-footnote">※ {LINEUP_PROFILE_NOTE}</p>}

@@ -42,7 +42,7 @@ import { ResponsivePlayerName } from "../components/ResponsivePlayerName";
 import { buildGameLineups, rangeTotals, type GameLineupRow } from "../lib/gameLineups";
 import { ConditionLine, ConditionTitle } from "../components/ConditionTitle";
 import { RuleChangeFootnote } from "../components/RuleChangeFootnote";
-import { classificationLabels, composeLabels, periodLabels } from "../lib/conditionLabels";
+import { classificationLabels, composeLabels, periodLabels, periodTitleHead } from "../lib/conditionLabels";
 import { BOXSCORE_TABS, BoxscoreTable, type BoxscoreTabKey } from "../components/BoxscoreTable";
 import { buildPeriodBoundaries, buildScoreTimeline, buildTimeoutMarks, totalGameSeconds } from "../lib/leadTracker";
 import { buildShotEvents } from "../lib/shotChart";
@@ -818,7 +818,7 @@ export function GameDetailPage({ season }: { season: string }) {
         )}
       </section>
 
-      <ConditionTitle section title={`ボックススコア：${boxscoreCategoryLabel}`} conditions={boxscoreConditions} />
+      <ConditionTitle section title={`ボックススコア：${boxscoreCategoryLabel}`} periodHead={boxscoreTab === "shooting" ? undefined : periodTitleHead(buildPeriodRangeOptions(periods).find((o) => o.value === boxscorePeriodRange))} conditions={boxscoreConditions} />
       <div className="mode-toggle boxscore-category-tabs">
         {BOXSCORE_TABS.map((tab) => (
           <button key={tab.key} className={tab.key === boxscoreTab ? "active" : ""} onClick={() => setBoxscoreTab(tab.key)}>
@@ -886,7 +886,7 @@ export function GameDetailPage({ season }: { season: string }) {
       )}
       {boxscoreTab === "misc" && <RuleChangeFootnote seasons={[game.season]} />}
 
-      <ConditionTitle section title="ラインナップ別成績" conditions={composeLabels(periodLabels(selectedLineupPeriodOption))} />
+      <ConditionTitle section title="ラインナップ別成績" periodHead={periodTitleHead(selectedLineupPeriodOption)} conditions={composeLabels(periodLabels(selectedLineupPeriodOption))} />
       {pbpSupported ? (
         <>
           <PeriodRangeToggle options={lineupPeriodOptions} value={lineupPeriodRange} onChange={setLineupPeriodRange} />
@@ -996,7 +996,7 @@ export function GameDetailPage({ season }: { season: string }) {
         />
       )}
 
-      <ConditionTitle section title="ショットチャート" conditions={composeLabels(periodLabels(selectedShotPeriodOption))} />
+      <ConditionTitle section title="ショットチャート" periodHead={periodTitleHead(selectedShotPeriodOption)} conditions={composeLabels(periodLabels(selectedShotPeriodOption))} />
       {shotChartSupported ? (
         <>
           <MobileCollapse label="ショットチャート">

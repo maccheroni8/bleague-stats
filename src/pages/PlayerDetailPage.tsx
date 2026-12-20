@@ -178,6 +178,7 @@ import {
   gameTypeLabels,
   joinLabels,
   periodLabels,
+  periodTitleHead,
   shotChartGameFilterLabels,
   situationalFilterLabels,
   SEASON_TOTAL_ONLY_LABELS,
@@ -3052,7 +3053,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
       {tab === "stats" && (
         <div className="player-tab-panel">
           <div ref={seasonSaveRef} className="player-save-target" data-save-key="season">
-          <ConditionTitle section title="シーズン別成績" exportTitle={`${player.name}　シーズン別成績：${seasonBoxCategoryLabel(seasonBreakdownTab)}`} exportScope="通算" conditions={seasonBreakdownConditions} />
+          <ConditionTitle section title="シーズン別成績" periodHead={periodTitleHead(seasonPeriodOption(seasonBreakdownPeriod))} periodHeadAfter={`${player.name}　`} exportTitle={`${player.name}　シーズン別成績：${seasonBoxCategoryLabel(seasonBreakdownTab)}`} exportScope="通算" conditions={seasonBreakdownConditions} />
           <FilterBar
             simple
             stateKey={pk("seasonBreakdownFilter")}
@@ -3112,6 +3113,8 @@ export function PlayerDetailPage({ season }: { season: string }) {
           <ConditionTitle
             section
             title="シチュエーション別成績"
+            periodHead={periodTitleHead(situationalStatsPeriodOption)}
+            periodHeadAfter={`${player.name}　`}
             exportTitle={`${player.name}　シチュエーション別成績`}
             exportScope={situationalSeasonLabel}
             conditions={situationalStatsConditions}
@@ -3348,6 +3351,8 @@ export function PlayerDetailPage({ season }: { season: string }) {
           <ConditionTitle
             section
             title="アシストの関係性"
+            periodHead={periodTitleHead(situationalStatsAssistPeriodOption)}
+            periodHeadAfter={`${player.name}　`}
             exportTitle={`${player.name}　アシストの関係性`}
             exportScope={situationalSeasonLabel}
             conditions={assistConditions}

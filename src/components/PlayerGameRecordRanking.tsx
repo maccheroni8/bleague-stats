@@ -384,7 +384,7 @@ export function PlayerGameRecordRanking({ season, teamColors }: { season: string
             ranking={{ media: "写真", unit: "件", top: RANK_TOP_N }}
           />
           <ExportTarget ref={exportRef} className="export-target-compact export-target-rankings-player export-target-teamcol" baseDate={baseDateOf(allTime, season, gameType)}>
-            <ConditionTitle title={title} periodHead={periodTitleHead(GAME_RECORD_PERIOD_OPTIONS.find((o) => o.value === periodParam))} periodHeadAfter={classTitle} conditions={conditionLabels} exportTitle={exportTitle} exportConditions={exportConditionLabels} statConditions={critTitle} />
+            <ConditionTitle title={title} periodHead={periodTitleHead(GAME_RECORD_PERIOD_OPTIONS.find((o) => o.value === periodParam))} periodHeadAfter={classTitle ? `${classTitle} ` : undefined} conditions={conditionLabels} exportTitle={exportTitle} exportConditions={exportConditionLabels} statConditions={critTitle} />
             <PlayerNamePool names={entries.map((e) => e.playerName)}>
               <RankedList
                 rows={entries}

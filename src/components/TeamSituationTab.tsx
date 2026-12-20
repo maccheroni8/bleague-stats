@@ -13,7 +13,7 @@ import { withTierColors } from "../lib/teamTierColors";
 import { perspectiveFilePart, perspectiveTitleSuffix } from "../lib/titlePerspective";
 import { TeamLogo } from "./TeamLogo";
 import { CATEGORY_LABELS } from "../lib/categoryLabels";
-import { buildExportFilename, composeLabels, displayModeLabels, gameTypeLabels, periodLabels, perspectiveLabels, situationalFilterLabels } from "../lib/conditionLabels";
+import { buildExportFilename, composeLabels, displayModeLabels, gameTypeLabels, periodLabels, periodTitleHead, perspectiveLabels, situationalFilterLabels } from "../lib/conditionLabels";
 import { fetchSchedule, fetchTeams } from "../lib/data";
 import {
   displayModeAxis,
@@ -322,7 +322,7 @@ export function TeamSituationTab({ season, league }: { season: string; league: L
         baseDate={{ kind: "season", season, gameType }}
         className="export-target-standings"
       >
-        <ConditionTitle title={title} exportScope={`${season}シーズン`} conditions={conditions} />
+        <ConditionTitle title={title} periodHead={periodTab ? periodTitleHead(periodOption) : undefined} exportScope={`${season}シーズン`} conditions={conditions} />
         {loading ? (
           <p className="loading">読み込み中...</p>
         ) : periodActive && !periodSource ? (

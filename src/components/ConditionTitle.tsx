@@ -83,7 +83,7 @@ export function ConditionTitle({
    * （設計書549章。ランキングの548章と同じ決まり。ファイル名は呼び出し側が作るので変わらない）
    */
   periodHead?: PeriodTitleHead;
-  /** periodHead を入れる位置を、この語（登録区分名など。範囲のあとに続くもの）の後ろにする */
+  /** periodHead を入れる位置を、この文字列（「日本人 」「チーム名　」のように区切りの空白まで。範囲のあとに続くもの）の後ろにする */
   periodHeadAfter?: string;
   title: string;
   /**
