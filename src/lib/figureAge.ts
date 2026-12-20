@@ -3,6 +3,7 @@ import type { SeasonGameTypeFilter } from "../../shared/gameType";
 import { playerGameAt, type PlayerGameIndexView } from "./gameIndex";
 import { ageForSeason } from "./age";
 import { indexRowClassMatches, type ClassificationGroupFilter } from "./classificationFilter";
+import { isDepartedFromTeam, type FigureRosterMembers } from "./figureRoster";
 
 /** 図解の登録区分（全選手スタッツと同じチェック形式の値。複数選べる。DESIGN.md 324章） */
 export type FigureClass = ClassificationGroupFilter;
@@ -43,6 +44,8 @@ export function figureAgeData(view: PlayerGameIndexView, options: {
   season: string; gameType: SeasonGameTypeFilter; min: number; classification: FigureClass; eligiblePlayerIds?: ReadonlySet<string>;
   /** 対象期間・場面を選んだとき: 選手ごとの数える試合（scheduleKey）。ここに無い試合の行は数えない（DESIGN.md 534章） */
   gameKeys?: ReadonlyMap<string, ReadonlySet<string>>;
+  /** 在籍中のみのとき: 今の名簿（チームごと）。そのチームの名簿に居ない選手の点を外す（移籍した選手は移籍先の点だけ残る。DESIGN.md 547章） */
+  rosterMembers?: FigureRosterMembers;
 }) {
   const memberships = new Map<string, { playerId: string; name: string; teamId: string; birth: string; registration: string; minutes: number; games: number }>();
   for (let i = 0; i < view.size; i++) {
@@ -63,17 +66,20 @@ export function figureAgeData(view: PlayerGameIndexView, options: {
   const byTeam = new Map<string, AgeDot[]>();
   const unique = new Map<string, number>();
   let missingBirth = 0;
+  // 在籍中のみで外した点（選手×チーム。平均出場時間などのほかの条件を通ったものだけ数える）
+  let departed = 0;
   for (const row of memberships.values()) {
     const averageMinutes = row.minutes / row.games;
     if (averageMinutes < options.min) continue;
     const age = row.birth ? ageForSeason(row.birth, options.season) : NaN;
     if (!Number.isFinite(age) || age < 0) { missingBirth++; continue; }
+    if (options.rosterMembers && isDepartedFromTeam(options.rosterMembers, row.playerId, row.teamId)) { departed++; continue; }
     const dots = byTeam.get(row.teamId) ?? [];
     dots.push({ playerId: row.playerId, name: row.name, age, averageMinutes, registration: row.registration });
     byTeam.set(row.teamId, dots);
     unique.set(row.playerId, age);
   }
-  return { byTeam, overall: ageSummary([...unique.values()]), missingBirth };
+  return { byTeam, overall: ageSummary([...unique.values()]), missingBirth, departed };
 }
 
 // 形を決める場所はここだけ。将来のシーズン別4区分は読む側で結合してここへ渡す。

@@ -13,6 +13,7 @@ import { DEFAULT_GAMES_RATIO_RANGE, matchesGamesPlayedRatioRange } from "../src/
 import assert from "node:assert/strict";
 import { figureAgeData, ageSummary, centeredAgeDots, figureMarkerShape, figureAgeReferences, FIGURE_GAMES_RATIO_RANGE, isDefaultFigureGamesRatio } from "../src/lib/figureAge";
 import { viewPlayerGameIndex } from "../src/lib/gameIndex";
+import { figureRosterFilter, figureRosterState, isDepartedFromTeam, rangeIncludesLatest, ROSTER_REASON_MISSING, ROSTER_REASON_SEASON, ROSTER_REASON_PAST_RANGE } from "../src/lib/figureRoster";
 import { PLAYER_INDEX_STAT_COLUMNS, type PlayerGameIndexFile } from "../shared/gameIndex";
 const file = {
   version: 1, season: "2024-25",
@@ -38,6 +39,38 @@ assert.equal(figureAgeData(view,{...options,classification:"外国籍・帰化�
 assert.equal(figureAgeData(view,{...options,gameType:"playoff"}).byTeam.get("a")?.[0]?.averageMinutes,30);
 assert.equal(figureAgeData(view,{...options,min:25}).overall.count,0);
 assert.equal(figureAgeData(view,{...options,min:0}).overall.count,2);
+// 在籍中のみ（DESIGN.md 547章）: 名簿のチームに居ない選手の点だけ外す・名簿に無いチームは外さない・安全策
+{
+  const base = figureAgeData(view, options);
+  const aCount = base.byTeam.get("a")?.length ?? 0, bCount = base.byTeam.get("b")?.length ?? 0;
+  assert.ok(aCount > 0 && bCount > 0, "人工データに両チームの点がある");
+  const gone = figureAgeData(view, { ...options, rosterMembers: new Map([["a", new Set(["zz"])]]) });
+  assert.equal(gone.byTeam.get("a")?.length ?? 0, 0, "名簿に居ない選手の点は外す");
+  assert.equal(gone.byTeam.get("b")?.length ?? 0, bCount, "名簿に1人も居ないチームは外さない");
+  assert.equal(gone.departed, aCount, "外した点の数");
+  const kept = figureAgeData(view, { ...options, rosterMembers: new Map([["a", new Set(base.byTeam.get("a")!.map(d => d.playerId))]]) });
+  assert.equal(kept.byTeam.get("a")?.length, aCount, "名簿に居る選手は残す（長期欠場でも名簿に居れば残る）");
+  assert.equal(kept.departed, 0);
+  assert.equal(base.departed, 0, "名簿を渡さないときは外さない");
+  const roster = { generatedAt: "", season: "2026-27", players: [{ playerId: "1", teamId: "t1", league: "premier" as const }, { playerId: "2", teamId: "t2" }, { playerId: "3", teamId: "o1", league: "one" as const }] };
+  const st = figureRosterState(roster, "2026-27", "premier");
+  assert.ok(st.kind === "active" && st.members.size === 2 && st.members.get("t2")?.has("2"), "league の無い行は B.PREMIER");
+  const one = figureRosterState(roster, "2026-27", "one");
+  assert.ok(one.kind === "active" && one.members.size === 1 && one.members.get("o1")?.has("3"), "B.ONE の行だけ");
+  assert.deepEqual(figureRosterState(null, "2026-27", "premier"), { kind: "unavailable", reason: ROSTER_REASON_MISSING }, "名簿が読めないときは外さない");
+  assert.deepEqual(figureRosterState(roster, "2025-26", "premier"), { kind: "unavailable", reason: ROSTER_REASON_SEASON }, "シーズンが違うときは外さない");
+  assert.deepEqual(figureRosterState({ ...roster, players: roster.players.filter(p => p.league !== "one") }, "2026-27", "one"), { kind: "unavailable", reason: ROSTER_REASON_MISSING }, "そのリーグの行が無いときは外さない");
+  assert.equal(rangeIncludesLatest({ kind: "all" }, "2026-12-19"), true);
+  assert.equal(rangeIncludesLatest({ kind: "recent", n: 5 }, "2026-12-19"), true);
+  assert.equal(rangeIncludesLatest({ kind: "dateRange", start: "2026-10-01", end: "2026-11-18" }, "2026-12-19"), false, "過去の区間だけ");
+  assert.equal(rangeIncludesLatest({ kind: "dateRange", start: "2026-12-04", end: "2027-01-31" }, "2026-12-19"), true, "最新の試合を含む区間");
+  assert.equal(rangeIncludesLatest({ kind: "dateRange", start: "2026-12-04", end: "2026-12-19" }, "2026-12-19"), true, "終わりの日が最新の試合の日");
+  assert.equal(figureRosterFilter(st, { kind: "dateRange", start: "2026-10-01", end: "2026-11-18" }, "2026-12-19").reason, ROSTER_REASON_PAST_RANGE);
+  assert.ok(figureRosterFilter(st, { kind: "all" }, "2026-12-19").members, "シーズン全体は外す");
+  assert.equal(figureRosterFilter(undefined, { kind: "all" }, undefined).members, undefined, "読み込み前は外さない");
+  assert.equal(isDepartedFromTeam(new Map([["t1", new Set(["1"])]]), "9", "t9"), false, "名簿に無いチームの点は外さない");
+  console.log("年齢分布の在籍中のみ: 外す・残す・安全策・対象期間の判定を確認");
+}
 assert.deepEqual(ageSummary([]),{count:0,mean:null,median:null});
 assert.equal(ageSummary([20,40,30]).median,30);
 console.log("年齢分布: DNP・しきい値・誕生日・移籍・登録区分・試合区分・空結果・生年月日欠損 OK");

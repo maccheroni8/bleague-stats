@@ -16,6 +16,7 @@ import { withPostseasonAwards } from "./postseasonAwards";
 import { leagueSeasonList } from "./league";
 import type { PlayerTtsFile } from "../../shared/playerTts";
 import type { SeasonRegistrationFile } from "../../shared/registration";
+import type { CurrentRosterFile } from "../../shared/types";
 import type { PlayerGameIndexFile, TeamGameIndexFile } from "../../shared/gameIndex";
 import type { AssistPairsFile } from "../../shared/assistPairs";
 import type { PlayerPeriodIndexFile, TeamPeriodIndexFile } from "../../shared/periodIndex";
@@ -163,6 +164,17 @@ export async function fetchRegisteredPlayers(season: string, league: League = "p
     return await fetchJson<PlayerSummary[]>(`${categoryBase(season, league)}/registered-players.json`);
   } catch {
     return [];
+  }
+}
+
+/**
+ * 今の選手名簿（bleague.jp の「在籍中」の一覧。両リーグ。夜間実行が保存する元データ）。読めないときは null（図解の年齢分布は全員を出す。DESIGN.md 547章）
+ */
+export async function fetchCurrentRoster(): Promise<CurrentRosterFile | null> {
+  try {
+    return await fetchJson<CurrentRosterFile>(`${dataBase}/current-roster.json`);
+  } catch {
+    return null;
   }
 }
 
