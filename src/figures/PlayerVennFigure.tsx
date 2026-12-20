@@ -182,7 +182,7 @@ export default function PlayerVennFigure({ season, category }: FigureProps) {
       </div>)}
     </div>
     {blocked ? <p>{SPLIT_CLASSIFICATION_UNAVAILABLE_REASON}</p> : request.loading || pp.loading || ps.waiting ? <p role="status">選手の試合データを読み込み中…</p> : pp.failed ? <p role="alert">Q別の記録を読み込めませんでした。ページを読み直してください。</p> : request.error ? <p role="alert">データを読み込めませんでした。ページを読み直してください。</p> : !model ? <p className="empty-message">この条件で表示できる選手がいません。</p> : <>
-      <FigureExportButton targetRef={target} filename={`選手_ベン図_${circleNames.join('_')}_${[...conditions.slice(0, 2), classTitle].filter(Boolean).join('_')}`} baseDate={baseDate} />
+      <FigureExportButton targetRef={target} filename={`選手_ベン図_${circleNames.join('_')}_${[...conditions.slice(0, 2), classTitle, ...figurePeriodLabels(period)].filter(Boolean).join('_')}`} baseDate={baseDate} />
       <ExportTarget ref={target} className="ratings-export venn-export" baseDate={baseDate}>
         <ConditionTitle periodHead={figurePeriodHead(period)} title={circleNames.join('・')} classLabel={classTitle} exportScopeExtra={figureScopeExtras(bw, ps.label)} exportScope={`${season}シーズン`} conditions={conditions} />
         <div onPointerDown={e => { if (!(e.target as Element).closest('.venn-team')) setHover(null); }}>
