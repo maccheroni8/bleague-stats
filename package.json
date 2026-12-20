@@ -108,6 +108,7 @@
     "validate:figure-player-free": "esbuild scripts/validate-figure-player-free.ts --bundle --platform=node --format=esm --packages=external --log-level=warning --define:import.meta.env.BASE_URL='\"/\"' --outfile=node_modules/.cache/validate-figure-player-free.mjs && node node_modules/.cache/validate-figure-player-free.mjs",
     "validate:figure-shooting": "esbuild scripts/validate-figure-shooting.ts --bundle --platform=node --format=esm --packages=external --log-level=warning --define:import.meta.env.BASE_URL='\"/\"' --outfile=node_modules/.cache/validate-figure-shooting.mjs && node node_modules/.cache/validate-figure-shooting.mjs data",
     "validate:figures": "esbuild scripts/validate-figures.ts --bundle --platform=node --format=esm --packages=external --log-level=warning --define:import.meta.env.BASE_URL='\"/\"' --outfile=node_modules/.cache/validate-figures.mjs && node node_modules/.cache/validate-figures.mjs data",
+    "validate:final-roster": "node --experimental-strip-types scripts/validate-final-roster.ts",
     "validate:all": "node --experimental-strip-types scripts/validate-all.ts",
     "validate:dnp-rows": "node --experimental-strip-types scripts/validate-dnp-rows.ts",
     "validate:page-split": "node --experimental-strip-types scripts/validate-page-split.ts",

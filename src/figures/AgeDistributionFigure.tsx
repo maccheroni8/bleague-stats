@@ -10,8 +10,8 @@ import { useMemo, useRef, useState } from "react";
 import type { StandingsTeamSnapshot, TeamColors } from "../../shared/types";
 import { type SeasonGameTypeFilter } from "../../shared/gameType";
 import { seasonGameTypeLabels } from "../lib/postseasonLabels";
-import { fetchCurrentRoster, fetchPlayoffRace, fetchStandingsHistory, fetchTeamColors, fetchPlayers, fetchTeams } from "../lib/data";
-import { FIGURE_ROSTER_PARAM, figureRosterFilter, figureRosterState, type FigureRosterMode } from "../lib/figureRoster";
+import { fetchCurrentRoster, fetchFinalRosters, fetchPlayoffRace, fetchStandingsHistory, fetchTeamColors, fetchPlayers, fetchTeams } from "../lib/data";
+import { FIGURE_ROSTER_PARAM, figureRosterFilter, figureRosterSource, figureRosterState, type FigureRosterMode } from "../lib/figureRoster";
 import { loadPlayerGameIndex } from "../lib/gameIndexLoad";
 import { useJsonData } from "../lib/useJsonData";
 import { choiceNumberParam, enumParam, rangeParam, situationalParam, useUrlState, type UrlCodec } from "../lib/urlState";
@@ -70,10 +70,10 @@ export default function AgeFigure({ season, category: league }: FigureProps) {
   const achOn = ach.achievable && ps.ratioScope === "season";
   const achRemaining = ps.ratioScope === "season" ? ach.remaining : undefined;
   const request = useJsonData(async () => {
-    const [index, history, race, colors, players, teams, roster] = await Promise.all([
-      loadPlayerGameIndex(season, league), fetchStandingsHistory(season, league), fetchPlayoffRace(season, league), fetchTeamColors(), fetchPlayers(season, league), fetchTeams(season, league), fetchCurrentRoster(),
+    const [index, history, race, colors, players, teams, roster, finalRosters] = await Promise.all([
+      loadPlayerGameIndex(season, league), fetchStandingsHistory(season, league), fetchPlayoffRace(season, league), fetchTeamColors(), fetchPlayers(season, league), fetchTeams(season, league), fetchCurrentRoster(), fetchFinalRosters(),
     ]);
-    return { index, history, race, colors, players, teams, roster };
+    return { index, history, race, colors, players, teams, roster, finalRosters };
   }, [season, league]);
   const data = request.data;
   // 全選手スタッツと同じく、レギュラーシーズンの選手・所属チームのシーズン成績で先に判定。
@@ -90,7 +90,8 @@ export default function AgeFigure({ season, category: league }: FigureProps) {
     return new Set(data.players.filter(p => matchesGamesPlayedRatioRange(p.gamesPlayed, teamGames.get(p.teamId), minRatio, maxRatio, ach.remaining ? ach.remaining.get(p.teamId) ?? 0 : undefined)).map(p => p.playerId));
   }, [data, minRatio, maxRatio, ach.remaining]);
   // 在籍中のみ: 今の名簿のシーズンが図のシーズンと同じで、対象期間が最新の試合を含むときだけ外す（名簿が読めない・シーズンが違うときは外さない）
-  const rosterState = useMemo(() => data ? figureRosterState(data.roster, season, league) : undefined, [data, season, league]);
+  const rosterSource = useMemo(() => data ? figureRosterSource(data.roster, data.finalRosters, season, league) : undefined, [data, season, league]);
+  const rosterState = useMemo(() => rosterSource ? figureRosterState(rosterSource.roster, season, league) : undefined, [rosterSource, season, league]);
   const latestDate = useMemo(() => data?.index ? data.index.file.games.date.reduce<string | undefined>((m, d) => !m || d > m ? d : m, undefined) : undefined, [data]);
   const rosterFilter = figureRosterFilter(rosterState, filter.range, latestDate);
   const rosterMembers = rosterMode === "current" ? rosterFilter.members : undefined;
@@ -144,7 +145,7 @@ export default function AgeFigure({ season, category: league }: FigureProps) {
         divisionLabel={group.label} teams={group.teams} model={model} colors={data!.colors}
         season={season} min={min} classification={classification} gameType={gameType} line={line}
         classLabel={classLabel} title={title} lower={lower} upper={upper} ratioRange={ratioRange} achievable={achOn} splitMarks={splitClassificationSeason(season)}
-        biweek={bw} periodLabel={periodLabel} situationLabel={ps.label} ratioScope={ps.ratioScope} rangeAll={filter.range.kind === "all"} rosterApplied={!!rosterMembers} rosterAllChosen={rosterAllChosen} />)}
+        biweek={bw} periodLabel={periodLabel} situationLabel={ps.label} ratioScope={ps.ratioScope} rangeAll={filter.range.kind === "all"} rosterApplied={!!rosterMembers} rosterFrozen={!!rosterSource?.frozen} rosterAllChosen={rosterAllChosen} />)}
     </>}
   </section>;
 }
@@ -159,12 +160,12 @@ function FigureTeamLogo({ teamId }: { teamId: string }) {
 }
 
 type AgeTeam = Pick<StandingsTeamSnapshot, "teamId" | "teamName" | "division">;
-function AgeDistrict({ divisionLabel, teams, model, colors, season, min, classification, gameType, line, classLabel, title, lower, upper, ratioRange, achievable, splitMarks, biweek, periodLabel, situationLabel, ratioScope, rangeAll, rosterApplied, rosterAllChosen }: {
+function AgeDistrict({ divisionLabel, teams, model, colors, season, min, classification, gameType, line, classLabel, title, lower, upper, ratioRange, achievable, splitMarks, biweek, periodLabel, situationLabel, ratioScope, rangeAll, rosterApplied, rosterFrozen, rosterAllChosen }: {
   divisionLabel: string; teams: AgeTeam[]; model: ReturnType<typeof figureAgeData>; colors: Record<string, TeamColors>;
   season: string; min: number; classification: ClassificationGroupFilter; gameType: SeasonGameTypeFilter; line: FigureReferenceMode;
   classLabel: string; title: string; lower: number; upper: number; ratioRange: [number, number]; achievable: boolean; splitMarks: boolean;
   biweek: FigureBiweek; periodLabel: string | undefined; situationLabel: string | undefined; ratioScope: FigureRatioScope; rangeAll: boolean;
-  rosterApplied: boolean; rosterAllChosen: boolean;
+  rosterApplied: boolean; rosterFrozen: boolean; rosterAllChosen: boolean;
 }) {
   const target = useRef<HTMLDivElement>(null);
   const [tip, setTip] = useState<{ id: string; x: number; top: number; bottom: number } | null>(null);
@@ -218,7 +219,7 @@ function AgeDistrict({ divisionLabel, teams, model, colors, season, min, classif
             })}
           </div>
         </div>
-        {rosterApplied && model.departed > 0 && <p className="figure-notes">退団して今の名簿にいない選手の点（{model.departed}件）は除いています。シーズン途中で移籍した選手は、移籍先のチームにだけ出します。</p>}
+        {rosterApplied && model.departed > 0 && <p className="figure-notes">{rosterFrozen ? "退団して最終戦の時点の名簿にいない選手" : "退団して今の名簿にいない選手"}の点（{model.departed}件）は除いています。シーズン途中で移籍した選手は、移籍先のチームにだけ出します。</p>}
         {model.missingBirth > 0 && <p className="figure-notes">生年月日が不明の{model.missingBirth}件（選手×チーム）は図・人数・平均・中央値から除いています。</p>}
       </ExportTarget>
       {tip && tipDot && <div role="tooltip" className="figure-fixed-tooltip" style={{ left: `clamp(8px, calc(${tip.x}px - 90px), calc(100vw - 188px))`, ...(tip.bottom + 90 > innerHeight && tip.top > 100 ? { top: tip.top - 6, transform: "translateY(-100%)" } : { top: tip.bottom + 6 }) }}>

@@ -1,5 +1,6 @@
-// 画面専用。今の名簿（data/current-roster.json）を読むだけで、導出データは変えない（保存キーの対象外。DESIGN.md 547章）。
+// 画面専用。今の名簿（data/current-roster.json）と最終戦の時点で固定した名簿（data/final-rosters.json）を読むだけで、導出データは変えない（保存キーの対象外。DESIGN.md 547章）。
 import type { Category, CurrentRosterFile } from "../../shared/types";
+import type { FinalRostersFile } from "../../shared/finalRosters";
 import type { SituationalRange } from "./situational";
 import { canonicalPlayerId } from "./playerIdAlias";
 import { enumParam } from "./urlState";
@@ -15,9 +16,27 @@ export type FigureRosterState =
   | { kind: "active"; members: FigureRosterMembers }
   | { kind: "unavailable"; reason: string };
 
-export const ROSTER_REASON_SEASON = "今の名簿で判定できるのは、名簿と同じシーズンだけです。このシーズンは出場した全員を出します。";
+export const ROSTER_REASON_SEASON = "名簿で判定できるのは、今の名簿と同じシーズンか、最終戦の時点の名簿を残したシーズンだけです。このシーズンは出場した全員を出します。";
 export const ROSTER_REASON_MISSING = "今の名簿を読み込めなかったため、出場した全員を出します。";
 export const ROSTER_REASON_PAST_RANGE = "選んだ対象期間に最新の試合が含まれないため、その期間に出場した全員を出します。";
+
+/** 判定に使う名簿と、それが最終戦の時点で固定した名簿か */
+export interface FigureRosterSource {
+  roster: CurrentRosterFile | null;
+  /** 最終戦の時点で固定した名簿を使うか */
+  frozen: boolean;
+}
+
+/**
+ * 判定に使う名簿を選ぶ。そのシーズン・リーグの固定した名簿（最終戦の夜に写したもの）があればそれ、無ければ今の名簿
+ */
+export function figureRosterSource(current: CurrentRosterFile | null | undefined, finals: FinalRostersFile | null | undefined, season: string, league: Category): FigureRosterSource {
+  const entry = finals?.seasons?.[season]?.[league];
+  if (entry && Array.isArray(entry.players) && entry.players.length) {
+    return { roster: { generatedAt: entry.frozenAt, season, players: entry.players.map((p) => ({ playerId: p.playerId, teamId: p.teamId, league })) }, frozen: true };
+  }
+  return { roster: current ?? null, frozen: false };
+}
 
 /**
  * 名簿から、外す判定に使うチームごとの選手を作る。安全策（外さない）:

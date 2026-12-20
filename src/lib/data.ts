@@ -17,6 +17,7 @@ import { leagueSeasonList } from "./league";
 import type { PlayerTtsFile } from "../../shared/playerTts";
 import type { SeasonRegistrationFile } from "../../shared/registration";
 import type { CurrentRosterFile } from "../../shared/types";
+import type { FinalRostersFile } from "../../shared/finalRosters";
 import type { PlayerGameIndexFile, TeamGameIndexFile } from "../../shared/gameIndex";
 import type { AssistPairsFile } from "../../shared/assistPairs";
 import type { PlayerPeriodIndexFile, TeamPeriodIndexFile } from "../../shared/periodIndex";
@@ -173,6 +174,17 @@ export async function fetchRegisteredPlayers(season: string, league: League = "p
 export async function fetchCurrentRoster(): Promise<CurrentRosterFile | null> {
   try {
     return await fetchJson<CurrentRosterFile>(`${dataBase}/current-roster.json`);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * シーズンの最終戦が終わった夜に固定した名簿（リーグごと。夜間実行が保存する元データ）。無い・読めないときは null（今の名簿を使う。DESIGN.md 547-2章）
+ */
+export async function fetchFinalRosters(): Promise<FinalRostersFile | null> {
+  try {
+    return await fetchJson<FinalRostersFile>(`${dataBase}/final-rosters.json`);
   } catch {
     return null;
   }

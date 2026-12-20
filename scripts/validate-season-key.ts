@@ -3,7 +3,7 @@
 //
 //  変わらないこと: ① current-roster.json.gz の中身を変える ② players-master.json.gz を、JSONの内容は同じでバイトだけ違う形に書き直す（圧縮の強さを変える・整形して書く）
 //  変わること（感度）: ③ players-master の内容を1か所変える ④ season-rosters の内容を1か所変える
-//  仕組みの確認: ⑤ current-roster が SEASON_BUILD_GLOBAL_INPUTS に入っていない
+//  仕組みの確認: ⑤ current-roster・final-rosters が SEASON_BUILD_GLOBAL_INPUTS に入っていない（①-2 final-rosters を作ってもキーは変わらない）
 //
 // 使い方: npm run validate:season-key
 
@@ -46,6 +46,10 @@ try {
   writeFileSync(rosterPath, gzipSync(JSON.stringify(roster)));
   check("current-roster だけを変えても、過去シーズンのキーは変わらない", key() === base);
 
+  // ①-2 最終戦の時点で固定した名簿（final-rosters。DESIGN.md 547-2章）を作っても、過去シーズンのキーは変わらない
+  writeFileSync(path.join(data, "final-rosters.json.gz"), gzipSync(JSON.stringify({ seasons: { [SEASON]: { premier: { frozenAt: "2017-05-28", lastGameDate: "2017-05-27", players: [{ playerId: "99999999", teamId: "0" }] } } } })));
+  check("final-rosters を作っても、過去シーズンのキーは変わらない", key() === base);
+
   // ② players-master を、内容は同じでバイトだけ違う形に書き直す
   const masterPath = path.join(data, "players-master.json.gz");
   const original = readFileSync(masterPath);
@@ -80,6 +84,7 @@ try {
 
   // ⑤ 仕組み
   check("current-roster は SEASON_BUILD_GLOBAL_INPUTS に入っていない", !(SEASON_BUILD_GLOBAL_INPUTS as readonly string[]).includes("current-roster.json.gz"));
+  check("final-rosters は SEASON_BUILD_GLOBAL_INPUTS に入っていない", !(SEASON_BUILD_GLOBAL_INPUTS as readonly string[]).includes("final-rosters.json.gz"));
 } finally {
   rmSync(tmp, { recursive: true, force: true });
 }

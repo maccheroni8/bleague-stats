@@ -13,7 +13,7 @@ import { DEFAULT_GAMES_RATIO_RANGE, matchesGamesPlayedRatioRange } from "../src/
 import assert from "node:assert/strict";
 import { figureAgeData, ageSummary, centeredAgeDots, figureMarkerShape, figureAgeReferences, FIGURE_GAMES_RATIO_RANGE, isDefaultFigureGamesRatio } from "../src/lib/figureAge";
 import { viewPlayerGameIndex } from "../src/lib/gameIndex";
-import { figureRosterFilter, figureRosterState, isDepartedFromTeam, rangeIncludesLatest, ROSTER_REASON_MISSING, ROSTER_REASON_SEASON, ROSTER_REASON_PAST_RANGE } from "../src/lib/figureRoster";
+import { figureRosterFilter, figureRosterSource, figureRosterState, isDepartedFromTeam, rangeIncludesLatest, ROSTER_REASON_MISSING, ROSTER_REASON_SEASON, ROSTER_REASON_PAST_RANGE } from "../src/lib/figureRoster";
 import { PLAYER_INDEX_STAT_COLUMNS, type PlayerGameIndexFile } from "../shared/gameIndex";
 const file = {
   version: 1, season: "2024-25",
@@ -69,7 +69,17 @@ assert.equal(figureAgeData(view,{...options,min:0}).overall.count,2);
   assert.ok(figureRosterFilter(st, { kind: "all" }, "2026-12-19").members, "シーズン全体は外す");
   assert.equal(figureRosterFilter(undefined, { kind: "all" }, undefined).members, undefined, "読み込み前は外さない");
   assert.equal(isDepartedFromTeam(new Map([["t1", new Set(["1"])]]), "9", "t9"), false, "名簿に無いチームの点は外さない");
-  console.log("年齢分布の在籍中のみ: 外す・残す・安全策・対象期間の判定を確認");
+  // 最終戦の時点で固定した名簿（DESIGN.md 547-2章）: そのシーズン・リーグの固定があればそれ、無ければ今の名簿
+  const finals = { seasons: { "2025-26": { premier: { frozenAt: "2026-05-30", lastGameDate: "2026-05-28", players: [{ playerId: "1", teamId: "t1" }] } } } };
+  const fromFinal = figureRosterSource(roster, finals, "2025-26", "premier");
+  assert.equal(fromFinal.frozen, true, "固定した名簿を使う");
+  assert.equal(figureRosterState(fromFinal.roster, "2025-26", "premier").kind, "active", "固定した名簿のシーズンは外せる");
+  const fromFinalOne = figureRosterSource(roster, finals, "2025-26", "one");
+  assert.equal(fromFinalOne.frozen, false, "そのリーグの固定が無ければ今の名簿");
+  assert.deepEqual(figureRosterState(fromFinalOne.roster, "2025-26", "one"), { kind: "unavailable", reason: ROSTER_REASON_SEASON }, "固定が無くシーズンが違えば外さない");
+  assert.equal(figureRosterSource(roster, null, "2026-27", "premier").roster, roster, "固定のファイルが無ければ今の名簿");
+  assert.equal(figureRosterSource(roster, { seasons: { "2026-27": { premier: { frozenAt: "x", lastGameDate: "x", players: [] } } } }, "2026-27", "premier").frozen, false, "空の固定は使わない");
+  console.log("年齢分布の在籍中のみ: 外す・残す・安全策・対象期間・固定した名簿の判定を確認");
 }
 assert.deepEqual(ageSummary([]),{count:0,mean:null,median:null});
 assert.equal(ageSummary([20,40,30]).median,30);

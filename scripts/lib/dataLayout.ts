@@ -62,12 +62,17 @@ export const SEASON_DERIVED_ENTRIES = [
  */
 export const SEASON_OPTIONAL_DERIVED_ENTRIES = ["team-stints", "team-tts.json.gz", "player-tts.json.gz", "player-foreign.json.gz"] as const;
 
-/** data/ 直下の元データ（A） */
+/**
+ * data/ 直下の元データ（A）。
+ * final-rosters.json.gz: シーズンの最終戦が終わった夜の名簿（scripts/freeze-final-roster.ts が current-roster から写して固定。画面の図解だけが読む。DESIGN.md 547-2章）。
+ * 集計は読まないので SEASON_BUILD_GLOBAL_INPUTS には入れない（変わっても過去シーズンの保存キーは変わらない）
+ */
 export const GLOBAL_RAW_ENTRIES = [
   "annual-calendar.json",
   "club-honors.json.gz",
   "current-roster.json.gz",
   "division-history.json.gz",
+  "final-rosters.json.gz",
   "game-watchlist-snapshots.json.gz",
   "game-watchlist.json",
   "logos",

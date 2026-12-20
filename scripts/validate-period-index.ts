@@ -923,7 +923,10 @@ async function main(): Promise<void> {
     if (!capture) await checkForeignDetail(d);
     // 7. 感度: 索引を1か所壊すと、食い違いとして検出される（小さいシーズンで、選手の得点・チームのポゼッションを1か所ずつ壊す）
     if (season === (onlySeason ?? "2026-27")) {
-      const brokenPlayer = { ...d, player: { ...d.player, rows: { ...d.player.rows, stats: { ...d.player.rows.stats, pts: d.player.rows.stats.pts.map((v, i) => (i === 100 ? v + 1 : v)) } } } };
+      // 壊す行は100行目以降で最初の、クラッチ以外の区間の行（クラッチの行は試合の生データと突き合わせないので、壊しても検出されない。
+      // 試合が増えて100行目がクラッチの行になったことがある〔2026-12-20〕）
+      const playerAt = d.player.rows.period.findIndex((p, i) => i >= 100 && p < PERIOD_ATOMS.length);
+      const brokenPlayer = { ...d, player: { ...d.player, rows: { ...d.player.rows, stats: { ...d.player.rows.stats, pts: d.player.rows.stats.pts.map((v, i) => (i === playerAt ? v + 1 : v)) } } } };
       const brokenTeam = { ...d, team: { ...d.team, rows: { ...d.team.rows, poss: { ...d.team.rows.poss, h1: d.team.rows.poss.h1.map((v, i) => (i === 10 ? v + 1 : v)) } } } };
       for (const [name, broken] of [["選手の得点", brokenPlayer], ["チームの前半のポゼッション", brokenTeam]] as const) {
         capture = { ng: 0 };
