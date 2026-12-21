@@ -1,5 +1,6 @@
 import { applyColumnPart, labelColumnPart } from "./exportColumnSplit";
 import { fitHeadingIn } from "./exportHeadingFit";
+import { cloneHasNoStyles, restoreMissingStyleSheets } from "./exportStyles";
 import { fitNamesIn } from "./nameLayout";
 import type html2canvas from "html2canvas";
 import {
@@ -139,6 +140,10 @@ export async function renderExportCanvas(
           const images = Array.from(doc.images);
           exportDebug(`複製ができた（写し取った要素 ${doc.getElementsByTagName("*").length}・画像 ${images.length}・読み込み中の画像 ${images.filter((i) => !i.complete).length}）`);
         }
+        // 写し取った側に CSS が届いていないとき（古い画面でデプロイ後に保存した場合など）は、画面側のルールを埋め込んで補う。補えず CSS が無いなら崩れた画像を出さずに失敗にする（設計書552章）
+        const styles = restoreMissingStyleSheets(document, doc);
+        if (styles.restored > 0 || styles.unreadable > 0) exportDebug(`写し取った側に無いスタイルシートを補った: ${styles.restored}（補えなかった ${styles.unreadable}）`);
+        if (cloneHasNoStyles(doc)) throw new ExportImageError("clone", "failed", undefined, "stylesheet");
         if (detachImages) restoreImageSlots(doc, clonedEl, slots);
         prepareClone(doc, clonedEl, options);
         // 複製側の寸法（画面幅1280pxで組まれた結果）から倍率を決める。html2canvas は onclone のあとに倍率を読む

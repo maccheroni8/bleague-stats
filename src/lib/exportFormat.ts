@@ -174,6 +174,7 @@ export class ExportImageError extends Error {
 
 /** 画面に出すエラーの文言（ExportImageError 以外の思いがけない失敗は、段階の無い文言） */
 export function exportErrorMessage(e: unknown): string {
+  if (e instanceof ExportImageError && e.detail === "stylesheet") return "画像を作れませんでした（画面の見た目の設定が読み込めていません）。ページを読み直してから、もう一度お試しください。";
   return e instanceof ExportImageError ? e.message : "画像を作れませんでした。もう一度お試しください。";
 }
 

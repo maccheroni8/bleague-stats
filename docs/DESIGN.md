@@ -18708,3 +18708,11 @@ B.LEAGUE 公式の用語集（bleague.jp/glossary）の書き方に合わせる�
 - 区間の表の注記（`.period-lead-note`）は `width: 0; min-width: 100%` で、注記の長さが表・保存画像の幅を決めない（折り返す）。3つの表の保存画像は同じ幅（760px）。
 - **区間ごとの勝ち負けの判定は `periodResult.ts` の `periodResultOf` の1か所**。`periodLeadRecords.ts` は同じ処理（`gamePeriodPair`＋`leadStatus`）を中に持っていたので、`periodResultOf` を呼ぶ形にまとめた。`validate:period-lead` に、全チーム・全シーズンで、タブ（`situationalRecordGroups` の `period_*`）とチーム詳細の区間の表の試合数・勝ちが一致する確認を足した（例: 北海道 2026-27 の 1Q 上回った 8試合 7勝1敗が、タブと同じ）。
 - **画面だけの変更でキー不変**（`code-files` に出ない）。
+
+## 552章 保存画像で、写し取ったページに CSS が届かないときの保険（2026-12-22・キー不変）
+
+- 症状: 図解「勝率 × 外国籍の得点」（対6割以上〔最新勝率〕）を PC で保存した画像が、見出し・条件の行が二重に出る・フォントが既定・平均線や凡例の印が無い・傾向線が途中から始まる形で崩れた。**原因は、保存用に写し取ったページ（html2canvas の iframe）に CSS が当たっていないこと**（`export-hide`／`export-only` の切り替え・傾向線の SVG の大きさなどはすべて CSS で決まる。フッターのアカウント名は JS で足すので出る）。対戦相手の強さの条件・549章・550-3章とは関係なく、公開サイトと最新版で同じ条件を保存すると正常（再現しなかった）。
+- 推定原因: 保存のたびに写し取った側が `<link rel="stylesheet">` を読み直すので、デプロイで CSS のファイル名（ハッシュ）が変わったあとに古い画面を開いたまま保存すると 404 になる。保存の直前に CSS を 404 にして再現し、報告の画像と同じ崩れになることを確かめた（ほかの画面でも同じ仕組みで起きうる）。
+- 直し（`src/lib/exportStyles.ts`・`exportImage.ts` の `onclone`）: ①写し取った側に無い `<link>` のスタイルシートは、元の画面がメモリに持つルール（`cssRules`）を `<style data-export-restored>` として足す（`restoreMissingStyleSheets`）。②補っても写し取った側にスタイルが1つも無いときは、崩れた画像を出さず `ExportImageError("clone", "failed", …, "stylesheet")` で失敗にし、「ページを読み直してから、もう一度お試しください」と出す（`exportErrorMessage`）。デバッグ記録（`debug=export`）に補った数を出す。
+- **画面・保存の仕組みだけの変更でキー不変**（`code-files` に出ない）。
+
