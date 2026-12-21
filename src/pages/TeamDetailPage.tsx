@@ -104,6 +104,7 @@ import {
 } from "../lib/filterAxes";
 import { periodInRange, type PeriodRangeValue } from "../lib/periodRange";
 import { gameHasOvertime } from "../lib/gamePeriods";
+import { buildPeriodLeadGroups } from "../lib/periodLeadRecords";
 import { isCenturyGame, leadStatusFromLog, marginAtLeast, foreignSituationalGroups, matchesBothScores, matchesTeamScore } from "../lib/situationalRecords";
 import { PlayerPhoto } from "../components/PlayerPhoto";
 import { TeamDetailPublicMediaScope, TeamDetailPublicLogo, TeamDetailPublicPlayerPhoto } from "../components/TeamDetailPublicMedia";
@@ -3781,7 +3782,11 @@ export function TeamDetailPage({ season }: { season: string }) {
     })
     .filter((group) => group.rows.length > 0);
   const situationalRecordGroups = situationalRecordAllGroups.filter((g) => !g.needsRawGame);
-  const situationalRecordRawGroups = situationalRecordAllGroups.filter((g) => g.needsRawGame);
+  // 期間（1Q〜4Q・前半・後半・延長）ごとに、得点が相手を上回った／同点／下回った試合の勝敗（試合ログだけで出せる）。リード状況の表の後ろに足す
+  const situationalRecordRawGroups: { key: string; label: string; note?: string; rows: SituationalRecordStats[] }[] = [
+    ...situationalRecordAllGroups.filter((g) => g.needsRawGame),
+    ...buildPeriodLeadGroups(situationalRecordScopedLogs),
+  ];
 
   // 「シチュエーション別成績」（チーム版）: 会場・地区・曜日・時期・月別・対戦相手の強さ・連戦・
   // 外国籍人数の8グループ。チームのTeamGameLogは既にそのチーム自身の試合ログのため、
@@ -5154,7 +5159,10 @@ export function TeamDetailPage({ season }: { season: string }) {
                     {situationalRecordRawGroups.map((group) => (
                       <Fragment key={group.key}>
                         <tr className="situational-group-heading">
-                          <td colSpan={5}>{group.label}</td>
+                          <td colSpan={5}>
+                            {group.label}
+                            {group.note ? <span className="situational-group-note">{group.note}</span> : null}
+                          </td>
                         </tr>
                         {sortRowsBy(group.rows, leadSort.sort, {
                         label: (row) => group.rows.indexOf(row),

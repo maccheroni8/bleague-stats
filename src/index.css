@@ -873,6 +873,11 @@ table.stats-table tr.season-team-total-row {
   background: var(--header-bg);
 }
 
+table.stats-table tr.situational-group-heading td .situational-group-note {
+  font-weight: 400;
+  margin-left: 8px;
+}
+
 table.stats-table tr.situational-group-heading td {
   font-weight: 700;
   font-size: 12px;
