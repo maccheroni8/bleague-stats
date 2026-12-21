@@ -3,8 +3,9 @@
 // 試合割合の分母は「その期間の値がある試合」（延長は延長のあった試合）。値の無い試合（前後半5分の特別な試合・欠けた区間）は分母に入れない。
 // 延長は「同点」にならない（延長の得点差＝最終の点差）ので、延長の同点の行は出さない。画面だけの部品（保存キーの対象外）。
 import type { TeamGameLog } from "../../shared/types";
-import { gamePeriodPair, PERIOD_SCORING_KEYS, type PeriodScoringKey } from "./teamPeriodScoring";
-import { leadStatus, type Lead } from "./situationalRecords";
+import { PERIOD_SCORING_KEYS, type PeriodScoringKey } from "./teamPeriodScoring";
+import type { Lead } from "./situationalRecords";
+import { periodResultOf } from "./periodResult";
 
 export const PERIOD_LEAD_LABELS: Record<PeriodScoringKey, string> = {
   q1: "1Q（10分）",
@@ -42,8 +43,9 @@ export function buildPeriodLeadGroups(logs: readonly TeamGameLog[]): PeriodLeadG
   for (const k of PERIOD_SCORING_KEYS) {
     const withValue: { lead: Lead; win: boolean }[] = [];
     for (const g of logs) {
-      const pair = gamePeriodPair(g, k);
-      if (pair) withValue.push({ lead: leadStatus(pair.own, pair.opp), win: g.win });
+      // 区間ごとの勝ち負けの判定は periodResult.ts の1か所（全チームスタッツのシチュエーション別勝敗タブと同じ）
+      const lead = periodResultOf(g, k);
+      if (lead) withValue.push({ lead, win: g.win });
     }
     if (withValue.length === 0) continue;
     const statuses: Lead[] = k === "ot" ? ["lead", "behind"] : ["lead", "tie", "behind"];

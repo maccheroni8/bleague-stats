@@ -25,6 +25,8 @@ export interface Column<T> {
   scalesWithGames?: boolean;
   /** この行のこの列のマスに付ける追加のクラス（上位3位の色 `rank-tier-top` など） */
   cellClass?: (row: T) => string | undefined;
+  /** この行のこの列のマスに付ける追加のスタイル（勝率の色づけなど） */
+  cellStyle?: (row: T) => CSSProperties | undefined;
   /** Scoring の表のまとまり（印があると、見出しの上にまとまりの名前の段と境目の縦の線が出る。lib/scoringGroups.ts） */
   group?: ScoringGroup;
 }
@@ -61,6 +63,8 @@ interface SortableTableProps<T> {
   pinnedRows?: T[];
   /** 指定時、先頭に「#」の列を足し、今の並びで上から 1, 2, 3… の通し番号を出す（並べ替え・絞り込みのたびに振り直す。左端に固定。リーグ平均の行は空欄） */
   rowNumbers?: boolean;
+  /** 表（table）に足すクラス（列幅をCSSで決める表など） */
+  tableClassName?: string;
   /** 並び（列の見出しとその向き）が変わったとき、最初の表示のときにも呼ぶ。保存画像のサブタイトルに並び順を出す呼び出し側が使う */
   onSortChange?: (sort: { key: string; label: string; dir: "asc" | "desc" }) => void;
 }
@@ -78,6 +82,7 @@ export function SortableTable<T>({
   rowHighlightStrength,
   limit,
   statScope = "player",
+  tableClassName,
   pinnedRows,
   rowNumbers,
   onSortChange,
@@ -120,7 +125,7 @@ export function SortableTable<T>({
   };
 
   return (
-    <table className={rowNumbers ? "sortable-table has-row-number" : "sortable-table"}>
+    <table className={`${rowNumbers ? "sortable-table has-row-number" : "sortable-table"}${tableClassName ? " " + tableClassName : ""}`}>
       <thead>
         <ScoringGroupRow columns={columns} leading={rowNumbers ? 1 : 0} />
         <tr>
@@ -166,7 +171,7 @@ export function SortableTable<T>({
                     key={col.key}
                     data-col={col.key}
                     className={`${col.align === "left" ? "align-left" : "align-right"}${isFirst && accent ? " row-accent-cell" : ""}${external ? " has-external-link" : ""}${col.cellClass?.(row) ? ` ${col.cellClass(row)}` : ""} ${groupStartClass(columns, i)}`}
-                    style={isFirst && accent ? { borderLeftColor: accent } : undefined}
+                    style={isFirst && accent ? { borderLeftColor: accent, ...col.cellStyle?.(row) } : col.cellStyle?.(row)}
                   >
                     {linkTo ? (
                       <Link to={linkTo(row)} className="cell-link">

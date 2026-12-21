@@ -9,9 +9,12 @@ import path from "node:path";
 import { DATA_DIR, readJson } from "./lib/storage.ts";
 import type { TeamGameLog } from "../shared/types.ts";
 import { buildPeriodLeadGroups } from "../src/lib/periodLeadRecords.ts";
+import { buildSituationalRecordGroups } from "../src/lib/situationalRecordGroups.ts";
 import { leadStatusFromLog } from "../src/lib/situationalRecords.ts";
 import { gamePeriodPair, PERIOD_SCORING_KEYS } from "../src/lib/teamPeriodScoring.ts";
 
+//  5. 全チームスタッツの「シチュエーション別勝敗」タブ（situationalRecordGroups の period_*）と、チーム詳細の区間の表で、同じ区間の試合数・勝ちが一致する（判定は periodResult.ts の1か所）
+const noRates = new Map<string, number>();
 let failed = 0;
 const bad: string[] = [];
 let checked = 0;
@@ -25,6 +28,20 @@ for (const season of readdirSync(DATA_DIR).filter((s) => /^\d{4}-\d{2}$/.test(s)
     if (logs.length === 0) continue;
     teamSeasons += 1;
     const groups = buildPeriodLeadGroups(logs);
+    const teamId = f.replace(/\.json\.gz$/, "");
+    const tabGroups = buildSituationalRecordGroups(logs, teamId, undefined, noRates, null, season, "premier", undefined, undefined, { overtime: "log", periodResults: true });
+    for (const k of PERIOD_SCORING_KEYS) {
+      const tab = tabGroups.find((x) => x.key === `period_${k}`);
+      const detail = groups.find((x) => x.key === `periodLead_${k}`);
+      for (const s of ["lead", "tie", "behind"]) {
+        const row = tab?.rows.find((r) => r.key === s);
+        const tabGames = row ? logs.filter((g) => row.predicate(g, undefined)) : [];
+        const dRow = detail?.rows.find((r) => r.key === `${k}_${s}`);
+        if (tabGames.length !== (dRow?.games ?? 0) || tabGames.filter((g) => g.win).length !== (dRow?.wins ?? 0)) {
+          bad.push(`${season}/${f}/${k}/${s}: タブ ${tabGames.length}試合 ≠ チーム詳細 ${dRow?.games ?? 0}試合`);
+        }
+      }
+    }
     for (const k of PERIOD_SCORING_KEYS) {
       const pairs = logs.map((g) => ({ g, p: gamePeriodPair(g, k) })).filter((x) => x.p);
       const group = groups.find((x) => x.key === `periodLead_${k}`);

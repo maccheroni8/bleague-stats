@@ -300,6 +300,7 @@ import { usePlayerLabel } from "../lib/playerLabel";
 import { useTeamLabel, teamNameSortValue } from "../lib/teamLabel";
 import { SortMark } from "../components/SortMark";
 import { SortTh } from "../components/SortTh";
+import { SituationGroupsTable } from "../components/SituationGroupsTable";
 import { cellSortValue, recordSortValue, sortRowsBy, useTableSort, type SortValue } from "../lib/useTableSort";
 
 const TEAM_SHOOTING_TAB_TOOLTIP =
@@ -1867,13 +1868,6 @@ interface SituationalRecordStats {
   winPct: number;
   /** 試合割合＝その区分の試合数 ÷ 表の対象の試合数（347章） */
   gameShare: number;
-}
-
-/** 勝率に応じた背景色（緑=高勝率〜赤=低勝率のグラデーション）。h2h-win/h2h-lossと同じ
- * 基調色（緑#2e7d32・赤系var(--accent)）をcolor-mix()で連続的に補間する */
-function winPctBackground(winPct: number): string {
-  const greenPct = Math.round(Math.max(0, Math.min(1, winPct)) * 100);
-  return `color-mix(in srgb, color-mix(in srgb, #2e7d32 ${greenPct}%, var(--accent) ${100 - greenPct}%) 22%, transparent)`;
 }
 
 interface TeamScheduleRow {
@@ -4883,45 +4877,7 @@ export function TeamDetailPage({ season }: { season: string }) {
           ) : situationalRecordGroups.length === 0 ? (
             <p className="empty-message">対象試合がありません</p>
           ) : (
-            <div className="table-scroll">
-              <table className="stats-table situational-record-table">
-                <thead>
-                  <tr>
-                    <SortTh table={recordSort} sortKey="label" className="align-left">区分</SortTh>
-                    <SortTh table={recordSort} sortKey="games" className="align-right" title={statDescription("試合数")}>試合数</SortTh>
-                    <SortTh table={recordSort} sortKey="record" className="align-right" title={statDescription("勝敗")}>勝敗</SortTh>
-                    <SortTh table={recordSort} sortKey="winPct" className="align-right" title={statDescription("勝率")}>勝率</SortTh>
-                    <SortTh table={recordSort} sortKey="share" className="align-right" title={statDescription("試合割合")}>試合割合</SortTh>
-                  </tr>
-                </thead>
-                <tbody>
-                  {situationalRecordGroups.map((group) => (
-                    <Fragment key={group.key}>
-                      <tr className="situational-group-heading">
-                        <td colSpan={5}>{group.label}</td>
-                      </tr>
-                      {sortRowsBy(group.rows, recordSort.sort, {
-                        label: (row) => group.rows.indexOf(row),
-                        games: (row) => row.games,
-                        record: (row) => recordSortValue(row.wins, row.losses),
-                        winPct: (row) => row.winPct,
-                        share: (row) => row.gameShare,
-                      }).map((row) => (
-                        <tr key={row.key}>
-                          <td className="align-left">{row.label}</td>
-                          <td className="align-right">{row.games}</td>
-                          <td className="align-right">{formatRecord(row.wins, row.losses)}</td>
-                          <td className="align-right" style={{ background: winPctBackground(row.winPct) }}>
-                            {formatWinPct(row.winPct)}
-                          </td>
-                          <td className="align-right">{formatPct(row.gameShare)}</td>
-                        </tr>
-                      ))}
-                    </Fragment>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <SituationGroupsTable groups={situationalRecordGroups} sort={recordSort} />
           )}
           </div>
           </ExportTarget>
@@ -4945,50 +4901,10 @@ export function TeamDetailPage({ season }: { season: string }) {
             </>
           ) : (
             <>
-              <ExportTarget ref={overviewLeadRef} className="export-target-standings" baseDate={{ kind: "season", season, gameType: situationalRecordGameType }}>
+              <ExportTarget ref={overviewLeadRef} className="export-target-standings export-target-narrow" baseDate={{ kind: "season", season, gameType: situationalRecordGameType }}>
               <div data-save-key="lead">
               <ConditionTitle title={`${season}シーズン ${team.teamName}　Q別・延長リード状況`} exportScope={`${season}シーズン`} conditions={situationalRecordSaveConditions} />
-              <div className="table-scroll">
-                <table className="stats-table situational-record-table">
-                  <thead>
-                    <tr>
-                      <SortTh table={leadSort} sortKey="label" className="align-left">区分</SortTh>
-                      <SortTh table={leadSort} sortKey="games" className="align-right" title={statDescription("試合数")}>試合数</SortTh>
-                      <SortTh table={leadSort} sortKey="record" className="align-right" title={statDescription("勝敗")}>勝敗</SortTh>
-                      <SortTh table={leadSort} sortKey="winPct" className="align-right" title={statDescription("勝率")}>勝率</SortTh>
-                    <SortTh table={leadSort} sortKey="share" className="align-right" title={statDescription("試合割合")}>試合割合</SortTh>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {situationalRecordRawGroups.map((group) => (
-                      <Fragment key={group.key}>
-                        <tr className="situational-group-heading">
-                          <td colSpan={5}>
-                            {group.label}
-                          </td>
-                        </tr>
-                        {sortRowsBy(group.rows, leadSort.sort, {
-                        label: (row) => group.rows.indexOf(row),
-                        games: (row) => row.games,
-                        record: (row) => recordSortValue(row.wins, row.losses),
-                        winPct: (row) => row.winPct,
-                        share: (row) => row.gameShare,
-                      }).map((row) => (
-                          <tr key={row.key}>
-                            <td className="align-left">{row.label}</td>
-                            <td className="align-right">{row.games}</td>
-                            <td className="align-right">{formatRecord(row.wins, row.losses)}</td>
-                            <td className="align-right" style={{ background: winPctBackground(row.winPct) }}>
-                              {formatWinPct(row.winPct)}
-                            </td>
-                            <td className="align-right">{formatPct(row.gameShare)}</td>
-                          </tr>
-                        ))}
-                      </Fragment>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <SituationGroupsTable groups={situationalRecordRawGroups} sort={leadSort} />
               </div>
               </ExportTarget>
               <GlossaryNote anchor={GLOSSARY_ANCHORS.situational} label="シチュエーション別成績" />
@@ -5009,55 +4925,14 @@ export function TeamDetailPage({ season }: { season: string }) {
             </>
           ) : (
             <>
-              <ExportTarget ref={overviewPeriodLeadRef} className="export-target-standings" baseDate={{ kind: "season", season, gameType: situationalRecordGameType }}>
+              <ExportTarget ref={overviewPeriodLeadRef} className="export-target-standings export-target-narrow" baseDate={{ kind: "season", season, gameType: situationalRecordGameType }}>
               <div data-save-key="periodLead">
               <ConditionTitle title={`${season}シーズン ${team.teamName}　区間ごとの得点 上回り／下回り`} exportScope={`${season}シーズン`} conditions={situationalRecordSaveConditions} />
               <p className="period-lead-note">
                 その区間だけの得点で比べています。1Qと前半は、上の「Q別・延長リード状況」の終了時点のリードと同じ結果になります。
                 延長は延長のあった試合だけが対象で、試合割合は延長のあった試合を分母にしています（延長に入る試合は4Q終了時が同点のため、延長の「同点の試合」はありません）。
               </p>
-              <div className="table-scroll">
-                <table className="stats-table situational-record-table">
-                  <thead>
-                    <tr>
-                      <SortTh table={periodLeadSort} sortKey="label" className="align-left">区分</SortTh>
-                      <SortTh table={periodLeadSort} sortKey="games" className="align-right" title={statDescription("試合数")}>試合数</SortTh>
-                      <SortTh table={periodLeadSort} sortKey="record" className="align-right" title={statDescription("勝敗")}>勝敗</SortTh>
-                      <SortTh table={periodLeadSort} sortKey="winPct" className="align-right" title={statDescription("勝率")}>勝率</SortTh>
-                      <SortTh table={periodLeadSort} sortKey="share" className="align-right" title={statDescription("試合割合")}>試合割合</SortTh>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {periodLeadGroups.map((group) => (
-                      <Fragment key={group.key}>
-                        <tr className="situational-group-heading">
-                          <td colSpan={5}>
-                            {group.label}
-                            <span className="situational-group-note">{group.note}</span>
-                          </td>
-                        </tr>
-                        {sortRowsBy(group.rows, periodLeadSort.sort, {
-                          label: (row) => group.rows.indexOf(row),
-                          games: (row) => row.games,
-                          record: (row) => recordSortValue(row.wins, row.losses),
-                          winPct: (row) => row.winPct,
-                          share: (row) => row.gameShare,
-                        }).map((row) => (
-                          <tr key={row.key}>
-                            <td className="align-left">{row.label}</td>
-                            <td className="align-right">{row.games}</td>
-                            <td className="align-right">{formatRecord(row.wins, row.losses)}</td>
-                            <td className="align-right" style={{ background: winPctBackground(row.winPct) }}>
-                              {formatWinPct(row.winPct)}
-                            </td>
-                            <td className="align-right">{formatPct(row.gameShare)}</td>
-                          </tr>
-                        ))}
-                      </Fragment>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <SituationGroupsTable groups={periodLeadGroups} sort={periodLeadSort} />
               </div>
               </ExportTarget>
             </>

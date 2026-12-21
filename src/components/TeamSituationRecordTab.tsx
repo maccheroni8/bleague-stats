@@ -11,6 +11,7 @@ import { buildExportFilename, composeLabels, gameTypeLabels } from "../lib/condi
 import { fetchSchedule, fetchTeams } from "../lib/data";
 import { gameTypeAxis, simpleSelectAxis, type FilterAxis } from "../lib/filterAxes";
 import { formatPct, formatWinPct } from "../lib/format";
+import { winPctBackground } from "./SituationGroupsTable";
 import { GLOSSARY_ANCHORS } from "../lib/glossaryAnchors";
 import type { League } from "../lib/league";
 import { filterByGameType } from "../lib/playerSeasonBoxscore";
@@ -79,7 +80,13 @@ const COLUMNS: Column<RecordRow>[] = [
   { key: "games", label: "該当/全試合", sortValue: (r) => r.games, format: (r) => r.games + " / " + r.total },
   { key: "w", label: "勝", sortValue: (r) => (r.games === 0 ? Number.NaN : r.wins), format: (r) => dash(r, String(r.wins)) },
   { key: "l", label: "負", sortValue: (r) => (r.games === 0 ? Number.NaN : r.losses), format: (r) => dash(r, String(r.losses)) },
-  { key: "winPct", label: "勝率", sortValue: (r) => (r.games === 0 ? Number.NaN : r.winPct), format: (r) => dash(r, formatWinPct(r.winPct)) },
+  {
+    key: "winPct",
+    label: "勝率",
+    sortValue: (r) => (r.games === 0 ? Number.NaN : r.winPct),
+    format: (r) => dash(r, formatWinPct(r.winPct)),
+    cellStyle: (r) => (r.games === 0 ? undefined : { background: winPctBackground(r.winPct) }),
+  },
   { key: "share", label: "試合割合", sortValue: (r) => r.share, format: (r) => (Number.isNaN(r.share) ? "-" : formatPct(r.share)) },
 ];
 
@@ -184,7 +191,7 @@ export function TeamSituationRecordTab({ season, league }: { season: string; lea
       <SavableBlock
         filename={buildExportFilename([season + "シーズン", sitName, "シチュエーション別勝敗", ...conditions])}
         baseDate={{ kind: "season", season, gameType }}
-        className="export-target-standings"
+        className="export-target-standings export-target-narrow"
       >
         <ConditionTitle title={title} exportScope={season + "シーズン"} conditions={conditions} />
         {!gameLogsByTeam ? (
@@ -192,10 +199,11 @@ export function TeamSituationRecordTab({ season, league }: { season: string; lea
         ) : empty ? (
           <p className="empty-message">該当する試合がありません</p>
         ) : (
-          <div className="table-scroll situation-record-table">
+          <div className="table-scroll">
             <SortableTable
               rowNumbers={!narrow}
               statScope="team"
+              tableClassName="situation-grid sg-tab"
               columns={columns}
               rows={rows}
               onSortChange={onSortChange}

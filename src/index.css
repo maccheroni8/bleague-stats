@@ -874,6 +874,8 @@ table.stats-table tr.season-team-total-row {
 }
 
 .period-lead-note {
+  width: 0;
+  min-width: 100%;
   font-size: 12px;
   color: var(--muted);
   line-height: 1.6;
@@ -9056,18 +9058,6 @@ table.sortable-table.tts-table th {
   .win-line-cell > span { display: block; }
 }
 
-/* シチュエーション別勝敗（チーム詳細）: スマホ幅で列が増えても横にはみ出さないよう、区分名は折り返し、余白を詰める（347章） */
-@media (max-width: 600px) {
-  table.situational-record-table th,
-  table.situational-record-table td {
-    padding-left: 5px;
-    padding-right: 5px;
-  }
-  table.situational-record-table td.align-left {
-    white-space: normal;
-  }
-}
-
 /* On-Court Foreign（全チームスタッツ・個人詳細）の保存範囲。画面は幅いっぱい、保存画像は幅を固定する（DESIGN.md 352章） */
 .export-rendering.export-target-oc {
   width: 1180px;
@@ -10838,16 +10828,56 @@ table.compare-table tr.compare-group-row th.align-left {
   position: static !important;
 }
 
-/* シチュエーション別勝敗（スマホ幅）: 表が画面に収まるよう、余白と文字を詰める（横スクロールにしない） */
+/* 「シチュエーション別勝敗」の3つの表（チーム詳細の概要の3つ＋全チームスタッツのタブ）の共通の見た目（設計書550-3章）。
+   列幅は固定（名前の列だけ伸縮）。表の幅はPC・保存画像とも760px（ExportTarget に export-target-narrow）、スマホは画面幅。
+   列を足す・幅を変えるときはここだけを直す（右から数える: 試合割合・勝率・勝敗〔タブは負・勝〕・試合数〔タブは該当/全試合〕） */
+.situation-grid {
+  --sg-games: 110px;
+  --sg-record: 104px;
+  --sg-pct: 80px;
+  --sg-share: 108px;
+  --sg-font: 14px;
+  table-layout: fixed;
+  width: 100%;
+  font-size: var(--sg-font);
+}
+/* 並べ替えの表（sortable-table）の13pxの指定より強くして、3つの表の文字を同じ大きさにする */
+[data-design] table.situation-grid.situation-grid.situation-grid th,
+[data-design] table.situation-grid.situation-grid.situation-grid td {
+  font-size: var(--sg-font);
+}
+.situation-grid th,
+.situation-grid td {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.situation-grid.sg-overview th:nth-last-child(1) { width: var(--sg-share); }
+.situation-grid.sg-overview th:nth-last-child(2) { width: var(--sg-pct); }
+.situation-grid.sg-overview th:nth-last-child(3) { width: var(--sg-record); }
+.situation-grid.sg-overview th:nth-last-child(4) { width: var(--sg-games); }
+.situation-grid.sg-tab th:nth-last-child(1) { width: var(--sg-share); }
+.situation-grid.sg-tab th:nth-last-child(2) { width: var(--sg-pct); }
+.situation-grid.sg-tab th:nth-last-child(3),
+.situation-grid.sg-tab th:nth-last-child(4) { width: calc(var(--sg-record) / 2); }
+.situation-grid.sg-tab th:nth-last-child(5) { width: var(--sg-games); }
+.situation-grid.sg-tab th.row-number-cell { width: 32px; }
+.situation-grid td.align-left { white-space: normal; }
+
 @media (max-width: 560px) {
-  .situation-record-table table th,
-  .situation-record-table table td {
+  .situation-grid {
+    --sg-games: 62px;
+    --sg-record: 64px;
+    --sg-pct: 52px;
+    --sg-share: 62px;
+    --sg-font: 13px;
+  }
+  .situation-grid th,
+  .situation-grid td {
     padding-left: 4px !important;
     padding-right: 4px !important;
-    font-size: 13px;
   }
-  .situation-record-table table th:first-child,
-  .situation-record-table table td:first-child {
-    padding-left: 8px;
+  .situation-grid th:first-child,
+  .situation-grid td:first-child {
+    padding-left: 8px !important;
   }
 }
