@@ -1,4 +1,4 @@
-// チーム詳細「プレイタイムライン」タブ: 平均点差の推移と、選手ごとの1分ごとのプレータイムの濃淡
+// チーム詳細「プレイタイムライン」タブ: 平均点差の推移と、選手ごとの30秒ごとのプレータイムの濃淡
 import { useMemo, useRef, useState } from "react";
 import { fetchCurrentRoster, fetchFinalRosters, fetchMarginTimeline, fetchPlayerGameLogs, fetchTeamStints } from "../lib/data";
 import { buildExportFilename, composeLabels, gameTypeLabels } from "../lib/conditionLabels";
@@ -187,10 +187,13 @@ export function TeamPlayTimelineTab({
 
   const ready = timeline && !marginsLoading;
   const hasOvertime = showOvertime && overtimeCount > 0;
-  const notes = (
+  // スマホ幅で延長まで出すと30秒のマスが1px ほどになるので、画面だけ1分刻みに戻す（保存画像は PC の幅なので30秒刻みのまま）
+  const byMinute = narrow && hasOvertime;
+  const notes = (minuteStep: boolean) => (
     <p className="page-subtitle">
-      濃さは、対象の全試合（欠場した試合も含む）のうち、その1分間にコートにいた時間の割合。平均は出場した試合の平均プレータイム、Gは出場試合数。
-      {hasOvertime && "延長は、その延長があった試合だけの平均（かっこ内は試合数）。"}
+      {minuteStep && "この表示では1分刻み（延長を表示しないときは30秒刻み）。"}
+      濃さは、対象の全試合（欠場した試合も含む）のうち、その{minuteStep ? "1分" : "30秒"}間にコートにいた時間の割合。平均は出場した試合の平均プレータイム、Gは出場試合数。
+      {hasOvertime && `延長は、その延長があった試合だけの平均${minuteStep ? "" : "（かっこ内は試合数）"}。`}
       {timeline !== null && timeline.missingGames > 0 && `プレーごとの記録が無い${timeline.missingGames}試合は含まない。`}
     </p>
   );
@@ -199,6 +202,7 @@ export function TeamPlayTimelineTab({
       timeline={timeline!}
       points={points}
       showOvertime={showOvertime}
+      byMinute={!wide && byMinute}
       departed={departed}
       nameOf={(id) => (wide ? fullName(id) : label(fullName(id)))}
       fullNameOf={fullName}
@@ -241,14 +245,14 @@ export function TeamPlayTimelineTab({
             {overtimeCount > 0 && `（最長${overtimeCount > 1 ? overtimeCount : ""}OT）`}
           </label>
           {view(false)}
-          {notes}
+          {notes(byMinute)}
           <GlossaryNote anchor={GLOSSARY_ANCHORS.playTimeline} label="プレイタイムライン" />
           {saving && (
             <ExportTarget ref={saveRef} className="export-wide ptl-save-target" baseDate={baseDate}>
               <div data-save-key="timeline">
                 <ConditionTitle title={title} exportScope={`${season}シーズン`} conditions={conditions} />
                 {view(true)}
-                {notes}
+                {notes(false)}
               </div>
             </ExportTarget>
           )}

@@ -2,14 +2,14 @@
 //  1. 手で作った小さな例（欠場の試合が分母に入る・延長の分母は延長のあった試合だけ・並び順・延長の線は0から）で、答えが決めた値と一致する
 //  2. margin-timeline: 得点を全部足すと、すべての試合で最終スコアの点差と一致する。出場区間のある試合には必ず得点の記録がある
 //  3. 平均点差: 4Q終了の平均と、全試合の1Q〜4Q終了時点の点差が、試合ログのクォーター別の得点と一致する
-//  4. プレータイムバー: 1分ごとの割合の合計が5人を超えない・合計プレータイムが選手の試合ログ（公式の出場時間）と近い・並び順が決まりどおり
+//  4. プレータイムバー: 30秒ごとの割合の合計が5人を超えない・マスの合計が合計プレータイムと一致・合計プレータイムが選手の試合ログ（公式の出場時間）と近い・並び順が決まりどおり
 // 使い方: npm run validate:play-timeline（src/ のコードを使うため esbuild でまとめて実行する）。1つでも食い違いがあれば終了コード1
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { gunzipSync } from "node:zlib";
 import { marginsAt, type MarginTimelineFile } from "../shared/marginTimeline.ts";
 import type { GameSummary, PlayerGameLog, TeamGameLog, TeamStintsFile } from "../shared/types.ts";
-import { buildMarginPoints, buildPlayTimeline, compareTimelineRows, playedByGame, type MarginGame } from "../src/lib/playTimeline.ts";
+import { buildMarginPoints, buildPlayTimeline, CELL_SECONDS, compareTimelineRows, gamesOfCell, playedByGame, REGULATION_CELLS, shareOfCells, type MarginGame } from "../src/lib/playTimeline.ts";
 
 const DATA_DIR = path.join(process.cwd(), "data");
 let failures = 0;
@@ -43,8 +43,9 @@ const readGz = <T>(file: string): T | null => (existsSync(file) ? (JSON.parse(gu
   const t = buildPlayTimeline(file, ["g1", "g2", "g9"]);
   const of = (id: string) => t.rows.find((r) => r.playerId === id)!;
   check("例: 試合数2・記録の無い試合1・延長1試合", t.games === 2 && t.missingGames === 1 && t.overtimeGames.join() === "1" && t.scheduleKeys.join() === "g1,g2");
-  check("例: 欠場した試合も分母（F は1分目に 30秒÷2試合＝25%）", near(of("F").shares[0], 0.25) && near(of("E").shares[0], 0.75) && near(of("F").shares[1], 0));
-  check("例: 延長の分母は延長のあった試合だけ（A は100%）", near(of("A").shares[40], 1) && of("A").shares.length === 45);
+  check("例: 欠場した試合も分母（F は最初の30秒が2試合中1試合＝50%。次の30秒は0%）", near(of("F").shares[0], 0.5) && near(of("E").shares[0], 0.5) && near(of("F").shares[1], 0) && near(of("E").shares[1], 1));
+  check("例: 1分刻みにまとめた割合（F の1分目は 30秒÷2試合÷60秒＝25%）", near(shareOfCells(of("F").shares, 0, 2), 0.25) && near(shareOfCells(of("E").shares, 0, 2), 0.75) && near(shareOfCells(of("A").shares, 80, 2), 1));
+  check("例: 延長の分母は延長のあった試合だけ（A は100%）", near(of("A").shares[80], 1) && of("A").shares.length === 90);
   check("例: 平均は出場した試合で割る（A 42:30・F 0:30）", near(of("A").avgSeconds, 2550) && near(of("F").avgSeconds, 30) && of("F").games === 1);
   check("例: 並び順（平均の長い順）", t.rows.map((r) => r.playerId).join("") === "ABCDEF");
   const base = { playerId: "x", shares: [] as number[] };
@@ -64,6 +65,7 @@ const noScoring: string[] = [];
 const q4: string[] = [];
 const periodEnds: string[] = [];
 const over5: string[] = [];
+const cellSums: string[] = [];
 const order: string[] = [];
 const minutes: string[] = [];
 let games = 0;
@@ -121,7 +123,12 @@ for (const d of dirs) {
         if (got !== official) periodEnds.push(`${d} ${g.scheduleKey} ${q}Q ${got}≠${official}`);
       }
     }
-    for (let m = 0; m < 40; m += 1) if (t.rows.reduce((s, r) => s + r.shares[m]!, 0) > 5 + 1e-9) over5.push(`${d} ${id} ${m}分`);
+    const cells = REGULATION_CELLS + t.overtimeGames.length * 10;
+    for (let c = 0; c < cells; c += 1) if (t.rows.reduce((s, r) => s + r.shares[c]!, 0) > 5 + 1e-9) over5.push(`${d} ${id} ${c * CELL_SECONDS}秒`);
+    for (const r of t.rows) {
+      const sum = r.shares.reduce((s, v, c) => s + v * CELL_SECONDS * gamesOfCell(c, t.games, t.overtimeGames), 0);
+      if (r.shares.length !== cells || !near(sum, r.totalSeconds, 1e-6)) cellSums.push(`${d} ${id} ${r.playerId} ${sum}≠${r.totalSeconds}`);
+    }
     for (let i = 1; i < t.rows.length; i += 1) if (compareTimelineRows(t.rows[i - 1]!, t.rows[i]!) > 0) order.push(`${d} ${id}`);
     for (const r of t.rows) {
       const official = officialMin.get(r.playerId);
@@ -139,7 +146,8 @@ check(`得点の合計が最終スコアの点差と一致（${games}試合）`,
 check("出場区間のある試合には、得点の記録もある", noScoring);
 check("平均点差: 4Q終了が試合ログのクォーター別の得点と一致", q4);
 check("点差: 全試合の1Q〜4Q終了が、試合ログのクォーター別の得点と一致", periodEnds);
-check(`プレータイムバー: 1分ごとの割合の合計が5人を超えない（${teams}チーム・シーズン。出場区間の無い試合 のべ${missing}）`, over5);
+check(`プレータイムバー: 30秒ごとの割合の合計が、延長も含めて5人を超えない（${teams}チーム・シーズン。出場区間の無い試合 のべ${missing}）`, over5);
+check("プレータイムバー: 30秒のマスを足すと、延長も含めて合計プレータイムと一致", cellSums);
 check("プレータイムバー: 並び順が決まりどおり", order);
 check(`プレータイムバー: 平均プレータイムが公式の出場時間と30秒以内（${players}人・シーズン。最大 ${maxAvgDiff.toFixed(1)}秒）`, minutes);
 console.log(failures === 0 ? "\nOK: すべて通りました" : `\nNG: ${failures}件`);

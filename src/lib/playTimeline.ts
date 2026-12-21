@@ -1,6 +1,6 @@
 // チーム詳細「プレイタイムライン」の計算。
-// - プレータイムバー: チームの出場区間（data/{season}/team-stints/{teamId}.json。ラインナップ検索と同じファイル）から、選手×1分ごとの
-//   「コートにいた秒数 ÷ （60秒 × 試合数）」。試合数は対象の試合すべて（選手が欠場した試合も分母に入る）
+// - プレータイムバー: チームの出場区間（data/{season}/team-stints/{teamId}.json。ラインナップ検索と同じファイル）から、選手×30秒ごとの
+//   「コートにいた秒数 ÷ （30秒 × 試合数）」。試合数は対象の試合すべて（選手が欠場した試合も分母に入る）
 // - 延長の分母は、その延長があった試合だけ（1OT・2OT…ごと）
 // - 平均点差: 得点の記録（shared/marginTimeline.ts）から、その時点の点差の平均。延長はその延長があった試合だけで、0点差から始まる
 import type { TeamStintsFile } from "../../shared/types.ts";
@@ -8,6 +8,12 @@ import { marginsAt, type MarginTimelineFile } from "../../shared/marginTimeline.
 
 export const REGULATION_SECONDS = 2400;
 export const OVERTIME_SECONDS = 300;
+/** プレータイムバーの1マスの長さ（秒） */
+export const CELL_SECONDS = 30;
+export const CELLS_PER_MINUTE = 60 / CELL_SECONDS;
+/** 4Qまでのマスの数（80）・延長1回のマスの数（10） */
+export const REGULATION_CELLS = REGULATION_SECONDS / CELL_SECONDS;
+const OVERTIME_CELLS = OVERTIME_SECONDS / CELL_SECONDS;
 const FIXED_COLUMNS = 9; // 試合番号・ピリオド・開始秒・終了秒・選手×5
 
 export interface PlayTimelineRow {
@@ -16,7 +22,7 @@ export interface PlayTimelineRow {
   games: number;
   totalSeconds: number;
   avgSeconds: number;
-  /** 1分ごとの割合（0〜1）。0〜39 が4Qまで、40からは延長（5分ずつ） */
+  /** 30秒ごとの割合（0〜1）。0〜79 が4Qまで、80からは延長（1回10マスずつ） */
   shares: number[];
 }
 
@@ -29,6 +35,18 @@ export interface PlayTimeline {
   /** 延長ごとの試合数（[1OT, 2OT, …]） */
   overtimeGames: number[];
   rows: PlayTimelineRow[];
+}
+
+/** そのマスの分母になる試合数（延長は、その延長があった試合だけ） */
+export function gamesOfCell(cell: number, games: number, overtimeGames: readonly number[]): number {
+  return cell < REGULATION_CELLS ? games : overtimeGames[Math.floor((cell - REGULATION_CELLS) / OVERTIME_CELLS)]!;
+}
+
+/** マスを続けて count 個まとめた割合（同じピリオドの中＝分母が同じ範囲で使う。1分刻みの表示は2個） */
+export function shareOfCells(shares: readonly number[], from: number, count: number): number {
+  let sum = 0;
+  for (let c = from; c < from + count; c += 1) sum += shares[c]!;
+  return sum / count;
 }
 
 /** 並び順（固定）: 平均プレータイム（表示と同じ秒に丸めた値）→ 合計プレータイム → 出場試合数 */
@@ -54,21 +72,21 @@ export function buildPlayTimeline(file: TeamStintsFile, scheduleKeys: readonly s
       if (!p) perPlayer.set(no, (p = { cells: [], total: 0, games: new Set() }));
       p.total += end - start;
       p.games.add(game);
-      for (let m = Math.floor(start / 60); m * 60 < end; m += 1) {
-        p.cells[m] = (p.cells[m] ?? 0) + Math.min(end, (m + 1) * 60) - Math.max(start, m * 60);
+      for (let c = Math.floor(start / CELL_SECONDS); c * CELL_SECONDS < end; c += 1) {
+        p.cells[c] = (p.cells[c] ?? 0) + Math.min(end, (c + 1) * CELL_SECONDS) - Math.max(start, c * CELL_SECONDS);
       }
     }
   }
   const games = lastPeriod.size;
   const maxOvertime = Math.max(0, ...[...lastPeriod.values()].map((p) => p - 4));
   const overtimeGames = Array.from({ length: maxOvertime }, (_, k) => [...lastPeriod.values()].filter((p) => p >= 5 + k).length);
-  const minutes = 40 + maxOvertime * 5;
+  const cells = REGULATION_CELLS + maxOvertime * OVERTIME_CELLS;
   const rows = [...perPlayer].map(([no, p]): PlayTimelineRow => ({
     playerId: file.players[no]!,
     games: p.games.size,
     totalSeconds: p.total,
     avgSeconds: p.total / p.games.size,
-    shares: Array.from({ length: minutes }, (_, m) => (p.cells[m] ?? 0) / (60 * (m < 40 ? games : overtimeGames[Math.floor((m - 40) / 5)]!))),
+    shares: Array.from({ length: cells }, (_, c) => (p.cells[c] ?? 0) / (CELL_SECONDS * gamesOfCell(c, games, overtimeGames))),
   }));
   return { games, scheduleKeys: [...lastPeriod.keys()].map((i) => file.games[i]!), missingGames: wanted.size - games, overtimeGames, rows: rows.sort(compareTimelineRows) };
 }

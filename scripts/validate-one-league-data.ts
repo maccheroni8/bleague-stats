@@ -4,7 +4,7 @@
 // 1. data/{season}/one/games の試合: 大会名に B.PREMIER（B1）の名前が無い（2026-27 以降は「B.LEAGUE ONE」）、
 //    ホーム・アウェーとも、そのシーズンの B.ONE の地区表（division-history.json の one）にあるクラブ。オールスター等は除く
 // 2. data/{season}/games（B.PREMIER）の試合に、B.ONE・B2 の大会名が無い
-// 3. 同じシーズンで、B.PREMIER と B.ONE の試合番号・日程の試合番号が重ならない
+// 3. 同じシーズンで、B.PREMIER と B.ONE の試合番号・日程の試合番号が重ならない（オールスター等は、終わった試合も開催前の試合も除く）
 // 4. B.ONE の試合があるシーズンには、B.ONE の日程（one/schedule.json）があり、試合は日程の試合番号に含まれる
 // 5. 2026-27 の B.ONE の25クラブ（ONE_TEAM_DIVISIONS）すべてに、ロゴのコード・ロゴのファイルがある。B.PREMIER に在籍したことの無いクラブは色もある。
 //    ロゴのコードは重ならない
@@ -12,7 +12,7 @@ import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { DATA_DIR, listStoredScheduleKeys, readAllGames, readJson, seasonDirName } from "./lib/storage.ts";
 import { isExhibitionGame } from "./lib/exhibitionGames.ts";
-import { ONE_TEAM_DIVISIONS } from "./lib/divisions.ts";
+import { ONE_TEAM_DIVISIONS, ONE_TEAM_NAMES, TEAM_NAMES } from "./lib/divisions.ts";
 import { TEAM_LOGO_CODES } from "./lib/teamLogoCodes.ts";
 import type { Category, DivisionHistoryFile, HeadToHeadTeamRow, PlayoffRaceFile, ScheduleFile, StandingsSnapshot, TeamGameLog } from "../shared/types.ts";
 import { teamShortName } from "../shared/teamNames.ts";
@@ -42,6 +42,16 @@ async function scheduleKeys(season: string, category: Category): Promise<Set<str
   ]);
 }
 
+/**
+ * 開催前のオールスター等。開催前の日程には大会名が無いので、両チームともクラブでない試合（選抜チーム・「未定」）で見分ける。
+ * クラブが1つでも入っている試合は除かないので、リーグ戦が両方の日程に載れば見つかる
+ */
+const CLUB_NAMES = new Set([...Object.values(TEAM_NAMES), ...Object.values(ONE_TEAM_NAMES)]);
+async function upcomingNonClubKeys(season: string, category: Category): Promise<string[]> {
+  const s = await readJson<ScheduleFile>(path.join(DATA_DIR, seasonDirName(season, category), "schedule.json"));
+  return (s?.upcomingGames ?? []).filter((g) => !CLUB_NAMES.has(g.homeTeamName) && !CLUB_NAMES.has(g.awayTeamName)).map((g) => g.scheduleKey);
+}
+
 let oneSeasons = 0;
 for (const season of seasons) {
   if (!existsSync(path.join(DATA_DIR, season, "one", "games"))) continue;
@@ -58,7 +68,10 @@ for (const season of seasons) {
   check(`${season} B.ONE: 両チームがその季の B.ONE の地区表にある`, teams.size > 0 && outside.length === 0, outside.slice(0, 5).map((g) => `${g.scheduleKey} ${g.homeTeam.name}-${g.awayTeam.name}`).join(", "));
 
   // オールスター等（isExhibitionGame）は両方の日程に載ることがある（2025-26 のオールスター・ASIA CROSS TOURNAMENT）ので、重なりの確認から外す
-  const exhibitionKeys = new Set(games.filter((g) => isExhibitionGame(g.raw.Game.ConventionNameJ)).map((g) => g.scheduleKey));
+  const exhibitionKeys = new Set([
+    ...games.filter((g) => isExhibitionGame(g.raw.Game.ConventionNameJ)).map((g) => g.scheduleKey),
+    ...(await upcomingNonClubKeys(season, "one")),
+  ]);
   const premierKeys = await listStoredScheduleKeys(season, "premier");
   const overlap = league.filter((g) => premierKeys.has(g.scheduleKey));
   check(`${season}: B.PREMIER と B.ONE の試合番号が重ならない（オールスター等を除く）`, overlap.length === 0, overlap.map((g) => g.scheduleKey).join(", "));

@@ -282,6 +282,7 @@ B.LEAGUE（B.PREMIER優先）の個人用スタッツサイト。設計と各機
 - 551章: チームのページの**「シチュエーション別勝敗」タブ**（`view=situationRecord`。条件を1つ選ぶと全チームの試合数・勝敗・勝率・試合割合。旧「シチュエーション別」は「シチュエーション別成績」に改名・URL不変）。条件の一覧は `src/lib/situationalRecordGroups.ts` の `buildSituationalRecordGroups`（チーム詳細と共通）、区間ごとの勝ち負けの判定は `src/lib/periodResult.ts`。検証は `npm run validate:situation-record`。551-2章: 試合数の列は「該当試合 / 全試合」（5 / 13）。**画面だけの変更でキー不変**
 - 552章: **保存画像で、写し取ったページに CSS が届かないときの保険**（古い画面でデプロイ後に保存すると、見出しが二重・傾向線が途中から等に崩れた。`src/lib/exportStyles.ts` が画面側の CSS のルールを埋め込んで補い、補えなければ失敗にして「ページを読み直してください」と出す）。**画面だけの変更でキー不変**
 - 553章: チーム詳細の**「プレイタイムライン」タブ**（ラインナップと日程・結果の間。平均点差の折れ線＋選手ごとの1分ごとの濃淡。`src/lib/playTimeline.ts`・`PlayTimelineView.tsx`・`TeamPlayTimelineTab.tsx`）。新しい導出データ `margin-timeline.json.gz`（得点の時刻と点数。`shared/marginTimeline.ts`・`scripts/aggregate-margin-timeline.ts`）。リーグ平均の線は出さない（対称な条件で必ず0のため）。過去のシーズンの退団はリーグ内の移籍だけ判定・欠場は加入前の試合も数える。検証は `npm run validate:play-timeline`。**保存キーが変わった**（allKey は設計書の553章）
+- 554章: チーム詳細のタブの名前を**「プレイタイム」**に（中の題・用語集は「プレイタイムライン」のまま）。プレイタイムラインのマスを**30秒刻み**に（スマホ幅で延長を出したときだけ1分刻み）。**複数選択の欄（`FilterBar.tsx` の `MultiSelectContent`）の列の幅は、いちばん長い選択肢から決める**（112px固定だと選手名が重なる）。`validate:one-league-data` は開催前のオールスター等（両チームともクラブでない試合）も除く。**キー不変**
 - 206章: 集計結果（導出データ）はコミットせず、デプロイのときに元データから作る（データの仕分け、`npm run build:data`、キャッシュ）
 - 155章: ペイント内外（Mid-range）は公式の区分（インサイドペイント／アウトサイドペイント）で数える
 - 529章: **サイト上部の検索（選手・チーム）**。一覧 `data/search-index.json.gz` は公開用のビルドと確認用サーバーで `vite.config.ts` が作る（`scripts/lib/searchIndexBuild.ts`。抜き出すだけ・`data/` にコミットしない）。検証は `npm run validate:site-search`。**キー不変**

@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { axisValueLabel, isAxisChipped, type FilterAxis, type FilterAxisOption, type FilterMultiAxis } from "../lib/filterAxes";
 import { usePageState } from "../lib/pageStateCache";
 
@@ -102,6 +102,12 @@ function PopoverShell({
   );
 }
 
+/** 選択肢1つの幅（チェックボックス・すき間 28px ＋文字。全角13px・半角8px）。いちばん長い選択肢が隣の列に重ならないようにする */
+function multiItemWidth(options: readonly FilterAxisOption[]): number {
+  const textWidth = (s: string) => [...s].reduce((w, c) => w + (c.charCodeAt(0) < 0x100 ? 8 : 13), 0);
+  return 28 + Math.max(0, ...options.map((o) => textWidth(o.label)));
+}
+
 /** 複数選択の中身: 検索・プリセット・チェックボックス一覧・全解除 */
 export function MultiSelectContent({ axis }: { axis: FilterMultiAxis }) {
   const [query, setQuery] = useState("");
@@ -111,7 +117,7 @@ export function MultiSelectContent({ axis }: { axis: FilterMultiAxis }) {
     axis.onChangeSelected(selected.has(value) ? axis.selected.filter((v) => v !== value) : [...axis.selected, value]);
   };
   return (
-    <div className="filter-multi">
+    <div className="filter-multi" style={{ "--filter-multi-item": `${multiItemWidth(axis.options)}px` } as CSSProperties}>
       {axis.searchable && (
         <input
           type="search"

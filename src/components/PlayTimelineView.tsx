@@ -1,10 +1,10 @@
-// プレイタイムラインの絵（上: 平均点差、下: 選手ごとの1分ごとの濃淡）。左の欄の幅を上下で同じにして時間軸をそろえる
+// プレイタイムラインの絵（上: 平均点差、下: 選手ごとの30秒ごとの濃淡）。左の欄の幅を上下で同じにして時間軸をそろえる
 import { useState } from "react";
 import { Area, CartesianGrid, ComposedChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { formatMinutesFromSeconds } from "../lib/boxscoreAggregate";
 import { formatSigned } from "../lib/format";
 import { buildPeriodBoundaries, periodDurationSeconds, totalGameSeconds, type PeriodBoundary } from "../lib/leadTracker";
-import type { MarginPoint, PlayTimeline, PlayTimelineRow } from "../lib/playTimeline";
+import { CELL_SECONDS, CELLS_PER_MINUTE, gamesOfCell, shareOfCells, type MarginPoint, type PlayTimeline, type PlayTimelineRow } from "../lib/playTimeline";
 
 function clockAt(sec: number, boundaries: PeriodBoundary[], end = false): string {
   let cur = boundaries[0]!;
@@ -23,6 +23,7 @@ export function PlayTimelineView({
   timeline,
   points,
   showOvertime,
+  byMinute,
   departed,
   nameOf,
   fullNameOf,
@@ -34,6 +35,8 @@ export function PlayTimelineView({
   /** null は点差の記録を読めなかったとき */
   points: MarginPoint[] | null;
   showOvertime: boolean;
+  /** 1分刻みで描く（スマホ幅で延長を表示したとき。30秒のマスだと1px ほどになるため） */
+  byMinute: boolean;
   departed: ReadonlySet<string>;
   nameOf: (playerId: string) => string;
   fullNameOf: (playerId: string) => string;
@@ -46,19 +49,21 @@ export function PlayTimelineView({
   const boundaries = buildPeriodBoundaries(4 + overtimes);
   const totalSeconds = totalGameSeconds(4 + overtimes);
   const minutes = 40 + overtimes * 5;
+  /** 1つのマスにまとめる30秒の数 */
+  const step = byMinute ? CELLS_PER_MINUTE : 1;
   const left = gutter.name + gutter.min + gutter.games;
   const [tip, setTip] = useState<{ x: number; y: number; lines: string[] } | null>(null);
   const active = timeline.rows.filter((r) => !departed.has(r.playerId));
   const gone = timeline.rows.filter((r) => departed.has(r.playerId));
 
-  const showTip = (el: HTMLElement, row: PlayTimelineRow, m: number) => {
+  const showTip = (el: HTMLElement, row: PlayTimelineRow, cell: number) => {
     const rect = el.getBoundingClientRect();
-    const share = row.shares[m]!;
-    const n = m < 40 ? timeline.games : timeline.overtimeGames[Math.floor((m - 40) / 5)]!;
+    const share = shareOfCells(row.shares, cell, step);
+    const n = gamesOfCell(cell, timeline.games, timeline.overtimeGames);
     setTip({
       x: Math.min(Math.max(rect.left + rect.width / 2, 90), window.innerWidth - 90),
       y: rect.top,
-      lines: [fullNameOf(row.playerId), `${clockAt(m * 60, boundaries)}〜${clockAt((m + 1) * 60, boundaries, true).split("残り")[1]}`, `コートにいた割合 ${(share * 100).toFixed(2)}%（${n}試合）`],
+      lines: [fullNameOf(row.playerId), `${clockAt(cell * CELL_SECONDS, boundaries)}〜${clockAt((cell + step) * CELL_SECONDS, boundaries, true).split("残り")[1]}`, `コートにいた割合 ${(share * 100).toFixed(2)}%（${n}試合）`],
     });
   };
 
@@ -68,16 +73,29 @@ export function PlayTimelineView({
       <div className="ptl-num" style={{ width: gutter.min }}>{formatMinutesFromSeconds(Math.round(row.avgSeconds))}</div>
       <div className="ptl-num ptl-games" style={{ width: gutter.games }}>{row.games}</div>
       <div className="ptl-track" onMouseLeave={() => setTip(null)}>
-        {Array.from({ length: minutes }, (_, m) => (
-          <div
-            key={m}
-            className={`ptl-cell${m > 0 && (m < 40 ? m % 10 === 0 : (m - 40) % 5 === 0) ? " ptl-cell-period" : ""}`}
-            onMouseEnter={(e) => showTip(e.currentTarget, row, m)}
-            onClick={(e) => showTip(e.currentTarget, row, m)}
-          >
-            <div className="ptl-fill" style={{ background: color, opacity: row.shares[m]! }} />
-          </div>
-        ))}
+        {Array.from({ length: minutes }, (_, m) => {
+          const cells = Array.from({ length: CELLS_PER_MINUTE / step }, (_, i) => m * CELLS_PER_MINUTE + i * step);
+          const shares = cells.map((c) => shareOfCells(row.shares, c, step));
+          // 1分の枠を薄いほうの濃さで通して塗り、濃いマスだけ差の分を重ねる。マスごとに塗ると、保存画像で境目に細い線が出る
+          const base = Math.min(...shares);
+          return (
+            <div
+              key={m}
+              className={`ptl-cell${m > 0 && (m < 40 ? m % 10 === 0 : (m - 40) % 5 === 0) ? " ptl-cell-period" : ""}`}
+            >
+              <div className="ptl-fill-base" style={{ background: color, opacity: base }} />
+              {cells.map((cell, i) => (
+                <div
+                  key={cell}
+                  className="ptl-fill"
+                  style={{ background: color, opacity: base >= 1 ? 0 : (shares[i]! - base) / (1 - base) }}
+                  onMouseEnter={(e) => showTip(e.currentTarget, row, cell)}
+                  onClick={(e) => showTip(e.currentTarget, row, cell)}
+                />
+              ))}
+            </div>
+          );
+        })}
       </div>
     </div>
   );

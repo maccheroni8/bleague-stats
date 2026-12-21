@@ -153,6 +153,7 @@
 }
 
 .highlight-panel .filter-multi {
+  width: auto;
   min-width: 0;
 }
 
