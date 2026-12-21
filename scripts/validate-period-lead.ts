@@ -9,6 +9,7 @@ import path from "node:path";
 import { DATA_DIR, readJson } from "./lib/storage.ts";
 import type { TeamGameLog } from "../shared/types.ts";
 import { buildPeriodLeadGroups } from "../src/lib/periodLeadRecords.ts";
+import { leadStatusFromLog } from "../src/lib/situationalRecords.ts";
 import { gamePeriodPair, PERIOD_SCORING_KEYS } from "../src/lib/teamPeriodScoring.ts";
 
 let failed = 0;
@@ -45,6 +46,15 @@ for (const season of readdirSync(DATA_DIR).filter((s) => /^\d{4}-\d{2}$/.test(s)
       for (const s of ["lead", "tie", "behind"]) {
         const row = group.rows.find((r) => r.key === `${k}_${s}`);
         if ((row?.games ?? 0) !== expect[s]) bad.push(`${id}/${s}: ${row?.games ?? 0} ≠ ${expect[s]}`);
+      }
+      // 画面の注記「1Qと前半は、Q別・延長リード状況の終了時点のリードと同じ結果になる」の裏づけ
+      if (k === "q1" || k === "h1") {
+        const through = k === "q1" ? 1 : 2;
+        for (const x of pairs) {
+          const cum = leadStatusFromLog(x.g, through);
+          const own = x.p!.own > x.p!.opp ? "lead" : x.p!.own === x.p!.opp ? "tie" : "behind";
+          if (cum !== own) bad.push(`${id}: 終了時点のリードと区間の結果が違う ${x.g.scheduleKey}`);
+        }
       }
       if (k === "ot") {
         otTie += expect.tie;

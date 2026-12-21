@@ -2233,6 +2233,7 @@ export function TeamDetailPage({ season }: { season: string }) {
   // 表ごとの並べ替え（DESIGN.md 526章）
   const recordSort = useTableSort();
   const leadSort = useTableSort();
+  const periodLeadSort = useTableSort();
   const lineupSort = useTableSort();
   const scheduleSort = useTableSort({ key: "date", dir: "asc" });
   const seasonSort = useTableSort({ key: "season", dir: "desc" });
@@ -2999,6 +3000,7 @@ export function TeamDetailPage({ season }: { season: string }) {
   // quarterScores（試合の生データ）が必要なため、ショットチャートと同じ折りたたみ式にし、
   // 展開したときだけstatsRawGamesを取得する（DESIGN.md参照。初回表示時の通信を抑える）
   const [situationalRecordRawExpanded, setSituationalRecordRawExpanded] = usePageState(pk("situationalRecordRawExpanded"), false);
+  const [periodLeadExpanded, setPeriodLeadExpanded] = usePageState(pk("periodLeadExpanded"), false);
   // 保存（DESIGN.md 463章）: タブごとに1つの保存の窓で、表・グラフをチェックで選ぶ
   const situationalSaveRef = useRef<HTMLDivElement>(null);
   const playerStatsSaveRef = useRef<HTMLDivElement>(null);
@@ -3010,6 +3012,8 @@ export function TeamDetailPage({ season }: { season: string }) {
   const overviewRecordRef = useRef<HTMLDivElement>(null);
   const overviewLeadRef = useRef<HTMLDivElement>(null);
   const overviewLeadWasOpen = useRef<boolean | null>(null);
+  const overviewPeriodLeadRef = useRef<HTMLDivElement>(null);
+  const periodLeadWasOpen = useRef<boolean | null>(null);
   // ラインナップタブの保存（オンザコート別・よく使われるラインナップ・ラインナップ検索。保存の間だけ画面外の枠に描く。DESIGN.md 483章）
   const lineupSaveRef = useRef<HTMLDivElement>(null);
   const [lineupSaveKey, setLineupSaveKey] = useState<"oc" | "common" | "starting" | "search" | null>(null);
@@ -3569,11 +3573,10 @@ export function TeamDetailPage({ season }: { season: string }) {
     })
     .filter((group) => group.rows.length > 0);
   const situationalRecordGroups = situationalRecordAllGroups.filter((g) => !g.needsRawGame);
-  // 期間（1Q〜4Q・前半・後半・延長）ごとに、得点が相手を上回った／同点／下回った試合の勝敗（試合ログだけで出せる）。リード状況の表の後ろに足す
-  const situationalRecordRawGroups: { key: string; label: string; note?: string; rows: SituationalRecordStats[] }[] = [
-    ...situationalRecordAllGroups.filter((g) => g.needsRawGame),
-    ...buildPeriodLeadGroups(situationalRecordScopedLogs),
-  ];
+  const situationalRecordRawGroups = situationalRecordAllGroups.filter((g) => g.needsRawGame);
+  // 期間（1Q〜4Q・前半・後半・延長）ごとに、その区間だけの得点が相手を上回った／同点／下回った試合の勝敗（試合ログだけで出せる。生データは読まない）。
+  // 「Q別・延長リード状況」（終了時点の累計）とは別の表（設計書550章）
+  const periodLeadGroups = buildPeriodLeadGroups(situationalRecordScopedLogs);
 
   // 「シチュエーション別成績」（チーム版）: 会場・地区・曜日・時期・月別・対戦相手の強さ・連戦・
   // 外国籍人数の8グループ。チームのTeamGameLogは既にそのチーム自身の試合ログのため、
@@ -4158,11 +4161,25 @@ export function TeamDetailPage({ season }: { season: string }) {
         await waitForSaveRender(() => overviewLeadRef.current, "lead");
       },
     },
+    {
+      key: "periodLead",
+      label: "区間ごとの得点 上回り／下回り",
+      targetRef: overviewPeriodLeadRef,
+      filename: buildExportFilename([...overviewName, "区間ごとの得点上回り・下回り", ...situationalRecordSaveConditions]),
+      baseDate: overviewBase,
+      activate: async () => {
+        if (periodLeadWasOpen.current === null) periodLeadWasOpen.current = periodLeadExpanded;
+        setPeriodLeadExpanded(true);
+        await waitForSaveRender(() => overviewPeriodLeadRef.current, "periodLead");
+      },
+    },
   ];
-  const overviewSaveDefaultKeys = ["pie", "record", ...(situationalRecordRawExpanded ? ["lead"] : [])];
+  const overviewSaveDefaultKeys = ["pie", "record", ...(situationalRecordRawExpanded ? ["lead"] : []), ...(periodLeadExpanded ? ["periodLead"] : [])];
   const restoreOverviewLead = () => {
     if (overviewLeadWasOpen.current === false) setSituationalRecordRawExpanded(false);
     overviewLeadWasOpen.current = null;
+    if (periodLeadWasOpen.current === false) setPeriodLeadExpanded(false);
+    periodLeadWasOpen.current = null;
   };
   const restoreSituationalTab = () => {
     if (situationalSaveOriginal.current !== null) setSituationalTeamBoxTab(situationalSaveOriginal.current as BoxscoreTabKey | "shooting" | "periods");
@@ -4948,7 +4965,6 @@ export function TeamDetailPage({ season }: { season: string }) {
                         <tr className="situational-group-heading">
                           <td colSpan={5}>
                             {group.label}
-                            {group.note ? <span className="situational-group-note">{group.note}</span> : null}
                           </td>
                         </tr>
                         {sortRowsBy(group.rows, leadSort.sort, {
@@ -4976,6 +4992,74 @@ export function TeamDetailPage({ season }: { season: string }) {
               </div>
               </ExportTarget>
               <GlossaryNote anchor={GLOSSARY_ANCHORS.situational} label="シチュエーション別成績" />
+            </>
+          )}
+
+          <h3
+            className="collapsible-heading"
+            onClick={() => setPeriodLeadExpanded((v) => !v)}
+          >
+            {periodLeadExpanded ? "▼ " : "▶ "}
+            区間ごとの得点 上回り／下回り
+          </h3>
+          {!periodLeadExpanded ? null : periodLeadGroups.length === 0 ? (
+            <>
+              <ConditionLine conditions={situationalRecordConditions} />
+              <p className="empty-message">対象試合がありません</p>
+            </>
+          ) : (
+            <>
+              <ExportTarget ref={overviewPeriodLeadRef} className="export-target-standings" baseDate={{ kind: "season", season, gameType: situationalRecordGameType }}>
+              <div data-save-key="periodLead">
+              <ConditionTitle title={`${season}シーズン ${team.teamName}　区間ごとの得点 上回り／下回り`} exportScope={`${season}シーズン`} conditions={situationalRecordSaveConditions} />
+              <p className="period-lead-note">
+                その区間だけの得点で比べています。1Qと前半は、上の「Q別・延長リード状況」の終了時点のリードと同じ結果になります。
+                延長は延長のあった試合だけが対象で、試合割合は延長のあった試合を分母にしています（延長に入る試合は4Q終了時が同点のため、延長の「同点の試合」はありません）。
+              </p>
+              <div className="table-scroll">
+                <table className="stats-table situational-record-table">
+                  <thead>
+                    <tr>
+                      <SortTh table={periodLeadSort} sortKey="label" className="align-left">区分</SortTh>
+                      <SortTh table={periodLeadSort} sortKey="games" className="align-right" title={statDescription("試合数")}>試合数</SortTh>
+                      <SortTh table={periodLeadSort} sortKey="record" className="align-right" title={statDescription("勝敗")}>勝敗</SortTh>
+                      <SortTh table={periodLeadSort} sortKey="winPct" className="align-right" title={statDescription("勝率")}>勝率</SortTh>
+                      <SortTh table={periodLeadSort} sortKey="share" className="align-right" title={statDescription("試合割合")}>試合割合</SortTh>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {periodLeadGroups.map((group) => (
+                      <Fragment key={group.key}>
+                        <tr className="situational-group-heading">
+                          <td colSpan={5}>
+                            {group.label}
+                            <span className="situational-group-note">{group.note}</span>
+                          </td>
+                        </tr>
+                        {sortRowsBy(group.rows, periodLeadSort.sort, {
+                          label: (row) => group.rows.indexOf(row),
+                          games: (row) => row.games,
+                          record: (row) => recordSortValue(row.wins, row.losses),
+                          winPct: (row) => row.winPct,
+                          share: (row) => row.gameShare,
+                        }).map((row) => (
+                          <tr key={row.key}>
+                            <td className="align-left">{row.label}</td>
+                            <td className="align-right">{row.games}</td>
+                            <td className="align-right">{formatRecord(row.wins, row.losses)}</td>
+                            <td className="align-right" style={{ background: winPctBackground(row.winPct) }}>
+                              {formatWinPct(row.winPct)}
+                            </td>
+                            <td className="align-right">{formatPct(row.gameShare)}</td>
+                          </tr>
+                        ))}
+                      </Fragment>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              </div>
+              </ExportTarget>
             </>
           )}
 
