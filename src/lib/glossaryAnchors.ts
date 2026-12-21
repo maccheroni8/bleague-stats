@@ -23,6 +23,7 @@ export const GLOSSARY_ANCHORS = {
   standingsTable: "standings-table",
   teamStreaks: "team-streaks",
   teamSituation: "team-situation",
+  teamSituationRecord: "team-situation-record",
   timeToShot: "time-to-shot",
   conditionalStandings: "conditional-standings",
   foreignCountStandings: "foreign-count-standings",

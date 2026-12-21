@@ -118,6 +118,7 @@ import {
 import { usePageState } from "../lib/pageStateCache";
 import { ExportImageButton, type ExportChoice } from "../components/ExportImageButton";
 import { TeamSituationTab } from "../components/TeamSituationTab";
+import { TeamSituationRecordTab } from "../components/TeamSituationRecordTab";
 import { PageTitleRow } from "../components/HeaderActions";
 import { ExportTarget } from "../components/ExportTarget";
 import { buildOpponentSeasonWinRates, matchesOpponentStrength, opponentStrengthLabel } from "../lib/opponentStrength";
@@ -196,13 +197,13 @@ import {
 import { SortTh } from "../components/SortTh";
 import { recordSortValue, sortRowsBy, useTableSort } from "../lib/useTableSort";
 
-type TeamsPageTab = "stats" | "records" | "champions" | "recent" | "situation";
+type TeamsPageTab = "stats" | "records" | "champions" | "recent" | "situation" | "situationRecord";
 
 /**
  * チーム一覧のURLのキー（DESIGN.md 163章）。view＝ページのタブ、tab＝全チームスタッツのカテゴリ、tov＝Forced TOV の向き、
  * scope＝記録の範囲、cat・venue・stat＝歴代の記録のカテゴリ・会場・項目、n＝直近成績の試合数
  */
-const TEAMS_VIEW_PARAM = enumParam<TeamsPageTab>("view", ["stats", "records", "champions", "recent", "situation"], "stats");
+const TEAMS_VIEW_PARAM = enumParam<TeamsPageTab>("view", ["stats", "records", "champions", "recent", "situation", "situationRecord"], "stats");
 type TeamsBoxTab = BoxscoreTabKey | "shooting" | "forcedTurnovers" | "foreignPlayers" | "scoringComposition" | "periods" | "timeToShot" | "streaks";
 const TEAMS_BOX_TAB_PARAM = enumParam<TeamsBoxTab>(
   "tab",
@@ -274,11 +275,18 @@ function TeamsListPageInner({ season }: { season: string }) {
           全チームスタッツ
         </button>
         <button
+          className={`tab-button${tab === "situationRecord" ? " active" : ""}`}
+          onClick={() => setTab("situationRecord")}
+          type="button"
+        >
+          シチュエーション別勝敗
+        </button>
+        <button
           className={`tab-button${tab === "situation" ? " active" : ""}`}
           onClick={() => setTab("situation")}
           type="button"
         >
-          シチュエーション別
+          シチュエーション別成績
         </button>
         <button
           className={`tab-button${tab === "records" ? " active" : ""}`}
@@ -311,6 +319,8 @@ function TeamsListPageInner({ season }: { season: string }) {
         <ChampionsTab />
       ) : tab === "situation" ? (
         <TeamSituationTab season={season} league={league} />
+      ) : tab === "situationRecord" ? (
+        <TeamSituationRecordTab season={season} league={league} />
       ) : (
         <RecentFormTab season={season} league={league} />
       )}

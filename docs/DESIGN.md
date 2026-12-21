@@ -18678,3 +18678,12 @@ B.LEAGUE 公式の用語集（bleague.jp/glossary）の書き方に合わせる�
 - 延長の「同点」の行は出さない（延長に入るのは4Q終了時が同点の試合で、延長の得点差＝最終の点差になり同点にならない。延長の上回った＝全勝・下回った＝全敗）。
 - 検証は `npm run validate:period-lead`（全シーズン・全チーム。行の合計＝値のある試合数・勝敗・割合の合計100%・延長に同点が無いこと・区間の得点から別に数えた件数との一致）。
 - **画面だけの変更でキー不変**（`src/` と検証・設計書だけ）。
+
+## 551章 チームのページに「シチュエーション別勝敗」タブ（2026-12-21・キー不変）
+
+- 「チーム」ページのタブを、全チームスタッツ → シチュエーション別勝敗（新・`view=situationRecord`）→ シチュエーション別成績（旧「シチュエーション別」・`view=situation`。URLは不変）の並びにした。
+- 新タブは条件（`sr`）を1つ選ぶと、全チームの「その条件に当てはまる試合」の試合数・勝・負・勝率・試合割合（＝そのチームの対象の試合に占める割合。分母は選んだ試合区分の全試合）を並べる。値は試合ログだけで数える（`src/components/TeamSituationRecordTab.tsx`）。
+- 条件の一覧・判定は、チーム詳細の概要「シチュエーション別勝敗」の一覧を `src/lib/situationalRecordGroups.ts`（`buildSituationalRecordGroups`）に切り出して共通にした（`TeamDetailPage.tsx` は再エクスポート）。
+  オプション `overtime: "log"` は延長の判定を試合ログの `overtimes` で行う（新タブだけ。チーム詳細は今までどおり生データ＝`needsRawGame`）、`periodResults: true` は区間ごとの勝ち負け（`period_*`）を足す。
+- 区間ごとの勝ち負け（1Q〜4Q・前半・後半・延長の上回った／同点／下回った）の判定は `src/lib/periodResult.ts`（`periodResultOf`・`matchesPeriodResult`・`PERIOD_RESULT_*`。値は `teamPeriodScoring.ts` の `gamePeriodPair`）。累計で比べる「Q1／前半／3Q終了時点」とは別の条件。延長は延長のあった試合の合計で同点にならない。
+- 結果だけの試合（不戦勝など）は入れない。検証は `npm run validate:situation-record`（区間の判定の別計算との一致・排他・延長判定の試合ログと生データの一致・既定の出力が不変）。**画面だけの変更でキー不変**

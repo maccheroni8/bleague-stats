@@ -10830,3 +10830,17 @@ table.compare-table tr.compare-group-row th.align-left {
 .export-rendering.player-save-target thead :is(th, td) {
   position: static !important;
 }
+
+/* シチュエーション別勝敗（スマホ幅）: 表が画面に収まるよう、余白と文字を詰める（横スクロールにしない） */
+@media (max-width: 560px) {
+  .situation-record-table table th,
+  .situation-record-table table td {
+    padding-left: 4px !important;
+    padding-right: 4px !important;
+    font-size: 13px;
+  }
+  .situation-record-table table th:first-child,
+  .situation-record-table table td:first-child {
+    padding-left: 8px;
+  }
+}

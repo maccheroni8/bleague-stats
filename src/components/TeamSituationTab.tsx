@@ -132,7 +132,7 @@ interface PeriodRow extends AllTeamsRow {
 }
 
 /**
- * 全チームスタッツの「シチュエーション別」タブ（設計書443章）。選んだ1つの条件（チーム詳細のシチュエーション別と同じ一覧・同じ判定）に
+ * 全チームスタッツの「シチュエーション別成績」タブ（設計書443章）。選んだ1つの条件（チーム詳細のシチュエーション別と同じ一覧・同じ判定）に
  * 当てはまる試合だけで、全チームの成績を並べる。値は全チームスタッツと同じ列の式を、その試合の合計に掛けて出す
  */
 export function TeamSituationTab({ season, league }: { season: string; league: League }) {
@@ -363,7 +363,7 @@ export function TeamSituationTab({ season, league }: { season: string; league: L
         {!loading && !empty && <ResultOnlyNote variant="stats" games={scheduleForNote?.resultOnlyGames} />}
         {boxTab === "misc" && <RuleChangeFootnote seasons={[season]} />}
       </SavableBlock>
-      <GlossaryNote anchor={GLOSSARY_ANCHORS.teamSituation} label="シチュエーション別" scope="選んだ条件に当てはまる試合だけで、各チームの試合ログから集計し直した値です。" />
+      <GlossaryNote anchor={GLOSSARY_ANCHORS.teamSituation} label="シチュエーション別成績" scope="選んだ条件に当てはまる試合だけで、各チームの試合ログから集計し直した値です。" />
     </div>
   );
 }
