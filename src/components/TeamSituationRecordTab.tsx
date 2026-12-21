@@ -35,6 +35,8 @@ interface RecordRow {
   teamId: string;
   teamName: string;
   games: number;
+  /** 試合割合の分母＝そのチームの対象の試合数（試合区分で絞った全試合） */
+  total: number;
   wins: number;
   losses: number;
   winPct: number;
@@ -59,7 +61,7 @@ function recordSituationName(group: { key: string; label: string; qualifyRows?: 
 const dash = (r: RecordRow, v: string) => (r.games === 0 ? "-" : v);
 
 /** スマホ幅では、表が画面に収まるよう見出しを短くし、順位の列を出さない（保存画像は広い画面の表記で描く） */
-const NARROW_LABELS: Record<string, string> = { games: "試合", share: "割合" };
+const NARROW_LABELS: Record<string, string> = { games: "該当/全", share: "割合" };
 
 const COLUMNS: Column<RecordRow>[] = [
   {
@@ -74,7 +76,7 @@ const COLUMNS: Column<RecordRow>[] = [
       </span>
     ),
   },
-  { key: "games", label: "試合数", sortValue: (r) => r.games, format: (r) => String(r.games) },
+  { key: "games", label: "該当/全試合", sortValue: (r) => r.games, format: (r) => r.games + " / " + r.total },
   { key: "w", label: "勝", sortValue: (r) => (r.games === 0 ? Number.NaN : r.wins), format: (r) => dash(r, String(r.wins)) },
   { key: "l", label: "負", sortValue: (r) => (r.games === 0 ? Number.NaN : r.losses), format: (r) => dash(r, String(r.losses)) },
   { key: "winPct", label: "勝率", sortValue: (r) => (r.games === 0 ? Number.NaN : r.winPct), format: (r) => dash(r, formatWinPct(r.winPct)) },
@@ -143,6 +145,7 @@ export function TeamSituationRecordTab({ season, league }: { season: string; lea
         teamId: team.teamId,
         teamName: team.teamName,
         games: matched.length,
+        total: scoped.length,
         wins,
         losses: matched.length - wins,
         winPct: safeDiv(wins, matched.length),
@@ -206,7 +209,7 @@ export function TeamSituationRecordTab({ season, league }: { season: string; lea
       <GlossaryNote
         anchor={GLOSSARY_ANCHORS.teamSituationRecord}
         label="シチュエーション別勝敗"
-        scope="選んだ条件に当てはまる試合の、各チームの試合数・勝敗・勝率・試合割合です。結果だけの試合（不戦勝など）は数えません。"
+        scope="選んだ条件に当てはまる試合の、各チームの「該当試合 / 全試合」（全試合は試合割合の分母）・勝敗・勝率・試合割合です。結果だけの試合（不戦勝など）は数えません。"
       />
     </div>
   );
