@@ -264,6 +264,7 @@ import {
 import { CLASSIFICATION_COLORS } from "../lib/classificationFilter";
 import { statDescription } from "../lib/statDescriptions";
 import { StatHeaderLabel } from "../components/StatHeaderLabel";
+import { TeamPlayTimelineTab } from "../components/TeamPlayTimelineTab";
 import { TeamQuarterTab } from "../components/TeamQuarterTab";
 import { TeamSeasonForeignChart, TeamSeasonScoringCharts } from "../components/TeamSeasonShareCharts";
 import { OPPONENT_PARAM, TeamHeadToHead } from "../components/TeamHeadToHead";
@@ -974,7 +975,7 @@ const HONOR_CATEGORY_ORDER: ClubHonor["category"][] = ["overall", "emperors_cup"
 
 // Phase H4（2026-08-29）: 「スタッツ」タブを「チームスタッツ」に改名し、概要と選手スタッツの間に
 // 移動した。オブジェクトのキー順序がそのままタブバーの表示順になる（DetailTabの並びに準拠）
-type DetailTab = "overview" | "teamStats" | "quarterSplit" | "playerStats" | "lineups" | "schedule" | "opponentSplit" | "headToHead" | "career" | "clubRecord" | "compare";
+type DetailTab = "overview" | "teamStats" | "quarterSplit" | "playerStats" | "lineups" | "playTimeline" | "schedule" | "opponentSplit" | "headToHead" | "career" | "clubRecord" | "compare";
 
 const TAB_LABELS: Record<DetailTab, string> = {
   overview: "概要",
@@ -982,6 +983,7 @@ const TAB_LABELS: Record<DetailTab, string> = {
   quarterSplit: "Q別",
   playerStats: "選手スタッツ",
   lineups: "ラインナップ",
+  playTimeline: "プレイタイムライン",
   schedule: "日程結果",
   opponentSplit: "対戦相手別",
   headToHead: "対戦成績",
@@ -2294,6 +2296,7 @@ export function TeamDetailPage({ season }: { season: string }) {
   const tabFilterCtx = { season, league, opponentRecords, divisionHistory, opponentDivisions: opponentDivisionChoices(divisionHistory, season, league) };
   const opponentSplitSituational = useTabSituationalFilter(pk("opponentSplitSituationalFilter"), tabFilterCtx);
   const quarterSituational = useTabSituationalFilter(pk("quarterSituationalFilter"), tabFilterCtx);
+  const playTimelineSituational = useTabSituationalFilter(pk("playTimelineSituationalFilter"), tabFilterCtx);
 
   // 「ショットチャート」専用の詳細フィルタ（試合種別・Q別/前後半とともに、シチュエーション別成績とは独立して持つ）
   const [teamShotChartFilter, setTeamShotChartFilter] = usePageState<SituationalFilter>(pk("teamShotChartFilter"), { range: { kind: "all" } });
@@ -6295,6 +6298,24 @@ export function TeamDetailPage({ season }: { season: string }) {
             foulColumnsSplit([season]),
           )}
           enabled={tab === "quarterSplit"}
+        />
+      )}
+
+      {tab === "playTimeline" && (
+        <TeamPlayTimelineTab
+          teamId={team.teamId}
+          teamName={team.teamName}
+          season={season}
+          league={league}
+          players={players}
+          logs={gameLogs ?? null}
+          summaries={summariesSeason === season ? summaries : null}
+          color={teamColors?.[team.teamId]?.primary ?? "var(--accent)"}
+          situational={playTimelineSituational}
+          backToBack={playerStatsBackToBack}
+          opponentRecords={opponentRecords}
+          divisionHistory={divisionHistory}
+          biweekPeriods={biweekPeriods}
         />
       )}
 

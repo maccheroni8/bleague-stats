@@ -31,6 +31,7 @@
     "aggregate:league-player-game-records": "node --experimental-strip-types scripts/aggregate-league-player-game-records.ts",
     "aggregate:player-game-records": "node --experimental-strip-types scripts/aggregate-player-game-records.ts",
     "aggregate:tts-index": "node --experimental-strip-types scripts/aggregate-tts-index.ts",
+    "aggregate:margin-timeline": "node --experimental-strip-types scripts/aggregate-margin-timeline.ts",
     "aggregate:game-index": "node --experimental-strip-types scripts/aggregate-game-index.ts",
     "aggregate:period-index": "esbuild scripts/aggregate-period-index.ts --bundle --platform=node --format=esm --packages=external --log-level=warning --outfile=node_modules/.cache/aggregate-period-index.mjs && node node_modules/.cache/aggregate-period-index.mjs",
     "freeze:season-profiles": "node --experimental-strip-types scripts/freeze-season-profiles.ts",
@@ -185,6 +186,7 @@
     "validate:top-three-tiers": "esbuild scripts/validate-top-three-tiers.ts --bundle --platform=node --format=esm --packages=external --log-level=warning --outfile=node_modules/.cache/validate-top-three-tiers.mjs && node node_modules/.cache/validate-top-three-tiers.mjs",
     "validate:conditional-situational": "esbuild scripts/validate-conditional-situational.ts --bundle --platform=node --format=esm --packages=external --log-level=warning --define:import.meta.env.BASE_URL='\"/\"' --outfile=node_modules/.cache/validate-conditional-situational.mjs && node node_modules/.cache/validate-conditional-situational.mjs",
     "validate:players-period": "esbuild scripts/validate-players-period.ts --bundle --platform=node --format=esm --packages=external --log-level=warning --define:import.meta.env.BASE_URL='\"/\"' --outfile=node_modules/.cache/validate-players-period.mjs && node node_modules/.cache/validate-players-period.mjs",
+    "validate:play-timeline": "esbuild scripts/validate-play-timeline.ts --bundle --platform=node --format=esm --packages=external --log-level=warning --define:import.meta.env.BASE_URL='\"/\"' --outfile=node_modules/.cache/validate-play-timeline.mjs && node node_modules/.cache/validate-play-timeline.mjs",
     "validate:site-search": "node --experimental-strip-types scripts/validate-site-search.ts",
     "validate:header": "node --experimental-strip-types scripts/validate-header.ts"
   },

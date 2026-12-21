@@ -19,6 +19,7 @@ import type { SeasonRegistrationFile } from "../../shared/registration";
 import type { CurrentRosterFile } from "../../shared/types";
 import type { FinalRostersFile } from "../../shared/finalRosters";
 import type { PlayerGameIndexFile, TeamGameIndexFile } from "../../shared/gameIndex";
+import type { MarginTimelineFile } from "../../shared/marginTimeline";
 import type { AssistPairsFile } from "../../shared/assistPairs";
 import type { PlayerPeriodIndexFile, TeamPeriodIndexFile } from "../../shared/periodIndex";
 import type { TtsIndexFile } from "../../shared/ttsIndex";
@@ -458,6 +459,15 @@ export function fetchTeamLineups(season: string, teamId: string, league: League 
 
 export function fetchTeamStints(season: string, teamId: string, league: League = "premier"): Promise<TeamStintsFile> {
   return fetchJson<TeamStintsFile>(`${categoryBase(season, league)}/team-stints/${teamId}.json`);
+}
+
+/** 試合の得点差の推移（プレイタイムラインの平均点差）。無ければ null */
+export async function fetchMarginTimeline(season: string, league: League = "premier"): Promise<MarginTimelineFile | null> {
+  try {
+    return await fetchJson<MarginTimelineFile>(`${categoryBase(season, league)}/margin-timeline.json`);
+  } catch {
+    return null;
+  }
 }
 
 export function fetchSeasons(): Promise<SeasonEntry[]> {

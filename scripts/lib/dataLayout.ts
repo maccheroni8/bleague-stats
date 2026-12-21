@@ -35,6 +35,7 @@ export const SEASON_DERIVED_ENTRIES = [
   "league-average.json.gz",
   "league-compare.json.gz",
   "lineups",
+  "margin-timeline.json.gz",
   "period-averages.json.gz",
   "player-game-index.json.gz",
   "player-game-records.json.gz",
@@ -155,6 +156,7 @@ export const BUILD_CODE_ENTRIES = [
   "scripts/aggregate-tts-index.ts",
   "scripts/aggregate-fouls-index.ts",
   "scripts/aggregate-foul-points.ts",
+  "scripts/aggregate-margin-timeline.ts",
   "scripts/aggregate-league-compare.ts",
 ] as const;
 export const BUILD_CODE_EXTRA_FILES = ["package-lock.json"] as const;

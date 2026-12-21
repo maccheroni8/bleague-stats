@@ -10881,3 +10881,181 @@ table.compare-table tr.compare-group-row th.align-left {
     padding-left: 8px !important;
   }
 }
+
+/* チーム詳細 > プレイタイムライン（平均点差の線と、選手ごとの1分ごとの濃淡。左の欄の幅は PlayTimelineView の gutter で上下そろえる） */
+.ptl {
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 12px 16px;
+}
+
+.ptl-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  font-size: 12px;
+}
+
+.ptl-legend-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 4px;
+  border-radius: 2px;
+}
+
+.ptl-row {
+  display: flex;
+  align-items: center;
+  height: 22px;
+}
+
+.ptl-head {
+  margin-top: 6px;
+  height: 18px;
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.ptl-name {
+  flex-shrink: 0;
+  padding-right: 4px;
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ptl-num {
+  flex-shrink: 0;
+  padding-right: 6px;
+  font-size: 11px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.ptl-games {
+  color: var(--muted);
+}
+
+.ptl-head .ptl-name,
+.ptl-head .ptl-num {
+  font-size: 10px;
+}
+
+.ptl-track {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+}
+
+.ptl-axis span {
+  position: absolute;
+  white-space: nowrap;
+}
+
+.ptl-axis small {
+  font-size: 9px;
+}
+
+.ptl-cell {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 1px 0 1px 1px;
+}
+
+.ptl-cell-period {
+  padding-left: 0;
+  border-left: 1px solid var(--muted);
+}
+
+.ptl-fill {
+  height: 100%;
+}
+
+.ptl-divider {
+  margin: 6px 0 2px;
+  padding-top: 5px;
+  border-top: 2px solid var(--border);
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.ptl-scale {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.ptl-scale i {
+  width: 120px;
+  height: 10px;
+  border: 1px solid var(--border);
+}
+
+/* 保存画像の枠（保存の間だけ画面の外に作る。スマホからでも同じ幅の画像にする） */
+.export-target.ptl-save-target {
+  /* 余白を0にして、保存画像の内側（1064−32×2）と同じ1000pxにする（グラフは写し取りのときに描き直されない） */
+  box-sizing: border-box;
+  padding: 0;
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 1000px;
+  /* visibility: hidden はグラフ（SVG）の写し取りにも引き継がれて線が消えるので、透明で隠す */
+  opacity: 0;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.export-rendering.ptl-save-target {
+  padding: 32px;
+  position: static;
+  width: 1064px;
+  max-width: none;
+  opacity: 1;
+  z-index: auto;
+}
+
+@media (max-width: 560px) {
+  .ptl {
+    padding: 8px;
+  }
+
+  .ptl-legend,
+  .ptl-scale {
+    padding-left: 0 !important;
+  }
+
+  .ptl-row:not(.ptl-head) .ptl-name {
+    font-size: 11px;
+    line-height: 1.05;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+  }
+
+  .ptl-ot-games {
+    display: none;
+  }
+
+  .ptl-axis {
+    font-size: 8px;
+    letter-spacing: -0.3px;
+  }
+}
+
+.ptl-overtime {
+  display: inline-block;
+  margin: 4px 0 8px;
+  font-size: 13px;
+}
+
+.ptl + .page-subtitle {
+  margin-top: 8px;
+}

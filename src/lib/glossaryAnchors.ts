@@ -12,6 +12,7 @@ export const GLOSSARY_ANCHORS = {
   situational: "situational",
   teamLineups: "team-lineups",
   lineupSearch: "lineup-search",
+  playTimeline: "play-timeline",
   lineupRanking: "lineup-ranking",
   onOff: "on-off",
   playedSplit: "played-split",

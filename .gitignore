@@ -42,6 +42,8 @@ tsconfig.tsbuildinfo
 /data/*/one/league-compare.json.gz
 /data/*/lineups/
 /data/*/one/lineups/
+/data/*/margin-timeline.json.gz
+/data/*/one/margin-timeline.json.gz
 /data/*/period-averages.json.gz
 /data/*/one/period-averages.json.gz
 /data/*/player-game-index.json.gz
