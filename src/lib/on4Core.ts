@@ -19,6 +19,13 @@ export function onlyOn4Games(logs: readonly TeamGameLog[]): TeamGameLog[] {
   return logs.filter((g) => g.on4Possible === true);
 }
 
+// 「対象の試合」の選択欄の呼び名と、選べないときの理由（全チームスタッツの On-Court Foreign と、チーム詳細のラインナップで同じもの）
+export const ON4_GAMES_AXIS_LABEL = "対象の試合";
+export const ON4_ALL_LABEL = "すべての試合";
+export const ON4_ONLY_LABEL = "on4が可能だった試合だけ";
+export const ON4_NO_DATA_REASON = "このシーズンのデータには、on4が可能だった試合の判定がまだ入っていません。";
+export const ON4_UNAVAILABLE_REASON = "on4（外国籍・帰化・アジア特別枠が同時に4人）が可能なのは、B.PREMIER の2026-27シーズンだけです。";
+
 /** "チームID|試合キー" */
 export function on4Key(teamId: string, scheduleKey: string): string {
   return `${teamId}|${scheduleKey}`;

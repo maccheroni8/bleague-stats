@@ -122,7 +122,7 @@ import { TeamSituationRecordTab } from "../components/TeamSituationRecordTab";
 import { PageTitleRow } from "../components/HeaderActions";
 import { ExportTarget } from "../components/ExportTarget";
 import { buildOpponentSeasonWinRates, matchesOpponentStrength, opponentStrengthLabel } from "../lib/opponentStrength";
-import { logsHaveOn4, on4Supported, onlyOn4Games } from "../lib/on4Core";
+import { logsHaveOn4, ON4_ALL_LABEL, ON4_GAMES_AXIS_LABEL, ON4_NO_DATA_REASON, ON4_ONLY_LABEL, ON4_UNAVAILABLE_REASON, on4Supported, onlyOn4Games } from "../lib/on4Core";
 import { buildExportFilename } from "../lib/conditionLabels";
 import { addGameFlow } from "../lib/gameFlowTotals";
 import { AssistSelfChart, type AssistSelfChartTeam } from "../components/AssistSelfChart";
@@ -480,13 +480,10 @@ function turnoverTotal(data: TeamForcedTurnovers): number {
   );
 }
 
-const ON4_ONLY_LABEL = "on4が可能だった試合だけ";
 // On-Court Foreign の「対戦相手の強さ」（相手の最新勝率が6割以上の試合だけ）。チーム詳細のシチュエーション別成績「対戦相手の強さ」と同じ出し方
 // 対戦相手の強さ。ge60＝最新勝率（前からの値）、ge60at＝試合時点の勝率（設計書450章で追加）
 const OC_OPPONENT_PARAM = enumParam<"all" | "ge60" | "ge60at">("ocopp", ["all", "ge60", "ge60at"], "all");
 const OC_OPPONENT_LABELS = { ge60: opponentStrengthLabel("atLeast60", "latest"), ge60at: opponentStrengthLabel("atLeast60", "atGame") } as const;
-const ON4_NO_DATA_REASON = "このシーズンのデータには、on4が可能だった試合の判定がまだ入っていません。";
-const ON4_UNAVAILABLE_REASON = "on4（外国籍・帰化・アジア特別枠が同時に4人）が可能なのは、B.PREMIER の2026-27シーズンだけです。";
 
 /** On-Court Foreign の表の行（絞り込んだ試合・区間の、人数別の在コート時間の合計。DESIGN.md 256章の段階3） */
 interface ForeignCourtRow {
@@ -1482,10 +1479,10 @@ function AllTeamsStatsTab({ season, league }: { season: string; league: League }
               }),
               simpleSelectAxis({
                 id: "foreignGames",
-                label: "対象の試合",
+                label: ON4_GAMES_AXIS_LABEL,
                 options: [
-                  { value: "all", label: "すべての試合" },
-                  { value: "on4", label: "on4が可能だった試合だけ" },
+                  { value: "all", label: ON4_ALL_LABEL },
+                  { value: "on4", label: ON4_ONLY_LABEL },
                 ],
                 value: on4Ok ? storedForeignGames : "all",
                 defaultValue: "all",
