@@ -31,6 +31,8 @@ export interface SeasonHalves {
   size: number | null;
   /** `teamId|scheduleKey` → そのチームにとって前半戦か後半戦か */
   byTeamGame: ReadonlyMap<string, HalfNo>;
+  /** `scheduleKey|isHome` → 同じ判定。自チームIDを持たない試合ログ・索引の行（図解・条件別順位表）で引く */
+  bySide: ReadonlyMap<string, HalfNo>;
   /** 後半戦の試合があるチーム */
   secondHalfTeamIds: ReadonlySet<string>;
 }
@@ -54,16 +56,18 @@ export function buildSeasonHalves(
   const counts = new Map<string, number>();
   const byTeamGame = new Map<string, HalfNo>();
   const secondHalfTeamIds = new Set<string>();
+  const bySide = new Map<string, HalfNo>();
   for (const g of sorted) {
     for (const teamId of [g.homeTeamId, g.awayTeamId]) {
       const n = (counts.get(teamId) ?? 0) + 1;
       counts.set(teamId, n);
       const first = n <= firstHalfGames(season, totals.get(teamId)!);
       byTeamGame.set(`${teamId}|${g.scheduleKey}`, first ? 1 : 2);
+      bySide.set(`${g.scheduleKey}|${teamId === g.homeTeamId}`, first ? 1 : 2);
       if (!first) secondHalfTeamIds.add(teamId);
     }
   }
-  return { size: fixedFirstHalfGames(season), byTeamGame, secondHalfTeamIds };
+  return { size: fixedFirstHalfGames(season), byTeamGame, bySide, secondHalfTeamIds };
 }
 
 export function halfOfTeamGame(halves: SeasonHalves, teamId: string, scheduleKey: string): HalfNo | undefined {

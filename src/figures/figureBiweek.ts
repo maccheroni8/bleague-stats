@@ -2,7 +2,7 @@
 // 区切り・呼び名・またぐ区間はランキング・条件別順位表と同じ部品（useLeagueBiweekPeriods → leagueBiweekPeriods。524章）。
 // 値は期間指定（rng の日付）として持ち、区間とちょうど同じ日付なら区間名で書く（biweekPeriodIndexOfRange）。画面だけの部品（保存キーの対象外）。
 import type { Category } from "../../shared/types";
-import type { FilterAxis, FilterAxisOption } from "../lib/filterAxes";
+import { HALF_VALUES, type FilterAxis, type FilterAxisOption } from "../lib/filterAxes";
 import { biweekPeriodIndexOfRange } from "../lib/biweekSituation";
 import type { BiweekPeriod, SituationalFilter } from "../lib/situational";
 import { useLeagueBiweekPeriods } from "../lib/useLeagueBiweekPeriods";
@@ -24,9 +24,9 @@ export function useFigureBiweek(season: string, category: Category, filter: Situ
   return { periods, scopeExtra: i >= 0 ? periods[i]!.label : undefined };
 }
 
-/** 図の対象期間の選択肢: 前からの4つ＋バイウィークの区間 */
+/** 図の対象期間の選択肢: 前からの4つ＋前半戦・後半戦（561章）＋バイウィークの区間 */
 export function isFigureRangeOption(option: FilterAxisOption): boolean {
-  return FIGURE_BASE_RANGE_VALUES.includes(option.value) || option.group === BIWEEK_GROUP;
+  return FIGURE_BASE_RANGE_VALUES.includes(option.value) || HALF_VALUES.includes(option.value) || option.group === BIWEEK_GROUP;
 }
 
 /** 対象期間の選択欄の選択肢を図で選べるものに絞る（select 以外の軸はそのまま） */

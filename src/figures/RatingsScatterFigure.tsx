@@ -1,3 +1,4 @@
+import { useHalfRange } from "../lib/useHalfRange";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTeamLogoUrl } from "../lib/useTeamLogoUrl";
 import type { Division } from "../../shared/types";
@@ -13,7 +14,7 @@ import { ResponsiveTeamName } from "../components/ResponsiveTeamName";
 import { fetchTeams, fetchTeamGameLogs, fetchDivisionHistory, fetchStandingsHistory } from "../lib/data";
 import { useJsonData } from "../lib/useJsonData";
 import { GAME_TYPE_PARAM } from "../lib/urlFilterParams";
-import { divisionListParam, enumParam, situationalParam, useUrlState, type UrlCodec, situationalParamNoHalf } from "../lib/urlState";
+import { divisionListParam, enumParam, situationalParam, useUrlState, type UrlCodec } from "../lib/urlState";
 import { divisionMultiAxis, gameTypeAxis, situationalAxes, type FilterAxis } from "../lib/filterAxes";
 import { type SituationalFilter } from "../lib/situational";
 import { situationalFilterLabels } from "../lib/conditionLabels";
@@ -34,7 +35,7 @@ const DEFAULT_RANGE: SituationalFilter = {range:{kind:"all"}};
 // 期間だけを共通のURL形式で読む。他の図・表の勝敗等の条件を持ち込まない。
 const rangeCodec: UrlCodec<SituationalFilter> = {
   keys:["rng"], read:p=>{
-    const range=situationalParamNoHalf.read(p)?.range;
+    const range=situationalParam.read(p)?.range;
     return range && (range.kind !== "recent" || range.n === 5 || range.n === 10) ? {range} : undefined;
   }, write:(p,value)=>situationalParam.write(p,{range:value.range}),
 };
@@ -45,9 +46,11 @@ const NO_DIVISIONS:DivisionChoice[]=[];
 const divisionLabel=(division: Division | "unknown")=>division === "unknown" ? "地区不明" : DIVISION_LABELS[division];
 
 export default function RatingsScatterFigure({season,category}:FigureProps) {
-  const [filter,setFilter]=useUrlState(rangeCodec,DEFAULT_RANGE);
-  const bw = useFigureBiweek(season, category, filter);
   const [gameType,setGameType]=useUrlState(gameCodec,"regular");
+  const [urlFilter, setFilter] = useUrlState(rangeCodec,DEFAULT_RANGE);
+  const half = useHalfRange(season, category, urlFilter, setFilter, gameType);
+  const filter = half.filter;
+  const bw = useFigureBiweek(season, category, filter);
   const [division,setDivision]=useUrlState(divisionCodec,NO_DIVISIONS);
   const [period,setPeriod]=useUrlState(FIGURE_PERIOD_PARAM,"all");
   const pp=useFigureTeamPeriod(season,category,period);
@@ -76,12 +79,12 @@ export default function RatingsScatterFigure({season,category}:FigureProps) {
   const visible=model?.points.filter(point=>activeDivision.length === 0 || activeDivision.includes(point.division??"unknown"))??[];
   const selected=visible.find(point=>point.teamId===selectedId)??null;
   const tooltip=visible.find(point=>point.teamId===tooltipId)??null;
-  const rangeAxes=situationalAxes(filter, next => setFilter({ range: next.range }), { biweekPeriods: bw.periods }).filter(axis=>axis.id === "s.range" || (filter.range.kind === "dateRange" && (axis.id === "s.dateStart" || axis.id === "s.dateEnd"))).map(axis=>{
+  const rangeAxes=situationalAxes(filter, next => setFilter({ range: next.range }), { biweekPeriods: bw.periods, halves: half.halves, playoffOnly: half.playoffOnly }).filter(axis=>axis.id === "s.range" || (filter.range.kind === "dateRange" && (axis.id === "s.dateStart" || axis.id === "s.dateEnd"))).map(axis=>{
     if(axis.kind === "select") return {...axis,options:axis.options.filter(isFigureRangeOption)};
     return {...axis,tier:"primary" as const};
   });
   const axes:FilterAxis[]=[...rangeAxes, ts.axis,gameTypeAxis(gameType,setGameType,season),figurePeriodAxis(period,setPeriod),divisionMultiAxis<"unknown">({id:"ratingsDivision",divisions:present.filter((d):d is Division=>d!=="unknown"),extra:present.includes("unknown")?[{value:"unknown",label:"地区不明"}]:[],selected:activeDivision,onChange:setDivision}),highlightAxis(hl.axis)];
-  const conditions=[season,seasonGameTypeLabels(season)[gameType],...(filter.range.kind === "all"?[]:situationalFilterLabels(filter, { season, biweekPeriods: bw.periods })),...(ts.label ? [ts.label] : []),...figurePeriodLabels(period),...(activeDivision.length === 0?[]:[activeDivision.map(divisionLabel).join("・")]),...hl.labels];
+  const conditions=[season,seasonGameTypeLabels(season)[gameType],...(filter.range.kind === "all"?[]:situationalFilterLabels(filter, { season, gameType, biweekPeriods: bw.periods })),...(ts.label ? [ts.label] : []),...figurePeriodLabels(period),...(activeDivision.length === 0?[]:[activeDivision.map(divisionLabel).join("・")]),...hl.labels];
   const standingById=new Map(request.data?.standings?.teams.map(team=>[team.teamId,team]));
   const standingText=(p:RatingPoint)=>{const st=standingById.get(p.teamId);return st?.division&&st.divisionRank?`${DIVISION_LABELS[st.division][0]}${st.divisionRank}`:"—";};
   // 小さいほど上位（地区順位）。他ページの表と同じく、最初に押したときは上位が先頭に来るよう符号を逆にする

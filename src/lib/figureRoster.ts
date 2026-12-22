@@ -63,6 +63,8 @@ export function figureRosterState(roster: CurrentRosterFile | null | undefined, 
  * 終わりの日がそのシーズン・リーグの最新の試合の日以降なら含む。最新の試合の日が分からない（試合が無い）ときは含むとみなす
  */
 export function rangeIncludesLatest(range: SituationalRange, latestDate: string | undefined): boolean {
+  // 前半戦は、後半戦の試合が1つでもあれば最新の試合を含まない
+  if (range.kind === "half") return range.half === 2 || ![...(range.byGame?.values() ?? [])].includes(2);
   if (range.kind !== "dateRange") return true;
   if (!latestDate) return true;
   return range.end >= latestDate;

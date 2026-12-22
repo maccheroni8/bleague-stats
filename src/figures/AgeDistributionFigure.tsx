@@ -1,3 +1,4 @@
+import { useHalfRange } from "../lib/useHalfRange";
 import { FilterBar } from "../components/FilterBar";
 import { useTeamLogoUrl } from "../lib/useTeamLogoUrl";
 import { classificationAxis, gameTypeAxis, simpleSelectAxis, situationalAxes, type FilterAxis } from "../lib/filterAxes";
@@ -14,7 +15,7 @@ import { fetchCurrentRoster, fetchFinalRosters, fetchPlayoffRace, fetchStandings
 import { FIGURE_ROSTER_PARAM, figureRosterFilter, figureRosterSource, figureRosterState, type FigureRosterMode } from "../lib/figureRoster";
 import { loadPlayerGameIndex } from "../lib/gameIndexLoad";
 import { useJsonData } from "../lib/useJsonData";
-import { choiceNumberParam, enumParam, rangeParam, situationalParam, useUrlState, type UrlCodec, situationalParamNoHalf } from "../lib/urlState";
+import { choiceNumberParam, enumParam, rangeParam, situationalParam, useUrlState, type UrlCodec } from "../lib/urlState";
 import type { SituationalFilter } from "../lib/situational";
 import { situationalFilterLabels } from "../lib/conditionLabels";
 import { figureScopeExtras, figureScopeLabels, isFigureRangeOption, useFigureBiweek, type FigureBiweek } from "./figureBiweek";
@@ -46,7 +47,7 @@ const lineCodec = enumParam<FigureReferenceMode>("line", ["mean", "median", "bot
 const ratioCodec = rangeParam("gp", FIGURE_GAMES_RATIO_RANGE, [0, 100]);
 // 対象期間（バイウィークの区間を含む。ほかの図と同じ rng）
 const DEFAULT_RANGE: SituationalFilter = { range: { kind: "all" } };
-const rangeCodec: UrlCodec<SituationalFilter> = { keys: ["rng"], read: p => { const range = situationalParamNoHalf.read(p)?.range; return range && (range.kind !== "recent" || range.n === 5 || range.n === 10) ? { range } : undefined; }, write: (p, v) => situationalParam.write(p, { range: v.range }) };
+const rangeCodec: UrlCodec<SituationalFilter> = { keys: ["rng"], read: p => { const range = situationalParam.read(p)?.range; return range && (range.kind !== "recent" || range.n === 5 || range.n === 10) ? { range } : undefined; }, write: (p, v) => situationalParam.write(p, { range: v.range }) };
 const ROSTER_ALL_LABEL = "退団した選手を含む";
 const oneDecimal = (n: number | null) => n === null ? "—" : n.toFixed(2);
 
@@ -57,11 +58,13 @@ export default function AgeFigure({ season, category: league }: FigureProps) {
   const [line, setLine] = useUrlState(lineCodec, "mean");
   const [ratioRange, setRatioRange] = useUrlState(ratioCodec, FIGURE_GAMES_RATIO_RANGE);
   const [minRatio, maxRatio] = ratioRange;
-  const [filter, setFilter] = useUrlState(rangeCodec, DEFAULT_RANGE);
+  const [urlFilter, setFilter] = useUrlState(rangeCodec, DEFAULT_RANGE);
+  const half = useHalfRange(season, league, urlFilter, setFilter, gameType);
+  const filter = half.filter;
   // 退団した選手の扱い（初期値は在籍中のみ。URL は ros=all。DESIGN.md 547章）
   const [rosterMode, setRosterMode] = useUrlState(FIGURE_ROSTER_PARAM, "current");
   const bw = useFigureBiweek(season, league, filter);
-  const ps = useFigurePlayerSituation({ season, category: league, biweekPeriods: bw.periods, biweekSelected: !!bw.scopeExtra });
+  const ps = useFigurePlayerSituation({ season, category: league, biweekPeriods: bw.periods, range: filter.range, biweekSelected: !!bw.scopeExtra });
   // 対象期間・場面を選んだときは、その試合だけで出場時間を数え直す（出場率・平均出場時間の基準もその試合で。DESIGN.md 534章）
   const scoped = filter.range.kind !== "all" || !!ps.tenure;
   const scopedRequest = usePlayerFigureData(season, league, scoped);
@@ -105,9 +108,9 @@ export default function AgeFigure({ season, category: league }: FigureProps) {
   // 分けた区分を 2025-26 以前で選んだら図の代わりに理由
   const classBlocked = splitClassificationBlocked(figureClassGroup(classification), season);
   // 並びは「対象期間 → 試合区分 → シチュエーション → 平均出場時間 → 全体の縦線 → 登録区分 → 掲載基準（出場率）」（対象期間・場面はほかの図と同じ並び）
-  const rangeAxes = situationalAxes(filter, v => setFilter({ range: v.range }), { biweekPeriods: bw.periods }).filter(a => a.id === "s.range" || (filter.range.kind === "dateRange" && (a.id === "s.dateStart" || a.id === "s.dateEnd")))
+  const rangeAxes = situationalAxes(filter, v => setFilter({ range: v.range }), { biweekPeriods: bw.periods, halves: half.halves, playoffOnly: half.playoffOnly }).filter(a => a.id === "s.range" || (filter.range.kind === "dateRange" && (a.id === "s.dateStart" || a.id === "s.dateEnd")))
     .map(a => a.kind === "select" ? { ...a, options: a.options.filter(isFigureRangeOption) } : { ...a, tier: "primary" as const });
-  const [periodLabel] = situationalFilterLabels(filter, { season, biweekPeriods: bw.periods });
+  const [periodLabel] = situationalFilterLabels(filter, { season, gameType, biweekPeriods: bw.periods });
   const axes: FilterAxis[] = [
     ...rangeAxes,
     gameTypeAxis(gameType, setGameType, season),

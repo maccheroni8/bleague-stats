@@ -5,7 +5,7 @@
 import { useMemo } from "react";
 import type { Category } from "../../shared/types";
 import { simpleSelectAxis, type FilterAxis } from "../lib/filterAxes";
-import { buildBackToBackStatus, type BiweekPeriod } from "../lib/situational";
+import { buildBackToBackStatus, type BiweekPeriod, type SituationalRange } from "../lib/situational";
 import { findSituationRow, playerSituationGroupDefs, situationText, situationValue } from "../lib/playerSituationGroups";
 import { useLeagueSituationalContext } from "../lib/teamRankingData";
 import { stringParam, useUrlState } from "../lib/urlState";
@@ -37,8 +37,12 @@ export function useFigurePlayerSituation(opts: {
   /** バイウィークの区間を選んでいるか（figureBiweek の scopeExtra がある） */
   biweekSelected: boolean;
   disabledReason?: string;
+  /** 対象期間（前半戦・後半戦は、出場率を所属していた間のチームのその区間の試合で数える。561章） */
+  range?: SituationalRange;
 }): FigurePlayerSituation {
-  const { season, category, biweekPeriods, biweekSelected, disabledReason } = opts;
+  const { season, category, biweekPeriods, biweekSelected, disabledReason, range } = opts;
+  const half = range?.kind === "half" ? range.half : null;
+  const halfPending = range?.kind === "half" && !range.byGame;
   const [situation, setSituation] = useUrlState(SITUATION_PARAM, NO_SITUATION);
   const { summaries, divisionHistory, opponentRecords } = useLeagueSituationalContext(season, true, category);
   const backToBack = useMemo(() => (summaries ? buildBackToBackStatus(summaries) : undefined), [summaries]);
@@ -59,12 +63,12 @@ export function useFigurePlayerSituation(opts: {
   );
   const found = disabledReason ? null : findSituationRow(groups, situation);
   const label = found ? situationText(found.group, found.row) : undefined;
-  const waiting = !disabledReason && situation !== NO_SITUATION && !found && (!summaries || !opponentRecords || !divisionHistory);
+  const waiting = halfPending || (!disabledReason && situation !== NO_SITUATION && !found && (!summaries || !opponentRecords || !divisionHistory));
   const tenure = useMemo<PlayerFigureTenure | null>(
-    () => (found ? { situation: { base, value: situation } } : biweekSelected ? {} : null),
+    () => (found ? { situation: { base, value: situation } } : biweekSelected || half ? {} : null),
     // found は situation と groups から決まる
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [found?.group.key, found?.row.key, base, situation, biweekSelected],
+    [found?.group.key, found?.row.key, base, situation, biweekSelected, half],
   );
   const axis: FilterAxis = simpleSelectAxis({
     id: "figureSituation",
@@ -78,5 +82,5 @@ export function useFigurePlayerSituation(opts: {
     onChange: setSituation,
     disabledReason,
   });
-  return { axis, label, waiting, tenure, ratioScope: found ? "situation" : biweekSelected ? "biweek" : "season", clear: () => setSituation(NO_SITUATION) };
+  return { axis, label, waiting, tenure, ratioScope: found ? "situation" : half === 1 ? "half1" : half === 2 ? "half2" : biweekSelected ? "biweek" : "season", clear: () => setSituation(NO_SITUATION) };
 }

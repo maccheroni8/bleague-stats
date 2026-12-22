@@ -87,16 +87,18 @@ export function playerTenureScope(opts: {
 }
 
 /** 出場率の数え方の範囲（season＝今までどおり、situation＝場面の試合、biweek＝バイウィークの区間の試合） */
-export type RatioScope = "season" | "situation" | "biweek";
+export type RatioScope = "season" | "situation" | "biweek" | "half1" | "half2";
 
 /** 場面・バイウィークの区間を選んだときの掲載基準の書き方（全選手スタッツの「場面の試合の出場率60%以上」と同じ形） */
 export function scopedRatioLabels(scope: RatioScope | undefined, labels: string[]): string[] {
-  const prefix = scope === "situation" ? "場面の試合の" : scope === "biweek" ? "区間の試合の" : "";
+  const prefix = scope === "situation" ? "場面の試合の" : scope === "biweek" ? "区間の試合の" : scope === "half1" ? "前半戦の試合の" : scope === "half2" ? "後半戦の試合の" : "";
   return prefix ? labels.map((l) => (l.startsWith("出場率") ? `${prefix}${l}` : l)) : labels;
 }
 
 /** 「達成可能」を出さない理由（掲載基準の小窓に出す） */
 export const ACHIEVABLE_HIDDEN_REASONS: Record<Exclude<RatioScope, "season">, string> = {
   situation: "シチュエーションを選んでいるときは「達成可能」を使えません（これからの試合がその場面に当てはまるか分からないため）。出場率は、所属していた間のチームの試合のうち、その場面の試合で数えます。",
+  half1: "前半戦を選んでいるときは「達成可能」を使えません（残り試合数はシーズン全体の数のため）。出場率は、所属していた間のチームの試合のうち、前半戦の試合で数えます。",
+  half2: "後半戦を選んでいるときは「達成可能」を使えません（残り試合数はシーズン全体の数のため）。出場率は、所属していた間のチームの試合のうち、後半戦の試合で数えます。",
   biweek: "バイウィークの区間を選んでいるときは「達成可能」を使えません（残り試合数はシーズン全体の数のため）。出場率は、所属していた間のチームの試合のうち、その区間の試合で数えます。",
 };

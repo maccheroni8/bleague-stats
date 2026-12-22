@@ -1,8 +1,9 @@
 // 図解「ファウル」（チーム・選手）の共通部分。読むのはファウルの導出データ（data/{season}/fouls.json）だけ。説明は用語集（図解：ファウル）
+import { useHalfRange } from "../lib/useHalfRange";
 import { useMemo, useRef, type ReactNode } from "react";
 import { type SeasonGameTypeFilter } from "../../shared/gameType";
 import { seasonGameTypeLabels } from "../lib/postseasonLabels";
-import { enumParam, situationalParam, useUrlState, type UrlCodec, situationalParamNoHalf } from "../lib/urlState";
+import { enumParam, situationalParam, useUrlState, type UrlCodec } from "../lib/urlState";
 import { gameTypeAxis, situationalAxes, type FilterAxis } from "../lib/filterAxes";
 import type { SituationalFilter } from "../lib/situational";
 import { GAME_TYPE_PARAM } from "../lib/urlFilterParams";
@@ -24,26 +25,28 @@ import { figureScopeLabels, isFigureRangeOption, useFigureBiweek } from "./figur
 const DEFAULT: SituationalFilter = { range: { kind: "all" } };
 const rangeCodec: UrlCodec<SituationalFilter> = {
   keys: ["rng"],
-  read: p => { const range = situationalParamNoHalf.read(p)?.range; return range && (range.kind !== "recent" || range.n === 5 || range.n === 10) ? { range } : undefined; },
+  read: p => { const range = situationalParam.read(p)?.range; return range && (range.kind !== "recent" || range.n === 5 || range.n === 10) ? { range } : undefined; },
   write: (p, v) => situationalParam.write(p, { range: v.range }),
 };
 const gameCodec = { ...enumParam<SeasonGameTypeFilter>("gt", ["regular", "playoff", "both"], "regular"), read: GAME_TYPE_PARAM.read };
 
 /** 試合の範囲・試合区分（今ある図解の表と同じ選び方）と、ファウルの導出データの読み込み */
 export function useFoulsScope(season: string, category: Category, stateKey: string) {
-  const [filter, setFilter] = useUrlState(rangeCodec, DEFAULT);
-  const bw = useFigureBiweek(season, category, filter);
   const [gameType, setGameType] = useUrlState(gameCodec, "regular");
+  const [urlFilter, setFilter] = useUrlState(rangeCodec, DEFAULT);
+  const half = useHalfRange(season, category, urlFilter, setFilter, gameType);
+  const filter = half.filter;
+  const bw = useFigureBiweek(season, category, filter);
   const request = useJsonData(() => fetchFoulsIndex(season, category), [season, category]);
-  const rangeAxes = situationalAxes(filter, v => setFilter({ range: v.range }), { biweekPeriods: bw.periods }).filter(a => a.id === "s.range" || (filter.range.kind === "dateRange" && (a.id === "s.dateStart" || a.id === "s.dateEnd")))
+  const rangeAxes = situationalAxes(filter, v => setFilter({ range: v.range }), { biweekPeriods: bw.periods, halves: half.halves, playoffOnly: half.playoffOnly }).filter(a => a.id === "s.range" || (filter.range.kind === "dateRange" && (a.id === "s.dateStart" || a.id === "s.dateEnd")))
     .map(a => a.kind === "select" ? { ...a, options: a.options.filter(isFigureRangeOption) } : { ...a, tier: "primary" as const });
   const axes: FilterAxis[] = [...rangeAxes, gameTypeAxis(gameType, setGameType, season)];
-  const [periodLabel] = situationalFilterLabels(filter, { season, biweekPeriods: bw.periods });
+  const [periodLabel] = situationalFilterLabels(filter, { season, gameType, biweekPeriods: bw.periods });
   const conditions = visibleConditionLabels([periodLabel ?? "", seasonGameTypeLabels(season)[gameType]].filter(Boolean));
   // 反則ポイントの表は試合区分によらずレギュラーシーズンだけを数えるので、その表の見出しの条件はレギュラーシーズンのもの
   const regularConditions = visibleConditionLabels([periodLabel ?? "", seasonGameTypeLabels(season).regular].filter(Boolean));
   const filterBar = <FilterBar axes={axes} stateKey={stateKey} onClearAll={() => { setFilter(DEFAULT); setGameType("regular"); }} />;
-  return { scope: { gameType, range: filter.range }, scopeExtra: bw.scopeExtra, conditions, regularConditions, filterBar, request: request as { data: FoulsIndexFile | null | undefined; loading: boolean; error: unknown } };
+  return { scope: { gameType, range: filter.range }, scopeExtra: bw.scopeExtra, conditions, regularConditions, filterBar, request: { data: request.data, error: request.error, loading: request.loading || (filter.range.kind === "half" && !filter.range.byGame) } as { data: FoulsIndexFile | null | undefined; loading: boolean; error: unknown } };
 }
 
 /** テクニカルファウルの表の保存画像の注記（2026-27 以降のシーズン） */

@@ -1,8 +1,9 @@
+import { useHalfRange } from "../lib/useHalfRange";
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTeamLogoUrl } from "../lib/useTeamLogoUrl";
 import { fetchTeams, fetchTeamGameLogs, fetchDivisionHistory } from '../lib/data';
 import { useJsonData } from '../lib/useJsonData';
-import { enumParam, situationalParam, useUrlState, type UrlCodec, situationalParamNoHalf } from "../lib/urlState";
+import { enumParam, situationalParam, useUrlState, type UrlCodec } from "../lib/urlState";
 import { venueAxis, venueCodec, venueConditionLabel } from '../lib/figureVenue';
 import { gameTypeAxis, situationalAxes, type FilterAxis } from '../lib/filterAxes';
 import { GAME_TYPE_PARAM } from '../lib/urlFilterParams';
@@ -45,7 +46,7 @@ import { useFigureTeamSituation } from "./figureSituation";
 const DEFAULT: SituationalFilter = { range: { kind: 'all' } };
 const rangeCodec: UrlCodec<SituationalFilter> = {
   keys: ['rng'],
-  read: p => { const range = situationalParamNoHalf.read(p)?.range; return range && (range.kind !== 'recent' || range.n === 5 || range.n === 10) ? { range } : undefined; },
+  read: p => { const range = situationalParam.read(p)?.range; return range && (range.kind !== 'recent' || range.n === 5 || range.n === 10) ? { range } : undefined; },
   write: (p, v) => situationalParam.write(p, { range: v.range }),
 };
 const gameCodec = { ...enumParam<SeasonGameTypeFilter>('gt', ['regular', 'playoff', 'both'], 'regular'), read: GAME_TYPE_PARAM.read };
@@ -61,9 +62,11 @@ const SLOT_NAMES = ['左上の円', '右上の円', '下の円'];
 const SLOT_COLORS = ['venn-a', 'venn-b', 'venn-c'];
 
 export default function TeamVennFigure({ season, category }: FigureProps) {
-  const [filter, setFilter] = useUrlState(rangeCodec, DEFAULT);
-  const bw = useFigureBiweek(season, category, filter);
   const [gameType, setGameType] = useUrlState(gameCodec, 'regular');
+  const [urlFilter, setFilter] = useUrlState(rangeCodec, DEFAULT);
+  const half = useHalfRange(season, category, urlFilter, setFilter, gameType);
+  const filter = half.filter;
+  const bw = useFigureBiweek(season, category, filter);
   const [venue, setVenue] = useUrlState(venueCodec, 'all');
   const [period, setPeriod] = useUrlState(FIGURE_PERIOD_PARAM, 'all');
   const pp = useFigureTeamPeriod(season, category, period);
@@ -132,7 +135,7 @@ export default function TeamVennFigure({ season, category }: FigureProps) {
     setSel(selection.map((s, i) => i === slot ? { ...s, ...next } : s));
     if (next.item !== undefined || next.perspective !== undefined) setThr(thrParam.map((t, i) => i === slot ? null : t));
   };
-  const rangeAxes = situationalAxes(filter, v => setFilter({ range: v.range }), { biweekPeriods: bw.periods }).filter(a => a.id === 's.range' || (filter.range.kind === 'dateRange' && (a.id === 's.dateStart' || a.id === 's.dateEnd')))
+  const rangeAxes = situationalAxes(filter, v => setFilter({ range: v.range }), { biweekPeriods: bw.periods, halves: half.halves, playoffOnly: half.playoffOnly }).filter(a => a.id === 's.range' || (filter.range.kind === 'dateRange' && (a.id === 's.dateStart' || a.id === 's.dateEnd')))
     .map(a => a.kind === 'select' ? { ...a, options: a.options.filter(isFigureRangeOption) } : { ...a, tier: 'primary' as const });
   // 「絞り方」と「上位◯」は、強調の右の空いている場所に並べる（上位◯は順位で絞るときだけ）
   const basisAxis: FilterAxis = { kind: 'select', id: 'venn.basis', label: '絞り方', tier: 'primary', value: basis, defaultValue: 'rank', chip: false, onChange: v => setBasis(v === 'value' ? 'value' : 'rank'),
@@ -140,7 +143,7 @@ export default function TeamVennFigure({ season, category }: FigureProps) {
   const topAxis: FilterAxis = { kind: 'range', id: 'venn.top', label: '上位', tier: 'primary', value: String(top), defaultValue: String(DEFAULT_VENN_TOP), chip: false, onChange: v => setTop(Number(v)),
     min: 1, max: teamCount, step: 1, display: `${top}位` };
   const axes: FilterAxis[] = [...rangeAxes, ts.axis, gameTypeAxis(gameType, setGameType, season), figurePeriodAxis(period, setPeriod), venueAxis(venue, setVenue), highlightAxis(hl.axis), basisAxis, ...(basis === 'rank' ? [topAxis] : [])];
-  const [periodLabel] = situationalFilterLabels(filter, { season, biweekPeriods: bw.periods });
+  const [periodLabel] = situationalFilterLabels(filter, { season, gameType, biweekPeriods: bw.periods });
   const conditions = [...figureScopeLabels(season, periodLabel, bw), ...(ts.label ? [ts.label] : []), seasonGameTypeLabels(season)[gameType], ...figurePeriodLabels(period), ...venueConditionLabel(venue), ...hl.labels];
   const baseDate = { kind: 'season' as const, season, gameType };
   const counts = model ? model.members.map(m => m.length) : [0, 0, 0];

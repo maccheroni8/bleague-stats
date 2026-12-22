@@ -9,7 +9,7 @@ import type { GameSummary, PlayerGameLog, TeamGameLog, TeamSummary } from '../sh
 import type { ScheduleFileExtended } from '../shared/resultOnlyGames.ts';
 import { buildSeasonHalves, firstHalfGames, fixedFirstHalfGames, halfLabel, halfOfTeamGame } from '../src/lib/seasonHalves.ts';
 import { buildTermsWithOpponent } from '../src/lib/aiExportScope.ts';
-import { buildGameTeamsByScheduleKey, filterGameLogs, resolveOwnTeam } from '../src/lib/situational.ts';
+import { buildGameTeamsByScheduleKey, applySituationalRange, filterGameLogs, resolveOwnTeam } from '../src/lib/situational.ts';
 import { buildOpponentRecords } from '../src/lib/opponentStrength.ts';
 import { isRegularSeasonComplete } from '../shared/regularSeasonComplete.ts';
 
@@ -67,6 +67,9 @@ for (const season of seasons) {
         // ④ チームの試合ログへの絞り込み
         const site = filterGameLogs(logs, { range: { kind: 'half', half: n }, includePlayoffs: true }, records, undefined, season, () => t.teamId, league).map(g => g.scheduleKey).sort().join();
         check(`${label} ${t.teamName} ${n === 1 ? '前半戦' : '後半戦'}：画面の絞り込み＝md`, md === site);
+        // ④' 図解・条件別順位表の経路（チームが分からなくても、試合と会場の側で引く）
+        const bySide = applySituationalRange(logs, { kind: 'half', half: n, byGame: halves.bySide }).map(g => g.scheduleKey).sort().join();
+        check(`${label} ${t.teamName} ${n === 1 ? '前半戦' : '後半戦'}：会場の側で引いた絞り込み＝md`, md === bySide);
       }
     }
     if (scheduled.length) shortSchedules.push(`${label}: ${scheduled.join('、')}`);

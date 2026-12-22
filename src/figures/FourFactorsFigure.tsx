@@ -1,3 +1,4 @@
+import { useHalfRange } from "../lib/useHalfRange";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Division } from "../../shared/types";
 import { type SeasonGameTypeFilter } from "../../shared/gameType";
@@ -11,7 +12,7 @@ import { TeamLogo } from "../components/TeamLogo";
 import { fetchTeams, fetchTeamGameLogs, fetchDivisionHistory } from "../lib/data";
 import { useJsonData } from "../lib/useJsonData";
 import { GAME_TYPE_PARAM } from "../lib/urlFilterParams";
-import { divisionListParam, enumParam, situationalParam, useUrlState, type UrlCodec, situationalParamNoHalf } from "../lib/urlState";
+import { divisionListParam, enumParam, situationalParam, useUrlState, type UrlCodec } from "../lib/urlState";
 import { divisionMultiAxis, gameTypeAxis, situationalAxes, type FilterAxis } from "../lib/filterAxes";
 import { type SituationalFilter } from "../lib/situational";
 import { situationalFilterLabels } from "../lib/conditionLabels";
@@ -31,7 +32,7 @@ const DEFAULT_RANGE: SituationalFilter = {range:{kind:"all"}};
 // 期間だけを共通のURL形式で読む（ORtg・DRtgの図と同じ）。
 const rangeCodec: UrlCodec<SituationalFilter> = {
   keys:["rng"], read:p=>{
-    const range=situationalParamNoHalf.read(p)?.range;
+    const range=situationalParam.read(p)?.range;
     return range && (range.kind !== "recent" || range.n === 5 || range.n === 10) ? {range} : undefined;
   }, write:(p,value)=>situationalParam.write(p,{range:value.range}),
 };
@@ -61,9 +62,11 @@ const GROUPS=[
 ] as const;
 
 export default function FourFactorsFigure({season,category}:FigureProps) {
-  const [filter,setFilter]=useUrlState(rangeCodec,DEFAULT_RANGE);
-  const bw = useFigureBiweek(season, category, filter);
   const [gameType,setGameType]=useUrlState(gameCodec,"regular");
+  const [urlFilter, setFilter] = useUrlState(rangeCodec,DEFAULT_RANGE);
+  const half = useHalfRange(season, category, urlFilter, setFilter, gameType);
+  const filter = half.filter;
+  const bw = useFigureBiweek(season, category, filter);
   const [division,setDivision]=useUrlState(divisionCodec,NO_DIVISIONS);
   const [sort,setSort]=useUrlState(sortCodec,DEFAULT_SORT);
   const request=useJsonData(async()=>{
@@ -102,12 +105,12 @@ export default function FourFactorsFigure({season,category}:FigureProps) {
     return ()=>{document.removeEventListener("pointerdown",outside);window.removeEventListener("scroll",onScroll,true);window.removeEventListener("resize",hide);};
   },[tip]);
   const tipRow=tip?rows.find(row=>row.item.teamId===tip.teamId):undefined;
-  const rangeAxes=situationalAxes(filter, next => setFilter({ range: next.range }), { biweekPeriods: bw.periods }).filter(axis=>axis.id === "s.range" || (filter.range.kind === "dateRange" && (axis.id === "s.dateStart" || axis.id === "s.dateEnd"))).map(axis=>{
+  const rangeAxes=situationalAxes(filter, next => setFilter({ range: next.range }), { biweekPeriods: bw.periods, halves: half.halves, playoffOnly: half.playoffOnly }).filter(axis=>axis.id === "s.range" || (filter.range.kind === "dateRange" && (axis.id === "s.dateStart" || axis.id === "s.dateEnd"))).map(axis=>{
     if(axis.kind === "select") return {...axis,options:axis.options.filter(isFigureRangeOption)};
     return {...axis,tier:"primary" as const};
   });
   const axes:FilterAxis[]=[...rangeAxes, ts.axis,gameTypeAxis(gameType,setGameType,season),divisionMultiAxis<"unknown">({id:"fourFactorsDivision",divisions:present.filter((d):d is Division=>d!=="unknown"),extra:present.includes("unknown")?[{value:"unknown",label:"地区不明"}]:[],selected:activeDivision,onChange:setDivision})];
-  const [periodLabel]=situationalFilterLabels(filter, { season, biweekPeriods: bw.periods });
+  const [periodLabel]=situationalFilterLabels(filter, { season, gameType, biweekPeriods: bw.periods });
   // 副題は「期間／試合種別／（絞り込んだときだけ）地区」。期間は「シーズン全体」のときも書く
   const conditions=[...figureScopeLabels(season, periodLabel, bw), ...(ts.label ? [ts.label] : []),seasonGameTypeLabels(season)[gameType],...(activeDivision.length === 0?[]:[activeDivision.map(divisionLabel).join("・")])];
   // 並べている項目と向き（▼＝値が大きい順、▲＝小さい順。ランキングと同じ印）。副題の末尾に書く

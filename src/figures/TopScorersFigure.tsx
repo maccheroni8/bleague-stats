@@ -1,3 +1,4 @@
+import { useHalfRange } from "../lib/useHalfRange";
 import { usePlayerFigureFilter } from './usePlayerFigureFilter';
 import { onCourtShareSeasonUnsupported } from '../lib/onCourtShareSeason';
 import { buildPlayerFigurePoints, passesRatio } from '../lib/figurePlayerPoints';
@@ -6,7 +7,7 @@ import { fetchPlayers, fetchTeams, fetchPlayerGameLogs, fetchTeamGameLogs, fetch
 import { PlayerPhoto } from '../components/PlayerPhoto';
 import { useJsonData } from '../lib/useJsonData';
 import type { Division } from '../../shared/types';
-import { divisionListParam, enumParam, numberParam, situationalParam, useUrlState, type UrlCodec, situationalParamNoHalf } from "../lib/urlState";
+import { divisionListParam, enumParam, numberParam, situationalParam, useUrlState, type UrlCodec } from "../lib/urlState";
 import { classificationAxis, divisionMultiAxis, gameTypeAxis, situationalAxes, type FilterAxis } from '../lib/filterAxes';
 import type { SituationalFilter } from '../lib/situational';
 import type { SeasonGameTypeFilter } from '../../shared/gameType';
@@ -49,7 +50,7 @@ import { figureScopeExtras, figureScopeLabels, isFigureRangeOption, useFigureBiw
 import { useFigurePlayerSituation } from "./figurePlayerSituation";
 import { figureRatioLabels } from "./eligibilityAxis";
 const DEFAULT:SituationalFilter={range:{kind:'all'}};
-const rangeCodec:UrlCodec<SituationalFilter>={keys:['rng'],read:p=>{const range=situationalParamNoHalf.read(p)?.range;return range&&(range.kind!=='recent'||range.n===5||range.n===10)?{range}:undefined;},write:(p,v)=>situationalParam.write(p,{range:v.range})};
+const rangeCodec:UrlCodec<SituationalFilter>={keys:['rng'],read:p=>{const range=situationalParam.read(p)?.range;return range&&(range.kind!=='recent'||range.n===5||range.n===10)?{range}:undefined;},write:(p,v)=>situationalParam.write(p,{range:v.range})};
 const gameCodec=enumParam<SeasonGameTypeFilter>('gt',['regular','playoff','both'],'regular');
 const clsCodec=CLASSIFICATION_PARAM;
 const xCodec=enumParam<ScorerAxis>('sx',SCORER_AXES,'win');
@@ -58,9 +59,10 @@ const ratioCodec=numberParam('sgp',DEFAULT_RATIO,{min:0,max:100});
 const ratioMaxCodec = ratioMaxParam('sgpx');
 const valueText=(v:number|null,axis:ScorerAxis)=>v===null?'—':axis==='win'?formatWinPct(v/100):axis==='min'?formatMinutesColon(v):axis==='share'||axis==='efg'?formatPct100(v):formatDecimal(v);
 export default function TopScorersFigure({season,category}:FigureProps){
- const [filter,setFilter]=useUrlState(rangeCodec,DEFAULT),[gameType,setGameType]=useUrlState(gameCodec,'regular');
+ const [urlFilter,setFilter]=useUrlState(rangeCodec,DEFAULT),[gameType,setGameType]=useUrlState(gameCodec,'regular');
+ const half=useHalfRange(season,category,urlFilter,setFilter,gameType),filter=half.filter;
  const bw = useFigureBiweek(season, category, filter);
- const ps = useFigurePlayerSituation({ season, category, biweekPeriods: bw.periods, biweekSelected: !!bw.scopeExtra });
+ const ps = useFigurePlayerSituation({ season, category, biweekPeriods: bw.periods, range: filter.range, biweekSelected: !!bw.scopeExtra });
  const [classification,setClassification]=useUrlState(clsCodec,'all'),[xParam,setX]=useUrlState(xCodec,'win');
  const [minRatio,setMinRatio]=useUrlState(ratioCodec,DEFAULT_RATIO);
  const [maxRatio, setMaxRatio] = useUrlState(ratioMaxCodec, 100);
@@ -92,14 +94,14 @@ export default function TopScorersFigure({season,category}:FigureProps){
  const countLines=playerCountLines(plotted.map(p=>p.playerId),request.data?.players??[],request.data?.registrations,classification);
  const xDomain=scorerDomain(points.map(p=>p.values[axis]),axis),yDomain=scorerDomain(points.map(p=>p.pts),'pts');
  const x=(v:number)=>(v-xDomain.min)/(xDomain.max-xDomain.min)*100,y=(v:number)=>(yDomain.max-v)/(yDomain.max-yDomain.min)*100;
- const rangeAxes=situationalAxes(filter, v => setFilter({ range: v.range }), { biweekPeriods: bw.periods }).filter(a=>a.id==='s.range'||(filter.range.kind==='dateRange'&&(a.id==='s.dateStart'||a.id==='s.dateEnd'))).map(a=>a.kind==='select'?{...a,options:a.options.filter(isFigureRangeOption)}:{...a,tier:'primary' as const});
+ const rangeAxes=situationalAxes(filter, v => setFilter({ range: v.range }), { biweekPeriods: bw.periods, halves: half.halves, playoffOnly: half.playoffOnly }).filter(a=>a.id==='s.range'||(filter.range.kind==='dateRange'&&(a.id==='s.dateStart'||a.id==='s.dateEnd'))).map(a=>a.kind==='select'?{...a,options:a.options.filter(isFigureRangeOption)}:{...a,tier:'primary' as const});
  const axes:FilterAxis[]=[...rangeAxes,gameTypeAxis(gameType,setGameType,season),ps.axis,
  {kind:'select',id:'scorerX',label:'横軸',tier:'primary',value:axis,defaultValue:'win',options:axesAvailable.map(a=>({value:a,label:SCORER_LABELS[a]})),onChange:v=>setX(v as ScorerAxis)},
  classificationAxis(classification,setClassification,{season}),
  pf.clubAxis, pf.positionAxis,
  highlightAxis(hl.axis, ph),
  ratioEligibilityAxis({id:'scorerRatio',value:minRatio,max:maxRatio,defaultValue:DEFAULT_RATIO,onChange: (a, b) => { setMinRatio(a); setMaxRatio(b); }, achievable:ach.axis,ratioScope:ps.ratioScope})];
- const conditions=[season,seasonGameTypeLabels(season)[gameType],...situationalFilterLabels(filter, { season, biweekPeriods: bw.periods }),...(ps.label?[ps.label]:[]),...pf.labels,...figureRatioLabels(ps.ratioScope,eligibilityLabels({gamesRatio:minRatio/100,gamesRatioMax:maxRatio/100,achievable:achOn}))];
+ const conditions=[season,seasonGameTypeLabels(season)[gameType],...situationalFilterLabels(filter, { season, gameType, biweekPeriods: bw.periods }),...(ps.label?[ps.label]:[]),...pf.labels,...figureRatioLabels(ps.ratioScope,eligibilityLabels({gamesRatio:minRatio/100,gamesRatioMax:maxRatio/100,achievable:achOn}))];
  const classTitle=figureClassTitle(classification);
  const baseDate={kind:'season' as const,season,gameType};
  const select=(p:ScorerPoint)=>{setHover(p.id);};

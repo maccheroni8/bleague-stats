@@ -316,15 +316,18 @@ export function useTeamSeasonRanking(
   }, [teams, gameLogsByTeam]);
   // 自チームの地区で絞る（ランキングのシーズン成績。DESIGN.md 213章）。試合の絞り込み（filterGameLogs）では地区の外のチームは試合数0になるだけで
   // 一覧に残るので、そのシーズンの地区が違うチームは一覧から外す。履歴が読めるまでは空にする（絞り込みの前の順位を一瞬出さない）
+  // 後半戦を選んでいるときは、後半戦に届いていないチームを一覧に出さない（561章）
+  const secondHalfIds = filter.range.kind === "half" && filter.range.half === 2 ? opponentRecords?.halves?.secondHalfTeamIds : undefined;
   const rowsInOwnDivision: AllTeamsRow[] = useMemo(() => {
+    const reached = secondHalfIds ? rows.filter((r) => secondHalfIds.has(r.team.teamId)) : rows;
     const wanted = filter.ownDivisions;
-    if (!wanted?.length) return rows;
+    if (!wanted?.length) return reached;
     if (!divisionHistory) return [];
-    return rows.filter((r) => {
+    return reached.filter((r) => {
       const d = teamDivisionForSeason(divisionHistory, r.team.teamId, season, league);
       return !!d && wanted.includes(d);
     });
-  }, [rows, filter.ownDivisions, divisionHistory, season, league]);
+  }, [rows, secondHalfIds, filter.ownDivisions, divisionHistory, season, league]);
   const conditionRows = isBoxscoreCategory(category) ? rowsInOwnDivision : seasonRows;
   const teamById = useMemo(() => new Map((teams ?? []).map((t) => [t.teamId, t])), [teams]);
   // 区間の値も登録区分別・ベンチ／スタメンの得点を持つ（チームの索引。256章の段階1）ので、区間でも出せる
@@ -433,13 +436,13 @@ export function useTeamSeasonRanking(
       if (scopedTov) {
         return (teams ?? []).flatMap((t): TeamSummary[] => {
           const r = scopedTov.teams.get(t.teamId);
-          return r && passes(t.teamId) ? [{ ...t, gamesPlayed: r.games, forcedTurnovers: r.forced, turnoversCommitted: r.committed }] : [];
+          return r && passes(t.teamId) && (!secondHalfIds || secondHalfIds.has(t.teamId)) ? [{ ...t, gamesPlayed: r.games, forcedTurnovers: r.forced, turnoversCommitted: r.committed }] : [];
         });
       }
       return (teams ?? []).filter((t) => !!t.forcedTurnovers && !!t.turnoversCommitted && passes(t.teamId));
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [teams, passingTeamIds, scopedTov],
+    [teams, passingTeamIds, scopedTov, secondHalfIds],
   );
   const selectedTurnoverItem = FORCED_TURNOVER_ITEMS.find((i) => i.key === statKey) ?? FORCED_TURNOVER_ITEMS[0]!;
   // 視点は共通の切り替え（own＝奪った分、opp＝記録した分〔相手に強制された〕、diff＝奪った−記録した）。opp は良し悪しが逆、+/- は多いほど良い。
@@ -477,7 +480,8 @@ export function useTeamSeasonRanking(
     teamsLoading,
     teamsError,
     gameLogsByTeam,
-    gameLogsLoading,
+    // 前半戦・後半戦は、何試合目かの一覧が届くまで読み込み中として扱う
+    gameLogsLoading: gameLogsLoading || (filter.range.kind === "half" && !opponentRecords?.halves),
     divisionHistory,
     opponentRecords,
     periodOption,

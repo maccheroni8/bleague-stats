@@ -39,7 +39,8 @@ export type SituationalRange =
   | { kind: "recent"; n: number }
   | { kind: "dateRange"; start: string; end: string }
   // 前半戦・後半戦（561章）。何試合目かはチームごとに違うので日付では持てない。判定には opponentRecords.halves と自チームが要る
-  | { kind: "half"; half: HalfNo };
+  // byGame は、自チームIDを引けない画面（図解・条件別順位表）が絞る直前に添える対応表（SeasonHalves.bySide）。URL には書かない
+  | { kind: "half"; half: HalfNo; byGame?: ReadonlyMap<string, HalfNo> };
 
 /**
  * 2026-08-29、SituationalFilterPickerの複数選択（AND条件）対応に伴い追加。rangeとは独立に
@@ -604,8 +605,14 @@ export function matchesShotChartGameFilters<
 /** filter.rangeによる「試合の範囲」の絞り込み（前半戦/後半戦を含む3種、互いに排他） */
 export function applySituationalRange<T extends { date: string }>(games: T[], range: SituationalRange, halfOf?: (g: T) => HalfNo | undefined): T[] {
   switch (range.kind) {
-    case "half":
-      return halfOf ? games.filter((g) => halfOf(g) === range.half) : [];
+    case "half": {
+      const byGame = range.byGame;
+      const of = halfOf ?? (byGame && ((g: T) => {
+        const { scheduleKey, isHome } = g as unknown as { scheduleKey: string; isHome: boolean };
+        return byGame.get(`${scheduleKey}|${isHome}`);
+      }));
+      return of ? games.filter((g) => of(g) === range.half) : [];
+    }
     case "all":
       return games;
     case "recent":

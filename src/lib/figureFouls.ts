@@ -70,7 +70,9 @@ function scopedGames(file: FoulsIndexFile, scope: FoulScope): Map<number, Set<nu
         ? ordered.slice(Math.max(0, ordered.length - range.n))
         : range.kind === "dateRange"
           ? ordered.filter((g) => (!range.start || file.games.date[g]! >= range.start) && (!range.end || file.games.date[g]! <= range.end))
-          : ordered;
+          : range.kind === "half"
+            ? ordered.filter((g) => range.byGame?.get(`${file.games.key[g]}|${file.games.home[g] === t}`) === range.half)
+            : ordered;
     out.set(t, new Set(picked));
   }
   return out;

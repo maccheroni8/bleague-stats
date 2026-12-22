@@ -1019,6 +1019,8 @@ export function usePlayerSeasonRanking(
 
   const waiting =
     !enabled ||
+    // 前半戦・後半戦は、何試合目かの一覧が届くまで待つ
+    (filter.range.kind === "half" && !opponentRecords?.halves) ||
     !raceReady ||
     (needsGameLogRecompute && (gameLogsLoading || !gameLogsByPlayer)) ||
     (teamLogsNeeded && !teamTotalsByTeamId) ||

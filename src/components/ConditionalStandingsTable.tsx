@@ -1,3 +1,4 @@
+import { useHalfRange } from "../lib/useHalfRange";
 import { teamNameSortValue } from "../lib/teamLabel";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { GLOSSARY_ANCHORS } from "../lib/glossaryAnchors";
@@ -8,8 +9,8 @@ import { playoffZonePreset } from "../lib/playoffZone";
 import { SortableTable, type Column } from "./SortableTable";
 import { TeamLogo } from "./TeamLogo";
 import { FilterBar } from "./FilterBar";
-import { simpleSelectAxis, situationalAxes, teamMultiAxis, type FilterAxis, type FilterAxisOption } from "../lib/filterAxes";
-import { situationalParam, useUrlState, type UrlCodec, situationalParamNoHalf } from "../lib/urlState";
+import { HALF_VALUES, simpleSelectAxis, situationalAxes, teamMultiAxis, type FilterAxis, type FilterAxisOption } from "../lib/filterAxes";
+import { situationalParam, useUrlState, type UrlCodec } from "../lib/urlState";
 import { ConditionTitle } from "./ConditionTitle";
 import { sortOrderLabel } from "./SortMark";
 import { SavableBlock } from "./SavableBlock";
@@ -82,12 +83,12 @@ import {
 } from "../lib/conditionalCondition";
 export { applyConditionalCondition, type ConditionalCondition } from "../lib/conditionalCondition";
 
-/** 対象期間（設計書458章）。ほかのページの「対象期間」と同じ URL（rng）・同じ選択肢（シーズン全体・直近5・10試合・期間指定） */
+/** 対象期間（設計書458章）。ほかのページの「対象期間」と同じ URL（rng）・同じ選択肢（シーズン全体・直近5・10試合・前半戦・後半戦・期間指定） */
 const DEFAULT_RANGE: SituationalFilter = { range: { kind: "all" } };
 const rangeCodec: UrlCodec<SituationalFilter> = {
   keys: ["rng"],
   read: (p) => {
-    const range = situationalParamNoHalf.read(p)?.range;
+    const range = situationalParam.read(p)?.range;
     return range && (range.kind !== "recent" || range.n === 5 || range.n === 10) ? { range } : undefined;
   },
   write: (p, value) => situationalParam.write(p, { range: value.range }),
@@ -226,7 +227,10 @@ export function ConditionalStandingsTable({
   /** 画像保存で載せない列（キー） */
   const [saveHiddenCols, setSaveHiddenCols] = useSaveHiddenColumns();
   const [selectedTeamIds, setSelectedTeamIds] = useState<Set<string> | null>(null);
-  const [rangeFilter, setRangeFilter] = useUrlState(rangeCodec, DEFAULT_RANGE);
+  const [urlRangeFilter, setRangeFilter] = useUrlState(rangeCodec, DEFAULT_RANGE);
+  // 前半戦・後半戦（561章）。条件別順位表はレギュラーシーズンだけなので、試合種別は regular
+  const half = useHalfRange(season, league, urlRangeFilter, setRangeFilter, "regular");
+  const rangeFilter = half.filter;
   const range = rangeFilter.range;
 
   // シーズンが変わったら条件・チーム絞り込み・対象期間をリセットする（前シーズンの選択を引き継がない）。
@@ -284,12 +288,12 @@ export function ConditionalStandingsTable({
         ? `month-${condition.value}`
         : (conditionGroups.flatMap((g) => g.options).find((o) => conditionKeyOf(withoutNumber(o.condition)) === conditionKeyOf(withoutNumber(condition)))?.key ?? "all");
   const divisionByTeamId = new Map(teams.map((t) => [t.teamId, t.division]));
-  // 対象期間（ほかのページと同じ軸）。直近5・10試合と期間指定だけ（前半戦・後半戦は出さない）
-  const rangeAxes: FilterAxis[] = situationalAxes(rangeFilter, (next) => setRangeFilter({ range: next.range }))
+  // 対象期間（ほかのページと同じ軸）。直近5・10試合・前半戦・後半戦・期間指定だけ
+  const rangeAxes: FilterAxis[] = situationalAxes(rangeFilter, (next) => setRangeFilter({ range: next.range }), { halves: half.halves })
     .filter((axis) => axis.id === "s.range" || (range.kind === "dateRange" && (axis.id === "s.dateStart" || axis.id === "s.dateEnd")))
     .map((axis) =>
       axis.kind === "select"
-        ? { ...axis, options: axis.options.filter((o) => ["all", "recent:5", "recent:10", "custom"].includes(o.value)) }
+        ? { ...axis, options: axis.options.filter((o) => ["all", "recent:5", "recent:10", "custom", ...HALF_VALUES].includes(o.value)) }
         : { ...axis, tier: "primary" as const },
     );
   const filterAxes: FilterAxis[] = [
@@ -320,7 +324,10 @@ export function ConditionalStandingsTable({
 
   const rows: ConditionalRow[] = useMemo(() => {
     if (!gameLogsByTeam) return [];
-    const built = teams.map((team): Omit<ConditionalRow, "rank"> => {
+    // 後半戦を選んでいるときは、後半戦に届いていないチームを表に出さない（561章）
+    const secondHalfIds = range.kind === "half" && range.half === 2 ? half.halves?.secondHalfTeamIds : undefined;
+    const shown = secondHalfIds ? teams.filter((t) => secondHalfIds.has(t.teamId)) : teams;
+    const built = shown.map((team): Omit<ConditionalRow, "rank"> => {
       const allLogs = (gameLogsByTeam.get(team.teamId) ?? []).filter((g) => g.gameType === "regular");
       // 対象期間で試合を絞ってから条件を当てる（直近5試合などの条件は、期間の中での直近）
       const sorted = applySituationalRange(
@@ -508,7 +515,7 @@ export function ConditionalStandingsTable({
           ),
   );
 
-  if (gameLogsLoading) return <p className="loading">読み込み中...</p>;
+  if (gameLogsLoading || (range.kind === "half" && !range.byGame)) return <p className="loading">読み込み中...</p>;
   if (teams.length === 0) return <p className="empty-message">データがありません</p>;
 
   return (

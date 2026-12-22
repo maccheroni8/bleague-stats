@@ -1,3 +1,4 @@
+import { useDropUnavailableHalf } from "../lib/useDropUnavailableHalf";
 import { PageTitleRow } from "../components/HeaderActions";
 import { RankedList, type RankCompare, type RankableStat } from "../components/RankedList";
 import { teamChipColor } from "../lib/teamChipColors";
@@ -114,7 +115,7 @@ import { useTeamLabel } from "../lib/teamLabel";
 import { usePlayerLabel } from "../lib/playerLabel";
 import { CRITERION_KEY, DEFAULT_STAT_CONDITIONS, mergedStatConditionParts, mergedStatConditionsTitle } from "../lib/statConditions";
 import { statConditionsBarExtra } from "../components/StatConditionsEditor";
-import { clearUrlParams, deleteUrlParams, enumParam, numberParam, situationalParam, statConditionsParam, stringParam, useUrlState, type UrlCodec, situationalParamNoHalf } from "../lib/urlState";
+import { clearUrlParams, deleteUrlParams, enumParam, numberParam, situationalParam, statConditionsParam, stringParam, useUrlState, type UrlCodec } from "../lib/urlState";
 import { opponentDivisionChoices, seasonDivisions } from "../lib/divisionGroups";
 import { CLASSIFICATION_PARAM, DISPLAY_MODE_PARAM, GAME_TYPE_PARAM, PAIR_UNIT_PARAM, PERSPECTIVE_PARAM, PLAYER_SEASON_PERIOD_PARAM, POSITION_PARAM, RECORDS_SCOPE_PARAM, PLAYER_GROUP_PARAM, TEAM_SEASON_PERIOD_PARAM } from "../lib/urlFilterParams";
 import { CLUTCH_RATIO_DEFAULT, CLUTCH_RATIO_STEP, clutchRatioLabel, OVERTIME_ELIGIBILITY_LABEL, OVERTIME_ELIGIBILITY_REASON, OVERTIME_GAMES_NOTE, SEASON_PERIOD_OPTIONS, subsetEligibilityLabel, subsetEligibilityReason, shortGamesPeriodNote, MANUAL_BOXSCORE_PERIOD_NOTE, hasManualBoxscoreSeason, hasShortGameSeason } from "../lib/seasonPeriod";
@@ -448,7 +449,7 @@ function TeamRankingSection({ season, league, teamColors, allTime = false }: { s
   const [urlPerspective, setPerspective] = useUrlState(TEAM_RANK_PERSPECTIVE_PARAM, "own");
   const twoSided = category === "shooting" || category === "forcedTurnovers";
   const perspective: TeamPerspective = urlPerspective;
-  const [urlFilter, setFilter] = useUrlState(situationalParamNoHalf, DEFAULT_RANKING_FILTER);
+  const [urlFilter, setFilter] = useUrlState(situationalParam, DEFAULT_RANKING_FILTER);
   const filter = allTime ? DEFAULT_RANKING_FILTER : urlFilter;
   // 対象期間の「バイウィーク」の区間（条件別順位表と同じ区切り・呼び名。設計書524章）
   const biweekPeriods = useLeagueBiweekPeriods(season, league, !allTime);
@@ -539,6 +540,7 @@ function TeamRankingSection({ season, league, teamColors, allTime = false }: { s
   useFoulStatKeyCleanup(season, statKey, () => setStatKey(defaultTeamStat));
   // シーズンで意味が変わるフィルタ（地区・月・期間指定・ポストシーズン）は、そのシーズンに無ければ外す（DESIGN.md 164・165章）
   useSeasonFilterCleanup({ season, filter, setFilter, gameType, setGameType, league });
+  useDropUnavailableHalf(filter, setFilter, opponentRecords?.halves, gameType === "playoff");
   // 登録区分別では出せない項目（PACE・ORtg など）と +/- の視点は選べない。URL に書いてあれば、既定の項目・自チームに戻す
   useEffect(() => {
     if (!classActive) return;
@@ -618,7 +620,7 @@ function TeamRankingSection({ season, league, teamColors, allTime = false }: { s
       gameTypeLabels(gameType, season),
       perspectiveLabels(perspective),
       classActive ? teamClassLabels(classFilter, perspective) : [],
-      situationalFilterLabels(filter, { season, biweekPeriods }),
+      situationalFilterLabels(filter, { season, gameType, biweekPeriods }),
       periodLabels(periodOption),
     ),
     undefined,
@@ -643,7 +645,7 @@ function TeamRankingSection({ season, league, teamColors, allTime = false }: { s
       // 差（+/-）は視点の「+/-」だけで書く（「差」と「+/-」を2回出さない。意味は画面の下の注記に書く）
       turnoverDirection === "diff" ? [] : TURNOVER_DIRECTION_LABELS[turnoverDirection],
       perspectiveLabels(perspective),
-      ...(forcedTurnoverScoped ? [gameTypeLabels(gameType, season), situationalFilterLabels(filter, { season, biweekPeriods })] : [SEASON_TOTAL_ONLY_LABELS]),
+      ...(forcedTurnoverScoped ? [gameTypeLabels(gameType, season), situationalFilterLabels(filter, { season, gameType, biweekPeriods })] : [SEASON_TOTAL_ONLY_LABELS]),
     ),
   );
 
@@ -724,6 +726,8 @@ function TeamRankingSection({ season, league, teamColors, allTime = false }: { s
       opponentDivisions: opponentDivisionChoices(divisionHistory, season, league),
       disabledReason: allTime ? ALLTIME_HEAVY_REASON : teamScopedReason,
       biweekPeriods,
+      halves: opponentRecords?.halves,
+      playoffOnly: gameType === "playoff",
     }),
     compareAxis(compareParam, setCompareParam, compareReason),
   ];
@@ -998,7 +1002,7 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
   useRookieFilterCleanup(season, selectedGroup, () => setSelectedGroup(withRookie(selectedGroup, false)));
   // ポジション（複数選択、未選択＝全ポジション）。登録どおり（PG・PG/SG 等の完全一致）で、どれかに当てはまる選手（DESIGN.md 171章）
   const [positions, setPositions] = useUrlState(POSITION_PARAM, EMPTY_POSITIONS);
-  const [urlFilter, setFilter] = useUrlState(situationalParamNoHalf, DEFAULT_RANKING_FILTER);
+  const [urlFilter, setFilter] = useUrlState(situationalParam, DEFAULT_RANKING_FILTER);
   const [urlGameType, setGameType] = useUrlState(GAME_TYPE_PARAM, "regular");
   // 歴代では、試合種別・試合の条件・Q別・スタメン／ベンチ・前季比較は選べない（選手ごとの試合ログを全シーズン分読むので重い。DESIGN.md 494章）
   const filter = allTime ? DEFAULT_RANKING_FILTER : urlFilter;
@@ -1013,15 +1017,18 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
   const period = allTime ? "all" : urlPeriod;
   // バイウィークの区間を選んだときは、掲載基準の出場率を「所属していた間のチームの試合のうち、区間の試合」で数え、「達成可能」は使わない（設計書533章）。
   // 期間指定（日付）のとき・期間が効かないカテゴリ（Shooting・Profile・Career）・延長とクラッチタイム（試合数の基準）は今までどおり
+  // 前半戦・後半戦も同じ数え方（561章）
+  const halfRange = filter.range.kind === "half" ? filter.range.half : null;
   const biweekRatio =
     !allTime &&
-    biweekPeriodIndexOfRange(filter.range, biweekPeriods) >= 0 &&
+    (halfRange !== null || biweekPeriodIndexOfRange(filter.range, biweekPeriods) >= 0) &&
     category !== "shooting" &&
     category !== "profile" &&
     category !== "career" &&
     period !== "ot" &&
     period !== "clutch";
   const achievable = achievableRaw && !biweekRatio;
+  const ratioScope = !biweekRatio ? "season" : halfRange === 1 ? "half1" : halfRange === 2 ? "half2" : "biweek";
   // スタッツの条件（DESIGN.md 162章）。ブラウザバックで戻っても保持する。歴代では、試合ログから判定する項目の条件は使わない（選べなくする）
   const [urlAllConditions, setStatConditions] = useUrlState(critCodec, critInitial);
   const allConditions = useMemo(
@@ -1151,6 +1158,7 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
   useFoulStatKeyCleanup(season, statKey, () => setStatKey(defaultPlayerStat));
   // シーズンで意味が変わるフィルタ（地区・月・期間指定・ポストシーズン）は、そのシーズンに無ければ外す（DESIGN.md 164・165章）
   useSeasonFilterCleanup({ season, filter, setFilter, gameType, setGameType, league });
+  useDropUnavailableHalf(filter, setFilter, opponentRecords?.halves, gameType === "playoff");
 
   const selectCategory = (next: PlayerRankCategory) => {
     setCategory(next);
@@ -1247,7 +1255,7 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
         ? []
         : category === "career"
           ? ["Bリーグ（2016-17）以降の累計"]
-        : composeLabels(gameTypeLabels(gameType, season), situationalFilterLabels(filter, { season, biweekPeriods }), periodLabels(periodOption), roleLabels(role, rolePercent));
+        : composeLabels(gameTypeLabels(gameType, season), situationalFilterLabels(filter, { season, gameType, biweekPeriods }), periodLabels(periodOption), roleLabels(role, rolePercent));
   // 条件の行: 画面は今までどおり（「登録区分: 日本人」を書く）。保存画像はタイトルの頭に区分名を付け、差で並べているときは「差の大きい順」を足す（DESIGN.md 472章）
   const playerConditions = (forExport: boolean) =>
     composeLabels(
@@ -1265,7 +1273,7 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
         // 切り替えの対象外の項目（割合・Profile・Career）では書かない
         modeApplies ? displayModeLabels(rankMode) : [],
         playerScopeLabels,
-        registeredTarget ? "登録選手" : overtimeActive ? (period === "clutch" ? clutchRatioLabel(clutchRatio) : (subsetEligibilityLabel(period) ?? OVERTIME_ELIGIBILITY_LABEL)) : [...scopedRatioLabels(biweekRatio ? "biweek" : "season", eligibilityLabels({ gamesRatio, gamesRatioMax, achievable })), ...critParts.criterion],
+        registeredTarget ? "登録選手" : overtimeActive ? (period === "clutch" ? clutchRatioLabel(clutchRatio) : (subsetEligibilityLabel(period) ?? OVERTIME_ELIGIBILITY_LABEL)) : [...scopedRatioLabels(ratioScope, eligibilityLabels({ gamesRatio, gamesRatioMax, achievable })), ...critParts.criterion],
       );
   const playerStatJa = statJa(selectedItem.label);
   // Q別・前後半は、条件の行に periodLabels を入れる場合（下の else）だけ、見出しの頭に移す
@@ -1292,7 +1300,7 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
         : undefined;
   const clutchEligibility = period === "clutch" && !registeredTarget;
   // クラッチタイムの掲載基準は、ボタンの幅（狭い）に収まる「50%以上」と書く（条件の行・保存画像には全文「クラッチタイム出場率50%以上」）
-  const eligibilitySummary = clutchEligibility ? clutchRatioLabel(clutchRatio) : scopedRatioLabels(biweekRatio ? "biweek" : "season", eligibilityLabels({ gamesRatio, gamesRatioMax, achievable })).join(LABEL_SEPARATOR);
+  const eligibilitySummary = clutchEligibility ? clutchRatioLabel(clutchRatio) : scopedRatioLabels(ratioScope, eligibilityLabels({ gamesRatio, gamesRatioMax, achievable })).join(LABEL_SEPARATOR);
   const eligibilityAxis: FilterAxis = {
     kind: "popover",
     id: "eligibility",
@@ -1329,7 +1337,7 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
         {achievableSupported && !allTime && !biweekRatio && (
           <AchievableCheckbox checked={achievable} onChange={setAchievable} />
         )}
-        {achievableSupported && !allTime && biweekRatio && <p className="filter-bar-note ratio-scope-note">{ACHIEVABLE_HIDDEN_REASONS.biweek}</p>}
+        {achievableSupported && !allTime && biweekRatio && <p className="filter-bar-note ratio-scope-note">{ACHIEVABLE_HIDDEN_REASONS[ratioScope as Exclude<typeof ratioScope, "season">]}</p>}
       </>
     ),
   };
@@ -1371,6 +1379,8 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
       opponentDivisions: opponentDivisionChoices(divisionHistory, season, league),
       disabledReason: allTime ? ALLTIME_HEAVY_REASON : playerFilterDisabledReason,
       biweekPeriods,
+      halves: opponentRecords?.halves,
+      playoffOnly: gameType === "playoff",
     }),
     eligibilityAxis,
     compareAxis(compareParam, setCompareParam, compareReason),

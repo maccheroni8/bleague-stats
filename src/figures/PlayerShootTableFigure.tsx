@@ -1,9 +1,10 @@
+import { useHalfRange } from "../lib/useHalfRange";
 import { useMemo, useRef } from "react";
 import { type SeasonGameTypeFilter } from "../../shared/gameType";
 import { seasonGameTypeLabels } from "../lib/postseasonLabels";
 import { teamShortName } from "../../shared/teamNames";
 import { TeamChip } from "../components/TeamChip";
-import { enumParam, numberParam, situationalParam, useUrlState, type UrlCodec, situationalParamNoHalf } from "../lib/urlState";
+import { enumParam, numberParam, situationalParam, useUrlState, type UrlCodec } from "../lib/urlState";
 import { classificationAxis, gameTypeAxis, situationalAxes, type FilterAxis } from "../lib/filterAxes";
 import type { SituationalFilter } from "../lib/situational";
 import { figureClassGroup } from "../lib/figureAge";
@@ -42,7 +43,7 @@ const DEFAULT: SituationalFilter = { range: { kind: "all" } };
 const DEFAULT_RATIO = 85;
 const rangeCodec: UrlCodec<SituationalFilter> = {
   keys: ["rng"],
-  read: p => { const range = situationalParamNoHalf.read(p)?.range; return range && (range.kind !== "recent" || range.n === 5 || range.n === 10) ? { range } : undefined; },
+  read: p => { const range = situationalParam.read(p)?.range; return range && (range.kind !== "recent" || range.n === 5 || range.n === 10) ? { range } : undefined; },
   write: (p, v) => situationalParam.write(p, { range: v.range }),
 };
 const gameCodec = { ...enumParam<SeasonGameTypeFilter>("gt", ["regular", "playoff", "both"], "regular"), read: GAME_TYPE_PARAM.read };
@@ -63,10 +64,12 @@ const sortCodec: UrlCodec<ShootSort> = {
   write: (p, v) => { p.delete("sts"); if (v.key !== DEFAULT_SORT.key || !v.descending) p.set("sts", v.descending ? v.key : `${v.key}:asc`); },
 };
 export default function PlayerShootTableFigure({ season, category }: FigureProps) {
-  const [filter, setFilter] = useUrlState(rangeCodec, DEFAULT);
-  const bw = useFigureBiweek(season, category, filter);
-  const ps = useFigurePlayerSituation({ season, category, biweekPeriods: bw.periods, biweekSelected: !!bw.scopeExtra });
   const [gameType, setGameType] = useUrlState(gameCodec, "regular");
+  const [urlFilter, setFilter] = useUrlState(rangeCodec, DEFAULT);
+  const half = useHalfRange(season, category, urlFilter, setFilter, gameType);
+  const filter = half.filter;
+  const bw = useFigureBiweek(season, category, filter);
+  const ps = useFigurePlayerSituation({ season, category, biweekPeriods: bw.periods, range: filter.range, biweekSelected: !!bw.scopeExtra });
   const [period, setPeriod] = useUrlState(FIGURE_PERIOD_PARAM, "all");
   const pp = useFigurePlayerPeriod(season, category, period);
   const [classification, setClassification] = useUrlState(CLASSIFICATION_PARAM, "all");
@@ -107,7 +110,7 @@ export default function PlayerShootTableFigure({ season, category }: FigureProps
     level: p => { const v = cells.get(p.id)![def.key]!.value; return def.color && v !== null ? percentileLevel(v, reference[def.key]!, def.higherIsBetter) : null; },
   }));
   const names = sorted.map(p => p.name);
-  const rangeAxes = situationalAxes(filter, v => setFilter({ range: v.range }), { biweekPeriods: bw.periods }).filter(a => a.id === "s.range" || (filter.range.kind === "dateRange" && (a.id === "s.dateStart" || a.id === "s.dateEnd")))
+  const rangeAxes = situationalAxes(filter, v => setFilter({ range: v.range }), { biweekPeriods: bw.periods, halves: half.halves, playoffOnly: half.playoffOnly }).filter(a => a.id === "s.range" || (filter.range.kind === "dateRange" && (a.id === "s.dateStart" || a.id === "s.dateEnd")))
     .map(a => a.kind === "select" ? { ...a, options: a.options.filter(isFigureRangeOption) } : { ...a, tier: "primary" as const });
   const selectionSummary = shootSelectionLabel(selection);
   const selectionAxis: FilterAxis = {
@@ -122,7 +125,7 @@ export default function PlayerShootTableFigure({ season, category }: FigureProps
   const axes: FilterAxis[] = [...rangeAxes, gameTypeAxis(gameType, setGameType, season), ps.axis, figurePeriodAxis(period, setPeriod), selectionAxis,
     classificationAxis(classification, setClassification, { season }), pf.clubAxis, pf.positionAxis, highlightAxis(hl.axis, ph),
     withSubsetRatioReason(ratioEligibilityAxis({ id: "shootRatio", value: minRatio, max: maxRatio, defaultValue: DEFAULT_RATIO, onChange: (a, b) => { setMinRatio(a); setMaxRatio(b); }, achievable: ach.axis, ratioScope: ps.ratioScope }), period)];
-  const [periodLabel] = situationalFilterLabels(filter, { season, biweekPeriods: bw.periods });
+  const [periodLabel] = situationalFilterLabels(filter, { season, gameType, biweekPeriods: bw.periods });
   const scopeLabels = figureScopeLabels(season, periodLabel, bw);
   // 季のあとに区間名・場面名（保存画像では見出しの1行目の下に出る）
   const withScopeLabels = (labels: string[]) => [labels[0]!, ...scopeLabels.slice(1), ...(ps.label ? [ps.label] : []), ...labels.slice(1)];

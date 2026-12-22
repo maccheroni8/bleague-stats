@@ -1,3 +1,4 @@
+import { useHalfRange } from "../lib/useHalfRange";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTeamLogoUrl } from "../lib/useTeamLogoUrl";
 import type { Division } from "../../shared/types";
@@ -14,7 +15,7 @@ import { ResponsiveTeamName } from "../components/ResponsiveTeamName";
 import { fetchTeams, fetchTeamGameLogs, fetchDivisionHistory } from "../lib/data";
 import { useJsonData } from "../lib/useJsonData";
 import { GAME_TYPE_PARAM, PERSPECTIVE_PARAM } from "../lib/urlFilterParams";
-import { divisionListParam, enumParam, situationalParam, useUrlState, type UrlCodec, situationalParamNoHalf } from "../lib/urlState";
+import { divisionListParam, enumParam, situationalParam, useUrlState, type UrlCodec } from "../lib/urlState";
 import { divisionMultiAxis, gameTypeAxis, perspectiveAxis, situationalAxes, type FilterAxis } from "../lib/filterAxes";
 import { type SituationalFilter } from "../lib/situational";
 import { situationalFilterLabels } from "../lib/conditionLabels";
@@ -36,7 +37,7 @@ import { useFigureTeamSituation } from "./figureSituation";
 const DEFAULT_RANGE: SituationalFilter = {range:{kind:"all"}};
 const rangeCodec: UrlCodec<SituationalFilter> = {
   keys:["rng"], read:p=>{
-    const range=situationalParamNoHalf.read(p)?.range;
+    const range=situationalParam.read(p)?.range;
     return range && (range.kind !== "recent" || range.n === 5 || range.n === 10) ? {range} : undefined;
   }, write:(p,value)=>situationalParam.write(p,{range:value.range}),
 };
@@ -56,9 +57,11 @@ const perGameText=(value:number,pv:TeamPerspective)=>`${signed(value,pv)}点`;
 const shareText=(value:number|null,pv:TeamPerspective)=>value===null?"—":pv==="diff"?`${signed(value,pv)}ポイント`:`${value.toFixed(2)}%`;
 
 export default function ScoringScatterFigure({season,category}:FigureProps) {
-  const [filter,setFilter]=useUrlState(rangeCodec,DEFAULT_RANGE);
-  const bw = useFigureBiweek(season, category, filter);
   const [gameType,setGameType]=useUrlState(gameCodec,"regular");
+  const [urlFilter, setFilter] = useUrlState(rangeCodec,DEFAULT_RANGE);
+  const half = useHalfRange(season, category, urlFilter, setFilter, gameType);
+  const filter = half.filter;
+  const bw = useFigureBiweek(season, category, filter);
   const [division,setDivision]=useUrlState(divisionCodec,NO_DIVISIONS);
   const [period,setPeriod]=useUrlState(FIGURE_PERIOD_PARAM,"all");
   const pp=useFigureTeamPeriod(season,category,period);
@@ -104,7 +107,7 @@ export default function ScoringScatterFigure({season,category}:FigureProps) {
     observer.observe(el);return ()=>observer.disconnect();
   },[model,visible.length]);
   const labelStep=scoringLabelStep(plotWidth,domain,perspective==="diff"?34:26);
-  const rangeAxes=situationalAxes(filter, next => setFilter({ range: next.range }), { biweekPeriods: bw.periods }).filter(axis=>axis.id === "s.range" || (filter.range.kind === "dateRange" && (axis.id === "s.dateStart" || axis.id === "s.dateEnd"))).map(axis=>{
+  const rangeAxes=situationalAxes(filter, next => setFilter({ range: next.range }), { biweekPeriods: bw.periods, halves: half.halves, playoffOnly: half.playoffOnly }).filter(axis=>axis.id === "s.range" || (filter.range.kind === "dateRange" && (axis.id === "s.dateStart" || axis.id === "s.dateEnd"))).map(axis=>{
     if(axis.kind === "select") return {...axis,options:axis.options.filter(isFigureRangeOption)};
     return {...axis,tier:"primary" as const};
   });
@@ -113,7 +116,7 @@ export default function ScoringScatterFigure({season,category}:FigureProps) {
     options:modes.map(m=>({value:m,label:SCORING_Y_LABELS[m]})),onChange:value=>setYParam(value as ScoringYMode),
     ...(modes.length<2?{disabledReason:"このシーズンは外国籍だけを分けて見られません。外国籍・帰化・アジアの合計で表示します。"}:{}),
   },divisionMultiAxis<"unknown">({id:"scoringDivision",divisions:present.filter((d):d is Division=>d!=="unknown"),extra:present.includes("unknown")?[{value:"unknown",label:"地区不明"}]:[],selected:activeDivision,onChange:setDivision}),highlightAxis(hl.axis)];
-  const conditions=[season,seasonGameTypeLabels(season)[gameType],...(filter.range.kind === "all"?[]:situationalFilterLabels(filter, { season, biweekPeriods: bw.periods })),...(ts.label ? [ts.label] : []),...figurePeriodLabels(period),...(activeDivision.length === 0?[]:[activeDivision.map(divisionLabel).join("・")]),...hl.labels];
+  const conditions=[season,seasonGameTypeLabels(season)[gameType],...(filter.range.kind === "all"?[]:situationalFilterLabels(filter, { season, gameType, biweekPeriods: bw.periods })),...(ts.label ? [ts.label] : []),...figurePeriodLabels(period),...(activeDivision.length === 0?[]:[activeDivision.map(divisionLabel).join("・")]),...hl.labels];
   const xName=statName(xKey,perspective), yName=statName(yKey,perspective);
   const cellNum=(value:number)=>perGameText(value,perspective).replace(/点$/,"");
   const cellShare=(value:number|null)=>shareText(value,perspective).replace(/ポイント$/,"");

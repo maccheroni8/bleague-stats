@@ -249,15 +249,6 @@ export const situationalParam: UrlCodec<SituationalFilter> = {
   },
 };
 
-/** 前半戦・後半戦の選択肢を出さない画面用（段階2まで。561章）。URL の h1・h2 は「シーズン全体」として読む */
-export const situationalParamNoHalf: UrlCodec<SituationalFilter> = {
-  ...situationalParam,
-  read: (p) => {
-    const f = situationalParam.read(p);
-    return f?.range.kind === "half" ? { ...f, range: { kind: "all" } } : f;
-  },
-};
-
 // ---- スタッツの条件（sc=min.ge.20,3ppct.ge.35 と sm=any） ----
 
 const OPS: Record<string, StatConditionOp> = { ge: "gte", le: "lte", rk: "rank" };

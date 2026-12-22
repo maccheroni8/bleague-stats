@@ -1,10 +1,11 @@
+import { useHalfRange } from "../lib/useHalfRange";
 import { useMemo, useRef, useState } from 'react';
 import { teamShortName } from '../../shared/teamNames';
 import { TeamChipList } from '../components/TeamChip';
 import { type SeasonGameTypeFilter } from '../../shared/gameType';
 import { seasonGameTypeLabels } from '../lib/postseasonLabels';
 import { canonicalStatKey } from '../lib/statKeyAliases';
-import { enumParam, numberParam, situationalParam, useUrlState, type UrlCodec, situationalParamNoHalf } from "../lib/urlState";
+import { enumParam, numberParam, situationalParam, useUrlState, type UrlCodec } from "../lib/urlState";
 import { venueAxis, venueCodec, venueConditionLabel } from '../lib/figureVenue';
 import { defaultInvert, invertCodec, invertedName } from '../lib/figureInvert';
 import { invertAxis } from './axisInvert';
@@ -58,7 +59,7 @@ const DEFAULT: SituationalFilter = { range: { kind: 'all' } };
 const DEFAULT_RATIO = 85;
 const rangeCodec: UrlCodec<SituationalFilter> = {
   keys: ['rng'],
-  read: p => { const range = situationalParamNoHalf.read(p)?.range; return range && (range.kind !== 'recent' || range.n === 5 || range.n === 10) ? { range } : undefined; },
+  read: p => { const range = situationalParam.read(p)?.range; return range && (range.kind !== 'recent' || range.n === 5 || range.n === 10) ? { range } : undefined; },
   write: (p, v) => situationalParam.write(p, { range: v.range }),
 };
 const gameCodec = { ...enumParam<SeasonGameTypeFilter>('gt', ['regular', 'playoff', 'both'], 'regular'), read: GAME_TYPE_PARAM.read };
@@ -81,9 +82,11 @@ const ratioMaxCodec = ratioMaxParam('pagx');
 const avgText = (v: number, kind: ReturnType<typeof inferFreeAxis>) => kind.unit === 'time' ? freeTickText(v, kind, { min: 0, max: 0, step: 1, ticks: [] }) : `${v.toFixed(2)}${kind.unit === 'percent' ? '%' : ''}`;
 
 export default function PlayerFreeScatterFigure({ season, category }: FigureProps) {
-  const [filter, setFilter] = useUrlState(rangeCodec, DEFAULT);
-  const bw = useFigureBiweek(season, category, filter);
   const [gameType, setGameType] = useUrlState(gameCodec, 'regular');
+  const [urlFilter, setFilter] = useUrlState(rangeCodec, DEFAULT);
+  const half = useHalfRange(season, category, urlFilter, setFilter, gameType);
+  const filter = half.filter;
+  const bw = useFigureBiweek(season, category, filter);
   const [classification, setClassification] = useUrlState(CLASSIFICATION_PARAM, 'all');
   const [yId, setYId] = useUrlState(yCodec, DEFAULT_PLAYER_FREE_Y);
   const [xId, setXId] = useUrlState(xCodec, DEFAULT_PLAYER_FREE_X);
@@ -110,7 +113,7 @@ export default function PlayerFreeScatterFigure({ season, category }: FigureProp
   const xItem = resolvePlayerFreeItem(blocked(xId) ? undefined : xId, season, DEFAULT_PLAYER_FREE_X), yItem = resolvePlayerFreeItem(blocked(yId) ? undefined : yId, season, DEFAULT_PLAYER_FREE_Y);
   const seasonTotals = isPlayerFreeSeasonTotal(xItem) || isPlayerFreeSeasonTotal(yItem);
   // シーズン通算の項目（Shooting・PER）では、期間と同じく場面も効かない
-  const ps = useFigurePlayerSituation({ season, category, biweekPeriods: bw.periods, biweekSelected: !seasonTotals && !!bw.scopeExtra, disabledReason: seasonTotals ? 'Shooting・PER はシーズン通算の値のため、シチュエーションは選べません。' : undefined });
+  const ps = useFigurePlayerSituation({ season, category, biweekPeriods: bw.periods, range: filter.range, biweekSelected: !seasonTotals && !!bw.scopeExtra, disabledReason: seasonTotals ? 'Shooting・PER はシーズン通算の値のため、シチュエーションは選べません。' : undefined });
   const m = mode as 'perGame' | 'total';
   const base = useMemo(() => request.data && !pp.waiting && !ps.waiting ? buildPlayerFigurePoints(request.data, { season, category, range: seasonTotals ? { kind: 'all' } : filter.range, gameType: seasonTotals ? 'regular' : gameType, classification, venue: seasonTotals ? 'all' : venue, period, periodSource: pp.source, tenure: ps.tenure }) : [],
     [request.data, season, category, filter, gameType, classification, seasonTotals, venue, period, pp.source, pp.waiting, ps.tenure, ps.waiting]);
@@ -149,7 +152,7 @@ export default function PlayerFreeScatterFigure({ season, category }: FigureProp
   // 反転している軸の名前には「（反転）」を付ける（軸の見出し・タイトル・保存画像）。一覧の見出しは項目の名前のまま
   const yName = invertedName(yBase, invY), xName = invertedName(xBase, invX);
   const rangeReason = seasonTotals ? 'Shooting・PER はシーズン通算の値のため、期間・試合種別・会場の絞り込みは効きません。' : undefined;
-  const rangeAxes = situationalAxes(filter, v => setFilter({ range: v.range }), { biweekPeriods: bw.periods }).filter(a => a.id === 's.range' || (filter.range.kind === 'dateRange' && (a.id === 's.dateStart' || a.id === 's.dateEnd')))
+  const rangeAxes = situationalAxes(filter, v => setFilter({ range: v.range }), { biweekPeriods: bw.periods, halves: half.halves, playoffOnly: half.playoffOnly }).filter(a => a.id === 's.range' || (filter.range.kind === 'dateRange' && (a.id === 's.dateStart' || a.id === 's.dateEnd')))
     .map(a => a.kind === 'select' ? { ...a, options: a.options.filter(isFigureRangeOption), disabledReason: rangeReason } : { ...a, tier: 'primary' as const, disabledReason: rangeReason });
   // 項目を選んだら、小さいほど良い項目なら反転のチェックを自動で入れる（そうでなければ外す。あとから手で変えられる）
   const pickItem = (id: string, setId: (v: string) => void, setInv: (v: boolean) => void, setRange: (v: typeof NO_AXIS_RANGE) => void) => { const item = playerFreeItems(season).find(i => i.id === id); setId(id); setInv(!!item && defaultInvert(item.key)); setRange(NO_AXIS_RANGE); };
@@ -171,7 +174,7 @@ export default function PlayerFreeScatterFigure({ season, category }: FigureProp
     pf.clubAxis, pf.positionAxis, highlightAxis(hl.axis, ph, { value: photoSize, onChange: setPhotoSize }),
     overlapOrderAxis({ slots: overlap, onChange: setOverlap, options: playerFreeItems(season).map(i => { const reason = blocked(i.id); return { value: i.id, label: i.label, group: i.categoryLabel, disabled: !!reason, reason }; }) }),
     withSubsetRatioReason(ratioEligibilityAxis({ id: 'pfreeRatio', value: minRatio, max: maxRatio, defaultValue: DEFAULT_RATIO, onChange: (a, b) => { setMinRatio(a); setMaxRatio(b); }, achievable: ach.axis, ratioScope: ps.ratioScope }), period)], ['pfreeY', 'pfreeYInvert', 'pfreeYRange'], ['pfreeX', 'pfreeXInvert', 'pfreeXRange']);
-  const [periodLabel] = situationalFilterLabels(seasonTotals ? { range: { kind: 'all' } } : filter, { season, biweekPeriods: bw.periods });
+  const [periodLabel] = situationalFilterLabels(seasonTotals ? { range: { kind: 'all' } } : filter, { season, gameType, biweekPeriods: bw.periods });
   const bwScope = seasonTotals ? { ...bw, scopeExtra: undefined } : bw;
   const conditions = [...figureScopeLabels(season, periodLabel, bwScope), seasonGameTypeLabels(season)[seasonTotals ? 'regular' : gameType], ...(seasonTotals ? [] : [...figurePeriodLabels(period), ...venueConditionLabel(venue)]), ...(ps.label ? [ps.label] : []), mode === 'total' ? '合計' : '1試合平均',
     ...pf.labels, ...figurePlayerEligibilityLabels(period, figureRatioLabels(ps.ratioScope, eligibilityLabels({ gamesRatio: minRatio / 100, gamesRatioMax: maxRatio / 100, achievable: achOn })))].filter(Boolean);

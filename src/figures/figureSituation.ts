@@ -62,7 +62,8 @@ export function useFigureTeamSituation(opts: {
   const row = group?.rows.find((r) => r.key === rowKey);
   const label = group && row ? situationText(group, row) : undefined;
   // 日程・相手の成績が届く前は、URL の場面が一覧に無いことがある（そのときは絞らずに待つ）
-  const waiting = situation !== NO_SITUATION && !selected && (!summaries || !opponentRecords || !divisionHistory);
+  // 前半戦・後半戦は、対応表（useHalfRange）が添えられるまで待つ
+  const waiting = (range.kind === "half" && !range.byGame) || (situation !== NO_SITUATION && !selected && (!summaries || !opponentRecords || !divisionHistory));
 
   const apply = useMemo(() => {
     return (source: ReadonlyMap<string, TeamGameLog[]>): ReadonlyMap<string, TeamGameLog[]> => {
