@@ -150,6 +150,7 @@ import {
   type SituationalFilter,
   type BiweekPeriod,
 } from "../lib/situational";
+import { useLeagueBiweekPeriods } from "../lib/useLeagueBiweekPeriods";
 import { leagueBiweekPeriods } from "../lib/biweekSituation";
 import { ConditionLine, ConditionTitle } from "../components/ConditionTitle";
 import { ExportImageButton, type ExportChoice } from "../components/ExportImageButton";
@@ -2065,8 +2066,8 @@ function formatLeagueRank(entry: LeagueTeamRankEntry | undefined): string | unde
  * range＋AND条件の各軸で同時に選択されている全ての部分を「／」区切りで列挙する形に変更した
  * （1つも選択が無ければ「シーズン全体」）
  */
-function describeTeamSituationalFilter(filter: SituationalFilter): string {
-  return joinLabels(situationalFilterLabels(filter, { includePlayoffs: true }));
+function describeTeamSituationalFilter(filter: SituationalFilter, biweekPeriods?: readonly BiweekPeriod[]): string {
+  return joinLabels(situationalFilterLabels(filter, { includePlayoffs: true, biweekPeriods }));
 }
 
 interface TeamCompareSlotState {
@@ -2845,6 +2846,11 @@ export function TeamDetailPage({ season }: { season: string }) {
   const compareResultOnly1 = useJsonData(() => loadResultOnly(compareSlots[1]), [tab, compareSlots[1].league, compareSlots[1].season, league]);
   const compareResultOnlyFiles = [compareResultOnly0.data, compareResultOnly1.data] as const;
 
+  // 対象期間のバイウィークの区間（スロットのシーズンごと。比較タブを開いたときだけ読む。設計書558章）
+  const compareBiweek = [
+    useLeagueBiweekPeriods(compareSlots[0].season, league, tab === "compare" && !!compareSlots[0].season),
+    useLeagueBiweekPeriods(compareSlots[1].season, league, tab === "compare" && !!compareSlots[1].season),
+  ];
   const compareRows: ComparisonRow<TeamCompareColumnData>[] = useMemo(() => {
     return ([0, 1] as const)
       .map((i): ComparisonRow<TeamCompareColumnData> | null => {
@@ -2895,7 +2901,7 @@ export function TeamDetailPage({ season }: { season: string }) {
         return {
           item: {
             key: `slot${i}`,
-            label: describeTeamSituationalFilter(slot.filter),
+            label: describeTeamSituationalFilter(slot.filter, compareBiweek[i]),
             boxTotals,
             gamesCount: entries.length,
             // G（entries＝生データのある試合）と同じ試合の勝敗
@@ -2915,7 +2921,7 @@ export function TeamDetailPage({ season }: { season: string }) {
       })
       .filter((r): r is ComparisonRow<TeamCompareColumnData> => r !== null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [compareSlots, careerData, compareGameType, compareOpponentRecords, compareRawGames, compareYahooPbp, seasons, teamId, divisionHistory, compareLeague0, compareLeague1, comparePerspective, compareTab, compareResultOnly0.data, compareResultOnly1.data, league]);
+  }, [compareSlots, careerData, compareGameType, compareOpponentRecords, compareRawGames, compareYahooPbp, seasons, teamId, divisionHistory, compareLeague0, compareLeague1, comparePerspective, compareTab, compareResultOnly0.data, compareResultOnly1.data, league, compareBiweek[0], compareBiweek[1]]);
 
   // 「チームスタッツ」タブの「シチュエーション別成績」（チーム版）専用の自チーム/opp/+/-トグル・Q別/前後半トグル。
   // 「ショットチャート」のQ別/前後半（teamShotChartPeriod）とは独立して持つ（旧・概要タブの選択シーズン集計表と
@@ -4310,8 +4316,9 @@ export function TeamDetailPage({ season }: { season: string }) {
   const careerConditions = composeLabels(careerRangeLabel, gameTypeLabels(careerGameTypeFilter, null));
   // 「比較」タブ: 各スロットの選択内容（シーズン・シチュエーション）をタイトルに、共通の軸（カテゴリ・V・G）を条件行に出す
   const compareSlotDescriptions = compareSlots
-    .filter((slot) => slot.season)
-    .map((slot) => `${slot.league ? `${LEAGUE_TEAM_NAME} ` : ""}${slot.season}${formerSeasonSuffix(slot.season!, league)}（${joinLabels(situationalFilterLabels(slot.filter))}）`);
+    .map((slot, i) => ({ slot, biweekPeriods: compareBiweek[i] }))
+    .filter(({ slot }) => slot.season)
+    .map(({ slot, biweekPeriods }) => `${slot.league ? `${LEAGUE_TEAM_NAME} ` : ""}${slot.season}${formerSeasonSuffix(slot.season!, league)}（${joinLabels(situationalFilterLabels(slot.filter, { biweekPeriods }))}）`);
   const compareTitle = {
     title: `${team.teamName} 比較：${compareSlotDescriptions.join(" vs ")}`,
     conditions: composeLabels(
@@ -6672,6 +6679,7 @@ export function TeamDetailPage({ season }: { season: string }) {
                     disabledNote="シーズンを選択してください"
                     filter={slot.filter}
                     onFilter={(f) => updateSlot({ filter: f })}
+                    biweekPeriods={compareBiweek[i]}
                     opponentWinRateSupported={!!compareOpponentRecords[i]}
                     opponentLatestWinRateSupported={!!compareOpponentRecords[i]?.latestWinRates}
                     ownTeamDivisionSupported={!!divisionHistory}

@@ -11,7 +11,7 @@ import {
 import type { SeasonGameTypeFilter } from "../lib/playerSeasonBoxscore";
 import type { PeriodRangeValue } from "../lib/periodRange";
 import { SEASON_PERIOD_OPTIONS } from "../lib/seasonPeriod";
-import type { SeasonHalfBoundary, SituationalFilter } from "../lib/situational";
+import type { BiweekPeriod, SeasonHalfBoundary, SituationalFilter } from "../lib/situational";
 
 /** スロットの先頭に並べる「どの対象か」の選択（シーズン・チーム・選手）。値は既定値を持たず、チップにも出さない */
 export interface CompareSlotSelect {
@@ -45,6 +45,8 @@ interface CompareSlotFilterProps {
   /** 「すべて解除」を1回の更新で行う（スロットの条件をまとめて戻す。順に更新すると、あとの更新が前の更新を古い値で上書きする） */
   onClear?: () => void;
   boundary?: SeasonHalfBoundary | null;
+  /** 対象期間に並べる、スロットのシーズンのバイウィークの区間 */
+  biweekPeriods?: BiweekPeriod[];
   opponentWinRateSupported?: boolean;
   /** 「対戦相手の勝率」の最新勝率の選択肢を出すか（設計書450章） */
   opponentLatestWinRateSupported?: boolean;
@@ -73,6 +75,7 @@ export function CompareSlotFilter({
   classification,
   onClear,
   boundary,
+  biweekPeriods,
   opponentWinRateSupported,
   opponentLatestWinRateSupported,
   ownTeamDivisionSupported,
@@ -100,7 +103,7 @@ export function CompareSlotFilter({
     }
     if (!situationalDisabledNote) axes.push(
       // 会場はスロットでは詳細フィルタ側に置く（スロットの幅では主要軸を絞るため）
-      ...situationalAxes(filter, onFilter, { boundary, opponentWinRateSupported, opponentLatestWinRateSupported, ownTeamDivisionSupported, opponentDivisions }).map(
+      ...situationalAxes(filter, onFilter, { boundary, biweekPeriods, opponentWinRateSupported, opponentLatestWinRateSupported, ownTeamDivisionSupported, opponentDivisions }).map(
         (a): FilterAxis => (a.id === "s.homeAway" ? { ...a, tier: "advanced" } : a),
       ),
     );

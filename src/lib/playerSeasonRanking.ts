@@ -1024,6 +1024,8 @@ export function usePlayerSeasonRanking(
     eligible,
     rows,
     shownRows,
+    /** 表示中の条件で数えた選手ごとの値（平均）。比較の区間の順位が、基準に届かない選手の値を出すのに使う */
+    ctxByPlayer,
     selectedItem,
     currentItems,
     rankDef,

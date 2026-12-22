@@ -27,6 +27,7 @@ import { CompareSlotFilter } from "../components/CompareSlotFilter";
 import { BOXSCORE_TABS, type BoxscoreTabKey } from "../components/BoxscoreTable";
 import {
   buildExportFilename,
+  WIDE_FILENAME_MAX_BYTES,
   composeLabels,
   displayModeLabels,
   gameTypeLabels,
@@ -58,6 +59,9 @@ import {
 } from "../lib/useCompareSlotData";
 import type { Division, DivisionHistoryFile } from "../../shared/types";
 import { opponentDivisionChoices } from "../lib/divisionGroups";
+import { useLeagueBiweekPeriods } from "../lib/useLeagueBiweekPeriods";
+import { biweekPeriodIndexOfRange } from "../lib/biweekSituation";
+import type { BiweekPeriod } from "../lib/situational";
 import { useSeasonKeyedData } from "../lib/useSeasonKeyedData";
 import { usePickerSources, usePlayerPickerGroups, type PickerSources } from "../lib/usePlayerPickerGroups";
 import { pickerEntryKey, pickerPlayerIdOf } from "../lib/playerPickerOrder";
@@ -74,7 +78,7 @@ import { seasonsScope } from "../lib/exportHeading";
 import { useTeamSeasonRanking, type TeamRankingParams } from "../lib/teamSeasonRanking";
 import { DEFAULT_STAT_CONDITIONS } from "../lib/statConditions";
 import { matchRankColumn, rankText, teamRankOf } from "../lib/compareRank";
-import { usePlayerCompareRanks } from "../lib/playerCompareRank";
+import { sectionRankLabels, useCompareSectionRanking, usePlayerCompareRanks } from "../lib/playerCompareRank";
 import { rankDirectionOf } from "../lib/rankDirection";
 import {
   PLAYER_COMPARE_TAB_KEYS,
@@ -296,6 +300,7 @@ function CompareSlotCard({
 }: SlotCardProps) {
   const statusText = data.status === "error" ? (data.error ?? "取得に失敗しました") : STATUS_TEXT[data.status]?.(data);
   const league = useLeague();
+  const biweekPeriods = useLeagueBiweekPeriods(slot.season, league, entityValid);
   return (
     <div className="player-compare-slot">
       <CompareSlotFilter
@@ -325,6 +330,7 @@ function CompareSlotCard({
         classification={onClass ? { value: slot.cls, onChange: onClass, season: slot.season || null } : undefined}
         onClear={onClear}
         boundary={data.boundary}
+        biweekPeriods={biweekPeriods}
         opponentWinRateSupported={data.opponentWinRateSupported}
         opponentLatestWinRateSupported={data.opponentLatestWinRateSupported}
         ownTeamDivisionSupported={data.ownTeamDivisionSupported}
@@ -337,15 +343,33 @@ function CompareSlotCard({
 }
 
 /** 比較表の列見出し・タイトルに出す、そのスロットの条件ラベル（シーズン以外の絞り込み部分） */
-function slotConditionLabel(slot: SlotValue, data: Pick<TeamSlotData, "boundary">, league: League, perspective: TeamPerspective = "own"): string {
+function slotConditionLabel(slot: SlotValue, data: Pick<TeamSlotData, "boundary">, league: League, perspective: TeamPerspective = "own", biweekPeriods?: BiweekPeriod[]): string {
   return joinLabels(
     composeLabels(
       gameTypeLabels(slot.gameType, postseasonNameSeason(slot.season || null, league)),
       slot.period === "all" ? [] : periodLabels(seasonPeriodOption(slot.period)),
       teamClassLabels(slot.cls as "all", perspective),
-      situationalFilterLabels(slot.filter, { boundary: data.boundary }),
+      situationalFilterLabels(slot.filter, { boundary: data.boundary, biweekPeriods }),
     ),
   );
+}
+
+/** 3つのスロットのシーズンのバイウィークの区間（呼び出し数は固定） */
+function useSlotBiweekPeriods(slots: SlotValue[], league: League): BiweekPeriod[][] {
+  return [
+    useLeagueBiweekPeriods(slots[0]!.season, league),
+    useLeagueBiweekPeriods(slots[1]!.season, league),
+    useLeagueBiweekPeriods(slots[2]!.season, league),
+  ];
+}
+
+/** 並んだ全スロットが同じ名前の区間を選んでいるときの区間名（保存画像の見出しの1行目の下に出す） */
+function sharedBiweekLabel(slots: SlotValue[], periods: BiweekPeriod[][], indexes: number[]): string | undefined {
+  const labels = indexes.map((i) => {
+    const n = biweekPeriodIndexOfRange(slots[i]!.filter.range, periods[i]);
+    return n >= 0 ? periods[i]![n]!.label : undefined;
+  });
+  return labels.length > 0 && labels.every((l) => l !== undefined && l === labels[0]) ? labels[0] : undefined;
 }
 
 function categoryLabel(cat: PlayerCompareTabKey): string {
@@ -353,6 +377,11 @@ function categoryLabel(cat: PlayerCompareTabKey): string {
 }
 
 /** 見出しの下の条件の行・ファイル名に入れるタブ名。カテゴリ名（Traditional 等）をそのまま出す（4枚まとめて保存したとき、どの1枚か分かるように。1120の指示で「タブ」の語は付けない） */
+/** ファイル名: 全員が同じバイウィークの区間なら、区間名を対象の名前より前に1回だけ書く（長くて途中で切れても区間名が残る。設計書558章） */
+function sectionFirst(descriptions: string[], section: string | undefined): string[] {
+  return section ? [section, ...descriptions.map((d) => d.replace(`／${section}`, ""))] : descriptions;
+}
+
 function tabConditionLabel(cat: PlayerCompareTabKey): string {
   return categoryLabel(cat);
 }
@@ -515,6 +544,7 @@ function TeamCompareView({
     };
   };
 
+  const biweek = useSlotBiweekPeriods(slots, league);
   const rows: ComparisonRow<TeamPageRow>[] = [];
   const descriptions: string[] = [];
   slots.forEach((slot, i) => {
@@ -523,7 +553,7 @@ function TeamCompareView({
     const isLeague = slot.id === LEAGUE_TEAM_ID;
     const team = isLeague ? { teamId: LEAGUE_TEAM_ID, teamName: LEAGUE_TEAM_NAME } : lists[i]?.find((t) => t.teamId === slot.id);
     if (!team || data.status !== "ready" || (!ov && !data.boxTotals)) return;
-    const cond = slotConditionLabel(slot, data, league, perspective);
+    const cond = slotConditionLabel(slot, data, league, perspective, biweek[i]);
     rows.push({
       item: {
         key: `slot${i}`,
@@ -560,8 +590,9 @@ function TeamCompareView({
   );
   // 大見出しは「長崎ヴェルカ vs 宇都宮ブレックス」だけ。シーズン・条件は列見出しの下に出す（同じ名前が並ぶときだけシーズンを添える）
   const title = rows.length > 0 ? versusTitle(rows.map((r) => ({ name: r.item.label, season: r.season }))) : "チーム比較";
-  const filenameFor = (tab: PlayerCompareTabKey) => // ファイル名は長いと途中で切れるので、タブ名は先頭に近い位置に置く（4枚が同じ名前にならないように）
-    buildExportFilename(["比較", "チーム", tabConditionLabel(tab), ...descriptions, ...composeLabels(perspectiveLabels(perspective), displayModeLabels("perGame"), samePeriod ? periodLabels(seasonPeriodOption(shown[0]?.period ?? "all")) : [])]);
+  const sharedSection = sharedBiweekLabel(slots, biweek, rows.map((r) => Number(r.item.key.slice(4))));
+  const filenameFor = (tab: PlayerCompareTabKey) => // ファイル名は長いと途中で切れるので、タブ名と区間名は先頭に近い位置に置く（4枚が同じ名前にならないように）
+    buildExportFilename(["比較", "チーム", tabConditionLabel(tab), ...sectionFirst(descriptions, sharedSection), ...composeLabels(perspectiveLabels(perspective), displayModeLabels("perGame"), samePeriod ? periodLabels(seasonPeriodOption(shown[0]?.period ?? "all")) : [])], "png", WIDE_FILENAME_MAX_BYTES);
   const anyBusy = SLOT_INDEXES.some((i) => cardData(i).status === "loading" || cardData(i).status === "fetching");
   // 保存の窓がタブを切り替えたとき、描き直し（全チームの順位の材料の読み込み）が終わったか
   saveCtl.current = {
@@ -630,6 +661,7 @@ function TeamCompareView({
             title={title}
             conditions={conditions}
             exportScope={seasonsScope(rows.map((r) => r.season))}
+            exportScopeExtra={sharedSection}
             exportNameHidden
             exportOmitLabels={COMPARE_EXPORT_OMIT_LABELS}
           />}
@@ -700,6 +732,31 @@ function PlayerCompareView({
     // eslint-disable-next-line react-hooks/rules-of-hooks
     usePlayerCompareExtra({ season: slots[i]!.season, league, playerId: slots[i]!.id, active: valid[i]!, needCareer: cat === "career" }),
   );
+  const biweek = useSlotBiweekPeriods(slots, league);
+  // レギュラーシーズンで、絞り込みがバイウィークの区間だけの枠は、ランキングと同じ集計から順位を出す（設計書558章）。ほかの絞り込みがある枠は順位なし
+  const sectionOnly = slots.map(
+    (s, i) => s.gameType === "regular" && s.period === "all" && biweekPeriodIndexOfRange(s.filter.range, biweek[i]) >= 0 && isDefaultFilter({ ...s.filter, range: { kind: "all" } }),
+  );
+  const sectionTab = isBoxTab(cat) ? cat : null;
+  // 同じシーズン・同じ区間の枠は、集計を1回にする
+  const sectionSourceOf = SLOT_INDEXES.map(
+    (i) => SLOT_INDEXES.find((j) => sectionOnly[j] && slots[j]!.season === slots[i]!.season && JSON.stringify(slots[j]!.filter.range) === JSON.stringify(slots[i]!.filter.range)) ?? i,
+  );
+  const sectionSources = SLOT_INDEXES.map((i) =>
+    // eslint-disable-next-line react-hooks/rules-of-hooks
+    useCompareSectionRanking({
+      season: slots[i]!.season,
+      league,
+      tab: sectionTab,
+      range: slots[i]!.filter.range,
+      enabled: showRank && valid[i]! && sectionOnly[i]! && sectionTab !== null && sectionSourceOf[i] === i,
+    }),
+  );
+  const sectionLabels = SLOT_INDEXES.map((i) => {
+    if (!showRank || !valid[i] || !sectionOnly[i] || !sectionTab) return null;
+    const source = sectionSources[sectionSourceOf[i]!]!;
+    return source.ready ? sectionRankLabels(source, slots[i]!.id, (key) => rankDirectionOf(key) === "neutral") : null;
+  });
   const rankEnabled = SLOT_INDEXES.map((i) => showRank && valid[i]! && (cat === "profile" || cat === "career" || !slotFiltered[i]!));
   const rankLabels = SLOT_INDEXES.map((i) => {
     const slot = slots[i]!;
@@ -715,7 +772,8 @@ function PlayerCompareView({
   });
   const playerRankOfDef = (def: ComparisonStatDef<PlayerPageRow>, item: PlayerPageRow): string | undefined => {
     if (!showRank) return undefined;
-    return rankLabels[Number(item.key.slice(4))]?.get(def.key);
+    const i = Number(item.key.slice(4));
+    return (rankLabels[i] ?? sectionLabels[i])?.get(def.key);
   };
 
   const rows: ComparisonRow<PlayerPageRow>[] = [];
@@ -724,7 +782,7 @@ function PlayerCompareView({
     const data = slotData[i]!;
     const player = lists[i]?.find((p) => p.playerId === slot.id);
     if (!player || data.status !== "ready" || !data.ctx) return;
-    const cond = slotConditionLabel(slot, data, league);
+    const cond = slotConditionLabel(slot, data, league, "own", biweek[i]);
     rows.push({
       item: {
         key: `slot${i}`,
@@ -751,10 +809,12 @@ function PlayerCompareView({
   const periodLabel = samePeriod ? periodLabels(seasonPeriodOption(shownPeriods[0] ?? "all")) : [];
   const conditions = composeLabels(tabConditionLabel(cat), displayModeLabels("perGame"), periodLabel);
   const title = rows.length > 0 ? versusTitle(rows.map((r) => ({ name: r.item.label, season: r.season }))) : "個人比較";
-  const filenameFor = (tab: PlayerCompareTabKey) => buildExportFilename(["比較", "個人", tabConditionLabel(tab), ...descriptions, ...composeLabels(displayModeLabels("perGame"), periodLabel)]);
+  const sharedSection = sharedBiweekLabel(slots, biweek, rows.map((r) => Number(r.item.key.slice(4))));
+  const filenameFor = (tab: PlayerCompareTabKey) =>
+    buildExportFilename(["比較", "個人", tabConditionLabel(tab), ...sectionFirst(descriptions, sharedSection), ...composeLabels(displayModeLabels("perGame"), periodLabel)], "png", WIDE_FILENAME_MAX_BYTES);
   const anyBusy = slotData.some((d) => d.status === "loading");
   // 保存の窓がタブを切り替えたとき、描き直し（順位の材料の読み込み）が終わったか。順位を出さない枠（絞り込みなど）は待たない
-  saveCtl.current = { cat, ready: !anyBusy && extras.every((x) => x.ready) && SLOT_INDEXES.every((i) => !rankEnabled[i] || rankLabels[i] !== null) };
+  saveCtl.current = { cat, ready: !anyBusy && extras.every((x) => x.ready) && SLOT_INDEXES.every((i) => (!rankEnabled[i] || rankLabels[i] !== null) && (!showRank || !valid[i] || !sectionOnly[i] || !sectionTab || sectionLabels[i] !== null)) };
   const foulSplit = foulColumnsSplit(rows.map((r) => r.season));
   const defs = useMemo(() => playerCompareDefs(cat, foulSplit), [cat, foulSplit]);
   const playerTabs = playerCompareTabs(league);
@@ -817,6 +877,7 @@ function PlayerCompareView({
             title={title}
             conditions={conditions}
             exportScope={seasonsScope(rows.map((r) => r.season))}
+            exportScopeExtra={sharedSection}
             exportNameHidden
             exportOmitLabels={COMPARE_EXPORT_OMIT_LABELS}
           />}

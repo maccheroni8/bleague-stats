@@ -72,6 +72,12 @@ interface ComparisonTableProps<T> {
   statScope?: StatScope;
 }
 
+/** バイウィークの区間名（「11月バイウィーク以降〜天皇杯前（15試合）」）は、まとまりの切れ目で分ける。ほかの条件は分けない（今までどおり） */
+function conditionPhrases(line: string): string[] {
+  if (!/バイウィーク|天皇杯|オールスター|EASL/.test(line)) return [line];
+  return line.split(/(?<=〜)|(?<=月)(?=バイウィーク)|(?<=バイウィーク|天皇杯|オールスター|EASL)(?=以降)|(?=（)/);
+}
+
 export function ComparisonTable<T>({
   rows,
   defs,
@@ -166,7 +172,11 @@ export function ComparisonTable<T>({
                       {/* 条件は「／」ごとに1行（途中で不自然に折り返さない） */}
                       {sub.split(LABEL_SEPARATOR).map((line, li) => (
                         <span key={li} className="compare-condition-line">
-                          {line}
+                          {conditionPhrases(line).map((phrase, pi) => (
+                            <span key={pi} className="compare-condition-phrase">
+                              {phrase}
+                            </span>
+                          ))}
                         </span>
                       ))}
                     </span>

@@ -11092,3 +11092,28 @@ table.compare-table tr.compare-group-row th.align-left {
 .ptl + .page-subtitle {
   margin-top: 8px;
 }
+
+/* 比較の枠は、選択欄の長い名前（バイウィークの区間名）で横に広げない（設計書558章） */
+.player-compare-slot {
+  min-width: 0;
+}
+
+/* 列の下の区間名は、まとまり（「11月」「バイウィーク」「以降〜」）の切れ目でだけ折り返す */
+.compare-condition-phrase {
+  display: inline-block;
+}
+
+/* 区間名のチップは長いので、比較の枠では横スクロールにせず折り返す（「すべてクリア」が切れないように） */
+@media (max-width: 640px) {
+  .player-compare-slot .filter-chips {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+
+  .player-compare-slot .filter-chip {
+    white-space: normal;
+    height: auto;
+    min-height: 28px;
+    max-width: 100%;
+  }
+}

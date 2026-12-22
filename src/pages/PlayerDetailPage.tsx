@@ -166,7 +166,9 @@ import {
   type SeasonHalfBoundary,
   type ShotChartGameFilters,
   type SituationalFilter,
+  type BiweekPeriod,
 } from "../lib/situational";
+import { useLeagueBiweekPeriods } from "../lib/useLeagueBiweekPeriods";
 import { ConditionLine, ConditionTitle } from "../components/ConditionTitle";
 import { RuleChangeFootnote } from "../components/RuleChangeFootnote";
 import { OnCourtShareNote } from "../components/OnCourtShareNote";
@@ -736,8 +738,8 @@ function defaultCompareSlots(season: string): [CompareSlotState, CompareSlotStat
  * 2026-08-29、複数選択（AND条件）対応に伴い、range＋AND条件の各軸で同時に選択されている全ての
  * 部分を「・」区切りで列挙する形に変更した（1つも選択が無ければ「シーズン全体」）
  */
-function describeSituationalFilter(filter: SituationalFilter, boundary: SeasonHalfBoundary | null): string {
-  return joinLabels(situationalFilterLabels(filter, { boundary, includePlayoffs: true }));
+function describeSituationalFilter(filter: SituationalFilter, boundary: SeasonHalfBoundary | null, biweekPeriods?: readonly BiweekPeriod[]): string {
+  return joinLabels(situationalFilterLabels(filter, { boundary, includePlayoffs: true, biweekPeriods }));
 }
 
 /**
@@ -1771,6 +1773,11 @@ export function PlayerDetailPage({ season }: { season: string }) {
     [tab, compareSlots[1].season, league],
     { discardStale: true },
   );
+  // 対象期間のバイウィークの区間（スロットのシーズンごと。比較タブを開いたときだけ読む。設計書558章）
+  const compareBiweek = [
+    useLeagueBiweekPeriods(compareSlots[0].season, league, tab === "compare" && !!compareSlots[0].season),
+    useLeagueBiweekPeriods(compareSlots[1].season, league, tab === "compare" && !!compareSlots[1].season),
+  ];
   const compareBoundaries: [SeasonHalfBoundary | null, SeasonHalfBoundary | null] = [
     useMemo(() => (compareSummaries0 ? computeSeasonHalfBoundary(compareSummaries0) : null), [compareSummaries0]),
     useMemo(() => (compareSummaries1 ? computeSeasonHalfBoundary(compareSummaries1) : null), [compareSummaries1]),
@@ -2185,7 +2192,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
       return {
         item: {
           key: `slot${i}`,
-          label: describeSituationalFilter(slot.filter, compareBoundaries[i]!),
+          label: describeSituationalFilter(slot.filter, compareBoundaries[i]!, compareBiweek[i]),
           ctx: combined.ctx,
           // G（出場した試合）と同じ試合での所属チームの勝敗
           record: recordOfLogs(combined.logs),
@@ -2546,7 +2553,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
   // 「比較」タブ: スロットごとのシーズン・シチュエーションをタイトルに、共通の軸（カテゴリ・平均・G）を条件行に出す。
   // ロジック上、ComparisonTableは常に平均（perGame）・試合全体で組み立てている（seasonBoxCompareDefs/compareRows）
   const compareSlotDescriptions = compareSlots
-    .map((slot, i) => (slot.season ? `${slot.season}${formerSeasonSuffix(slot.season, league)}（${describeSituationalFilter(slot.filter, compareBoundaries[i]!)}）` : null))
+    .map((slot, i) => (slot.season ? `${slot.season}${formerSeasonSuffix(slot.season, league)}（${describeSituationalFilter(slot.filter, compareBoundaries[i]!, compareBiweek[i])}）` : null))
     .filter((d): d is string => d !== null);
   const compareTitle = {
     title: `${player.name} 比較：${compareSlotDescriptions.join(" vs ")}`,
@@ -3976,6 +3983,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
                     filter={slot.filter}
                     onFilter={(f) => updateSlot({ filter: f })}
                     boundary={compareBoundaries[i]}
+                    biweekPeriods={compareBiweek[i]}
                     opponentWinRateSupported={!!compareOpponentRecords[i]}
                     opponentLatestWinRateSupported={!!compareOpponentRecords[i]?.latestWinRates}
                     ownTeamDivisionSupported={!!divisionHistory && !!careerTeamData?.get(slot.season)}

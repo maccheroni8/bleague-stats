@@ -65,6 +65,13 @@ export function rankLogPlayers(players: PlayerSummary[], teams: TeamSummary[]): 
 
 type CtxOf = (p: PlayerSummary) => SeasonBoxscoreCtx | null;
 
+/** 値の良い順に並べて順位を付ける（表示が同じ値は同じ順位）。比較の区間の順位（playerCompareRank.ts）でも使う */
+export function sortAndRank(rows: PlayerSummary[], num: (p: PlayerSummary) => number, text: (p: PlayerSummary) => string, higher: boolean) {
+  const sorted = rows.map(p => ({ p, v: num(p), t: text(p) })).sort((a, b) => (higher ? b.v - a.v : a.v - b.v));
+  return { sorted, ranks: rankPositions(sorted.map(x => x.t)) };
+}
+
+
 export function buildRankLines(data: AiPlayerRankData, target: PlayerSummary, options: RankLinesOptions = {}): RankLine[] {
   const { season, players, teams } = data;
   const startYear = Number(season.slice(0, 4));
@@ -115,8 +122,7 @@ export function buildRankLines(data: AiPlayerRankData, target: PlayerSummary, op
       // 値が「-」の選手は順位を付けず、人数にも入れない
       const rows = eligible.filter(p => keep(p, item.key) && text(p) !== '-');
       const num = (p: PlayerSummary) => item.value(p, ctxOf(p));
-      const sorted = rows.map(p => ({ p, v: num(p), t: text(p) })).sort((a, b) => (higher ? b.v - a.v : a.v - b.v));
-      const ranks = rankPositions(sorted.map(x => x.t));
+      const { sorted, ranks } = sortAndRank(rows, num, text, higher);
       const at = sorted.findIndex(x => x.p.playerId === target.playerId);
       const value = text(target);
       const base = { category, key: item.key, label: item.label, value, total: rows.length, direction } as const;
@@ -126,8 +132,7 @@ export function buildRankLines(data: AiPlayerRankData, target: PlayerSummary, op
         const meetsExtra = filterEligiblePlayers([target], teams, 0, extraRuleKey(item.key), EXTRA_ELIGIBILITY_RULES[extraRuleKey(item.key)]?.defaultValue ?? 0).length === 1;
         const canEquate = !!options.equivalent && category !== 'shooting' && meetsExtra && pool.some(p => p.playerId === target.playerId) && keep(target, item.key);
         if (canEquate) {
-          const withTarget = [...rows, target].map(p => ({ p, v: num(p), t: text(p) })).sort((a, b) => (higher ? b.v - a.v : a.v - b.v));
-          const rk = rankPositions(withTarget.map(x => x.t));
+          const { sorted: withTarget, ranks: rk } = sortAndRank([...rows, target], num, text, higher);
           const idx = withTarget.findIndex(x => x.p.playerId === target.playerId);
           lines.push({ ...base, rank: rk[idx]!, note: '出場率が基準に届かないため、基準を満たしたと仮定した順位', ties: withTarget.filter(x => x.t === withTarget[idx]!.t).length, equivalent: true });
         } else lines.push({ ...base, rank: null, note: '掲載基準未達', ties: 0 });
