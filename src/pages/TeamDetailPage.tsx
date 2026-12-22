@@ -171,6 +171,7 @@ import {
   displayModeLabels,
   eligibilityLabels,
   buildExportFilename,
+  WIDE_FILENAME_MAX_BYTES,
   gameTypeLabels,
   joinLabels,
   perspectiveLabels,
@@ -3014,7 +3015,7 @@ export function TeamDetailPage({ season }: { season: string }) {
   // ラインナップタブの保存（オンザコート別・よく使われるラインナップ・ラインナップ検索。保存の間だけ画面外の枠に描く。DESIGN.md 483章）
   const lineupSaveRef = useRef<HTMLDivElement>(null);
   const [lineupSaveKey, setLineupSaveKey] = useState<"oc" | "common" | "starting" | "search" | null>(null);
-  const [lineupSearchInfo, setLineupSearchInfo] = useState<{ selected: number; gameType: SeasonGameTypeFilter }>({ selected: 0, gameType: "regular" });
+  const [lineupSearchInfo, setLineupSearchInfo] = useState<{ selected: number; gameType: SeasonGameTypeFilter; fileParts: string[] }>({ selected: 0, gameType: "regular", fileParts: [] });
   // 「シチュエーション別勝敗」（概要タブ）「シチュエーション別成績」（チームスタッツタブ）の
   // 各グループの説明文。個人詳細ページの同名セクションと同じ「デフォルト非表示・▶説明ボタンで
   // 開閉」の仕組みをそのまま踏襲する
@@ -4329,6 +4330,22 @@ export function TeamDetailPage({ season }: { season: string }) {
     setLineupSituationalFilter({ range: { kind: "all" } });
   };
   const lineupSaveName = [`${season}シーズン`, team.teamName];
+  // ファイル名には、初期状態（合算・平均・試合全体・詳細フィルタなし）から変えた条件だけを、画像の条件の行と同じ書き方・順で足す。
+  // 条件を選べない表（古いデータ）は合算・試合全体・合計で固定なので、何も足さない
+  const lineupTableFileParts = lineupCondActive
+    ? composeLabels(
+        lineupOcDisplay !== "perGame" && displayModeLabels(lineupOcDisplay),
+        lineupTableGameType !== "both" && gameTypeLabels(lineupTableGameType, season),
+        lineupSituationalKeys ? situationalFilterLabels(lineupSituationalFilter) : null,
+        periodLabels(seasonPeriodOption(lineupTablePeriod)),
+      )
+    : [];
+  const lineupFileParts = {
+    oc: lineupTableFileParts,
+    common: composeLabels(lineupTableFileParts, lineupOcLabel ? `${lineupOcLabel}の組み合わせ` : null),
+    starting: lineupTableFileParts,
+    search: lineupSearchInfo.fileParts,
+  };
   const lineupSaveChoices: ExportChoice[] = (
     [
       {
@@ -4355,7 +4372,7 @@ export function TeamDetailPage({ season }: { season: string }) {
     key: c.key,
     label: c.label,
     targetRef: lineupSaveRef,
-    filename: buildExportFilename([...lineupSaveName, c.key === "search" ? "ラインナップ検索" : c.label]),
+    filename: buildExportFilename([...lineupSaveName, c.key === "search" ? "ラインナップ検索" : c.label, ...lineupFileParts[c.key]], "png", WIDE_FILENAME_MAX_BYTES),
     baseDate: { kind: "season", season, gameType: c.gameType },
     disabledReason: c.disabledReason,
     activate: async () => {

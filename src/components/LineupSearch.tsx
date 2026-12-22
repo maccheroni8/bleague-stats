@@ -3,6 +3,7 @@ import type { GameType, TeamStintsFile } from "../../shared/types";
 import { SEASON_GAME_TYPE_KEYS, type SeasonGameTypeFilter } from "../../shared/gameType";
 import { seasonGameTypeLabels } from "../lib/postseasonLabels";
 import { composeLabels, displayModeLabels, gameTypeLabels, joinLabels, periodLabels, periodTitleHead, perspectiveLabels, visibleConditionLabels, type PeriodTitleHead } from "../lib/conditionLabels";
+import { perspectiveFilePart } from "../lib/titlePerspective";
 import { CATEGORY_LABELS } from "../lib/categoryLabels";
 import { formatDecimal, formatSigned } from "../lib/format";
 import { formatMinutesColon, formatSignedMinutesColon } from "../lib/minutesFormat";
@@ -78,7 +79,7 @@ interface Props {
   /** 保存画像の版（チーム詳細の保存の枠の中だけ）。見出し（チーム名を含む）を渡す。操作の部品を出さず、組み合わせの行をすべて開く */
   exportTitle?: string;
   /** 画面の版で、保存に要る状態（選んだ人数・試合区分）を親に知らせる */
-  onSaveInfo?: (info: { selected: number; gameType: SeasonGameTypeFilter }) => void;
+  onSaveInfo?: (info: { selected: number; gameType: SeasonGameTypeFilter; fileParts: string[] }) => void;
 }
 
 /**
@@ -121,11 +122,6 @@ export function LineupSearch({
     return [...seconds.entries()].sort((a, b) => b[1] - a[1]).map(([id]) => id);
   }, [file]);
   const selected = selectedRaw.filter((id) => candidates.includes(id));
-  useEffect(() => {
-    if (!exportTitle) onSaveInfo?.({ selected: selected.length, gameType });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selected.length, gameType, exportTitle]);
-
   // 区間は1Q〜4Q・前半・後半・延長（すべての延長の合計。第1延長・第2延長は分けない。DESIGN.md 273章）
   // 出場区間（team-stints）はピリオドで絞るので、クラッチタイムは選べない（設計書375章）
   const periodOptions = SEASON_PERIOD_OPTIONS_NO_CLUTCH;
@@ -150,6 +146,23 @@ export function LineupSearch({
   }, [file, selected.join(","), gameType, venue, periodOption, gameInfo]);
 
   const nameOf = (id: string) => playerNameById.get(id) ?? id;
+  // 保存のファイル名に足す条件: 表示タブ・視点・表示・試合区分は初期状態から変えたものだけ。選んだ選手は検索の条件そのものなので名字で常に入れる（長いと末尾が切れるので最後に置く）
+  const statsTab = resultTab !== "rating";
+  const fileParts = composeLabels(
+    statsTab && `${RESULT_TABS.find((t) => t.key === resultTab)!.label}タブ`,
+    statsTab && perspectiveFilePart(perspective),
+    statsTab && statsMode !== "perGame" && displayModeLabels(statsMode),
+    gameType !== "regular" && gameTypeLabels(gameType, season),
+    venue !== "all" && VENUE_LABELS[venue],
+    periodLabels(periodOption),
+    selected.map((id) => surnameOf(nameOf(id))).join("・"),
+  );
+  const filePartsKey = fileParts.join("/");
+  useEffect(() => {
+    if (!exportTitle) onSaveInfo?.({ selected: selected.length, gameType, fileParts });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selected.length, gameType, filePartsKey, exportTitle]);
+
   const toggle = (id: string) => {
     if (selected.includes(id)) setSelected(selected.filter((x) => x !== id));
     else if (selected.length < MAX_SELECTED) setSelected([...selected, id]);

@@ -1,7 +1,7 @@
 // チーム詳細「プレイタイム」タブ: 平均点差の推移と、選手ごとの30秒ごとのプレータイムの濃淡
 import { useMemo, useRef, useState } from "react";
 import { fetchCurrentRoster, fetchFinalRosters, fetchMarginTimeline, fetchPlayerGameLogs, fetchTeamStints } from "../lib/data";
-import { buildExportFilename, composeLabels, gameTypeLabels } from "../lib/conditionLabels";
+import { buildExportFilename, composeLabels, gameTypeLabels, WIDE_FILENAME_MAX_BYTES } from "../lib/conditionLabels";
 import { figureRosterSource, figureRosterState, isDepartedFromTeam } from "../lib/figureRoster";
 import { gameTypeAxis, multiSelectAxis, type FilterAxis } from "../lib/filterAxes";
 import { GLOSSARY_ANCHORS } from "../lib/glossaryAnchors";
@@ -203,6 +203,7 @@ export function TeamPlayTimelineTab({
   const view = (wide: boolean) => (
     <PlayTimelineView
       timeline={timeline!}
+      fitNames={wide}
       points={points}
       showOvertime={showOvertime}
       byMinute={!wide && byMinute}
@@ -232,7 +233,7 @@ export function TeamPlayTimelineTab({
                 key: "timeline",
                 label: TITLE,
                 targetRef: saveRef,
-                filename: buildExportFilename([`${season}シーズン`, teamName, TITLE, ...conditions]),
+                filename: buildExportFilename([`${season}シーズン`, teamName, TITLE, ...conditions], "png", WIDE_FILENAME_MAX_BYTES),
                 baseDate,
                 activate: async () => {
                   setSaving(true);

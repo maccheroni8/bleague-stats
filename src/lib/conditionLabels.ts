@@ -336,6 +336,12 @@ const FILENAME_UNSAFE_CHARS: Record<string, string> = {
  */
 const MAX_FILENAME_BODY_BYTES = 150;
 
+/**
+ * 条件が多いと150バイトでは後ろの条件が切れる保存（チーム詳細のラインナップ・プレータイム。DESIGN.md 557章）の上限。
+ * OSの上限255バイトから、先頭のリーグ名・拡張子・「 (1)」の分を引いた値
+ */
+export const WIDE_FILENAME_MAX_BYTES = 230;
+
 function sanitizeFilenamePart(part: string): string {
   // 先に NFC にそろえる（濁点・半濁点が分かれた形のままだと、保存先や共有先で「ランキンク」のように落ちることがあるため）。
   // 「登録区分: 日本人」「ポジション: PG」のような見出し付きのラベルは、ファイル名では値だけにする（「登録区分：_日本人」にしない）
@@ -346,13 +352,13 @@ function sanitizeFilenamePart(part: string): string {
 }
 
 /** ラベル配列（タイトルと同じもの）から画像ファイル名を作る。長すぎる場合は末尾を切り詰める */
-export function buildExportFilename(parts: string[], ext = "png"): string {
+export function buildExportFilename(parts: string[], ext = "png", maxBodyBytes = MAX_FILENAME_BODY_BYTES): string {
   const encoder = new TextEncoder();
   let body = visibleConditionLabels(parts)
     .map(sanitizeFilenamePart).filter((p) => p.length > 0).join("_");
-  if (encoder.encode(body).length > MAX_FILENAME_BODY_BYTES) {
+  if (encoder.encode(body).length > maxBodyBytes) {
     const chars = Array.from(body);
-    while (chars.length > 0 && encoder.encode(chars.join("")).length > MAX_FILENAME_BODY_BYTES - 3) chars.pop();
+    while (chars.length > 0 && encoder.encode(chars.join("")).length > maxBodyBytes - 3) chars.pop();
     body = `${chars.join("")}...`;
   }
   return `${body}.${ext}`.normalize("NFC");

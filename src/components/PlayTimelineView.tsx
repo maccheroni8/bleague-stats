@@ -1,5 +1,5 @@
 // プレイタイムラインの絵（上: 平均点差、下: 選手ごとの30秒ごとの濃淡）。左の欄の幅を上下で同じにして時間軸をそろえる
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Area, CartesianGrid, ComposedChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { formatMinutesFromSeconds } from "../lib/boxscoreAggregate";
 import { formatSigned } from "../lib/format";
@@ -11,6 +11,31 @@ function clockAt(sec: number, boundaries: PeriodBoundary[], end = false): string
   for (const b of boundaries) if (end ? b.startSec < sec : b.startSec <= sec) cur = b;
   const rest = Math.max(0, periodDurationSeconds(cur.period) - (sec - cur.startSec));
   return `${cur.label} 残り${Math.floor(rest / 60)}:${String(rest % 60).padStart(2, "0")}`;
+}
+
+/** 選手名の欄。fit（保存画像）のときは、欄に入りきらない名前だけ字を小さくして最後まで出す。欄の幅は変えないので時間軸はずれない */
+function PtlName({ width, title, fit, children }: { width: number; title: string; fit: boolean; children: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    // スマホ幅から保存するときも、測る時点の画面はスマホ幅の見た目（11px・折り返し）なので、保存画像と同じ12px・1行にしてから測る
+    el.style.fontSize = fit ? "12px" : "";
+    el.style.whiteSpace = fit ? "nowrap" : "";
+    if (!fit) return;
+    // 欄の端（余白の外側）より右は切れる。そこまでに収まる名前は今の見た目のままにし、はみ出す名前だけを余白の内側に収まる大きさにする
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const text = range.getBoundingClientRect().width;
+    if (text <= el.clientWidth) return;
+    const padding = parseFloat(getComputedStyle(el).paddingRight);
+    el.style.fontSize = `${Math.floor(((12 * (el.clientWidth - padding - 1)) / text) * 100) / 100}px`;
+  }, [fit, width, children]);
+  return (
+    <div ref={ref} className="ptl-name" style={{ width }} title={title}>
+      {children}
+    </div>
+  );
 }
 
 /** 縦軸の片側の大きさ（平均なので1試合の Lead Tracker より細かい） */
@@ -30,6 +55,7 @@ export function PlayTimelineView({
   color,
   teamLabel,
   gutter,
+  fitNames = false,
 }: {
   timeline: PlayTimeline;
   /** null は点差の記録を読めなかったとき */
@@ -44,6 +70,8 @@ export function PlayTimelineView({
   teamLabel: string;
   /** 左の欄（選手名＋平均＋試合数）の幅 */
   gutter: { name: number; min: number; games: number };
+  /** 長い選手名を欄に収まる大きさに縮める（保存画像） */
+  fitNames?: boolean;
 }) {
   const overtimes = showOvertime ? timeline.overtimeGames.length : 0;
   const boundaries = buildPeriodBoundaries(4 + overtimes);
@@ -69,7 +97,7 @@ export function PlayTimelineView({
 
   const renderRow = (row: PlayTimelineRow) => (
     <div className="ptl-row" key={row.playerId}>
-      <div className="ptl-name" style={{ width: gutter.name }} title={fullNameOf(row.playerId)}>{nameOf(row.playerId)}</div>
+      <PtlName width={gutter.name} title={fullNameOf(row.playerId)} fit={fitNames}>{nameOf(row.playerId)}</PtlName>
       <div className="ptl-num" style={{ width: gutter.min }}>{formatMinutesFromSeconds(Math.round(row.avgSeconds))}</div>
       <div className="ptl-num ptl-games" style={{ width: gutter.games }}>{row.games}</div>
       <div className="ptl-track" onMouseLeave={() => setTip(null)}>
