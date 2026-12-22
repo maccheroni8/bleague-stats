@@ -33,7 +33,7 @@ function findRow(groups: readonly TeamSituationGroupDef[], value: string) {
 }
 
 /** 題（画面・保存画像・ファイル名・用語集へのリンク）。タブの名前は「プレイタイム」 */
-const TITLE = "時間帯別プレイタイムと平均点差";
+const TITLE = "時間帯別プレータイムと平均点差";
 
 export function TeamPlayTimelineTab({
   teamId,

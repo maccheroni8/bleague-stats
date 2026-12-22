@@ -983,7 +983,7 @@ const TAB_LABELS: Record<DetailTab, string> = {
   quarterSplit: "Q別",
   playerStats: "選手スタッツ",
   lineups: "ラインナップ",
-  playTimeline: "プレイタイム",
+  playTimeline: "プレータイム",
   schedule: "日程結果",
   opponentSplit: "対戦相手別",
   headToHead: "対戦成績",

@@ -401,7 +401,7 @@ export function GlossaryGuides() {
       </section>
 
       <section className="glossary-section" id={A.playTimeline}>
-        <h2>時間帯別プレイタイムと平均点差（チーム詳細）</h2>
+        <h2>時間帯別プレータイムと平均点差（チーム詳細）</h2>
         <h3>平均点差</h3>
         <p>
           対象の試合の、その時点の点差（自チームの得点−相手の得点）の平均です。プレーバイプレーの得点の記録から、10秒ごとに出します。

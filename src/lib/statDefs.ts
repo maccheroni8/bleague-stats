@@ -259,7 +259,7 @@ export const TEAM_STAT_DEFS: StatDef<TeamSummary>[] = [
     label: "PACE",
     value: (t) => t.advanced.pace,
     format: (t) => formatDecimal(t.advanced.pace),
-    formulaText: "40 × POSS / (チーム総プレイタイム / 5)",
+    formulaText: "40 × POSS / (チーム総プレータイム / 5)",
     source: "official",
     officialAbbr: "PACE",
     category: "rating",
