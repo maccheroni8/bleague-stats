@@ -11041,6 +11041,11 @@ table.compare-table tr.compare-group-row th.align-left {
   z-index: -1;
 }
 
+/* スマホ幅から保存するときも、枠の余白は PC と同じにする（スマホの余白で描いたグラフが、写し取りで下のバーより広くなり、時間軸がずれる） */
+.ptl-save-target .ptl {
+  padding: 12px 16px;
+}
+
 .export-rendering.ptl-save-target {
   padding: 32px;
   position: static;

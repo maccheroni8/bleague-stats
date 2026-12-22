@@ -27,12 +27,12 @@ function ConditionLabel({ label }: { label: string }) {
  * 大見出しは、半角スペースの位置と文節の切れ目（titlePhrases）でだけ折り返す（「2026-27シーズン 得点ランキング」「A vs B」。単語や名前の途中で
  * 「組み/合わせ」「名古/屋〜」のように切れないように。DESIGN.md 239章）
  */
-function renderTitle(title: string, classLabel?: string) {
+function renderTitle(title: string, classLabel?: string, breakAfterName = false) {
   const parts = title.split(" ");
   const body = parts.map((part, i) => (
     <Fragment key={i}>
       {i > 0 && " "}
-      {titlePhrases(part).map((phrase, j) => (
+      {(breakAfterName ? part.split(/(?<=　)/) : [part]).flatMap(titlePhrases).map((phrase, j) => (
         <span key={j} className="title-nowrap">
           {phrase}
         </span>
@@ -77,6 +77,7 @@ export function ConditionTitle({
   exportScopeExtra,
   periodHead,
   periodHeadAfter,
+  breakAfterName = false,
 }: {
   /**
    * Q別・前後半を選んでいるとき（periodTitleHead）。見出し（画面・保存画像とも）の頭に「4Q」を付け、条件の行（画面・保存画像とも）からは同じ区分を外す
@@ -85,6 +86,8 @@ export function ConditionTitle({
   periodHead?: PeriodTitleHead;
   /** periodHead を入れる位置を、この文字列（「日本人 」「チーム名　」のように区切りの空白まで。範囲のあとに続くもの）の後ろにする */
   periodHeadAfter?: string;
+  /** 見出しの全角スペース（「チーム名　題」）の後ろでも折り返せるようにする。題が長く、クラブ名と合わせるとスマホ幅からはみ出すとき（設計書555章） */
+  breakAfterName?: boolean;
   title: string;
   /**
    * 保存画像だけ、見出しの1行目（リーグと季）のすぐ下に同じ色・大きさで出す場面（ランキングで選んだバイウィークの区間名。DESIGN.md 525章）。
@@ -146,11 +149,11 @@ export function ConditionTitle({
     <div className={`condition-title${section ? " condition-title-section" : ""}`}>
       {/* クラッチタイムの条件のときの目印。保存画像のフッターに定義を足す（lib/exportImage.ts。設計書387章） */}
       {hasClutchTimeLabel(shown) && <span data-clutch-time hidden />}
-      <h2 className="export-hide">{renderTitle(title, classLabel)}</h2>
+      <h2 className="export-hide">{renderTitle(title, classLabel, breakAfterName)}</h2>
       <div className="export-only export-heading">
         {!exportScopeHidden && <p className="export-heading-scope">{heading.scope}</p>}
         {!exportScopeHidden && scopeExtras.length > 0 && <p className="export-heading-scope export-heading-scope-extra">{scopeExtras.join("／")}</p>}
-        {!exportNameHidden && <h2>{renderTitle(heading.name, classLabel)}</h2>}
+        {!exportNameHidden && <h2>{renderTitle(heading.name, classLabel, breakAfterName)}</h2>}
       </div>
       {(shown.length > 0 || (splitConditions && exportShown.length > 0)) &&
         (splitConditions ? (

@@ -1,4 +1,4 @@
-// チーム詳細「プレイタイムライン」タブ: 平均点差の推移と、選手ごとの30秒ごとのプレータイムの濃淡
+// チーム詳細「プレイタイム」タブ: 平均点差の推移と、選手ごとの30秒ごとのプレータイムの濃淡
 import { useMemo, useRef, useState } from "react";
 import { fetchCurrentRoster, fetchFinalRosters, fetchMarginTimeline, fetchPlayerGameLogs, fetchTeamStints } from "../lib/data";
 import { buildExportFilename, composeLabels, gameTypeLabels } from "../lib/conditionLabels";
@@ -31,6 +31,9 @@ function findRow(groups: readonly TeamSituationGroupDef[], value: string) {
   for (const group of groups) for (const row of group.rows) if (situationValue(group.key, row.key) === value) return { group, row };
   return undefined;
 }
+
+/** 題（画面・保存画像・ファイル名・用語集へのリンク）。タブの名前は「プレイタイム」 */
+const TITLE = "時間帯別プレイタイムと平均点差";
 
 export function TeamPlayTimelineTab({
   teamId,
@@ -180,7 +183,7 @@ export function TeamPlayTimelineTab({
 
   const absentLabel = absent.length > 0 ? `${absent.map(fullName).join("・")} 欠場` : null;
   const conditions = composeLabels(gameTypeLabels(gameType, season), situationLabel, situational.labels, absentLabel, timeline ? `${timeline.games}試合` : null);
-  const title = `${season}シーズン ${teamName}　プレイタイムライン`;
+  const title = `${season}シーズン ${teamName}　${TITLE}`;
   const baseDate = { kind: "season", season, gameType } as const;
   const [saving, setSaving] = useState(false);
   const saveRef = useRef<HTMLDivElement>(null);
@@ -227,9 +230,9 @@ export function TeamPlayTimelineTab({
             choices={[
               {
                 key: "timeline",
-                label: "プレイタイムライン",
+                label: TITLE,
                 targetRef: saveRef,
-                filename: buildExportFilename([`${season}シーズン`, teamName, "プレイタイムライン", ...conditions]),
+                filename: buildExportFilename([`${season}シーズン`, teamName, TITLE, ...conditions]),
                 baseDate,
                 activate: async () => {
                   setSaving(true);
@@ -239,18 +242,18 @@ export function TeamPlayTimelineTab({
             ]}
             restoreAfterSave={() => setSaving(false)}
           />
-          <ConditionTitle title={title} exportScope={`${season}シーズン`} conditions={conditions} />
+          <ConditionTitle title={title} breakAfterName exportScope={`${season}シーズン`} conditions={conditions} />
           <label className="ptl-overtime" title={overtimeCount === 0 ? "対象の試合に延長はありません" : undefined}>
             <input type="checkbox" checked={hasOvertime} disabled={overtimeCount === 0} onChange={(e) => setShowOvertime(e.target.checked)} /> 延長を表示
             {overtimeCount > 0 && `（最長${overtimeCount > 1 ? overtimeCount : ""}OT）`}
           </label>
           {view(false)}
           {notes(byMinute)}
-          <GlossaryNote anchor={GLOSSARY_ANCHORS.playTimeline} label="プレイタイムライン" />
+          <GlossaryNote anchor={GLOSSARY_ANCHORS.playTimeline} label={TITLE} />
           {saving && (
             <ExportTarget ref={saveRef} className="export-wide ptl-save-target" baseDate={baseDate}>
               <div data-save-key="timeline">
-                <ConditionTitle title={title} exportScope={`${season}シーズン`} conditions={conditions} />
+                <ConditionTitle title={title} breakAfterName exportScope={`${season}シーズン`} conditions={conditions} />
                 {view(true)}
                 {notes(false)}
               </div>
