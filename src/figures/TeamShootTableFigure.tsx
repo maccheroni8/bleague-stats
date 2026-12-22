@@ -2,7 +2,7 @@ import { useMemo, useRef } from "react";
 import type { Division } from "../../shared/types";
 import { type SeasonGameTypeFilter } from "../../shared/gameType";
 import { seasonGameTypeLabels } from "../lib/postseasonLabels";
-import { divisionListParam, enumParam, situationalParam, useUrlState, type UrlCodec } from "../lib/urlState";
+import { divisionListParam, enumParam, situationalParam, useUrlState, type UrlCodec, situationalParamNoHalf } from "../lib/urlState";
 import { divisionMultiAxis, gameTypeAxis, situationalAxes, type FilterAxis } from "../lib/filterAxes";
 import type { SituationalFilter } from "../lib/situational";
 import { GAME_TYPE_PARAM } from "../lib/urlFilterParams";
@@ -31,7 +31,7 @@ import { useFigureTeamSituation } from "./figureSituation";
 const DEFAULT: SituationalFilter = { range: { kind: "all" } };
 const rangeCodec: UrlCodec<SituationalFilter> = {
   keys: ["rng"],
-  read: p => { const range = situationalParam.read(p)?.range; return range && (range.kind !== "recent" || range.n === 5 || range.n === 10) ? { range } : undefined; },
+  read: p => { const range = situationalParamNoHalf.read(p)?.range; return range && (range.kind !== "recent" || range.n === 5 || range.n === 10) ? { range } : undefined; },
   write: (p, v) => situationalParam.write(p, { range: v.range }),
 };
 const gameCodec = { ...enumParam<SeasonGameTypeFilter>("gt", ["regular", "playoff", "both"], "regular"), read: GAME_TYPE_PARAM.read };
@@ -103,7 +103,7 @@ export default function TeamShootTableFigure({ season, category }: FigureProps) 
   const axes: FilterAxis[] = [...rangeAxes, ts.axis, gameTypeAxis(gameType, setGameType, season), figurePeriodAxis(period, setPeriod), viewAxis,
     divisionMultiAxis<"unknown">({ id: "shootTeamDivision", divisions: present.filter((d): d is Division => d !== "unknown"), extra: present.includes("unknown") ? [{ value: "unknown", label: "地区不明" }] : [], selected: activeDivision, onChange: setDivision }),
     highlightAxis(hl.axis)];
-  const [periodLabel] = situationalFilterLabels(filter, { biweekPeriods: bw.periods });
+  const [periodLabel] = situationalFilterLabels(filter, { season, biweekPeriods: bw.periods });
   const scopeLabels = [...figureScopeLabels(season, periodLabel, bw), ...(ts.label ? [ts.label] : [])];
   const withScopeLabels = (labels: string[]) => [labels[0]!, ...scopeLabels.slice(1), ...labels.slice(1)];
   const sortText = shootSortLabel(columns.find(c => c.key === sortKey.key)?.label ?? "", sortKey.descending);

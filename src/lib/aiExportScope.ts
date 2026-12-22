@@ -4,6 +4,7 @@ import type { ScheduleFileExtended } from '../../shared/resultOnlyGames';
 import { resultOnlyLogsForTeam } from './resultOnlyGames';
 import { MIN_GAMES_FOR_OPPONENT_WIN_RATE } from './situational';
 import { matchesOpponentSeasonWinRate } from './opponentStrength';
+import { firstHalfGames, fixedFirstHalfGames, halfLabel } from './seasonHalves';
 
 export type TermKind = 'season' | 'threeTerms' | 'halves' | 'recent5';
 export const TERM_KIND_LABELS: Record<TermKind, string> = { season: '1シーズン', threeTerms: '3ターム', halves: '前半戦・後半戦', recent5: '直近5試合' };
@@ -11,8 +12,6 @@ export const TERM_KIND_LABELS: Record<TermKind, string> = { season: '1シーズ�
 /** 中断とみなす「試合のない日」の日数（既存の BIWEEK_GAP_DAYS=10〔開催日の差〕と同じ境界） */
 export const BREAK_MIN_OFF_DAYS = 9;
 export const RECENT_GAMES = 5;
-/** 進行中のシーズンの前半戦の試合数（60試合の半分） */
-export const HALF_GAMES = 30;
 
 export interface Gap { before: string; after: string; offDays: number }
 
@@ -131,15 +130,17 @@ export function buildTerms(kind: TermKind, input: ScopeInput): { terms: Term[] }
     return { terms: [makeTerm('recent5', `直近${RECENT_GAMES}試合`, last, 0, `結果が確定した試合の最後の${RECENT_GAMES}試合${last.length < RECENT_GAMES ? `（${last.length}試合しかない）` : ''}`)] };
   }
   if (kind === 'halves') {
-    // 終わったシーズン: そのチームの結果確定試合数の半分（奇数は前半戦に1多く）。進行中のシーズン: 30試合目まで＝前半戦で固定
-    // （60試合の半分を定数で持つ。予定の試合数から数えない：B.ONE などは公式の日程にまだ載っていない試合があり、数えると境目がずれる）
-    const split = input.complete ? Math.ceil(games.length / 2) : HALF_GAMES;
-    const rule = input.complete ? `行った${games.length}試合を半分に分ける（前半戦${split}試合。奇数は前半戦が1試合多い）` : `${HALF_GAMES}試合目までを前半戦（進行中でも境界は動かさない。60試合の半分）`;
-    const h1Upcoming = Math.max(0, split - games.length);
+    // サイト全体の「前半戦・後半戦」と同じ分け方と呼び名（src/lib/seasonHalves.ts・561章）
+    const size = fixedFirstHalfGames(input.season);
+    const split = firstHalfGames(input.season, games.length);
+    const rule = size === null
+      ? `行った${games.length}試合を半分に分ける（前半戦${split}試合。奇数は前半戦が1試合多い。中止が多いシーズンのため）`
+      : `${size}試合目までを前半戦（そのチームが行った順。結果だけの試合も数える。${size * 2}試合の半分）`;
+    const h1Upcoming = input.complete ? 0 : Math.max(0, split - games.length);
     return {
       terms: [
-        makeTerm('h1', '前半戦', games.slice(0, split), h1Upcoming, `1〜${split}試合目。${rule}`),
-        makeTerm('h2', '後半戦', games.slice(split), Math.max(0, upcoming.length - h1Upcoming), `${split + 1}試合目以降。${rule}`),
+        makeTerm('h1', halfLabel(1, size), games.slice(0, split), h1Upcoming, `1〜${split}試合目。${rule}`),
+        makeTerm('h2', halfLabel(2, size), games.slice(split), Math.max(0, upcoming.length - h1Upcoming), `${split + 1}試合目以降。${rule}`),
       ],
     };
   }

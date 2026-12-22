@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { numberParam, situationalParam, statConditionsParam, useUrlState, type UrlCodec } from '../lib/urlState';
+import { numberParam, situationalParam, statConditionsParam, useUrlState, type UrlCodec, situationalParamNoHalf } from "../lib/urlState";
 import { venueAxis, venueCodec, venueConditionLabel } from '../lib/figureVenue';
 import { classificationAxis, gameTypeAxis, situationalAxes, type FilterAxis } from '../lib/filterAxes';
 import { CLASSIFICATION_PARAM, GAME_TYPE_PARAM } from '../lib/urlFilterParams';
@@ -54,7 +54,7 @@ const DEFAULT: SituationalFilter = { range: { kind: 'all' } };
 const DEFAULT_RATIO = 85;
 const rangeCodec: UrlCodec<SituationalFilter> = {
   keys: ['rng'],
-  read: p => { const range = situationalParam.read(p)?.range; return range && (range.kind !== 'recent' || range.n === 5 || range.n === 10) ? { range } : undefined; },
+  read: p => { const range = situationalParamNoHalf.read(p)?.range; return range && (range.kind !== 'recent' || range.n === 5 || range.n === 10) ? { range } : undefined; },
   write: (p, v) => situationalParam.write(p, { range: v.range }),
 };
 const gameCodec = { ...enumParam<SeasonGameTypeFilter>('gt', ['regular', 'playoff', 'both'], 'regular'), read: GAME_TYPE_PARAM.read };
@@ -148,7 +148,7 @@ export default function PlayerVennFigure({ season, category }: FigureProps) {
   const axes: FilterAxis[] = [...rangeAxes, gameTypeAxis(gameType, setGameType, season), ps.axis, figurePeriodAxis(period, setPeriod), venueAxis(venue, setVenue), classificationAxis(classification, setClassification, { season }),
     { kind: 'select', id: 'vennDisplay', label: '選手の表示', tier: 'primary', value: display, defaultValue: 'photo', options: [{ value: 'photo', label: '写真' }, { value: 'name', label: '名前' }], onChange: v => setDisplay(v as VennDisplay) },
     pf.clubAxis, pf.positionAxis, highlightAxis(hl.axis, ph), withSubsetRatioReason(ratioEligibilityAxis({ id: 'vennRatio', value: minRatio, max: maxRatio, defaultValue: DEFAULT_RATIO, onChange: (a, b) => { setMinRatio(a); setMaxRatio(b); }, achievable: ach.axis, ratioScope: ps.ratioScope }), period)];
-  const [periodLabel] = situationalFilterLabels(filter, { biweekPeriods: bw.periods });
+  const [periodLabel] = situationalFilterLabels(filter, { season, biweekPeriods: bw.periods });
   const conditions = [...figureScopeLabels(season, periodLabel, bw), seasonGameTypeLabels(season)[gameType], ...figurePeriodLabels(period), ...venueConditionLabel(venue), ...(ps.label ? [ps.label] : []), ...figurePlayerEligibilityLabels(period, figureRatioLabels(ps.ratioScope, eligibilityLabels({ gamesRatio: minRatio / 100, gamesRatioMax: maxRatio / 100, achievable: achOn }))), ...pf.labels].filter(Boolean);
   const classTitle = figureClassTitle(classification);
   const baseDate = { kind: 'season' as const, season, gameType };

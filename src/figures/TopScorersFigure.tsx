@@ -6,7 +6,7 @@ import { fetchPlayers, fetchTeams, fetchPlayerGameLogs, fetchTeamGameLogs, fetch
 import { PlayerPhoto } from '../components/PlayerPhoto';
 import { useJsonData } from '../lib/useJsonData';
 import type { Division } from '../../shared/types';
-import { divisionListParam, enumParam, numberParam, situationalParam, useUrlState, type UrlCodec } from '../lib/urlState';
+import { divisionListParam, enumParam, numberParam, situationalParam, useUrlState, type UrlCodec, situationalParamNoHalf } from "../lib/urlState";
 import { classificationAxis, divisionMultiAxis, gameTypeAxis, situationalAxes, type FilterAxis } from '../lib/filterAxes';
 import type { SituationalFilter } from '../lib/situational';
 import type { SeasonGameTypeFilter } from '../../shared/gameType';
@@ -49,7 +49,7 @@ import { figureScopeExtras, figureScopeLabels, isFigureRangeOption, useFigureBiw
 import { useFigurePlayerSituation } from "./figurePlayerSituation";
 import { figureRatioLabels } from "./eligibilityAxis";
 const DEFAULT:SituationalFilter={range:{kind:'all'}};
-const rangeCodec:UrlCodec<SituationalFilter>={keys:['rng'],read:p=>{const range=situationalParam.read(p)?.range;return range&&(range.kind!=='recent'||range.n===5||range.n===10)?{range}:undefined;},write:(p,v)=>situationalParam.write(p,{range:v.range})};
+const rangeCodec:UrlCodec<SituationalFilter>={keys:['rng'],read:p=>{const range=situationalParamNoHalf.read(p)?.range;return range&&(range.kind!=='recent'||range.n===5||range.n===10)?{range}:undefined;},write:(p,v)=>situationalParam.write(p,{range:v.range})};
 const gameCodec=enumParam<SeasonGameTypeFilter>('gt',['regular','playoff','both'],'regular');
 const clsCodec=CLASSIFICATION_PARAM;
 const xCodec=enumParam<ScorerAxis>('sx',SCORER_AXES,'win');
@@ -99,7 +99,7 @@ export default function TopScorersFigure({season,category}:FigureProps){
  pf.clubAxis, pf.positionAxis,
  highlightAxis(hl.axis, ph),
  ratioEligibilityAxis({id:'scorerRatio',value:minRatio,max:maxRatio,defaultValue:DEFAULT_RATIO,onChange: (a, b) => { setMinRatio(a); setMaxRatio(b); }, achievable:ach.axis,ratioScope:ps.ratioScope})];
- const conditions=[season,seasonGameTypeLabels(season)[gameType],...situationalFilterLabels(filter, { biweekPeriods: bw.periods }),...(ps.label?[ps.label]:[]),...pf.labels,...figureRatioLabels(ps.ratioScope,eligibilityLabels({gamesRatio:minRatio/100,gamesRatioMax:maxRatio/100,achievable:achOn}))];
+ const conditions=[season,seasonGameTypeLabels(season)[gameType],...situationalFilterLabels(filter, { season, biweekPeriods: bw.periods }),...(ps.label?[ps.label]:[]),...pf.labels,...figureRatioLabels(ps.ratioScope,eligibilityLabels({gamesRatio:minRatio/100,gamesRatioMax:maxRatio/100,achievable:achOn}))];
  const classTitle=figureClassTitle(classification);
  const baseDate={kind:'season' as const,season,gameType};
  const select=(p:ScorerPoint)=>{setHover(p.id);};

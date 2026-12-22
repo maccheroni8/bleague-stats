@@ -9,6 +9,7 @@
 //   playerSeasonBoxscore.tsのSEASON_*_LABELS等）と同じ表記を使い、ConditionTitleとずれないようにする
 // - 軸はtier（primary=常時表示 / advanced=「詳細フィルタ」に折りたたむ）を持つ
 
+import { halfLabel, type SeasonHalves } from "./seasonHalves";
 import { opponentStrengthChoices, type OpponentSeasonTier } from "./opponentStrength";
 import type { ReactNode } from "react";
 import { teamShortName } from "../../shared/teamNames";
@@ -36,7 +37,6 @@ import {
   RECENT_N_OPTIONS,
   type MarginCondition,
   type BiweekPeriod,
-  type SeasonHalfBoundary,
   type SituationalAndFilters,
   type SituationalFilter,
 } from "./situational";
@@ -504,8 +504,10 @@ export function leagueVenueAxis(value: LeagueVenue, onChange: (v: LeagueVenue) =
 const LATEST_PREFIX = "latest:";
 
 export interface SituationalAxesContext {
-  /** 前半戦/後半戦の境界日。未指定または算出不能（null）なら、その選択肢自体を出さない */
-  boundary?: SeasonHalfBoundary | null;
+  /** 前半戦/後半戦の一覧（opponentRecords.halves）。渡した画面だけに選択肢を出す（561章） */
+  halves?: SeasonHalves;
+  /** 試合種別がポストシーズンだけ（前半戦・後半戦はレギュラーシーズンだけなので選択肢に出さない） */
+  playoffOnly?: boolean;
   /** 「対戦相手の勝率」の試合時点の勝率の選択肢の表示可否（対戦相手の勝率算出にシーズン全体の試合日程が必要なため） */
   opponentWinRateSupported?: boolean;
   /** 「対戦相手の勝率」の最新勝率の選択肢の表示可否（teams.json の勝敗が要る。opponentRecords.latestWinRates があるとき。設計書450章） */
@@ -538,17 +540,18 @@ const RANGE_ALL = "all";
 const RANGE_CUSTOM = "custom";
 const RANGE_FIRST_HALF = "firstHalf";
 const RANGE_SECOND_HALF = "secondHalf";
+/** 対象期間の選択欄の前半戦・後半戦の値（561章） */
+export const HALF_VALUES: readonly string[] = [RANGE_FIRST_HALF, RANGE_SECOND_HALF];
 
 const recentValue = (n: number) => `recent:${n}`;
 
 const biweekValue = (index: number) => `biweek:${index}`;
 
-function rangeValueOf(filter: SituationalFilter, boundary: SeasonHalfBoundary | null | undefined, biweekPeriods?: readonly BiweekPeriod[]): string {
+function rangeValueOf(filter: SituationalFilter, biweekPeriods?: readonly BiweekPeriod[]): string {
   const { range } = filter;
+  if (range.kind === "half") return range.half === 1 ? RANGE_FIRST_HALF : RANGE_SECOND_HALF;
   if (range.kind === "all") return RANGE_ALL;
   if (range.kind === "recent") return recentValue(range.n);
-  if (boundary && range.start === "" && range.end === boundary.firstHalfEnd) return RANGE_FIRST_HALF;
-  if (boundary && range.start === boundary.secondHalfStart && range.end === "") return RANGE_SECOND_HALF;
   const biweekIndex = biweekPeriodIndexOfRange(range, biweekPeriods);
   if (biweekIndex >= 0) return biweekValue(biweekIndex);
   return RANGE_CUSTOM;
@@ -557,7 +560,6 @@ function rangeValueOf(filter: SituationalFilter, boundary: SeasonHalfBoundary | 
 function rangeFromValue(
   value: string,
   filter: SituationalFilter,
-  boundary: SeasonHalfBoundary | null | undefined,
   biweekPeriods?: readonly BiweekPeriod[],
 ): SituationalFilter["range"] {
   if (value === RANGE_ALL) return { kind: "all" };
@@ -566,9 +568,9 @@ function rangeFromValue(
     if (period) return biweekPeriodRange(period);
   }
   if (value.startsWith("recent:")) return { kind: "recent", n: Number(value.slice("recent:".length)) };
-  if (value === RANGE_FIRST_HALF && boundary) return { kind: "dateRange", start: "", end: boundary.firstHalfEnd };
-  if (value === RANGE_SECOND_HALF && boundary) return { kind: "dateRange", start: boundary.secondHalfStart, end: "" };
-  // 期間指定: 既に日付が入っていれば引き継ぐ（前半戦→期間指定への切り替えで日付を残す）
+  if (value === RANGE_FIRST_HALF) return { kind: "half", half: 1 };
+  if (value === RANGE_SECOND_HALF) return { kind: "half", half: 2 };
+  // 期間指定: 既に日付が入っていれば引き継ぐ
   const dates = filter.range.kind === "dateRange" ? filter.range : { start: "", end: "" };
   return { kind: "dateRange", start: dates.start, end: dates.end };
 }
@@ -710,18 +712,19 @@ export function situationalAxes(
   onChange: (filter: SituationalFilter) => void,
   ctx: SituationalAxesContext = {},
 ): FilterAxis[] {
-  const { boundary = null, opponentWinRateSupported = false, opponentLatestWinRateSupported = false, ownTeamDivisionSupported = false, ownDivisions, opponentDivisions, disabledReason, biweekPeriods } = ctx;
-  const rangeValue = rangeValueOf(filter, boundary, biweekPeriods);
+  const { halves, playoffOnly = false, opponentWinRateSupported = false, opponentLatestWinRateSupported = false, ownTeamDivisionSupported = false, ownDivisions, opponentDivisions, disabledReason, biweekPeriods } = ctx;
+  const rangeValue = rangeValueOf(filter, biweekPeriods);
   const dateRange = filter.range.kind === "dateRange" ? filter.range : null;
   const dateDisabledReason = disabledReason ?? (dateRange ? undefined : "対象期間で「期間指定」を選ぶと入力できます");
 
   const rangeOptions: FilterAxisOption[] = [
     { value: RANGE_ALL, label: "シーズン全体" },
     ...RECENT_N_OPTIONS.map((n) => ({ value: recentValue(n), label: `直近${n}試合` })),
-    ...(boundary
+    // 後半戦は、後半戦に入ったチームがあるシーズンだけ
+    ...(halves && !playoffOnly
       ? [
-          { value: RANGE_FIRST_HALF, label: "前半戦" },
-          { value: RANGE_SECOND_HALF, label: "後半戦" },
+          { value: RANGE_FIRST_HALF, label: halfLabel(1, halves.size) },
+          ...(halves.secondHalfTeamIds.size > 0 ? [{ value: RANGE_SECOND_HALF, label: halfLabel(2, halves.size) }] : []),
         ]
       : []),
     { value: RANGE_CUSTOM, label: "期間指定" },
@@ -738,7 +741,7 @@ export function situationalAxes(
       options: rangeOptions,
       value: rangeValue,
       defaultValue: RANGE_ALL,
-      onChange: (v) => onChange({ ...filter, range: rangeFromValue(v, filter, boundary, biweekPeriods) }),
+      onChange: (v) => onChange({ ...filter, range: rangeFromValue(v, filter, biweekPeriods) }),
       disabledReason,
       // 期間指定の日付が入っているときは、チップには日付を出す（開始日・終了日の軸はチップに出さない）
       chipValue:

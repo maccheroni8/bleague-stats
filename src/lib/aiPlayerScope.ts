@@ -1,5 +1,6 @@
 // 選手詳細の md（AI向け書き出し）：入力の型と、対象期間（ターム・対戦相手）の試合の選び方。
 // ターム・対戦相手の決め方はチーム詳細の「詳しい版」と同じ関数（detailedTerms）を呼ぶ。画面・通信に依存しない純粋な関数だけ（保存キーの対象外）。
+import { fixedFirstHalfGames } from './seasonHalves';
 import { buildOpponentSeasonWinRates } from './opponentStrength';
 import type { GameSummary, PlayerCareersFile, PlayerGameLog, PlayerSummary, TeamGameLog, TeamHistoryEntry, TeamSummary, YahooGamePbp } from '../../shared/types';
 import type { ScheduleFileExtended } from '../../shared/resultOnlyGames';
@@ -164,6 +165,38 @@ export function playerScope(i: Pick<PlayerMdInput, 'season' | 'league' | 'term' 
       teamGames: games, logs: regularLogs, excluded: 0,
     };
     return done([t], t, true);
+  }
+  // 前半戦・後半戦は、移籍した選手もサイト全体と同じく、試合ごとにその時の所属チームで何試合目かで分ける（561章）
+  if (i.term === 'halves') {
+    const ownIds = [...new Set(regularLogs.map(g => ownBy.get(g.scheduleKey)?.teamId).filter((id): id is string => !!id))];
+    if (ownIds.length > 1) {
+      const perTeam = ownIds.map(id => {
+        const summary = cur.teams.find(t => t.teamId === id);
+        if (!summary) throw new Error('対象チームの記録がありません。');
+        const d: DetailedSeason = { season: i.season, teams: cur.teams, team: summary, regular: (cur.teamLogs.get(id) ?? []).filter(g => g.gameType === 'regular').sort(byDate), summaries: cur.summaries, schedule: cur.schedule, division: i.division };
+        return { id, halves: detailedTerms(d, 'halves', i.opp, id, i.history, i.league) };
+      });
+      const merged: PlayerScopeTerm[] = perTeam[0]!.halves.map((first, n) => {
+        const logs = perTeam.flatMap(({ id, halves }) => {
+          const keys = new Set(halves[n]!.statLogs.map(g => g.scheduleKey));
+          return regularLogs.filter(g => keys.has(g.scheduleKey) && ownBy.get(g.scheduleKey)?.teamId === id);
+        }).sort(byDate);
+        return {
+          key: first.key, label: first.label,
+          rule: `${fixedFirstHalfGames(i.season) === null ? '各所属チームが行った試合数の半分で分ける（奇数は前半戦が1試合多い。中止が多いシーズンのため）' : first.rule}。移籍した選手は、それぞれのチームで何試合目かで分け、本人の記録がある試合を両方のチームから合わせる`,
+          teamGames: logs.map(g => ({ scheduleKey: g.scheduleKey, date: g.date, win: g.win, resultOnly: false })),
+          logs,
+          excluded: perTeam.reduce((s, t) => s + t.halves[n]!.excluded, 0),
+        };
+      });
+      const all = merged.flatMap(t => t.logs).sort(byDate);
+      const seasonAll: PlayerScopeTerm = {
+        key: 'season', label: '1シーズン', rule: '所属したすべてのチームでの試合（前半戦と後半戦の合計）',
+        teamGames: all.map(g => ({ scheduleKey: g.scheduleKey, date: g.date, win: g.win, resultOnly: false })),
+        logs: all, excluded: merged.reduce((s, t) => s + t.excluded, 0),
+      };
+      return done(merged, seasonAll, true);
+    }
   }
   const teamRegular = (cur.teamLogs.get(teamId) ?? []).filter(g => g.gameType === 'regular').sort(byDate);
   const teamSummary = cur.teams.find(t => t.teamId === teamId);

@@ -3,7 +3,7 @@ import { type SeasonGameTypeFilter } from "../../shared/gameType";
 import { seasonGameTypeLabels } from "../lib/postseasonLabels";
 import { teamShortName } from "../../shared/teamNames";
 import { TeamChip } from "../components/TeamChip";
-import { enumParam, numberParam, situationalParam, useUrlState, type UrlCodec } from "../lib/urlState";
+import { enumParam, numberParam, situationalParam, useUrlState, type UrlCodec, situationalParamNoHalf } from "../lib/urlState";
 import { classificationAxis, gameTypeAxis, situationalAxes, type FilterAxis } from "../lib/filterAxes";
 import type { SituationalFilter } from "../lib/situational";
 import { figureClassGroup } from "../lib/figureAge";
@@ -42,7 +42,7 @@ const DEFAULT: SituationalFilter = { range: { kind: "all" } };
 const DEFAULT_RATIO = 85;
 const rangeCodec: UrlCodec<SituationalFilter> = {
   keys: ["rng"],
-  read: p => { const range = situationalParam.read(p)?.range; return range && (range.kind !== "recent" || range.n === 5 || range.n === 10) ? { range } : undefined; },
+  read: p => { const range = situationalParamNoHalf.read(p)?.range; return range && (range.kind !== "recent" || range.n === 5 || range.n === 10) ? { range } : undefined; },
   write: (p, v) => situationalParam.write(p, { range: v.range }),
 };
 const gameCodec = { ...enumParam<SeasonGameTypeFilter>("gt", ["regular", "playoff", "both"], "regular"), read: GAME_TYPE_PARAM.read };
@@ -122,7 +122,7 @@ export default function PlayerShootTableFigure({ season, category }: FigureProps
   const axes: FilterAxis[] = [...rangeAxes, gameTypeAxis(gameType, setGameType, season), ps.axis, figurePeriodAxis(period, setPeriod), selectionAxis,
     classificationAxis(classification, setClassification, { season }), pf.clubAxis, pf.positionAxis, highlightAxis(hl.axis, ph),
     withSubsetRatioReason(ratioEligibilityAxis({ id: "shootRatio", value: minRatio, max: maxRatio, defaultValue: DEFAULT_RATIO, onChange: (a, b) => { setMinRatio(a); setMaxRatio(b); }, achievable: ach.axis, ratioScope: ps.ratioScope }), period)];
-  const [periodLabel] = situationalFilterLabels(filter, { biweekPeriods: bw.periods });
+  const [periodLabel] = situationalFilterLabels(filter, { season, biweekPeriods: bw.periods });
   const scopeLabels = figureScopeLabels(season, periodLabel, bw);
   // 季のあとに区間名・場面名（保存画像では見出しの1行目の下に出る）
   const withScopeLabels = (labels: string[]) => [labels[0]!, ...scopeLabels.slice(1), ...(ps.label ? [ps.label] : []), ...labels.slice(1)];

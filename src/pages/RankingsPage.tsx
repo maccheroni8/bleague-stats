@@ -114,7 +114,7 @@ import { useTeamLabel } from "../lib/teamLabel";
 import { usePlayerLabel } from "../lib/playerLabel";
 import { CRITERION_KEY, DEFAULT_STAT_CONDITIONS, mergedStatConditionParts, mergedStatConditionsTitle } from "../lib/statConditions";
 import { statConditionsBarExtra } from "../components/StatConditionsEditor";
-import { clearUrlParams, deleteUrlParams, enumParam, numberParam, situationalParam, statConditionsParam, stringParam, useUrlState, type UrlCodec } from "../lib/urlState";
+import { clearUrlParams, deleteUrlParams, enumParam, numberParam, situationalParam, statConditionsParam, stringParam, useUrlState, type UrlCodec, situationalParamNoHalf } from "../lib/urlState";
 import { opponentDivisionChoices, seasonDivisions } from "../lib/divisionGroups";
 import { CLASSIFICATION_PARAM, DISPLAY_MODE_PARAM, GAME_TYPE_PARAM, PAIR_UNIT_PARAM, PERSPECTIVE_PARAM, PLAYER_SEASON_PERIOD_PARAM, POSITION_PARAM, RECORDS_SCOPE_PARAM, PLAYER_GROUP_PARAM, TEAM_SEASON_PERIOD_PARAM } from "../lib/urlFilterParams";
 import { CLUTCH_RATIO_DEFAULT, CLUTCH_RATIO_STEP, clutchRatioLabel, OVERTIME_ELIGIBILITY_LABEL, OVERTIME_ELIGIBILITY_REASON, OVERTIME_GAMES_NOTE, SEASON_PERIOD_OPTIONS, subsetEligibilityLabel, subsetEligibilityReason, shortGamesPeriodNote, MANUAL_BOXSCORE_PERIOD_NOTE, hasManualBoxscoreSeason, hasShortGameSeason } from "../lib/seasonPeriod";
@@ -448,7 +448,7 @@ function TeamRankingSection({ season, league, teamColors, allTime = false }: { s
   const [urlPerspective, setPerspective] = useUrlState(TEAM_RANK_PERSPECTIVE_PARAM, "own");
   const twoSided = category === "shooting" || category === "forcedTurnovers";
   const perspective: TeamPerspective = urlPerspective;
-  const [urlFilter, setFilter] = useUrlState(situationalParam, DEFAULT_RANKING_FILTER);
+  const [urlFilter, setFilter] = useUrlState(situationalParamNoHalf, DEFAULT_RANKING_FILTER);
   const filter = allTime ? DEFAULT_RANKING_FILTER : urlFilter;
   // 対象期間の「バイウィーク」の区間（条件別順位表と同じ区切り・呼び名。設計書524章）
   const biweekPeriods = useLeagueBiweekPeriods(season, league, !allTime);
@@ -618,7 +618,7 @@ function TeamRankingSection({ season, league, teamColors, allTime = false }: { s
       gameTypeLabels(gameType, season),
       perspectiveLabels(perspective),
       classActive ? teamClassLabels(classFilter, perspective) : [],
-      situationalFilterLabels(filter, { biweekPeriods }),
+      situationalFilterLabels(filter, { season, biweekPeriods }),
       periodLabels(periodOption),
     ),
     undefined,
@@ -643,7 +643,7 @@ function TeamRankingSection({ season, league, teamColors, allTime = false }: { s
       // 差（+/-）は視点の「+/-」だけで書く（「差」と「+/-」を2回出さない。意味は画面の下の注記に書く）
       turnoverDirection === "diff" ? [] : TURNOVER_DIRECTION_LABELS[turnoverDirection],
       perspectiveLabels(perspective),
-      ...(forcedTurnoverScoped ? [gameTypeLabels(gameType, season), situationalFilterLabels(filter, { biweekPeriods })] : [SEASON_TOTAL_ONLY_LABELS]),
+      ...(forcedTurnoverScoped ? [gameTypeLabels(gameType, season), situationalFilterLabels(filter, { season, biweekPeriods })] : [SEASON_TOTAL_ONLY_LABELS]),
     ),
   );
 
@@ -998,7 +998,7 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
   useRookieFilterCleanup(season, selectedGroup, () => setSelectedGroup(withRookie(selectedGroup, false)));
   // ポジション（複数選択、未選択＝全ポジション）。登録どおり（PG・PG/SG 等の完全一致）で、どれかに当てはまる選手（DESIGN.md 171章）
   const [positions, setPositions] = useUrlState(POSITION_PARAM, EMPTY_POSITIONS);
-  const [urlFilter, setFilter] = useUrlState(situationalParam, DEFAULT_RANKING_FILTER);
+  const [urlFilter, setFilter] = useUrlState(situationalParamNoHalf, DEFAULT_RANKING_FILTER);
   const [urlGameType, setGameType] = useUrlState(GAME_TYPE_PARAM, "regular");
   // 歴代では、試合種別・試合の条件・Q別・スタメン／ベンチ・前季比較は選べない（選手ごとの試合ログを全シーズン分読むので重い。DESIGN.md 494章）
   const filter = allTime ? DEFAULT_RANKING_FILTER : urlFilter;
@@ -1247,7 +1247,7 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
         ? []
         : category === "career"
           ? ["Bリーグ（2016-17）以降の累計"]
-        : composeLabels(gameTypeLabels(gameType, season), situationalFilterLabels(filter, { biweekPeriods }), periodLabels(periodOption), roleLabels(role, rolePercent));
+        : composeLabels(gameTypeLabels(gameType, season), situationalFilterLabels(filter, { season, biweekPeriods }), periodLabels(periodOption), roleLabels(role, rolePercent));
   // 条件の行: 画面は今までどおり（「登録区分: 日本人」を書く）。保存画像はタイトルの頭に区分名を付け、差で並べているときは「差の大きい順」を足す（DESIGN.md 472章）
   const playerConditions = (forExport: boolean) =>
     composeLabels(

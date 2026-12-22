@@ -1,4 +1,5 @@
 import { teamNameSortValue } from "../lib/teamLabel";
+import { useDropUnavailableHalf } from "../lib/useDropUnavailableHalf";
 import { withoutCoverageColumn } from "../lib/teamPaint2";
 import { useCallback, useMemo, useState } from "react";
 import { FilterBar } from "./FilterBar";
@@ -136,8 +137,8 @@ interface PeriodRow extends AllTeamsRow {
  * 当てはまる試合だけで、全チームの成績を並べる。値は全チームスタッツと同じ列の式を、その試合の合計に掛けて出す
  */
 export function TeamSituationTab({ season, league }: { season: string; league: League }) {
-  const { data: teams, loading: teamsLoading, error: teamsError } = useJsonData(() => fetchTeams(season, league), [season, league]);
-  const { gameLogsByTeam } = useAllTeamGameLogs(season, teams, league);
+  const { data: seasonTeams, loading: teamsLoading, error: teamsError } = useJsonData(() => fetchTeams(season, league), [season, league]);
+  const { gameLogsByTeam } = useAllTeamGameLogs(season, seasonTeams, league);
   const { data: scheduleForNote } = useJsonData(() => fetchSchedule(season, league).catch(() => null), [season, league]);
   const { summaries, divisionHistory, opponentRecords } = useLeagueSituationalContext(season, true, league);
 
@@ -149,6 +150,10 @@ export function TeamSituationTab({ season, league }: { season: string; league: L
   const [teamPerspective, setTeamPerspective] = useUrlState(PERSPECTIVE_PARAM, "own");
   const [period, setPeriod] = useUrlState(TEAM_SEASON_PERIOD_PARAM, "all");
   useSeasonFilterCleanup({ season, filter, setFilter, gameType, setGameType, league });
+  useDropUnavailableHalf(filter, setFilter, opponentRecords?.halves, gameType === "playoff");
+  // 後半戦を選んでいるときは、後半戦に届いていないチームを表に出さない（561章）
+  const secondHalfIds = filter.range.kind === "half" && filter.range.half === 2 ? opponentRecords?.halves?.secondHalfTeamIds : undefined;
+  const teams = useMemo(() => (secondHalfIds ? (seasonTeams?.filter((t) => secondHalfIds.has(t.teamId)) ?? seasonTeams) : seasonTeams), [seasonTeams, secondHalfIds]);
 
   // 表の並び順（保存画像のサブタイトルに出す。タブを替えたら古い並びは出さない）
   const [sortInfo, setSortInfo] = useState<{ tab: string; text: string }>({ tab: "", text: "" });
@@ -278,6 +283,8 @@ export function TeamSituationTab({ season, league }: { season: string; league: L
     displayModeAxis(displayMode, setDisplayMode),
     periodAxis(period, setPeriod, SEASON_PERIOD_OPTIONS, { disabledReason: periodReason }),
     ...situationalAxes(filter, setFilter, {
+      halves: opponentRecords?.halves,
+      playoffOnly: gameType === "playoff",
       opponentWinRateSupported: !!opponentRecords,
       opponentLatestWinRateSupported: !!opponentRecords?.latestWinRates,
       ownTeamDivisionSupported: !!divisionHistory,
@@ -298,7 +305,7 @@ export function TeamSituationTab({ season, league }: { season: string; league: L
     categoryLabel,
     displayModeLabels(displayMode),
     gameTypeLabels(gameType, season),
-    situationalFilterLabels(filter),
+    situationalFilterLabels(filter, { season, gameType: gameType }),
     periodTab ? periodLabels(periodOption) : [],
     sortInfo.tab === boxTab && sortInfo.text ? sortInfo.text : [],
   );

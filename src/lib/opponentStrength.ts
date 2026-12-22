@@ -1,3 +1,4 @@
+import type { SeasonHalves } from "./seasonHalves";
 import type { GameSummary, TeamSummary, UpcomingGameEntry } from "../../shared/types";
 
 /**
@@ -249,14 +250,20 @@ export type OpponentStrengthBasis = "latest" | "atGame";
  * 絞り込みの部品（matchesSituationalAndFilters）には、これ1つを渡せば両方の条件を判定できる。
  * latestWinRates が無い（teams.json を読めていない）ときは、最新勝率の条件を選べない
  */
-export type OpponentRecords = Map<string, Map<string, RecordBeforeGame>> & { latestWinRates?: ReadonlyMap<string, number> };
+export type OpponentRecords = Map<string, Map<string, RecordBeforeGame>> & {
+  latestWinRates?: ReadonlyMap<string, number>;
+  /** 前半戦・後半戦の一覧（561章）。絞り込みの判定に使う */
+  halves?: SeasonHalves;
+};
 
 /** 試合時点の勝率に最新勝率を添えて作る（teams はそのシーズン・そのリーグの teams.json） */
 export function buildOpponentRecords(
   games: GameSummary[],
   teams: readonly OpponentSeasonRecord[] | null | undefined,
+  halves?: SeasonHalves,
 ): OpponentRecords {
   const records: OpponentRecords = buildRecordsBeforeGame(games);
+  if (halves) records.halves = halves;
   if (teams) records.latestWinRates = buildOpponentSeasonWinRates(teams);
   return records;
 }

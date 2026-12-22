@@ -185,7 +185,7 @@ function pick<T extends string>(raw: string | null, values: readonly T[]): T | u
 
 /**
  * res（勝敗）・ven（会場）・div（対戦地区）・dv（自チームの地区。ランキングのシーズン成績だけ）・mon（月、カンマ区切り）・ny（年明け前後）・day（wkday／wkend）・
- * opw（対戦相手の勝率・試合時点）・opl（対戦相手の勝率・最新。設計書450章）・mg（点差）・rng（直近 r5、期間 2026-01-01~2026-02-28、片側だけなら ~2026-01-15・2026-01-16~）
+ * opw（対戦相手の勝率・試合時点）・opl（対戦相手の勝率・最新。設計書450章）・mg（点差）・rng（直近 r5、期間 2026-01-01~2026-02-28、片側だけなら ~2026-01-15・2026-01-16~、前半戦 h1・後半戦 h2）
  */
 export const SITUATIONAL_KEYS = ["res", "ven", "div", "dv", "mon", "ny", "day", "opw", "opl", "mg", "rng"];
 
@@ -200,6 +200,7 @@ export const situationalParam: UrlCodec<SituationalFilter> = {
       // 期間指定は片側だけ（「前半」＝〜境目、「後半」＝境目〜）や、選んだ直後で日付がまだ空（~）のこともある
       const dateOrEmpty = (d: string) => d === "" || DATE_RE.test(d);
       if (recent) f.range = { kind: "recent", n: Number(recent[1]) };
+      else if (rng === "h1" || rng === "h2") f.range = { kind: "half", half: rng === "h1" ? 1 : 2 };
       else if (dates.length === 2 && dateOrEmpty(dates[0]!) && dateOrEmpty(dates[1]!))
         f.range = { kind: "dateRange", start: dates[0]!, end: dates[1]! };
     }
@@ -232,6 +233,7 @@ export const situationalParam: UrlCodec<SituationalFilter> = {
   },
   write: (p, f) => {
     if (f.range.kind === "recent") p.set("rng", `r${f.range.n}`);
+    if (f.range.kind === "half") p.set("rng", `h${f.range.half}`);
     if (f.range.kind === "dateRange") p.set("rng", `${f.range.start}~${f.range.end}`);
     if (f.result) p.set("res", f.result);
     if (f.homeAway) p.set("ven", f.homeAway);
@@ -244,6 +246,15 @@ export const situationalParam: UrlCodec<SituationalFilter> = {
     if (f.opponentWinRate) p.set("opw", f.opponentWinRate);
     else if (f.opponentLatestWinRate) p.set("opl", f.opponentLatestWinRate);
     if (f.margin) p.set("mg", f.margin);
+  },
+};
+
+/** 前半戦・後半戦の選択肢を出さない画面用（段階2まで。561章）。URL の h1・h2 は「シーズン全体」として読む */
+export const situationalParamNoHalf: UrlCodec<SituationalFilter> = {
+  ...situationalParam,
+  read: (p) => {
+    const f = situationalParam.read(p);
+    return f?.range.kind === "half" ? { ...f, range: { kind: "all" } } : f;
   },
 };
 

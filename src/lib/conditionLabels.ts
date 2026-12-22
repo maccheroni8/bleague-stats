@@ -14,11 +14,12 @@
 // 軸の略称（DESIGN.md 95章）: S=シチュエーション（SituationalFilter）、G=レギュラー/プレーオフ/合算、
 // P=Q別/前後半、D=平均/合計/30分換算、V=自チーム/opp/+/-
 
+import { fixedFirstHalfGames, halfLabel } from "./seasonHalves";
 import { opponentStrengthLabel } from "./opponentStrength";
 import { ratioRangeLabel } from "./gamesPlayedRatio";
 import type { PeriodRangeOption } from "./periodRange";
 import { biweekPeriodIndexOfRange } from "./biweekSituation";
-import { MARGIN_CONDITION_LABELS, type BiweekPeriod, type SeasonHalfBoundary, type ShotChartGameFilters, type SituationalAndFilters, type SituationalFilter } from "./situational";
+import { MARGIN_CONDITION_LABELS, type BiweekPeriod, type ShotChartGameFilters, type SituationalAndFilters, type SituationalFilter } from "./situational";
 import { SEASON_DISPLAY_MODE_LABELS, type SeasonDisplayMode, type SeasonGameTypeFilter } from "./playerSeasonBoxscore";
 import { postseasonLabel, seasonGameTypeLabels } from "./postseasonLabels";
 import { TEAM_PERSPECTIVE_LABELS, type TeamPerspective } from "./teamStatsColumns";
@@ -30,8 +31,10 @@ import { DIVISION_LABELS, summarizeClubSelection } from "./divisionGroups";
 export const SITUATIONAL_DEFAULT_LABEL = "シーズン全体";
 
 export interface SituationalLabelOptions {
-  /** 前半戦/後半戦をdateRangeの境界日との一致で判定するための境界日（SituationalFilterPickerと同じ判定） */
-  boundary?: SeasonHalfBoundary | null;
+  /** 表示中のシーズン。前半戦・後半戦の呼び名がシーズンで変わる */
+  season: string | null;
+  /** 試合種別。"both"（合算）のときは、前半戦・後半戦がレギュラーシーズンだけであることを呼び名に添える（561章） */
+  gameType?: SeasonGameTypeFilter;
   /** trueのとき、filter.includePlayoffsを「PO込み」ラベルとして含める。
    * G軸（レギュラー/プレーオフ/合算）を別トグルとして持つページ（ランキング等）では
    * filter.includePlayoffsを使わないためfalse（既定）のままにする */
@@ -41,8 +44,8 @@ export interface SituationalLabelOptions {
 }
 
 /** S軸: シチュエーション別フィルタ（range＋AND合成の各軸）。何も選ばれていなければ["シーズン全体"] */
-export function situationalFilterLabels(filter: SituationalFilter, options: SituationalLabelOptions = {}): string[] {
-  const { boundary = null, includePlayoffs = false, biweekPeriods } = options;
+export function situationalFilterLabels(filter: SituationalFilter, options: SituationalLabelOptions): string[] {
+  const { season, gameType, includePlayoffs = false, biweekPeriods } = options;
   const biweekIndex = biweekPeriodIndexOfRange(filter.range, biweekPeriods);
   const parts: string[] = [];
   switch (filter.range.kind) {
@@ -51,10 +54,11 @@ export function situationalFilterLabels(filter: SituationalFilter, options: Situ
     case "recent":
       parts.push(`直近${filter.range.n}試合`);
       break;
+    case "half":
+      parts.push(halfLabel(filter.range.half, fixedFirstHalfGames(season), gameType === "both"));
+      break;
     case "dateRange":
-      if (boundary && filter.range.start === "" && filter.range.end === boundary.firstHalfEnd) parts.push("前半戦");
-      else if (boundary && filter.range.start === boundary.secondHalfStart && filter.range.end === "") parts.push("後半戦");
-      else if (biweekIndex >= 0) parts.push(biweekPeriods![biweekIndex]!.label);
+      if (biweekIndex >= 0) parts.push(biweekPeriods![biweekIndex]!.label);
       else if (!filter.range.start && !filter.range.end) parts.push("期間指定");
       else parts.push(`${filter.range.start || "…"}〜${filter.range.end || "…"}`);
       break;

@@ -11,6 +11,7 @@
 // 「ホーム」「プレーオフ」等で絞れば取得量も減る）。試合単位の取得はモジュールスコープの
 // Promiseキャッシュで重複排除するため、同じ試合を別スロットが必要としても二重取得にならない。
 
+import type { SeasonHalves } from "./seasonHalves";
 import { useOpponentRecords } from "./useOpponentRecords";
 import { splitClassificationSeason } from "./classificationFilter";
 import { sumSplitClassPoints, type SplitClassPoints } from "./compareShared";
@@ -68,8 +69,10 @@ export type SlotStatus =
 interface SlotDataCommon {
   status: SlotStatus;
   error: string | null;
-  /** 前半戦/後半戦ボタン用（そのスロットのシーズンの日程から算出） */
-  boundary: SeasonHalfBoundary | null;
+  /** 前半戦/後半戦の一覧（そのスロットのシーズン。561章） */
+  halves: SeasonHalves | undefined;
+  /** 前の分け方（日付の境目）で作ったリンクを開くため（561章）。絞り込みには使わない */
+  legacyBoundary: SeasonHalfBoundary | null;
   /** 「対勝率別」ボタンの表示可否 */
   opponentWinRateSupported: boolean;
   /** 「対戦相手の勝率」の最新勝率の選択肢の表示可否（設計書450章） */
@@ -221,7 +224,7 @@ export function useTeamCompareSlot({
   );
   const base = data && data.key === `${leagueCacheKey(season, league)}|${teamId}` && !loading ? data : null;
 
-  const boundary = useMemo(() => (base ? computeSeasonHalfBoundary(base.summaries) : null), [base]);
+  const legacyBoundary = useMemo(() => (base ? computeSeasonHalfBoundary(base.summaries) : null), [base]);
   const opponentRecords = useOpponentRecords(base?.summaries, season, league);
 
   const filtered = useMemo<TeamGameLog[]>(() => {
@@ -269,7 +272,8 @@ export function useTeamCompareSlot({
     return {
       status: !active ? "idle" : error ? "error" : !base ? "loading" : "ready",
       error: active ? error : null,
-      boundary,
+      halves: opponentRecords?.halves,
+      legacyBoundary,
       opponentWinRateSupported: !!opponentRecords,
       opponentLatestWinRateSupported: !!opponentRecords?.latestWinRates,
       ownTeamDivisionSupported: !!divisionHistory,
@@ -292,7 +296,8 @@ export function useTeamCompareSlot({
   return {
     status,
     error: active ? error : null,
-    boundary,
+    halves: opponentRecords?.halves,
+    legacyBoundary,
     opponentWinRateSupported: !!opponentRecords,
     opponentLatestWinRateSupported: !!opponentRecords?.latestWinRates,
     ownTeamDivisionSupported: !!divisionHistory,
@@ -367,7 +372,7 @@ export function usePlayerCompareSlot({
   const periodPending = periodOn && active && !periodSrc.error && (periodSrc.loading || !periodSrc.data);
   const base = data && data.key === `${leagueCacheKey(season, league)}|${playerId}` && !loading ? data : null;
 
-  const boundary = useMemo(() => (base ? computeSeasonHalfBoundary(base.summaries) : null), [base]);
+  const legacyBoundary = useMemo(() => (base ? computeSeasonHalfBoundary(base.summaries) : null), [base]);
   const opponentRecords = useOpponentRecords(base?.summaries, season, league);
 
   const filtered = useMemo<PlayerGameLog[]>(() => {
@@ -424,7 +429,8 @@ export function usePlayerCompareSlot({
   return {
     status,
     error: active ? (error ?? (periodOn && !periodPending && !periodSource ? "この区間の記録を読み込めませんでした" : null)) : null,
-    boundary,
+    halves: opponentRecords?.halves,
+    legacyBoundary,
     opponentWinRateSupported: !!opponentRecords,
     opponentLatestWinRateSupported: !!opponentRecords?.latestWinRates,
     ownTeamDivisionSupported: !!divisionHistory && !!base,

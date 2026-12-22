@@ -11,7 +11,9 @@ import {
 import type { SeasonGameTypeFilter } from "../lib/playerSeasonBoxscore";
 import type { PeriodRangeValue } from "../lib/periodRange";
 import { SEASON_PERIOD_OPTIONS } from "../lib/seasonPeriod";
-import type { BiweekPeriod, SeasonHalfBoundary, SituationalFilter } from "../lib/situational";
+import type { BiweekPeriod, SituationalFilter } from "../lib/situational";
+import type { SeasonHalves } from "../lib/seasonHalves";
+import { useDropUnavailableHalf } from "../lib/useDropUnavailableHalf";
 
 /** スロットの先頭に並べる「どの対象か」の選択（シーズン・チーム・選手）。値は既定値を持たず、チップにも出さない */
 export interface CompareSlotSelect {
@@ -44,7 +46,10 @@ interface CompareSlotFilterProps {
   classification?: { value: string; onChange: (v: string) => void; season: string | null };
   /** 「すべて解除」を1回の更新で行う（スロットの条件をまとめて戻す。順に更新すると、あとの更新が前の更新を古い値で上書きする） */
   onClear?: () => void;
-  boundary?: SeasonHalfBoundary | null;
+  /** 前半戦/後半戦の一覧（スロットのシーズン。561章） */
+  halves?: SeasonHalves;
+  /** 全スロット共通の試合種別（個人・チーム詳細の比較タブ。比較ページはスロットごとの gameType） */
+  commonGameType?: SeasonGameTypeFilter;
   /** 対象期間に並べる、スロットのシーズンのバイウィークの区間 */
   biweekPeriods?: BiweekPeriod[];
   opponentWinRateSupported?: boolean;
@@ -74,7 +79,8 @@ export function CompareSlotFilter({
   period,
   classification,
   onClear,
-  boundary,
+  halves,
+  commonGameType,
   biweekPeriods,
   opponentWinRateSupported,
   opponentLatestWinRateSupported,
@@ -82,6 +88,8 @@ export function CompareSlotFilter({
   opponentDivisions,
   situationalDisabledNote,
 }: CompareSlotFilterProps) {
+  const playoffOnly = gameType?.value === "playoff" || commonGameType === "playoff";
+  useDropUnavailableHalf(filter, onFilter, halves, playoffOnly);
   const selectAxes: FilterAxis[] = selects.map((s) => ({
     kind: "select",
     id: `slot.${s.id}`,
@@ -103,7 +111,7 @@ export function CompareSlotFilter({
     }
     if (!situationalDisabledNote) axes.push(
       // 会場はスロットでは詳細フィルタ側に置く（スロットの幅では主要軸を絞るため）
-      ...situationalAxes(filter, onFilter, { boundary, biweekPeriods, opponentWinRateSupported, opponentLatestWinRateSupported, ownTeamDivisionSupported, opponentDivisions }).map(
+      ...situationalAxes(filter, onFilter, { halves, playoffOnly, biweekPeriods, opponentWinRateSupported, opponentLatestWinRateSupported, ownTeamDivisionSupported, opponentDivisions }).map(
         (a): FilterAxis => (a.id === "s.homeAway" ? { ...a, tier: "advanced" } : a),
       ),
     );

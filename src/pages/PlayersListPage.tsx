@@ -1,4 +1,6 @@
 import { SEASON_ADVANCED_COLUMNS_WITH_FTR } from "../lib/ftrColumn";
+import { useDropUnavailableHalf } from "../lib/useDropUnavailableHalf";
+import { buildSeasonHalves } from "../lib/seasonHalves";
 import { groupOfColumn } from "../lib/scoringGroups";
 import { teamNameSortValue } from "../lib/teamLabel";
 import { formatPlayerTtsSeconds, PLAYER_TTS_FILTER_NOTE, PLAYER_TTS_TAB_LABEL, playerTtsAvg, playerTtsEligible, playerTtsByTeam, playerTtsRanks, playerTtsSeasonTotal, usePlayerTts } from "../lib/playerTts";
@@ -768,9 +770,13 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
   const { data: divisionHistory } = useJsonData(() => fetchDivisionHistory(), []);
   const { data: gameSummaries } = useJsonData(() => fetchGameSummaries(season, league), [season, league]);
   // 最新勝率（teams.json）も添える（設計書450章）
+  const { data: situationSchedule } = useJsonData(() => fetchSchedule(season, league).catch(() => null), [season, league], { discardStale: true });
   const opponentRecords = useMemo(
-    () => (gameSummaries ? buildOpponentRecords(gameSummaries, teams) : undefined),
-    [gameSummaries, teams],
+    () =>
+      gameSummaries
+        ? buildOpponentRecords(gameSummaries, teams, situationSchedule ? buildSeasonHalves(season, league, gameSummaries, situationSchedule.resultOnlyGames) : undefined)
+        : undefined,
+    [gameSummaries, teams, situationSchedule, season, league],
   );
   // 対戦地区の「同地区/他地区」用。試合ごとの自チーム（シーズン内移籍対応）を日程から引く
   const ownTeamOf = useMemo(
@@ -779,7 +785,6 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
   );
   // シチュエーション（個人詳細の「シチュエーション別成績」と同じ場面・同じ数え方。場面の一覧は playerSituationGroups.ts。設計書521章）。
   // 連戦は試合の概要、バイウィークは日程（約10KB。条件別順位表と同じ区切り）から作る
-  const { data: situationSchedule } = useJsonData(() => fetchSchedule(season, league).catch(() => null), [season, league], { discardStale: true });
   const situationBackToBack = useMemo(() => (gameSummaries ? buildBackToBackStatus(gameSummaries) : undefined), [gameSummaries]);
   const situationBiweekPeriods = useMemo(() => leagueBiweekPeriods(gameSummaries, situationSchedule), [gameSummaries, situationSchedule]);
 
@@ -863,9 +868,12 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
    * 掲載基準（出場率）の分母に、所属していた間（その選手の試合ログに、そのチームの試合として最初に載った日〜最後の日）の所属チームの試合のうち、
    * 試合区分・詳細フィルタ・場面に当てはまる試合の数を返す（設計書522章）
    */
+  // 前半戦・後半戦も、場面・バイウィークの区間と同じく、出場率の分母を「その区間のチームの試合」にする（561章）
+  const halfRange = situationalFilter.range.kind === "half" && tab !== "shooting" && tab !== "scoringComposition" ? situationalFilter.range.half : null;
+  const ratioScoped = situationActive || halfRange !== null;
   const applySituation = (scopedLogs: PlayerGameLog[], allLogs: PlayerGameLog[]): { logs: PlayerGameLog[]; teamGames: number } => {
-    if (!situationActive) return { logs: scopedLogs, teamGames: 0 };
-    if (!situationFound) return { logs: [], teamGames: 0 };
+    if (!ratioScoped) return { logs: scopedLogs, teamGames: 0 };
+    if (situationActive && !situationFound) return { logs: [], teamGames: 0 };
     const { logs, teamGames } = playerTenureScope({
       allLogs,
       scopedLogs,
@@ -876,18 +884,21 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
           filterGameLogs(list, { ...situationalFilter, includePlayoffs: true }, opponentRecords, divisionHistory, season, () => t, league),
           gameType,
         ),
-      situation: {
-        base: { season, league, divisionHistory, opponentRecords, backToBack: situationBackToBack, biweekPeriods: situationBiweekPeriods },
-        value: situationRaw,
-      },
+      situation: situationActive
+        ? {
+            base: { season, league, divisionHistory, opponentRecords, backToBack: situationBackToBack, biweekPeriods: situationBiweekPeriods },
+            value: situationRaw,
+          }
+        : null,
     });
     return { logs, teamGames };
   };
   const filterActive = !isDefaultFilter(situationalFilter) || gameType !== "regular" || classRecompute || situationActive;
   // 場面を選んでいるときは「達成可能」を使わない（場面の残り試合は数えられない）。掲載基準は場面の試合の出場率（設計書522章）
-  const achievable = achievableUrl && !situationActive;
+  const achievable = achievableUrl && !ratioScoped;
   const remainingByTeam = achievable ? remainingByTeamRaw : undefined;
-  const ratioLabels = gamesPlayedRatioRangeLabels(minRatio, maxRatio, achievable).map((l) => (situationActive ? `場面の試合の${l}` : l));
+  const ratioScopeWord = situationActive ? "場面の試合の" : halfRange === 1 ? "前半戦の試合の" : halfRange === 2 ? "後半戦の試合の" : "";
+  const ratioLabels = gamesPlayedRatioRangeLabels(minRatio, maxRatio, achievable).map((l) => `${ratioScopeWord}${l}`);
   // スタッツの条件（DESIGN.md 162章）
   const [statConditions, setStatConditions] = useUrlState(statConditionsParam, DEFAULT_STAT_CONDITIONS);
   // Q別・前後半・延長・クラッチタイム（URL q。ランキングと同じ選択肢。設計書376章）。値はピリオド別の索引から組み立てる。
@@ -924,6 +935,7 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
     gameType,
     setGameType,
   });
+  useDropUnavailableHalf(situationalFilter, setSituationalFilter, opponentRecords?.halves, gameType === "playoff");
   const conditionKeys = activeStatConditionKeys(statConditions);
   // Misc・Scoringのタブにしかない項目は、選手の試合ログから出す（読み込みが要る）
   const conditionNeedsLogs = conditionKeys.some((k) => playerListKeysNeedingLogs(recompute, foulSplit).has(k));
@@ -1001,7 +1013,7 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
       if (subsetPeriod) {
         if (!subsetIds || !subsetIds.has(p.playerId)) return false;
       } else if (
-        !situationActive &&
+        !ratioScoped &&
         !matchesGamesPlayedRatioRange(p.gamesPlayed, teamGames, minRatio, maxRatio, remainingByTeam ? remainingByTeam.get(p.teamId) ?? 0 : undefined)
       )
         return false;
@@ -1012,7 +1024,7 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
     });
     // groupOk は classificationFilter・rookies.ids・classScope.changed から決まる
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scopedPlayers, teamGamesById, minRatio, maxRatio, remainingByTeam, classificationFilter, teamFilter, positionFilter, rookieActive, rookies.ids, classScope.changed, subsetPeriod, subsetIds, situationActive]);
+  }, [scopedPlayers, teamGamesById, minRatio, maxRatio, remainingByTeam, classificationFilter, teamFilter, positionFilter, rookieActive, rookies.ids, classScope.changed, subsetPeriod, subsetIds, ratioScoped]);
 
   // 選手の試合ログ。Misc・Scoring・On/Off・条件付き・区間を選んだときと、スタッツの条件に Misc・Scoring の項目を使うときに読む。
   // 区間を選んだときは、掲載基準・登録区分・ポジション・クラブで残った選手の分だけを読む（絞り込みを変えたら足りない分を足す）
@@ -1131,7 +1143,7 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
             ctx: ctx ? { ...ctx, onOff: null } : undefined,
             ddtd: null,
             periodRow: true,
-            situationGames: situationActive ? { games: scoped.length, teamGames: sit.teamGames } : undefined,
+            situationGames: ratioScoped ? { games: scoped.length, teamGames: sit.teamGames } : undefined,
           };
         }
         if (filterActive) {
@@ -1152,7 +1164,7 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
             player: p,
             ctx: { ...buildSeasonBoxscoreCtx(raw, team, displayMode, seasonStartYear), onOff: onOffOf(filteredLogs, p.teamId) },
             ddtd: countDoubleTripleDoubles(filteredLogs.filter((g) => g.min > 0)),
-            situationGames: situationActive ? { games: filteredLogs.length, teamGames: sit.teamGames } : undefined,
+            situationGames: ratioScoped ? { games: filteredLogs.length, teamGames: sit.teamGames } : undefined,
           };
         }
         // 絞り込みなし（試合種別＝レギュラー）の経路。チーム総計（teams.json）がレギュラーのみのため、
@@ -1203,6 +1215,7 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
       period,
       periodSource,
       situationActive,
+      ratioScoped,
       situationFound,
       situationRaw,
       situationBackToBack,
@@ -1216,12 +1229,12 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
         (r) =>
           (!periodActive || periodRowMeetsMinimum(r.ctx ?? null, period)) &&
           // 場面を選んでいるとき: その場面のチームの試合のうちの出場率で掲載基準を判定する（延長・クラッチタイムはその区間の基準のまま。設計書522章）
-          (!situationActive ||
+          (!ratioScoped ||
             (!!r.situationGames &&
               r.situationGames.games > 0 &&
               (subsetPeriod || matchesGamesPlayedRatioRange(r.situationGames.games, r.situationGames.teamGames, minRatio, maxRatio)))),
       ),
-    [periodActive, period, rows, situationActive, subsetPeriod, minRatio, maxRatio],
+    [periodActive, period, rows, ratioScoped, subsetPeriod, minRatio, maxRatio],
   );
 
   // スタッツの条件の項目（今のタブに限らず全カテゴリ）と、条件で絞り込んだ行。判定は表と同じ表示の値で行う
@@ -1390,7 +1403,7 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
             displayModeLabels(displayMode),
             filterAxisLabels,
             gameTypeLabels(gameType, season),
-            situationalFilterLabels(situationalFilter),
+            situationalFilterLabels(situationalFilter, { season, gameType: gameType }),
             periodActive ? periodLabels(periodOption) : [],
           );
   };
@@ -1494,7 +1507,7 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
             setRatio(mn, mx);
           }}
         />
-        {achievableSupported && !situationActive && <AchievableCheckbox checked={achievable} onChange={setAchievable} />}
+        {achievableSupported && !ratioScoped && <AchievableCheckbox checked={achievable} onChange={setAchievable} />}
       </>
     ),
   };
@@ -1539,6 +1552,8 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
       ],
     },
     ...situationalAxes(situationalFilter, setSituationalFilter, {
+      halves: opponentRecords?.halves,
+      playoffOnly: gameType === "playoff",
       opponentWinRateSupported: !!gameSummaries,
       opponentLatestWinRateSupported: !!opponentRecords?.latestWinRates,
       ownTeamDivisionSupported: !!divisionHistory && !!gameSummaries,

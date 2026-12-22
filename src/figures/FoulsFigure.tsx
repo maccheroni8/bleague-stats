@@ -2,7 +2,7 @@
 import { useMemo, useRef, type ReactNode } from "react";
 import { type SeasonGameTypeFilter } from "../../shared/gameType";
 import { seasonGameTypeLabels } from "../lib/postseasonLabels";
-import { enumParam, situationalParam, useUrlState, type UrlCodec } from "../lib/urlState";
+import { enumParam, situationalParam, useUrlState, type UrlCodec, situationalParamNoHalf } from "../lib/urlState";
 import { gameTypeAxis, situationalAxes, type FilterAxis } from "../lib/filterAxes";
 import type { SituationalFilter } from "../lib/situational";
 import { GAME_TYPE_PARAM } from "../lib/urlFilterParams";
@@ -24,7 +24,7 @@ import { figureScopeLabels, isFigureRangeOption, useFigureBiweek } from "./figur
 const DEFAULT: SituationalFilter = { range: { kind: "all" } };
 const rangeCodec: UrlCodec<SituationalFilter> = {
   keys: ["rng"],
-  read: p => { const range = situationalParam.read(p)?.range; return range && (range.kind !== "recent" || range.n === 5 || range.n === 10) ? { range } : undefined; },
+  read: p => { const range = situationalParamNoHalf.read(p)?.range; return range && (range.kind !== "recent" || range.n === 5 || range.n === 10) ? { range } : undefined; },
   write: (p, v) => situationalParam.write(p, { range: v.range }),
 };
 const gameCodec = { ...enumParam<SeasonGameTypeFilter>("gt", ["regular", "playoff", "both"], "regular"), read: GAME_TYPE_PARAM.read };
@@ -38,7 +38,7 @@ export function useFoulsScope(season: string, category: Category, stateKey: stri
   const rangeAxes = situationalAxes(filter, v => setFilter({ range: v.range }), { biweekPeriods: bw.periods }).filter(a => a.id === "s.range" || (filter.range.kind === "dateRange" && (a.id === "s.dateStart" || a.id === "s.dateEnd")))
     .map(a => a.kind === "select" ? { ...a, options: a.options.filter(isFigureRangeOption) } : { ...a, tier: "primary" as const });
   const axes: FilterAxis[] = [...rangeAxes, gameTypeAxis(gameType, setGameType, season)];
-  const [periodLabel] = situationalFilterLabels(filter, { biweekPeriods: bw.periods });
+  const [periodLabel] = situationalFilterLabels(filter, { season, biweekPeriods: bw.periods });
   const conditions = visibleConditionLabels([periodLabel ?? "", seasonGameTypeLabels(season)[gameType]].filter(Boolean));
   // 反則ポイントの表は試合区分によらずレギュラーシーズンだけを数えるので、その表の見出しの条件はレギュラーシーズンのもの
   const regularConditions = visibleConditionLabels([periodLabel ?? "", seasonGameTypeLabels(season).regular].filter(Boolean));

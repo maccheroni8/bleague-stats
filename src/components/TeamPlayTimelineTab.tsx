@@ -15,7 +15,7 @@ import { waitForSaveRender } from "../lib/saveWait";
 import { buildGameTeamsByScheduleKey, resolveOwnTeam, type BackToBackGame, type BiweekPeriod, type OpponentRecords } from "../lib/situational";
 import { useTeamLabel } from "../lib/teamLabel";
 import { buildTeamSituationGroupDefs, type TeamSituationGroupDef } from "../lib/teamSituationGroups";
-import type { TabSituationalFilter } from "../lib/tabSituationalFilter";
+import { useHalfForGameType, type TabSituationalFilter } from "../lib/tabSituationalFilter";
 import { useJsonData } from "../lib/useJsonData";
 import { useMediaQuery } from "../lib/useMediaQuery";
 import { filterByGameType, type SeasonGameTypeFilter } from "../../shared/gameType";
@@ -44,7 +44,7 @@ export function TeamPlayTimelineTab({
   logs,
   summaries,
   color,
-  situational,
+  situational: rawSituational,
   backToBack,
   opponentRecords,
   divisionHistory,
@@ -66,6 +66,7 @@ export function TeamPlayTimelineTab({
 }) {
   const pk = (f: string) => `team:${teamId}:playTimeline:${f}`;
   const [gameType, setGameType] = usePageState<SeasonGameTypeFilter>(pk("gameType"), "regular");
+  const situational = useHalfForGameType(rawSituational, gameType);
   const [situation, setSituation] = usePageState<string>(pk("situation"), "");
   const [absent, setAbsent] = usePageState<string[]>(pk("absent"), []);
   const [showOvertime, setShowOvertime] = usePageState<boolean>(pk("overtime"), false);
@@ -224,7 +225,7 @@ export function TeamPlayTimelineTab({
       ) : !ready ? (
         <p className="loading">読み込み中...</p>
       ) : timeline.games === 0 ? (
-        <p className="empty-message">該当する試合がありません</p>
+        <p className="empty-message">{situational.notReachedText(teamId) ?? "該当する試合がありません"}</p>
       ) : (
         <>
           <ExportImageButton

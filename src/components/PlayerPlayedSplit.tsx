@@ -1,5 +1,5 @@
 import { useMemo, useRef, type ReactNode } from "react";
-import type { TabSituationalFilter } from "../lib/tabSituationalFilter";
+import { useHalfForGameType, type TabSituationalFilter } from "../lib/tabSituationalFilter";
 import { ConditionTitle } from "./ConditionTitle";
 import { ExportTarget } from "./ExportTarget";
 import { TeamChip } from "./TeamChip";
@@ -46,7 +46,7 @@ export function PlayerPlayedSplit({
   league,
   logs: logsProp,
   loading,
-  situational,
+  situational: rawSituational,
 }: {
   playerId: string;
   playerName: string;
@@ -63,6 +63,7 @@ export function PlayerPlayedSplit({
   const pk = (s: string) => `player:${playerId}:played:${s}`;
   const [category, setCategory] = usePageState<PlayedSplitCategory>(pk("category"), "traditional");
   const [gameType, setGameType] = usePageState<SeasonGameTypeFilter>(pk("gameType"), "regular");
+  const situational = useHalfForGameType(rawSituational, gameType);
   const [perspective, setPerspective] = usePageState<TeamPerspective>(pk("perspective"), "own");
   const [displayMode, setDisplayMode] = usePageState<SeasonDisplayMode>(pk("displayMode"), "perGame");
   const exportRef = useRef<HTMLDivElement>(null);

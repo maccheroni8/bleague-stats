@@ -9,6 +9,7 @@
 // - POSS/ORtg/DRtg/Paceは、各試合ログに保存済みの公式POSS値をそのまま合算する
 //   （比率項を含む式をシーズン合計値に再適用すると非線形性で誤差が出るため。POSS配線時と同じ方針）
 
+import { halfOfTeamGame, type HalfNo } from "./seasonHalves";
 import { efgPct, offensiveRating, pace, safeDiv, tsPct } from "../../shared/formulas";
 import { LEAGUE_BREAK_EVENTS, LEAGUE_BREAK_LABELS, breakKindInGap, type LeagueBreakEvent } from "./leagueBreakEvents";
 import { LEAGUE_BREAK_LEDGER, type LeagueBreakLedgerEntry } from "./leagueBreakLedger";
@@ -36,7 +37,9 @@ export { buildRecordsBeforeGame, matchesOpponentWinRateTier, MIN_GAMES_FOR_OPPON
 export type SituationalRange =
   | { kind: "all" }
   | { kind: "recent"; n: number }
-  | { kind: "dateRange"; start: string; end: string };
+  | { kind: "dateRange"; start: string; end: string }
+  // 前半戦・後半戦（561章）。何試合目かはチームごとに違うので日付では持てない。判定には opponentRecords.halves と自チームが要る
+  | { kind: "half"; half: HalfNo };
 
 /**
  * 2026-08-29、SituationalFilterPickerの複数選択（AND条件）対応に伴い追加。rangeとは独立に
@@ -599,8 +602,10 @@ export function matchesShotChartGameFilters<
 }
 
 /** filter.rangeによる「試合の範囲」の絞り込み（前半戦/後半戦を含む3種、互いに排他） */
-export function applySituationalRange<T extends { date: string }>(games: T[], range: SituationalRange): T[] {
+export function applySituationalRange<T extends { date: string }>(games: T[], range: SituationalRange, halfOf?: (g: T) => HalfNo | undefined): T[] {
   switch (range.kind) {
+    case "half":
+      return halfOf ? games.filter((g) => halfOf(g) === range.half) : [];
     case "all":
       return games;
     case "recent":
@@ -645,7 +650,13 @@ export function filterGameLogs<
 ): T[] {
   const played = logs.filter((g) => g.min > 0);
   const scoped = filter.includePlayoffs ? played : played.filter((g) => g.gameType === "regular");
-  const ranged = applySituationalRange(scoped, filter.range);
+  const halves = opponentRecords?.halves;
+  const ranged = applySituationalRange(scoped, filter.range, halves && ownTeamOf
+    ? (g) => {
+        const teamId = ownTeamOf(g);
+        return teamId ? halfOfTeamGame(halves, teamId, g.scheduleKey) : undefined;
+      }
+    : undefined);
   return ranged.filter((g) => matchesSituationalAndFilters(g, filter, opponentRecords, divisionHistory, season, ownTeamOf, league));
 }
 

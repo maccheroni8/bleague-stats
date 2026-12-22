@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { fetchDivisionHistory, fetchGame, fetchGameSummaries, fetchTeamGameLogs, fetchTeams, type League } from "./data";
+import { fetchDivisionHistory, fetchGame, fetchGameSummaries, fetchSchedule, fetchTeamGameLogs, fetchTeams, type League } from "./data";
 import { buildOpponentRecords, type OpponentRecords } from "./opponentStrength";
+import { buildSeasonHalves, type SeasonHalves } from "./seasonHalves";
 import {
   buildGameTeamsByScheduleKey,
   ownTeamResolverFromGames,
@@ -69,12 +70,14 @@ export function useLeagueSituationalContext(
   const [summaries, setSummaries] = useState<GameSummary[] | null>(null);
   const [divisionHistory, setDivisionHistory] = useState<DivisionHistoryFile | null>(null);
   const [latestTeams, setLatestTeams] = useState<TeamSummary[] | null>(null);
+  const [halves, setHalves] = useState<SeasonHalves | undefined>(undefined);
 
   useEffect(() => {
     let cancelled = false;
     setSummaries(null);
     setDivisionHistory(null);
     setLatestTeams(null);
+    setHalves(undefined);
     // 前シーズン比較の前季は、比較をオンにしたときだけ読む（enabled が false の間は読まない）
     if (!enabled) return;
     Promise.all([fetchGameSummaries(season, league), fetchDivisionHistory()])
@@ -87,6 +90,12 @@ export function useLeagueSituationalContext(
       .catch(() => {
         // 対勝率別・地区フィルタが使えなくなるだけなので、失敗しても他の機能は継続する
       });
+    // 前半戦・後半戦用（561章。結果だけの試合も何試合目かに数える）
+    Promise.all([fetchGameSummaries(season, league), fetchSchedule(season, league)])
+      .then(([s, schedule]) => {
+        if (!cancelled) setHalves(buildSeasonHalves(season, league, s, schedule.resultOnlyGames));
+      })
+      .catch(() => {});
     // 最新勝率の条件用（読めなければ最新勝率の選択肢が出ないだけ）
     fetchTeams(season, league)
       .then((t) => {
@@ -99,8 +108,8 @@ export function useLeagueSituationalContext(
   }, [season, enabled, league]);
 
   const opponentRecords = useMemo<OpponentRecords | undefined>(
-    () => (summaries ? buildOpponentRecords(summaries, latestTeams) : undefined),
-    [summaries, latestTeams],
+    () => (summaries ? buildOpponentRecords(summaries, latestTeams, halves) : undefined),
+    [summaries, latestTeams, halves],
   );
 
   const playerOwnTeamOf = useMemo(

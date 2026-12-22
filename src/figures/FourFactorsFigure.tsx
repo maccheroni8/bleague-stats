@@ -11,7 +11,7 @@ import { TeamLogo } from "../components/TeamLogo";
 import { fetchTeams, fetchTeamGameLogs, fetchDivisionHistory } from "../lib/data";
 import { useJsonData } from "../lib/useJsonData";
 import { GAME_TYPE_PARAM } from "../lib/urlFilterParams";
-import { divisionListParam, enumParam, situationalParam, useUrlState, type UrlCodec } from "../lib/urlState";
+import { divisionListParam, enumParam, situationalParam, useUrlState, type UrlCodec, situationalParamNoHalf } from "../lib/urlState";
 import { divisionMultiAxis, gameTypeAxis, situationalAxes, type FilterAxis } from "../lib/filterAxes";
 import { type SituationalFilter } from "../lib/situational";
 import { situationalFilterLabels } from "../lib/conditionLabels";
@@ -31,7 +31,7 @@ const DEFAULT_RANGE: SituationalFilter = {range:{kind:"all"}};
 // 期間だけを共通のURL形式で読む（ORtg・DRtgの図と同じ）。
 const rangeCodec: UrlCodec<SituationalFilter> = {
   keys:["rng"], read:p=>{
-    const range=situationalParam.read(p)?.range;
+    const range=situationalParamNoHalf.read(p)?.range;
     return range && (range.kind !== "recent" || range.n === 5 || range.n === 10) ? {range} : undefined;
   }, write:(p,value)=>situationalParam.write(p,{range:value.range}),
 };
@@ -107,7 +107,7 @@ export default function FourFactorsFigure({season,category}:FigureProps) {
     return {...axis,tier:"primary" as const};
   });
   const axes:FilterAxis[]=[...rangeAxes, ts.axis,gameTypeAxis(gameType,setGameType,season),divisionMultiAxis<"unknown">({id:"fourFactorsDivision",divisions:present.filter((d):d is Division=>d!=="unknown"),extra:present.includes("unknown")?[{value:"unknown",label:"地区不明"}]:[],selected:activeDivision,onChange:setDivision})];
-  const [periodLabel]=situationalFilterLabels(filter, { biweekPeriods: bw.periods });
+  const [periodLabel]=situationalFilterLabels(filter, { season, biweekPeriods: bw.periods });
   // 副題は「期間／試合種別／（絞り込んだときだけ）地区」。期間は「シーズン全体」のときも書く
   const conditions=[...figureScopeLabels(season, periodLabel, bw), ...(ts.label ? [ts.label] : []),seasonGameTypeLabels(season)[gameType],...(activeDivision.length === 0?[]:[activeDivision.map(divisionLabel).join("・")])];
   // 並べている項目と向き（▼＝値が大きい順、▲＝小さい順。ランキングと同じ印）。副題の末尾に書く

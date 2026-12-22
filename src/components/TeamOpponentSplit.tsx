@@ -198,7 +198,7 @@ export function TeamOpponentSplit({
   if (logsLoading || !logs) {
     body = <p className="loading">読み込み中...</p>;
   } else if (scopedLogs.length === 0) {
-    body = <p className="empty-message">該当する試合がありません</p>;
+    body = <p className="empty-message">{situational.notReachedText(teamId) ?? "該当する試合がありません"}</p>;
   } else if ((needsYahoo || category === "forcedTurnovers") && !yahooSupported) {
     body = <p className="empty-message">このシーズンのデータには対応していません</p>;
   } else if (needsYahoo && !yahooReady) {

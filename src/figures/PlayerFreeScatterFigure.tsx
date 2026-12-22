@@ -4,7 +4,7 @@ import { TeamChipList } from '../components/TeamChip';
 import { type SeasonGameTypeFilter } from '../../shared/gameType';
 import { seasonGameTypeLabels } from '../lib/postseasonLabels';
 import { canonicalStatKey } from '../lib/statKeyAliases';
-import { enumParam, numberParam, situationalParam, useUrlState, type UrlCodec } from '../lib/urlState';
+import { enumParam, numberParam, situationalParam, useUrlState, type UrlCodec, situationalParamNoHalf } from "../lib/urlState";
 import { venueAxis, venueCodec, venueConditionLabel } from '../lib/figureVenue';
 import { defaultInvert, invertCodec, invertedName } from '../lib/figureInvert';
 import { invertAxis } from './axisInvert';
@@ -58,7 +58,7 @@ const DEFAULT: SituationalFilter = { range: { kind: 'all' } };
 const DEFAULT_RATIO = 85;
 const rangeCodec: UrlCodec<SituationalFilter> = {
   keys: ['rng'],
-  read: p => { const range = situationalParam.read(p)?.range; return range && (range.kind !== 'recent' || range.n === 5 || range.n === 10) ? { range } : undefined; },
+  read: p => { const range = situationalParamNoHalf.read(p)?.range; return range && (range.kind !== 'recent' || range.n === 5 || range.n === 10) ? { range } : undefined; },
   write: (p, v) => situationalParam.write(p, { range: v.range }),
 };
 const gameCodec = { ...enumParam<SeasonGameTypeFilter>('gt', ['regular', 'playoff', 'both'], 'regular'), read: GAME_TYPE_PARAM.read };
@@ -171,7 +171,7 @@ export default function PlayerFreeScatterFigure({ season, category }: FigureProp
     pf.clubAxis, pf.positionAxis, highlightAxis(hl.axis, ph, { value: photoSize, onChange: setPhotoSize }),
     overlapOrderAxis({ slots: overlap, onChange: setOverlap, options: playerFreeItems(season).map(i => { const reason = blocked(i.id); return { value: i.id, label: i.label, group: i.categoryLabel, disabled: !!reason, reason }; }) }),
     withSubsetRatioReason(ratioEligibilityAxis({ id: 'pfreeRatio', value: minRatio, max: maxRatio, defaultValue: DEFAULT_RATIO, onChange: (a, b) => { setMinRatio(a); setMaxRatio(b); }, achievable: ach.axis, ratioScope: ps.ratioScope }), period)], ['pfreeY', 'pfreeYInvert', 'pfreeYRange'], ['pfreeX', 'pfreeXInvert', 'pfreeXRange']);
-  const [periodLabel] = situationalFilterLabels(seasonTotals ? { range: { kind: 'all' } } : filter, { biweekPeriods: bw.periods });
+  const [periodLabel] = situationalFilterLabels(seasonTotals ? { range: { kind: 'all' } } : filter, { season, biweekPeriods: bw.periods });
   const bwScope = seasonTotals ? { ...bw, scopeExtra: undefined } : bw;
   const conditions = [...figureScopeLabels(season, periodLabel, bwScope), seasonGameTypeLabels(season)[seasonTotals ? 'regular' : gameType], ...(seasonTotals ? [] : [...figurePeriodLabels(period), ...venueConditionLabel(venue)]), ...(ps.label ? [ps.label] : []), mode === 'total' ? '合計' : '1試合平均',
     ...pf.labels, ...figurePlayerEligibilityLabels(period, figureRatioLabels(ps.ratioScope, eligibilityLabels({ gamesRatio: minRatio / 100, gamesRatioMax: maxRatio / 100, achievable: achOn })))].filter(Boolean);

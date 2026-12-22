@@ -2,7 +2,7 @@ import { teamNameSortValue, teamReadingSortValue } from "../lib/teamLabel";
 import { ScoringGroupRow } from "../components/ScoringGroupRow";
 import { groupOfColumn, groupStartClass } from "../lib/scoringGroups";
 import { seasonBoxColumnsWithFtrPpp } from "../lib/pppColumn";
-import { useTabSituationalFilter } from "../lib/tabSituationalFilter";
+import { useHalfForGameType, useTabSituationalFilter } from "../lib/tabSituationalFilter";
 import { PlayerSeasonTtsTable } from "../components/PlayerSeasonTtsTable";
 import { PLAYER_TTS_TAB_LABEL } from "../lib/playerTts";
 import { useOpponentRecords } from "../lib/useOpponentRecords";
@@ -157,13 +157,11 @@ import {
   buildRecordsBeforeGame,
   computeOpponentWinPctAvg,
   computePlayerSituationalStats,
-  computeSeasonHalfBoundary,
   filterGameLogs,
   isDefaultFilter,
   matchesShotChartGameFilters,
   resolveOwnTeam,
   type GameTeamInfo,
-  type SeasonHalfBoundary,
   type ShotChartGameFilters,
   type SituationalFilter,
   type BiweekPeriod,
@@ -738,8 +736,8 @@ function defaultCompareSlots(season: string): [CompareSlotState, CompareSlotStat
  * 2026-08-29、複数選択（AND条件）対応に伴い、range＋AND条件の各軸で同時に選択されている全ての
  * 部分を「・」区切りで列挙する形に変更した（1つも選択が無ければ「シーズン全体」）
  */
-function describeSituationalFilter(filter: SituationalFilter, boundary: SeasonHalfBoundary | null, biweekPeriods?: readonly BiweekPeriod[]): string {
-  return joinLabels(situationalFilterLabels(filter, { boundary, includePlayoffs: true, biweekPeriods }));
+function describeSituationalFilter(season: string | null, filter: SituationalFilter, gameType: SeasonGameTypeFilter, biweekPeriods?: readonly BiweekPeriod[]): string {
+  return joinLabels(situationalFilterLabels(filter, { season, gameType, includePlayoffs: true, biweekPeriods }));
 }
 
 /**
@@ -1778,10 +1776,6 @@ export function PlayerDetailPage({ season }: { season: string }) {
     useLeagueBiweekPeriods(compareSlots[0].season, league, tab === "compare" && !!compareSlots[0].season),
     useLeagueBiweekPeriods(compareSlots[1].season, league, tab === "compare" && !!compareSlots[1].season),
   ];
-  const compareBoundaries: [SeasonHalfBoundary | null, SeasonHalfBoundary | null] = [
-    useMemo(() => (compareSummaries0 ? computeSeasonHalfBoundary(compareSummaries0) : null), [compareSummaries0]),
-    useMemo(() => (compareSummaries1 ? computeSeasonHalfBoundary(compareSummaries1) : null), [compareSummaries1]),
-  ];
   // 「対勝率別」フィルタ用（対戦相手のその試合時点までの勝率が必要。前半戦/後半戦の境界日と同じく
   // スロットごとのシーズンの試合日程から求める）
   const compareOpponentRecords = [
@@ -1915,21 +1909,20 @@ export function PlayerDetailPage({ season }: { season: string }) {
     [tabFilterWanted, tabFilterSeason, league],
     { discardStale: true },
   );
-  const tabFilterBoundary = useMemo(() => (tabFilterSummaries ? computeSeasonHalfBoundary(tabFilterSummaries) : null), [tabFilterSummaries]);
   const tabFilterOpponentRecords = useOpponentRecords(tabFilterSummaries, tabFilterSeason, league);
   const tabFilterCtx = {
     season: tabFilterSeason,
     league,
     opponentRecords: tabFilterOpponentRecords,
     divisionHistory,
-    boundary: tabFilterBoundary,
     opponentDivisions: opponentDivisionChoices(divisionHistory, tabFilterSeason, league),
   };
-  const gameLogSituational = useTabSituationalFilter(pk("gameLogSituationalFilter"), tabFilterCtx);
-  const quarterSituational = useTabSituationalFilter(pk("quarterSituationalFilter"), tabFilterCtx);
+  // 試合ログはポストシーズンも並ぶので、前半戦・後半戦の呼び名は合算と同じ書き方にする（561章）
+  const gameLogSituational = useHalfForGameType(useTabSituationalFilter(pk("gameLogSituationalFilter"), tabFilterCtx), "both");
+  const quarterSituational = useHalfForGameType(useTabSituationalFilter(pk("quarterSituationalFilter"), tabFilterCtx), quarterGameType);
   const foreignSituational = useTabSituationalFilter(pk("foreignSituationalFilter"), tabFilterCtx);
   const playedSituational = useTabSituationalFilter(pk("playedSituationalFilter"), tabFilterCtx);
-  const opponentSplitSituational = useTabSituationalFilter(pk("opponentSplitSituationalFilter"), tabFilterCtx);
+  const opponentSplitSituational = useHalfForGameType(useTabSituationalFilter(pk("opponentSplitSituationalFilter"), tabFilterCtx), opponentSplitGameType);
   const quarterOwnTeamOf = (g: { scheduleKey: string }) => quarterTeamInfo?.ownTeamByScheduleKey.get(g.scheduleKey)?.teamId;
   // 試合区分で絞ってから詳細フィルタ（比較タブ・チーム詳細と同じ順。直近N試合は、選んだ区分の中の最後のN試合）
   const quarterLogsFiltered = useMemo(
@@ -2192,7 +2185,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
       return {
         item: {
           key: `slot${i}`,
-          label: describeSituationalFilter(slot.filter, compareBoundaries[i]!, compareBiweek[i]),
+          label: describeSituationalFilter(slot.season ?? null, slot.filter, compareGameType, compareBiweek[i]),
           ctx: combined.ctx,
           // G（出場した試合）と同じ試合での所属チームの勝敗
           record: recordOfLogs(combined.logs),
@@ -2553,7 +2546,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
   // 「比較」タブ: スロットごとのシーズン・シチュエーションをタイトルに、共通の軸（カテゴリ・平均・G）を条件行に出す。
   // ロジック上、ComparisonTableは常に平均（perGame）・試合全体で組み立てている（seasonBoxCompareDefs/compareRows）
   const compareSlotDescriptions = compareSlots
-    .map((slot, i) => (slot.season ? `${slot.season}${formerSeasonSuffix(slot.season, league)}（${describeSituationalFilter(slot.filter, compareBoundaries[i]!, compareBiweek[i])}）` : null))
+    .map((slot, i) => (slot.season ? `${slot.season}${formerSeasonSuffix(slot.season, league)}（${describeSituationalFilter(slot.season ?? null, slot.filter, compareGameType, compareBiweek[i])}）` : null))
     .filter((d): d is string => d !== null);
   const compareTitle = {
     title: `${player.name} 比較：${compareSlotDescriptions.join(" vs ")}`,
@@ -3982,7 +3975,8 @@ export function PlayerDetailPage({ season }: { season: string }) {
                     disabledNote="シーズンを選択してください"
                     filter={slot.filter}
                     onFilter={(f) => updateSlot({ filter: f })}
-                    boundary={compareBoundaries[i]}
+                    halves={compareOpponentRecords[i]?.halves}
+                    commonGameType={compareGameType}
                     biweekPeriods={compareBiweek[i]}
                     opponentWinRateSupported={!!compareOpponentRecords[i]}
                     opponentLatestWinRateSupported={!!compareOpponentRecords[i]?.latestWinRates}

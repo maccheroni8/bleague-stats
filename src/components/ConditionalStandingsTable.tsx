@@ -9,7 +9,7 @@ import { SortableTable, type Column } from "./SortableTable";
 import { TeamLogo } from "./TeamLogo";
 import { FilterBar } from "./FilterBar";
 import { simpleSelectAxis, situationalAxes, teamMultiAxis, type FilterAxis, type FilterAxisOption } from "../lib/filterAxes";
-import { situationalParam, useUrlState, type UrlCodec } from "../lib/urlState";
+import { situationalParam, useUrlState, type UrlCodec, situationalParamNoHalf } from "../lib/urlState";
 import { ConditionTitle } from "./ConditionTitle";
 import { sortOrderLabel } from "./SortMark";
 import { SavableBlock } from "./SavableBlock";
@@ -87,7 +87,7 @@ const DEFAULT_RANGE: SituationalFilter = { range: { kind: "all" } };
 const rangeCodec: UrlCodec<SituationalFilter> = {
   keys: ["rng"],
   read: (p) => {
-    const range = situationalParam.read(p)?.range;
+    const range = situationalParamNoHalf.read(p)?.range;
     return range && (range.kind !== "recent" || range.n === 5 || range.n === 10) ? { range } : undefined;
   },
   write: (p, value) => situationalParam.write(p, { range: value.range }),
@@ -491,7 +491,7 @@ export function ConditionalStandingsTable({
   const savedConditions = composeLabels(
     `${season}シーズン`,
     gameTypeLabels("regular", null),
-    ...(range.kind === "all" ? [] : situationalFilterLabels(rangeFilter)),
+    ...(range.kind === "all" ? [] : situationalFilterLabels(rangeFilter, { season })),
     selectedTeamIds === null
       ? multiSelectLabels("対象クラブ", [], "全クラブ")
       : selectedTeamIds.size === 0

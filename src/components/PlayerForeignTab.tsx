@@ -1,5 +1,5 @@
 import { useMemo, useRef, type ReactNode } from "react";
-import type { TabSituationalFilter } from "../lib/tabSituationalFilter";
+import { useHalfForGameType, type TabSituationalFilter } from "../lib/tabSituationalFilter";
 import { seasonRuleFor } from "../../shared/seasonRules";
 import type { PlayerGameLog, TeamGameLog } from "../../shared/types";
 import { ConditionTitle } from "./ConditionTitle";
@@ -75,7 +75,7 @@ export function PlayerForeignTab({
   ownTeamByScheduleKey,
   teamLogsByTeamId,
   loading,
-  situational,
+  situational: rawSituational,
 }: {
   playerId: string;
   playerName: string;
@@ -91,6 +91,7 @@ export function PlayerForeignTab({
 }) {
   const pk = (s: string) => `player:${playerId}:oc:${s}`;
   const [gameType, setGameType] = usePageState<SeasonGameTypeFilter>(pk("gameType"), "regular");
+  const situational = useHalfForGameType(rawSituational, gameType);
   const [displayMode, setDisplayMode] = usePageState<SeasonDisplayMode>(pk("displayMode"), "perGame");
   const [side, setSide] = usePageState<"own" | "opp">(pk("side"), "own");
   const [storedGames, setGames] = usePageState<"all" | "on4">(pk("games"), "all");

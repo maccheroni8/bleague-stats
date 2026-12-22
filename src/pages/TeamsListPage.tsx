@@ -1,4 +1,5 @@
 import { PAINT2_NOTE, withoutCoverageColumn } from "../lib/teamPaint2";
+import { useDropUnavailableHalf } from "../lib/useDropUnavailableHalf";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useFoulConditionCleanup, useSeasonFilterCleanup } from "../lib/seasonFilterCleanup";
 import { foulColumnsSplit } from "../lib/ruleChange";
@@ -545,14 +546,14 @@ function foreignCourtReady(period: ForeignPeriodValue, source: TeamPeriodSource 
 }
 
 function AllTeamsStatsTab({ season, league }: { season: string; league: League }) {
-  const { data: teams, loading: teamsLoading, error: teamsError } = useJsonData(() => fetchTeams(season, league), [season, league]);
+  const { data: seasonTeams, loading: teamsLoading, error: teamsError } = useJsonData(() => fetchTeams(season, league), [season, league]);
   // スポーツナビの記録は B.PREMIER だけ
   const { supported: premierYahooPbpSupported } = useYahooPbpCoverage(season);
   const yahooPbpSupported = league === "premier" && premierYahooPbpSupported;
   // ペイント内外の内訳は、プレーバイプレーの公式の区分で数えるため全シーズンで出る（2026-09-26。DESIGN.md 155章）
   const paintSupported = true;
 
-  const { gameLogsByTeam, loading: gameLogsLoading } = useAllTeamGameLogs(season, teams, league);
+  const { gameLogsByTeam, loading: gameLogsLoading } = useAllTeamGameLogs(season, seasonTeams, league);
   // リーグ平均（data/{season}/league-average.json。シュートタイプ・強制TOV・棒グラフで使う。DESIGN.md 149章）
   const { data: leagueAverage } = useJsonData(() => fetchLeagueAverage(season, league).catch(() => null), [season, league]);
   // 結果だけの試合（ボックススコアが公式に無い試合・不戦勝）。この表は試合ログ（スタッツのある試合）から数えるので、順位表と勝敗が1試合違うことがある
@@ -564,6 +565,9 @@ function AllTeamsStatsTab({ season, league }: { season: string; league: League }
   const [displayMode, setDisplayMode] = useUrlState(DISPLAY_MODE_PARAM, "perGame");
   const [gameType, setGameType] = useUrlState(GAME_TYPE_PARAM, "regular");
   const [filter, setFilter] = useUrlState(situationalParam, DEFAULT_TEAMS_FILTER);
+  // 後半戦を選んでいるときは、後半戦に届いていないチームを表に出さない（561章）
+  const secondHalfIds = filter.range.kind === "half" && filter.range.half === 2 ? opponentRecords?.halves?.secondHalfTeamIds : undefined;
+  const teams = useMemo(() => (secondHalfIds ? (seasonTeams?.filter((t) => secondHalfIds.has(t.teamId)) ?? seasonTeams) : seasonTeams), [seasonTeams, secondHalfIds]);
   const [teamPerspective, setTeamPerspective] = useUrlState(PERSPECTIVE_PARAM, "own");
   // 旧い強制ターンオーバーの切り替え（tov=committed）で開いたURLは、視点の opp に読み替える
   const [turnoverPerspective, setTurnoverPerspective] = useUrlState(TURNOVER_PERSPECTIVE_PARAM, "forced");
@@ -640,7 +644,7 @@ function AllTeamsStatsTab({ season, league }: { season: string; league: League }
   // 相手の最新勝率が6割以上の試合だけ（teams.json の勝敗。結果だけの試合を含む最新の成績）
   const [ocOpponent, setOcOpponent] = useUrlState(OC_OPPONENT_PARAM, "all");
   const ocOpponentActive = boxTab === "foreignPlayers" && ocOpponent !== "all";
-  const ocOpponentRates = useMemo(() => buildOpponentSeasonWinRates(teams), [teams]);
+  const ocOpponentRates = useMemo(() => buildOpponentSeasonWinRates(seasonTeams), [seasonTeams]);
   const exportRef = useRef<HTMLDivElement>(null);
   // まとめて保存（設計書449章）: タブを切り替えながら1タブ1枚を保存し、終わったら元のタブに戻す
   const boxTabRef = useRef(boxTab);
@@ -770,6 +774,7 @@ function AllTeamsStatsTab({ season, league }: { season: string; league: League }
   useFoulConditionCleanup(season, statConditions, setStatConditions);
   // シーズンで意味が変わるフィルタ（地区・月・期間指定・ポストシーズン）は、そのシーズンに無ければ外す（DESIGN.md 164・165章）
   useSeasonFilterCleanup({ season, filter, setFilter, gameType, setGameType, league });
+  useDropUnavailableHalf(filter, setFilter, opponentRecords?.halves, gameType === "playoff");
   const mainTab = boxTab === "traditional" || boxTab === "advanced" || boxTab === "misc" || boxTab === "scoring";
   const conditionTab = mainTab || boxTab === "shooting" || boxTab === "forcedTurnovers";
   const seasonRows: AllTeamsRow[] = useMemo(() => {
@@ -850,11 +855,11 @@ function AllTeamsStatsTab({ season, league }: { season: string; league: League }
     [boxTab, gameLogsByTeam, scheduleForNote],
   );
   const streakRows: StreakTeamRow[] = useMemo(() => {
-    if (boxTab !== "streaks" || !teams || !streakLogsByTeam) return [];
-    return teams.map((team) =>
+    if (boxTab !== "streaks" || !seasonTeams || !streakLogsByTeam) return [];
+    return seasonTeams.map((team) =>
       buildStreakTeamRow(team, season, filterByGameType(streakLogsByTeam.get(team.teamId) ?? [], "regular"), streaksRunning),
     );
-  }, [boxTab, teams, streakLogsByTeam, season, streaksRunning]);
+  }, [boxTab, seasonTeams, streakLogsByTeam, season, streaksRunning]);
   const streakColumns: Column<StreakTeamRow>[] = useMemo(() => {
     const venueCell = (v: { maxWin: number; maxLoss: number } | null, key: "maxWin" | "maxLoss") => (v ? String(v[key]) : "-");
     const periodColumn = (key: "maxWin" | "maxLoss", label: string): Column<StreakTeamRow> => {
@@ -893,7 +898,7 @@ function AllTeamsStatsTab({ season, league }: { season: string; league: League }
     ];
   }, []);
 
-  const shootingRows: ShootingRow[] = (teams ?? []).filter((t) => t.shotTypes && passes(t.teamId)).map((team) => ({ team }));
+  const shootingRows: ShootingRow[] = (seasonTeams ?? []).filter((t) => t.shotTypes && passes(t.teamId)).map((team) => ({ team }));
   const shotTypeKeys = sortShotTypeKeys([
     ...new Set(shootingRows.flatMap((r) => [...Object.keys(r.team.shotTypes ?? {}), ...Object.keys(r.team.opponentShotTypes ?? {})])),
   ]);
@@ -930,7 +935,7 @@ function AllTeamsStatsTab({ season, league }: { season: string; league: League }
     () => (boxTab === "forcedTurnovers" && teams && gameLogsByTeam ? scopedTurnovers(scopedLogsByTeam) : null),
     [boxTab, teams, gameLogsByTeam, scopedLogsByTeam],
   );
-  const turnoverRows: TurnoverRow[] = (teams ?? []).flatMap((team) => {
+  const turnoverRows: TurnoverRow[] = ((scopedTov ? teams : seasonTeams) ?? []).flatMap((team) => {
     if (scopedTov) {
       const r = scopedTov.teams.get(team.teamId);
       const data = r && turnoverDataFor(r.forced, r.committed, teamPerspective);
@@ -1175,6 +1180,8 @@ function AllTeamsStatsTab({ season, league }: { season: string; league: League }
               : "このタブはシーズン合計の値だけのため、区間は選べません。",
     }),
     ...situationalAxes(filter, setFilter, {
+      halves: opponentRecords?.halves,
+      playoffOnly: gameType === "playoff",
       opponentWinRateSupported: !!opponentRecords,
       opponentLatestWinRateSupported: !!opponentRecords?.latestWinRates,
       ownTeamDivisionSupported: !!divisionHistory,
@@ -1214,32 +1221,32 @@ function AllTeamsStatsTab({ season, league }: { season: string; league: League }
             displayModeLabels(displayMode),
             gameTypeLabels(gameType, season),
             classActive ? teamClassLabels(classFilter, teamPerspective) : [],
-            situationalFilterLabels(filter),
+            situationalFilterLabels(filter, { season, gameType: gameType }),
             periodTab ? periodLabels(periodOption) : [],
           )
         : boxTab === "timeToShot"
-          ? composeLabels(gameTypeLabels(gameType, season), situationalFilterLabels(filter), periodLabels(periodOption), "公式の記録の時刻から計算")
+          ? composeLabels(gameTypeLabels(gameType, season), situationalFilterLabels(filter, { season, gameType: gameType }), periodLabels(periodOption), "公式の記録の時刻から計算")
         : boxTab === "shooting"
           ? composeLabels(displayModeLabels(displayMode), SEASON_TOTAL_ONLY_LABELS)
           : boxTab === "streaks"
             ? composeLabels(gameTypeLabels("regular", season), "シーズン内の連続")
             : boxTab === "forcedTurnovers"
             ? scopedTov
-              ? composeLabels(displayModeLabels(displayMode), gameTypeLabels(gameType, season), TURNOVER_PERSPECTIVE_LABELS[teamPerspective], situationalFilterLabels(filter))
+              ? composeLabels(displayModeLabels(displayMode), gameTypeLabels(gameType, season), TURNOVER_PERSPECTIVE_LABELS[teamPerspective], situationalFilterLabels(filter, { season, gameType: gameType }))
               : composeLabels(displayModeLabels(displayMode), TURNOVER_PERSPECTIVE_LABELS[teamPerspective], SEASON_TOTAL_ONLY_LABELS)
             : boxTab === "foreignPlayers"
               ? foreignRows || foreignPeriod !== "all"
                 ? composeLabels(
                     displayModeLabels(displayMode),
                     gameTypeLabels(gameType, season),
-                    situationalFilterLabels(filter),
+                    situationalFilterLabels(filter, { season, gameType: gameType }),
                     periodLabels(periodOption),
                     on4Active ? ON4_ONLY_LABEL : [],
                     ocOpponent !== "all" && ocOpponentActive ? OC_OPPONENT_LABELS[ocOpponent] : [],
                     "在コート時間ベース",
                   )
                 : composeLabels(SEASON_TOTAL_ONLY_LABELS, "在コート時間ベース")
-              : composeLabels(gameTypeLabels(gameType, season), situationalFilterLabels(filter), periodLabels(periodOption)),
+              : composeLabels(gameTypeLabels(gameType, season), situationalFilterLabels(filter, { season, gameType: gameType }), periodLabels(periodOption)),
   };
 
   // スタッツの条件の書き方はランキングと同じ（同じ項目の下限と上限は「3PM 1.0〜1.49」。平均の項目は整数でも「1.0」）

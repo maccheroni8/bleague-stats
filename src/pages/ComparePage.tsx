@@ -1,4 +1,6 @@
 import { PageTitleRow } from "../components/HeaderActions";
+import { halfNotReachedText } from "../lib/seasonHalves";
+import { useOpenLegacyHalfLink } from "../lib/legacyHalfLink";
 import { NameText } from "../components/NameText";
 import { useMemo, useRef, useState, type MutableRefObject } from "react";
 import { GLOSSARY_ANCHORS } from "../lib/glossaryAnchors";
@@ -153,7 +155,8 @@ function parseFilterParam(raw: string | null): SituationalFilter {
   try {
     const parsed = JSON.parse(raw) as SituationalFilter;
     const kind = parsed?.range?.kind;
-    if (kind !== "all" && kind !== "recent" && kind !== "dateRange") return DEFAULT_FILTER;
+    if (kind !== "all" && kind !== "recent" && kind !== "dateRange" && kind !== "half") return DEFAULT_FILTER;
+    if (parsed.range.kind === "half" && parsed.range.half !== 1 && parsed.range.half !== 2) return DEFAULT_FILTER;
     const { includePlayoffs: _ignored, ...rest } = parsed;
     void _ignored;
     // 月が単月（month: n）だった時代に共有されたURLの互換: 複数選択（months）に読み替える
@@ -259,7 +262,7 @@ interface SlotCardProps {
   entityValid: boolean;
   /** 対象selectの選択中の値。省略時は選んでいるID（選手の一覧は、チームごとの選択肢の値で渡す） */
   entityValue?: string;
-  data: Pick<TeamSlotData, "status" | "error" | "boundary" | "opponentWinRateSupported" | "opponentLatestWinRateSupported" | "ownTeamDivisionSupported" | "gamesCount" | "pendingGames" | "perTeamAverageGames">;
+  data: Pick<TeamSlotData, "status" | "error" | "halves" | "legacyBoundary" | "opponentWinRateSupported" | "opponentLatestWinRateSupported" | "ownTeamDivisionSupported" | "gamesCount" | "pendingGames" | "perTeamAverageGames">;
   /** 「対戦地区」の「対◯地区」の選択肢（スロットのシーズンにある地区） */
   opponentDivisions?: Division[];
   onSeason: (season: string) => void;
@@ -298,9 +301,14 @@ function CompareSlotCard({
   onClass,
   onClear,
 }: SlotCardProps) {
-  const statusText = data.status === "error" ? (data.error ?? "取得に失敗しました") : STATUS_TEXT[data.status]?.(data);
+  const statusText =
+    data.status === "error"
+      ? (data.error ?? "取得に失敗しました")
+      : // チームの枠（onClass がある）で後半戦にまだ届いていないときは、その旨（561章）
+        ((onClass && data.status === "empty" ? halfNotReachedText(slot.filter.range, data.halves, slot.id) : null) ?? STATUS_TEXT[data.status]?.(data));
   const league = useLeague();
   const biweekPeriods = useLeagueBiweekPeriods(slot.season, league, entityValid);
+  useOpenLegacyHalfLink(slot.filter, data.legacyBoundary, onFilter);
   return (
     <div className="player-compare-slot">
       <CompareSlotFilter
@@ -329,7 +337,7 @@ function CompareSlotCard({
         period={{ value: slot.period, onChange: onPeriod }}
         classification={onClass ? { value: slot.cls, onChange: onClass, season: slot.season || null } : undefined}
         onClear={onClear}
-        boundary={data.boundary}
+        halves={data.halves}
         biweekPeriods={biweekPeriods}
         opponentWinRateSupported={data.opponentWinRateSupported}
         opponentLatestWinRateSupported={data.opponentLatestWinRateSupported}
@@ -343,13 +351,13 @@ function CompareSlotCard({
 }
 
 /** 比較表の列見出し・タイトルに出す、そのスロットの条件ラベル（シーズン以外の絞り込み部分） */
-function slotConditionLabel(slot: SlotValue, data: Pick<TeamSlotData, "boundary">, league: League, perspective: TeamPerspective = "own", biweekPeriods?: BiweekPeriod[]): string {
+function slotConditionLabel(slot: SlotValue, league: League, perspective: TeamPerspective = "own", biweekPeriods?: BiweekPeriod[]): string {
   return joinLabels(
     composeLabels(
       gameTypeLabels(slot.gameType, postseasonNameSeason(slot.season || null, league)),
       slot.period === "all" ? [] : periodLabels(seasonPeriodOption(slot.period)),
       teamClassLabels(slot.cls as "all", perspective),
-      situationalFilterLabels(slot.filter, { boundary: data.boundary, biweekPeriods }),
+      situationalFilterLabels(slot.filter, { season: slot.season || null, gameType: slot.gameType, biweekPeriods }),
     ),
   );
 }
@@ -553,7 +561,7 @@ function TeamCompareView({
     const isLeague = slot.id === LEAGUE_TEAM_ID;
     const team = isLeague ? { teamId: LEAGUE_TEAM_ID, teamName: LEAGUE_TEAM_NAME } : lists[i]?.find((t) => t.teamId === slot.id);
     if (!team || data.status !== "ready" || (!ov && !data.boxTotals)) return;
-    const cond = slotConditionLabel(slot, data, league, perspective, biweek[i]);
+    const cond = slotConditionLabel(slot, league, perspective, biweek[i]);
     rows.push({
       item: {
         key: `slot${i}`,
@@ -570,7 +578,7 @@ function TeamCompareView({
         logTotals: data.logTotals,
         isLeague,
         paintLeagueComplete: data.paintLeagueComplete,
-        subLabel: data.perTeamAverageGames !== undefined ? `${cond}（全チーム平均${formatDecimal(data.perTeamAverageGames, 1)}試合）` : `${cond}（${data.gamesCount}試合）`,
+        subLabel: data.perTeamAverageGames !== undefined ? `${cond}${parenGap(cond)}（全チーム平均${formatDecimal(data.perTeamAverageGames, 1)}試合）` : `${cond}${parenGap(cond)}（${data.gamesCount}試合）`,
       },
       season: slot.season,
     });
@@ -782,7 +790,7 @@ function PlayerCompareView({
     const data = slotData[i]!;
     const player = lists[i]?.find((p) => p.playerId === slot.id);
     if (!player || data.status !== "ready" || !data.ctx) return;
-    const cond = slotConditionLabel(slot, data, league, "own", biweek[i]);
+    const cond = slotConditionLabel(slot, league, "own", biweek[i]);
     rows.push({
       item: {
         key: `slot${i}`,
@@ -797,7 +805,7 @@ function PlayerCompareView({
         summary: extras[i]!.summary,
         career: extras[i]!.career,
         filtered: slotFiltered[i]!,
-        subLabel: `${cond}（${data.gamesCount}試合）`,
+        subLabel: `${cond}${parenGap(cond)}（${data.gamesCount}試合）`,
       },
       season: slot.season,
     });
@@ -912,6 +920,9 @@ const fetchResultOnlyGamesFor = (league: League) => async (season: string): Prom
     return [];
   }
 };
+
+/** 「…まで）（16試合）」と全角かっこが続くと、保存画像で2つ目のかっこが数字に重なるので、間をあける */
+const parenGap = (text: string) => (text.endsWith("）") ? " " : "");
 
 export function ComparePage({ season }: { season: string }) {
   const league = useLeague();

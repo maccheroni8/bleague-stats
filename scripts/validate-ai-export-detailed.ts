@@ -501,8 +501,8 @@ check('1シーズン・試合全体の値がチームスタッツタブ・選手
         check(`${season} ${t.teamName} ${kind} 試合の取りこぼし・重複なし`, keys.length === all.games.length && new Set(keys).size === keys.length && ids(terms.flatMap(x => x.games)) === ids(all.games) && stat.length === all.statLogs.length && new Set(stat).size === stat.length);
         if (kind === 'halves') {
           const n = all.games.length;
-          const want = complete ? Math.ceil(n / 2) : Math.min(n, 30);
-          check(`${season} ${t.teamName} 前半戦の試合数（終わった＝半分・奇数は前半戦が多い／進行中＝30）`, terms[0]!.games.length === want, `${terms[0]!.games.length} vs ${want}`);
+          const want = ['2019-20', '2020-21', '2021-22'].includes(season) ? Math.ceil(n / 2) : Math.min(n, 30);
+          check(`${season} ${t.teamName} 前半戦の試合数（中止が多い季は半分・ほかは30戦目まで）`, terms[0]!.games.length === want, `${terms[0]!.games.length} vs ${want}`);
           if (complete && season === '2025-26') check(`${season} ${t.teamName} 60試合は 30／30`, n !== 60 || (terms[0]!.games.length === 30 && terms[1]!.games.length === 30));
         }
       }
@@ -525,11 +525,13 @@ check('1シーズン・試合全体の値がチームスタッツタブ・選手
     const r1 = buildTermsWithOpponent('threeTerms', 'all', { ...base, summaries: dense, schedule: noGap });
     check('人工: 中断の候補が無いとき3タームは選べない（理由つき）', 'unavailable' in r1 && /見つからない/.test(r1.unavailable), JSON.stringify(r1).slice(0, 120));
     const odd = buildTermsWithOpponent('halves', 'all', { ...base, regularLogs: cur.regular.slice(0, 59) }) as { terms: { games: unknown[] }[] };
-    check('人工: 59試合は前半戦30・後半戦29（奇数は前半戦に多い）', odd.terms[0]!.games.length === 30 && odd.terms[1]!.games.length === 29);
+    check('人工: 59試合は前半戦30・後半戦29', odd.terms[0]!.games.length === 30 && odd.terms[1]!.games.length === 29);
     const prog = buildTermsWithOpponent('halves', 'all', { ...base, regularLogs: cur.regular.slice(0, 12), complete: false }) as { terms: { games: unknown[]; rule: string }[] };
-    check('人工: 進行中は30試合目までを前半戦に固定（12試合なら前半戦12・後半戦0）', prog.terms[0]!.games.length === 12 && prog.terms[1]!.games.length === 0 && /30試合目まで/.test(prog.terms[0]!.rule));
+    check('人工: 進行中も30試合目までが前半戦（12試合なら前半戦12・後半戦0）', prog.terms[0]!.games.length === 12 && prog.terms[1]!.games.length === 0 && /30試合目まで/.test(prog.terms[0]!.rule));
     const prog2 = buildTermsWithOpponent('halves', 'all', { ...base, regularLogs: cur.regular.slice(0, 33), complete: false }) as { terms: { games: unknown[] }[] };
     check('人工: 進行中で33試合なら前半戦30・後半戦3', prog2.terms[0]!.games.length === 30 && prog2.terms[1]!.games.length === 3);
+    const short = buildTermsWithOpponent('halves', 'all', { ...base, regularLogs: cur.regular.slice(0, 40) }) as { terms: { games: unknown[]; upcoming: number }[] };
+    check('人工: 中止が多くない季に40試合で終わったチームは前半戦30・後半戦10・残り試合0', short.terms[0]!.games.length === 30 && short.terms[1]!.games.length === 10 && short.terms.every(x => x.upcoming === 0));
   }
 
   // 6-3. オンザコート別・Time to Shot：画面の値（teams.json の人数別の秒数）と一致、タームの合計＝シーズン全体

@@ -158,7 +158,7 @@ export function TeamQuarterTab({
       </p>
     );
   } else if (scopedLogs.length === 0) {
-    body = <p className="empty-message">該当する試合がありません</p>;
+    body = <p className="empty-message">{situational.notReachedText(teamId) ?? "該当する試合がありません"}</p>;
   } else {
     const otRow = rows.find((r) => r.value === "ot");
     // 延長の注意書きは1つにまとめる。延長のあった試合が無いときだけ、その旨を添える
