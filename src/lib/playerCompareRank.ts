@@ -123,8 +123,8 @@ export function usePlayerCompareRanks(opts: {
 // ランキング（個人・シーズン成績）の対象期間にその区間を選んだときと同じ集計（usePlayerSeasonRanking）を使う。
 // 掲載基準は区間の試合の出場率（533章）と、項目ごとの追加の基準。基準に届かない選手は、今の比較と同じく「◯位相当」
 
-/** EFF・PER は、ランキングが絞り込みに関係なくシーズン合計の値で並べるので、区間の順位は出さない */
-const SECTION_UNRANKED_KEYS: ReadonlySet<string> = new Set(["eff", "per"]);
+/** PER はシーズン全体の値しか無いので、区間の順位は出さない */
+const SECTION_UNRANKED_KEYS: ReadonlySet<string> = new Set(["per"]);
 /** G・GS・MIN・PTS の順位は Traditional の表だけ（buildRankLines と同じ） */
 const TRADITIONAL_ONLY_KEYS: ReadonlySet<string> = new Set(["g", "gs", "min", "pts"]);
 

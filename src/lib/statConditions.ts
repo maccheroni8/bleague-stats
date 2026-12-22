@@ -59,6 +59,8 @@ export interface StatConditionItem<R> {
   rankOf?: (row: R) => number | null;
   /** タイトルに書く値の文言（「0.5」→「チームの試合数の半分」等）。省略は数値そのまま */
   thresholdText?: (v: number) => string;
+  /** 今は使えない理由。あるとき、この項目の条件は判定にもタイトルにも使わない（設計書559章） */
+  disabledReason?: string;
 }
 
 /** 項目を作るための定義。display は今の平均/合計のもの、displayOther は平均/合計を逆にしたもの（あれば、カウント系かの判定に使う） */
@@ -72,6 +74,7 @@ export interface StatConditionItemDef<R> {
   seasonTotal?: boolean;
   /** 単位を固定する項目（身長の cm 等） */
   fixedSuffix?: string;
+  disabledReason?: string;
 }
 
 export const DISPLAY_MODE_UNIT: Record<string, string> = { perGame: "1試合平均", total: "合計", per30: "30分換算" };
@@ -173,7 +176,7 @@ export function buildStatConditionItems<R>(
               ? modeUnit
               : "";
     const unit = def.seasonTotal ? [base, "シーズン通算"].filter(Boolean).join("・") : base;
-    items.push({ key: def.key, label: def.label, group: def.group, kind, unit, suffix, display: def.display, signed: detectSigned(def, rows) });
+    items.push({ key: def.key, label: def.label, group: def.group, kind, unit, suffix, display: def.display, signed: detectSigned(def, rows), disabledReason: def.disabledReason });
   }
   return items;
 }
@@ -189,6 +192,7 @@ export function activeStatConditions<R>(state: StatConditionsState, items: reado
   const byKey = new Map(items.map((i) => [i.key, i]));
   return state.conditions.flatMap((condition) => {
     const item = byKey.get(condition.key);
+    if (item?.disabledReason) return [];
     if (condition.op === "rank") {
       // 順位は1以上の整数（順位を出せない項目の行は使わない）
       const n = parseConditionInput(condition.value);

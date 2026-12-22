@@ -168,14 +168,14 @@ export function rawTotalsFromPlayerSummary(p: PlayerSummary): PlayerSeasonRawTot
  * SeasonBoxscoreColumn（トラディショナル/アドバンスド/Misc/スコアリング共通の列定義、
  * 個人詳細ページ「シーズン別成績」・チーム詳細ページ「選手スタッツ」タブと同じ
  * src/lib/playerSeasonBoxscore.tsを再利用）をPlayerRankItemに変換する。
- * EFFのみ、0コスト経路だとtechnicalFoulsが常に0になり不正確になるため（rawTotalsFromPlayerSummary
- * 参照）、常にPlayerSummary.advanced.eff（バックエンドで正しく計算済みの値）を直接使う
- * （シチュエーション別フィルタ・レギュラー/プレーオフ選択の対象外。従来の実装と同じ扱い）
+ * EFFだけは、条件なしのときは PlayerSummary.advanced.eff（バックエンドで計算済みの値）を直接使う（0コスト経路だと
+ * technicalFouls が常に0になるため。rawTotalsFromPlayerSummary 参照）。試合の条件（対象期間・会場・試合種別・Q別など）を
+ * 選んで試合ログから足し直しているときは、ほかの項目と同じく列の定義で計算する（effFromGames。設計書559章）
  */
 /** 個人ランキングの平均/合計（DESIGN.md 179章）。30分換算は選べない */
 export type PlayerRankMode = "perGame" | "total";
 
-/** EFF（シーズンの値。シチュエーション別等の対象外）。平均は players.json の1試合平均、合計はそれ×出場試合数 */
+/** 条件なしのときの EFF。平均は players.json の1試合平均、合計はそれ×出場試合数 */
 function effValue(p: PlayerSummary, mode: PlayerRankMode): number {
   return mode === "total" ? p.advanced.eff * p.gamesPlayed : p.advanced.eff;
 }
@@ -184,8 +184,8 @@ function effText(p: PlayerSummary, mode: PlayerRankMode): string {
   return formatDecimal(effValue(p, mode), countDigits(mode));
 }
 
-export function boxColumnItem(col: SeasonBoxscoreColumn, mode: PlayerRankMode): PlayerRankItem {
-  if (col.key === "eff") {
+export function boxColumnItem(col: SeasonBoxscoreColumn, mode: PlayerRankMode, effFromGames = false): PlayerRankItem {
+  if (col.key === "eff" && !effFromGames) {
     return {
       key: col.key,
       label: col.label,
@@ -295,6 +295,10 @@ export function seasonBoxColumnsByTab(foulSplit: boolean): Record<SeasonBoxTabKe
 
 export { withPppColumn };
 
+/** PER はシーズン全体の値しか無いので、試合の条件を選んでいる間は選べない（設計書559章） */
+export const PER_CONDITION_OFF_REASON = "条件を選んでいる間は選べません";
+export const PER_CONDITION_OFF_MESSAGE = "PERはシーズン全体の値しかないため、条件を選んでいる間は表示しません。";
+
 /** アドバンスドカテゴリのみ、SeasonBoxscoreColumnには無いPER（statDefs.ts、シーズン合計値の
  * みでフィルタ非対応）を追加する。ランキングページが従来から提供していた項目を引き続き
  * 使えるようにするための補完 */
@@ -392,6 +396,9 @@ export function buildPlayerConditionDefs(
   doublesOf: (p: PlayerSummary) => DoubleCounts | undefined,
   ddtdOff: boolean,
   league: League = "premier",
+  // 試合の条件を選んでいるとき: EFF は試合ログから、PER は値が無いので条件に使えない（設計書559章）
+  effFromGames = false,
+  perOff = false,
 ): StatConditionItemDef<PlayerSummary>[] {
   // 判定は今の平均/合計の値（display）。displayOther は逆のほう（カウント系かの判定に使う。DESIGN.md 179章）
   const other: PlayerRankMode = mode === "total" ? "perGame" : "total";
@@ -399,7 +406,7 @@ export function buildPlayerConditionDefs(
   const columnsByTab = seasonBoxColumnsByTab(foulColumnsSplit([season]));
   for (const tab of SEASON_BOX_TABS) {
     for (const col of tab.key === "advanced" ? withPppColumn(columnsByTab[tab.key]) : columnsByTab[tab.key]) {
-      if (col.key === "eff") {
+      if (col.key === "eff" && !effFromGames) {
         defs.push({ key: "eff", label: col.label, group: tab.label, display: (p) => effText(p, mode), displayOther: (p) => effText(p, other), seasonTotal: true });
         continue;
       }
@@ -430,7 +437,7 @@ export function buildPlayerConditionDefs(
     }
     if (tab.key === "advanced") {
       for (const item of EXTRA_ADVANCED_PLAYER_ITEMS) {
-        defs.push({ key: item.key, label: item.label, group: tab.label, display: (p) => item.format(p, null), seasonTotal: true });
+        defs.push({ key: item.key, label: item.label, group: tab.label, display: (p) => item.format(p, null), seasonTotal: true, disabledReason: perOff ? PER_CONDITION_OFF_REASON : undefined });
       }
     }
   }
@@ -657,6 +664,10 @@ export function usePlayerSeasonRanking(
   const effPeriodActive = filtersApply && periodActive;
   // 途中で区分が変わった選手が対象にいるときは、その区分の試合だけを試合ログから足し直す（率・上級スタッツも。DESIGN.md 298章）
   const roleActive = filtersApply && role !== "both";
+  // 試合の条件を選んでいるか。PER はシーズン全体の値しか無いので、この間は出さない
+  const perOff = filtersApply && (filterActive || gameTypeActive || periodActive || roleActive);
+  // EFF を試合ログから計算するか（区分が途中で変わった選手の足し直しも含む）。条件なしは集計済みの値のまま
+  const effFromGames = perOff || (filtersApply && needsClassificationRecompute(eligible, group, classScope.changed));
   const needsGameLogRecompute =
     (filtersApply && (filterActive || gameTypeActive || periodActive || roleActive)) ||
     category === "misc" ||
@@ -861,7 +872,7 @@ export function usePlayerSeasonRanking(
   const gamesDividedBy = (p: PlayerSummary): number | undefined => {
     if (!modeApplies) return undefined;
     if (statKey === "dd2" || statKey === "td3" || statKey === "pts10") return undefined;
-    if (category === "shooting" || statKey === "eff") return p.gamesPlayed;
+    if (category === "shooting" || (statKey === "eff" && !effFromGames)) return p.gamesPlayed;
     // ポイントクリエイトは、プレーバイプレーのある試合だけで割る（DESIGN.md 333章）
     if (statKey === "pc") return ctxByPlayer?.get(p.playerId)?.raw.pcGames;
     return ctxByPlayer?.get(p.playerId)?.raw.gamesPlayed;
@@ -952,10 +963,10 @@ export function usePlayerSeasonRanking(
     if (category === "profile") return buildProfileItems(season);
     if (category === "career") return buildCareerItems((p) => careerBySeason?.[p.playerId]);
     const boxCols = seasonBoxColumnsByTab(foulColumnsSplit([season]))[category];
-    const items = (category === "advanced" ? withPppColumn(boxCols) : boxCols).map((col) => boxColumnItem(col, rankMode));
+    const items = (category === "advanced" ? withPppColumn(boxCols) : boxCols).map((col) => boxColumnItem(col, rankMode, effFromGames));
     if (category === "traditional") return [...items, ...doubleItems((p) => doublesByPlayer.get(p.playerId), rankMode)];
     return category === "advanced" ? [...items, ...EXTRA_ADVANCED_PLAYER_ITEMS] : items;
-  }, [category, shootingColumns, shootingColumnsTotal, season, careerBySeason, rankMode, doublesByPlayer]);
+  }, [category, shootingColumns, shootingColumnsTotal, season, careerBySeason, rankMode, doublesByPlayer, effFromGames]);
 
   // スタッツの条件（DESIGN.md 162章）。今のタブに限らず全カテゴリの項目で、ランキングに出す行を絞り込む
   const conditionItems = useMemo(
@@ -973,11 +984,13 @@ export function usePlayerSeasonRanking(
               (p) => doublesByPlayer.get(p.playerId),
               effPeriodActive,
               league,
+              effFromGames,
+              perOff,
             ),
             eligible,
             rankMode,
           ),
-    [opts.skipConditionItems, season, league, rankMode, ctxByPlayer, totalCtxByPlayer, shootingColumns, shootingColumnsTotal, careers, eligible, doublesByPlayer, effPeriodActive],
+    [opts.skipConditionItems, season, league, rankMode, ctxByPlayer, totalCtxByPlayer, shootingColumns, shootingColumnsTotal, careers, eligible, doublesByPlayer, effPeriodActive, effFromGames, perOff],
   );
   const conditionActive = hasActiveStatConditions(statConditions, conditionItems);
   const shownRows = useMemo(
@@ -1034,6 +1047,9 @@ export function usePlayerSeasonRanking(
     modeApplies,
     gamesDividedBy,
     ddtdPeriodOff,
+    perOff,
+    // 区分が途中で変わった選手の足し直しで、EFF はその区分の試合だけ・PER はシーズン全体の値になる状態（PER の表の下に注記を出す）
+    perSeasonOnly: effFromGames && !perOff,
     effPeriodActive,
     periodActive,
     filterActive,

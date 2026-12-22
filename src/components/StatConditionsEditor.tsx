@@ -15,7 +15,7 @@ import {
 } from "../lib/statConditions";
 
 /** 選択肢に出すだけの項目の情報（行の型に依存しない） */
-type ItemOption = Pick<StatConditionItem<unknown>, "key" | "label" | "group" | "unit"> & Partial<Pick<StatConditionItem<unknown>, "kind" | "signed">> & { rankOf?: unknown };
+type ItemOption = Pick<StatConditionItem<unknown>, "key" | "label" | "group" | "unit"> & Partial<Pick<StatConditionItem<unknown>, "kind" | "signed" | "disabledReason">> & { rankOf?: unknown };
 
 /**
  * スタッツの条件の編集欄（詳細フィルタの一番下に幅いっぱいで置く。DESIGN.md 162章）。
@@ -112,8 +112,8 @@ export function StatConditionsEditor({
               {groups.map((g) => (
                 <optgroup key={g.label} label={g.label}>
                   {g.items.map((o) => (
-                    <option key={o.key} value={o.key}>
-                      {o.label}
+                    <option key={o.key} value={o.key} disabled={!!o.disabledReason}>
+                      {o.disabledReason ? `${o.label}（${o.disabledReason}）` : o.label}
                     </option>
                   ))}
                 </optgroup>
@@ -202,6 +202,7 @@ export function StatConditionsEditor({
               ))}
             </div>
           )}
+          {item?.disabledReason && <p className="filter-bar-note">この条件は使っていません。{item.label}は{item.disabledReason}。</p>}
           </div>
         );
       })}

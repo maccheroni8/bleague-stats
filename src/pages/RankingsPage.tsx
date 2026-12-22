@@ -149,6 +149,8 @@ import {
   PLAYER_CONDITION_KEYS_NEEDING_LOGS,
   PLAYER_RANK_TOP_N,
   extraRuleKey,
+  PER_CONDITION_OFF_MESSAGE,
+  PER_CONDITION_OFF_REASON,
   usePlayerSeasonRanking,
   type PlayerRankCategory,
 } from "../lib/playerSeasonRanking";
@@ -1073,6 +1075,8 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
     modeApplies,
     gamesDividedBy,
     ddtdPeriodOff,
+    perOff,
+    perSeasonOnly,
     effPeriodActive,
     periodActive,
     filterActive,
@@ -1228,13 +1232,8 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
   if (playersError) return <p className="error-message">{playersError}</p>;
   if (!players || players.length === 0) return <p className="empty-message">データがありません</p>;
 
-  // 表・画像出力に出すタイトル。EFF/PERはシチュエーション・G・Q別の対象外（シーズン合計値を
-  // そのまま表示している。上の注記と同じ条件）ため、いずれかの絞り込みが有効なときは実際の値の
-  // 範囲（レギュラーシーズン・シーズン全体・試合全体）を出し、対象外である旨を添える
-  const filterIgnoredForItem =
-    category !== "shooting" &&
-    ["eff", "per"].includes(selectedItem.key) &&
-    (filterActive || gameTypeActive || periodActive || roleActive);
+  // PER は試合の条件を選んでいる間は値が無いので、表の代わりに理由を出す（設計書559章）
+  const perBlocked = perOff && selectedItem.key === "per";
   const playerCategoryLabel =
     category === "shooting"
       ? CATEGORY_LABELS.shooting
@@ -1248,9 +1247,7 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
         ? []
         : category === "career"
           ? ["Bリーグ（2016-17）以降の累計"]
-        : filterIgnoredForItem
-          ? composeLabels(gameTypeLabels("regular", null), SITUATIONAL_DEFAULT_LABEL, "試合全体", "※この項目はフィルタ対象外")
-          : composeLabels(gameTypeLabels(gameType, season), situationalFilterLabels(filter, { biweekPeriods }), periodLabels(periodOption), roleLabels(role, rolePercent));
+        : composeLabels(gameTypeLabels(gameType, season), situationalFilterLabels(filter, { biweekPeriods }), periodLabels(periodOption), roleLabels(role, rolePercent));
   // 条件の行: 画面は今までどおり（「登録区分: 日本人」を書く）。保存画像はタイトルの頭に区分名を付け、差で並べているときは「差の大きい順」を足す（DESIGN.md 472章）
   const playerConditions = (forExport: boolean) =>
     composeLabels(
@@ -1272,7 +1269,7 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
       );
   const playerStatJa = statJa(selectedItem.label);
   // Q別・前後半は、条件の行に periodLabels を入れる場合（下の else）だけ、見出しの頭に移す
-  const playerPeriodHead = category === "shooting" || category === "profile" || category === "career" || filterIgnoredForItem ? undefined : periodTitleHead(periodOption);
+  const playerPeriodHead = category === "shooting" || category === "profile" || category === "career" ? undefined : periodTitleHead(periodOption);
   const playerScreenTitle = makeRankingTitle("個人", season, playerStatJa, playerConditions(false), undefined, playerPeriodHead);
   const playerTitle = makeRankingTitle(
     "個人",
@@ -1459,6 +1456,8 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
                     ? { ...i, label: `${statJa(i.label)}（Q別・前後半は対象外）`, disabled: true }
                     : effPeriodActive && period === "clutch" && (i.key === "fd" || i.key === "eff")
                       ? { ...i, label: `${statJa(i.label)}（クラッチタイムは対象外）`, disabled: true }
+                    : perOff && i.key === "per"
+                      ? { ...i, label: `${statJa(i.label)}（${PER_CONDITION_OFF_REASON}）`, disabled: true }
                       : i,
                 ),
             statKey,
@@ -1492,14 +1491,11 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
       ) : (
       <>
       <div className="filter-block">
-        <p className="page-subtitle">
-          対象{comparison ? comparison.rows.length : conditionActive ? shownRows.length : eligible.length}名中、上位{PLAYER_RANK_TOP_N}名を表示
-          {comparison && `（今季の掲載基準を満たす選手。前季に記録がない選手は「-」）`}
-          {conditionActive && "（スタッツの条件で絞り込んだ中での順位）"}
-        </p>
-        {(needsGameLogRecompute || periodActive) && ["eff", "per"].includes(selectedItem.key) && (
+        {!perBlocked && (
           <p className="page-subtitle">
-            「{statJa(selectedItem.label)}」はシチュエーション別フィルタ・レギュラー/{postseasonLabel(season)}選択・Q別/前後半トグルの対象外のため、シーズン合計の値をそのまま表示しています
+            対象{comparison ? comparison.rows.length : conditionActive ? shownRows.length : eligible.length}名中、上位{PLAYER_RANK_TOP_N}名を表示
+            {comparison && `（今季の掲載基準を満たす選手。前季に記録がない選手は「-」）`}
+            {conditionActive && "（スタッツの条件で絞り込んだ中での順位）"}
           </p>
         )}
       </div>
@@ -1516,6 +1512,8 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
         <p className="loading">読み込み中...</p>
       ) : ddtdPeriodOff ? (
         <p className="empty-message">Q別・前後半を選んでいるため、「{statJa(selectedItem.label)}」の順位は表示しません。</p>
+      ) : perBlocked ? (
+        <p className="empty-message">{PER_CONDITION_OFF_MESSAGE}</p>
       ) : ON_COURT_SHARE_STAT_KEYS.has(selectedItem.key) && onCourtShareSeasonUnsupported(season) ? (
         <p className="empty-message">{ON_COURT_SHARE_LEGACY_REASON(statJa(selectedItem.label))}</p>
       ) : (
@@ -1536,7 +1534,7 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
               conditions={playerScreenTitle.conditions}
               exportTitle={playerTitle.title}
               exportConditions={playerTitle.conditions}
-              exportScopeExtra={filterIgnoredForItem ? undefined : biweekScopeLabel(filter.range, biweekPeriods)}
+              exportScopeExtra={biweekScopeLabel(filter.range, biweekPeriods)}
               statConditions={critTitle}
             />
             {profileBaseDateLabel && <p className="rule-change-footnote ranking-base-date">{profileBaseDateLabel}</p>}
@@ -1581,6 +1579,7 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
               limit={PLAYER_RANK_TOP_N}
               compact
             />
+            {selectedItem.key === "per" && perSeasonOnly && <p className="rule-change-footnote">※ PERはシーズン全体の値です</p>}
             {category === "profile" && <HeightWeightNote players={eligible} />}
             {/* 年齢の基準日の注意書きは、年齢を表示しているとき（Profile の年齢）と、スタッツの条件で年齢を使っているときだけ（DESIGN.md 172章） */}
             {((category === "profile" && selectedItem.key === "age") || conditionKeys.includes("age")) && (
