@@ -7,6 +7,8 @@ import { dirname, join } from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
 import type { Plugin } from "vite";
 import { buildSearchIndex } from "./scripts/lib/searchIndexBuild.ts";
+import { buildTovBalls, tovBallSeasons } from "./scripts/lib/tovBallsBuild.ts";
+import { tovBallsPath } from "./src/lib/tovBallsFile.ts";
 import { playerRecordPartPath, teamRecordPartPath, TEAM_RECORD_PART_TABLES, type PlayerRecordPartGroup } from "./src/lib/leagueRecordParts";
 
 const projectRoot = fileURLToPath(new URL(".", import.meta.url)).replace(/\/$/, "");
@@ -127,6 +129,48 @@ function searchIndex(): Plugin {
   };
 }
 
+/**
+ * ライブ／デッドボールのターンオーバーの数（data/parts/tov-balls/{season}.json.gz）を作る（DESIGN.md 562章）。元は試合の生データとスポーツナビの記録（どちらもコミットしている元データ）で、
+ * 公開用のビルドは毎回すべてのシーズンを dist/data/ に書き、確認用サーバーは求められたときに作って返す。data/ には書かない（保存キー・仕分けに関係しない）
+ */
+function tovBalls(): Plugin {
+  let outDir = "dist";
+  const make = async (season: string) => {
+    const started = Date.now();
+    const file = await buildTovBalls(season);
+    const bytes = gzipSync(JSON.stringify(file));
+    console.log(`[tov-balls] ${season} ${Object.keys(file.games).length}試合・${Math.round(bytes.length / 1024)}KB（${((Date.now() - started) / 1000).toFixed(2)}秒）`);
+    return bytes;
+  };
+  return {
+    name: "tov-balls",
+    configResolved(config) {
+      outDir = config.build.outDir.startsWith("/") ? config.build.outDir : join(projectRoot, config.build.outDir);
+    },
+    configureServer(server) {
+      const cached = new Map<string, Promise<Buffer>>();
+      server.middlewares.use((req, res, next) => {
+        const path = req.url?.split("?")[0] ?? "";
+        const season = tovBallSeasons().find((s) => path.endsWith(`/data/${tovBallsPath(s)}.gz`));
+        if (!season) return next();
+        const made = cached.get(season) ?? make(season);
+        cached.set(season, made);
+        made.then((bytes) => {
+          res.setHeader("Content-Type", "application/gzip");
+          res.end(bytes);
+        }, next);
+      });
+    },
+    async closeBundle() {
+      for (const season of tovBallSeasons()) {
+        const file = join(outDir, "data", `${tovBallsPath(season)}.gz`);
+        mkdirSync(dirname(file), { recursive: true });
+        writeFileSync(file, await make(season));
+      }
+    },
+  };
+}
+
 const BUILD_COMMIT = buildCommit();
 const BUILD_TIME = new Date().toISOString();
 
@@ -140,6 +184,7 @@ export default defineConfig({
     react(),
     leagueRecordParts(),
     searchIndex(),
+    tovBalls(),
     {
       name: "build-info-meta",
       transformIndexHtml: () => [

@@ -496,7 +496,7 @@ function TeamCompareView({
         classFilter: slot.cls,
       };
       // eslint-disable-next-line react-hooks/rules-of-hooks
-      return useTeamSeasonRanking(slot.season, params, { enabled: active && (showRank || overridden[i]!) && valid[i]!, skipConditionItems: true, league, foulIndex: category === "misc" });
+      return useTeamSeasonRanking(slot.season, params, { enabled: active && (showRank || overridden[i]!) && valid[i]!, skipConditionItems: true, league, foulIndex: category === "misc", tovBalls: category === "misc" });
     }),
   );
   const teamRankOfDef = (def: ComparisonStatDef<TeamPageRow>, item: TeamPageRow): string | undefined => {

@@ -47,6 +47,7 @@ import { LEAGUE_TEAM_ID, LEAGUE_TEAM_NAME } from "../lib/leagueAverage";
 import { leagueRowOf } from "../lib/leagueRow";
 import { scopedTurnovers } from "../lib/teamTurnoverScoped";
 import { useJsonData } from "../lib/useJsonData";
+import { tovBallsBlock, TOV_BALLS_CLASS_REASON, TOV_BALLS_FAILED, useTovBalls, withTovBalls } from "../lib/tovBalls";
 import { CATEGORY_LABELS } from "../lib/categoryLabels";
 import { useYahooPbpCoverage } from "../lib/useSeasonCoverage";
 import type {
@@ -155,6 +156,7 @@ import { opponentDivisionChoices } from "../lib/divisionGroups";
 import {
   buildAdvancedColumns,
   buildMiscColumns,
+  withLiveDeadTovColumns,
   buildScoringColumns,
   withoutSelfPctColumns,
   teamShotMadeSource,
@@ -664,6 +666,9 @@ function AllTeamsStatsTab({ season, league }: { season: string; league: League }
     setSaving(false);
   }, [setBoxTab]);
 
+  // Misc の DEADTOV と、区間の LIVETOV は、試合ログ・索引に無いので小さなファイルから足す（Misc のタブを開いたときだけ読む。登録区分では出せない）
+  const { source: ballSource, loading: ballsLoading, failed: ballsFailed } = useTovBalls(season, boxTab === "misc" && !classActive, league);
+
   // 選んだ条件（シチュエーション別のフィルタ・試合区分）に当てはまる、チームごとの試合ログ。表の集計と Periods の区間別の得点が同じ試合を使う
   const scopedLogsByTeam = useMemo(() => {
     const map = new Map<string, TeamGameLog[]>();
@@ -698,12 +703,12 @@ function AllTeamsStatsTab({ season, league }: { season: string; league: League }
       if (periodActive && periodSource && !classActive) {
         const { games, totals } = sumTeamPeriodTotals(periodSource, scoped, period as TeamPeriodValue);
         const wins = games.filter((g) => g.win).length;
-        return { team, gamesPlayed: games.length, wins, losses: games.length - wins, totals };
+        return { team, gamesPlayed: games.length, wins, losses: games.length - wins, totals: withTovBalls(totals, ballSource, games, period) };
       }
       const wins = scoped.filter((g) => g.win).length;
-      return { team, gamesPlayed: scoped.length, wins, losses: scoped.length - wins, totals: sumTeamGameLogs(scoped) };
+      return { team, gamesPlayed: scoped.length, wins, losses: scoped.length - wins, totals: withTovBalls(sumTeamGameLogs(scoped), ballSource, scoped, "all") };
     });
-  }, [teams, gameLogsByTeam, scopedLogsByTeam, periodActive, periodSource, period, classActive, classSource, splitClass, teamPerspective]);
+  }, [teams, gameLogsByTeam, scopedLogsByTeam, periodActive, periodSource, period, classActive, classSource, splitClass, teamPerspective, ballSource]);
 
   // リーグ平均の行（DESIGN.md 149章）。選択中の条件で絞った全チームの合計から出す（割合は合計÷合計、1試合平均は合計÷延べ試合数）。
   // カウント系はチーム数で割り、「合計」表示では平均的な1チームの合計にする。自チームの視点のときだけ出す（opp・+/-では出さない）
@@ -832,7 +837,7 @@ function AllTeamsStatsTab({ season, league }: { season: string; league: League }
       case "advanced":
         return [...LEADING_COLUMNS, ...maskCols(buildAdvancedColumns(displayMode, teamPerspective))];
       case "misc":
-        return [...LEADING_COLUMNS, ...maskCols(withoutCoverageColumn(buildMiscColumns(displayMode, teamPerspective, true, foulSplit)))];
+        return [...LEADING_COLUMNS, ...maskCols(withLiveDeadTovColumns(withoutCoverageColumn(buildMiscColumns(displayMode, teamPerspective, true, foulSplit)), displayMode, teamPerspective))];
       case "scoring":
         return [...LEADING_COLUMNS, ...maskCols(withoutSelfPctColumns(buildScoringColumns(displayMode, teamPerspective, paintSupported)))];
       case "shooting":
@@ -1105,7 +1110,7 @@ function AllTeamsStatsTab({ season, league }: { season: string; league: League }
         ["violation5sec", "5秒バイオレーション", (d: TeamForcedTurnovers) => d.violation5sec],
         ["violation8sec", "8秒バイオレーション", (d: TeamForcedTurnovers) => d.violation8sec],
         ["otherDead", "その他デッドボール", (d: TeamForcedTurnovers) => d.otherDead],
-        ["live", "ライブボール（参考）", (d: TeamForcedTurnovers) => d.live],
+        ["live", "ライブボール（LIVETOV）", (d: TeamForcedTurnovers) => d.live],
         ["total", "合計", turnoverTotal],
       ] as const
     ).map(
@@ -1775,7 +1780,7 @@ function AllTeamsStatsTab({ season, league }: { season: string; league: League }
         </p>
       ) : classActive && periodActive && classSource && !classPeriodAvailable(classSource) ? (
         <p className="empty-message">このシーズンの区間別の登録区分の値を読み込めませんでした。時間をおいて開き直すか、区間を「試合全体」にしてください。</p>
-      ) : periodActive && !classActive && periodLoading ? (
+      ) : (periodActive && !classActive && periodLoading) || ballsLoading ? (
         <p className="loading">読み込み中...</p>
       ) : periodActive && !classActive && !periodSource ? (
         <p className="empty-message">このシーズンの区間別の値を読み込めませんでした。時間をおいて開き直すか、区間を「試合全体」にしてください。</p>
@@ -1800,6 +1805,7 @@ function AllTeamsStatsTab({ season, league }: { season: string; league: League }
             <>
               <p className="page-subtitle">{PAINT2_NOTE}</p>
               <RuleChangeFootnote seasons={[season]} />
+              {ballsFailed ? <p className="error-message export-hide">{TOV_BALLS_FAILED}</p> : tovBallsBlock(season, league) ? <p className="page-subtitle">{tovBallsBlock(season, league)}。</p> : classActive ? <p className="page-subtitle">{TOV_BALLS_CLASS_REASON}（LIVETOV・DEADTOV・LIVE TOV%・DEAD TOV% は「-」）。</p> : null}
             </>
           )}
           {classActive && classSource && (

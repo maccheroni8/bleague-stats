@@ -25,7 +25,7 @@ import {
   buildBsrColumn,
   buildEffColumn,
   buildOffFoulChargeColumns,
-  buildLiveTovColumns,
+  withLiveDeadTovColumns,
   buildClassPointColumns,
   buildSplitClassPointShareColumns,
   buildPointsShareColumns,
@@ -39,7 +39,7 @@ import { formatSigned } from "./format";
 import { useAllTeamGameLogs, useLeagueSituationalContext } from "./teamRankingData";
 import { seasonPeriodOption } from "./seasonPeriod";
 import { OVERTIME_MIN_TEAM_GAMES_FOR_RANKING, sumTeamGameFoulTotals, sumTeamPeriodTotals, useTeamPeriodSource, type TeamPeriodValue } from "./teamPeriodTotals";
-import { INDEX_UNAVAILABLE_COLUMN_KEYS } from "./teamSituationalPeriod";
+import { needsTovBalls, useTovBalls, withTovBalls } from "./tovBalls";
 import {
   buildStatConditionItems,
   filterByStatConditions,
@@ -78,7 +78,7 @@ export const FORCED_TURNOVER_ITEMS: { key: string; label: string; value: (d: Tea
   { key: "violation5sec", label: "5秒バイオレーション", value: (d) => d.violation5sec },
   { key: "violation8sec", label: "8秒バイオレーション", value: (d) => d.violation8sec },
   { key: "otherDead", label: "その他デッドボール", value: (d) => d.otherDead },
-  { key: "live", label: "ライブボール（参考）", value: (d) => d.live },
+  { key: "live", label: "ライブボール（LIVETOV）", value: (d) => d.live },
   {
     key: "total",
     label: "合計",
@@ -107,7 +107,7 @@ function insertAfter(list: Column<AllTeamsRow>[], after: string, columns: Column
 
 /**
  * ランキング（チーム・シーズン成績）の列。比較ページのチームの項目と同じタブ・同じ並びにそろえるため、全チームスタッツの列に次を足す（DESIGN.md 405章）:
- * Traditional＝BSR・EFF、Misc＝OFF FOUL・CHARGE・LIVETOV・LIVE TOV%・登録区分別の得点4つ（Scoring から移した）、
+ * Traditional＝BSR・EFF、Misc＝OFF FOUL・CHARGE・LIVETOV・DEADTOV・LIVE TOV%・DEAD TOV%・登録区分別の得点4つ（Scoring から移した）、
  * Scoring＝%外国籍 PTS・%帰化・アジア特別枠 PTS・%3P・%PoutP・%FT・%OPA
  */
 export function buildTeamCategoryColumns(
@@ -133,7 +133,7 @@ export function buildTeamCategoryColumns(
     case "misc": {
       let columns = buildMiscColumns(mode, perspective, classificationSupported, foulSplit);
       columns = insertAfter(columns, "and1", buildOffFoulChargeColumns(mode, perspective));
-      columns = insertAfter(columns, "astpct", buildLiveTovColumns(mode, perspective));
+      columns = withLiveDeadTovColumns(columns, mode, perspective);
       return insertAfter(columns, "starterPts", buildClassPointColumns(mode, perspective, classificationSupported && context.classPointsSupported));
     }
     case "scoring": {
@@ -148,16 +148,7 @@ export function buildTeamCategoryColumns(
 /** Scoring から Misc に移した列（URL に古いカテゴリ＋項目で書いてあるときの読み替えにも使う） */
 export const MOVED_TO_MISC_KEYS: ReadonlySet<string> = new Set(["japanesePts3", "internationalPts3"]);
 /** 状態の条件（スタッツの条件）の項目に出さない列。試合ログの合計だけでは値が決まらない（索引を読んで初めて入る）ため */
-const CONDITION_EXCLUDED_KEYS: ReadonlySet<string> = new Set(["offfoul", "charge", "livetov", "livetovpct"]);
-
-/** 区間（Q別・前後半・延長・クラッチタイム）を選んでいるときに値を出せない列（ライブ／デッドボールのターンオーバーは試合全体の記録だけ） */
-const PERIOD_UNAVAILABLE_KEYS: ReadonlySet<string> = INDEX_UNAVAILABLE_COLUMN_KEYS;
-
-/** keys に当てはまる列を「-」固定にする（順位は付かない） */
-function maskColumns(columns: Column<AllTeamsRow>[], keys: ReadonlySet<string> | null): Column<AllTeamsRow>[] {
-  if (!keys) return columns;
-  return columns.map((c) => (keys.has(c.key) ? { key: c.key, label: c.label, group: c.group, sortValue: () => Number.NaN, format: () => "-", render: undefined, align: c.align } : c));
-}
+const CONDITION_EXCLUDED_KEYS: ReadonlySet<string> = new Set(["offfoul", "charge", "livetov", "deadtov", "livetovpct", "deadtovpct"]);
 
 /** 登録区分別のランキングで選べない項目（全チームスタッツの区分で出せない列と、失点〔相手の得点は区分の選手の値ではない〕） */
 export function isClassUnavailableStat(key: string): boolean {
@@ -207,6 +198,8 @@ export function useTeamSeasonRanking(
     league?: League;
     /** OFF FOUL・CHARGE（試合ログに無く、ピリオド別の索引にだけある値）を試合全体の列に入れる。Misc でこの2つを使うときだけ true（索引を読むため） */
     foulIndex?: boolean;
+    /** LIVETOV・DEADTOV の列をまとめて使う画面（比較）で true。ランキングは選んだ項目（statKey）から自動で決まる。使わない画面ではファイルを読まない */
+    tovBalls?: boolean;
   } = {},
 ) {
   const enabled = opts.enabled ?? true;
@@ -237,6 +230,9 @@ export function useTeamSeasonRanking(
   const foulIndexActive = enabled && !!opts.foulIndex && category === "misc" && period === "all" && !classActive;
   const { source: periodSource, loading: periodLoading, retry: retryPeriodSource } = useTeamPeriodSource(season, (periodActive && !classActive) || foulIndexActive, league);
   const foulIndexPending = foulIndexActive && periodLoading;
+  // DEADTOV と、区間の LIVETOV は、試合ログ・索引に無いので小さなファイルを読む（登録区分では出せない）
+  const ballsNeeded = enabled && category === "misc" && !classActive && (!!opts.tovBalls || needsTovBalls(statKey, period));
+  const { source: ballSource, loading: ballsLoading, failed: ballsFailed } = useTovBalls(season, ballsNeeded, league);
   const columnContext: TeamColumnContext = useMemo(
     () => ({ seasonStartYear: Number(season.split("-")[0]), classPointsSupported: splitClassificationSeason(season) }),
     [season],
@@ -264,12 +260,12 @@ export function useTeamSeasonRanking(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [teams, gameLogsByTeam, filter, gameType, opponentRecords, divisionHistory, season, league]);
 
-  const periodDataReady = (!periodActive || classActive || !!periodSource) && !foulIndexPending;
+  const periodDataReady = (!periodActive || classActive || !!periodSource) && !foulIndexPending && !ballsLoading;
 
   const rows: AllTeamsRow[] = useMemo(() => {
     if (!teams || !gameLogsByTeam) return [];
     if (periodActive && !classActive && !periodSource) return [];
-    if (foulIndexPending) return [];
+    if (foulIndexPending || ballsLoading) return [];
     if (classActive && (!classSource || classPeriodMissing)) return [];
     if (classFoulPending) return [];
     const all = teams.map((team) => {
@@ -284,10 +280,10 @@ export function useTeamSeasonRanking(
       if (periodActive && periodSource) {
         const { games, totals } = sumTeamPeriodTotals(periodSource, scoped, period as TeamPeriodValue);
         const wins = games.filter((g) => g.win).length;
-        return { team, gamesPlayed: games.length, wins, losses: games.length - wins, totals };
+        return { team, gamesPlayed: games.length, wins, losses: games.length - wins, totals: withTovBalls(totals, ballSource, games, period) };
       }
       const wins = scoped.filter((g) => g.win).length;
-      const logTotals = sumTeamGameLogs(scoped);
+      const logTotals = withTovBalls(sumTeamGameLogs(scoped), ballSource, scoped, "all");
       // OFF FOUL・CHARGE は索引の値（読めなかった・古い索引のときは「-」）
       if (foulIndexActive) {
         const foul = periodSource ? sumTeamGameFoulTotals(periodSource, scoped) : null;
@@ -302,7 +298,7 @@ export function useTeamSeasonRanking(
     });
     // 延長のランキングは、延長のあった試合が3試合以上のチームだけ（256章の決定4）。クラッチタイムも同じ（クラッチタイムになった試合が3試合以上。設計書375章）
     return periodActive && (period === "ot" || period === "clutch") ? all.filter((r) => r.gamesPlayed >= OVERTIME_MIN_TEAM_GAMES_FOR_RANKING) : all;
-  }, [teams, gameLogsByTeam, scopedLogsByTeam, periodActive, periodSource, period, classActive, classSource, classPeriodMissing, splitClass, perspective, foulIndexActive, foulIndexPending, classFoulPending, classFoulNeeded, classFoul]);
+  }, [teams, gameLogsByTeam, scopedLogsByTeam, periodActive, periodSource, period, classActive, classSource, classPeriodMissing, splitClass, perspective, foulIndexActive, foulIndexPending, classFoulPending, classFoulNeeded, classFoul, ballSource, ballsLoading]);
 
   // スタッツの条件の判定に使う行。Shooting・Forced TOV のカテゴリでは上の絞り込みが効かないため、
   // 絞り込みの無いレギュラーシーズン全体の値で判定する
@@ -365,9 +361,9 @@ export function useTeamSeasonRanking(
   const columns = useMemo(
     () =>
       isBoxscoreCategory(category)
-        ? maskColumns(buildTeamCategoryColumns(category, displayMode, perspective, paintSupported, true, foulSplit, columnContext), periodActive ? PERIOD_UNAVAILABLE_KEYS : null)
+        ? buildTeamCategoryColumns(category, displayMode, perspective, paintSupported, true, foulSplit, columnContext)
         : [],
-    [category, displayMode, perspective, paintSupported, foulSplit, columnContext, periodActive],
+    [category, displayMode, perspective, paintSupported, foulSplit, columnContext],
   );
   const selectedColumn = columns.find((c) => c.key === statKey) ?? columns[0];
   const teamDef: RankableStat<AllTeamsRow> | null = selectedColumn
@@ -488,10 +484,11 @@ export function useTeamSeasonRanking(
     foulSplit,
     paintSupported,
     // 区間の索引の読み込み（名前は以前の生データの読み込みのまま。読めなかったときは1件の失敗として出す）
-    rawGamesLoading: (periodActive && !classActive && periodLoading) || foulIndexPending || classFoulPending,
+    rawGamesLoading: (periodActive && !classActive && periodLoading) || foulIndexPending || classFoulPending || ballsLoading,
     rawGamesFailedCount: periodActive && !classActive && !periodLoading && !periodSource ? 1 : 0,
     retryRawGames: retryPeriodSource,
     periodDataReady,
+    tovBallsFailed: ballsFailed,
     classBlocked,
     classActive,
     classLoading: classActive && classState.status === "loading",

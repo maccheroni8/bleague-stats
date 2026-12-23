@@ -9,10 +9,12 @@ import { venueFilter, type FigureVenue } from './figureVenue';
 import { filterByGameType, type SeasonGameTypeFilter } from '../../shared/gameType';
 import { filterGameLogs, type SituationalRange } from './situational';
 import {
-  buildAdvancedColumns, buildMiscColumns, buildOppPtsColumn, buildScoringColumns, buildTraditionalColumns,
+  buildAdvancedColumns, buildMiscColumns, buildOppPtsColumn, buildScoringColumns, buildTraditionalColumns, withLiveDeadTovColumns,
   type AllTeamsRow, type TeamPerspective,
 } from './teamStatsColumns';
 import { foulColumnsSplit } from './ruleChange';
+import { withTovBalls } from './tovBalls';
+import type { TovBallsFile } from './tovBallsFile';
 import { BOX_CATEGORY_TABS, type BoxCategoryKey } from './categoryLabels';
 import type { Column } from '../components/SortableTable';
 import { computeVenn, DEFAULT_VENN_TOP, displayNumber, thresholdVennRows, VENN_TOP_OPTIONS, type VennCircleSpec, type VennTop } from './figureVenn';
@@ -35,7 +37,7 @@ export function vennColumns(category: BoxCategoryKey, perspective: VennPerspecti
       return [...columns.slice(0, at + 1), buildOppPtsColumn('perGame'), ...columns.slice(at + 1)];
     }
     case 'advanced': return buildAdvancedColumns('perGame', perspective);
-    case 'misc': return buildMiscColumns('perGame', perspective, true, foulSplit);
+    case 'misc': return withLiveDeadTovColumns(buildMiscColumns('perGame', perspective, true, foulSplit), 'perGame', perspective);
     case 'scoring': return buildScoringColumns('perGame', perspective, true, true);
   }
 }
@@ -91,8 +93,8 @@ export type { VennTop };
  * 選んだ3つを有効な形に直す。存在しない項目・ほかの円と同じ項目は、初期の項目（それも使われていれば、まだ使われていない最初の項目）にする。
  * 自チームとopp で値が変わらない項目は視点を自チームに固定する（hasPerspective が false を返すとき）。
  */
-export function resolveVennSelection(input: readonly VennSelection[], season: string, hasPerspective: (itemId: string) => boolean = () => true): [VennSelection, VennSelection, VennSelection] {
-  const items = allVennItems(season), ids = new Set(items.map(i => i.id));
+export function resolveVennSelection(input: readonly VennSelection[], season: string, hasPerspective: (itemId: string) => boolean = () => true, blocked: (itemId: string) => boolean = () => false): [VennSelection, VennSelection, VennSelection] {
+  const items = allVennItems(season).filter(i => !blocked(i.id)), ids = new Set(items.map(i => i.id));
   const normal = (s: VennSelection): VennSelection => (hasPerspective(s.item) ? s : { ...s, perspective: 'own' });
   const used = new Set<string>();
   const out: VennSelection[] = [];
@@ -115,7 +117,7 @@ export function vennSelectionKey(s: VennSelection): string {
 }
 
 /** 全チームスタッツと同じ順序: 期間を選び、その後に試合区分を適用して合計する（試合が0のチームは除く）。 */
-export function buildVennRows(teams: readonly { teamId: string; teamName: string }[], logsByTeam: ReadonlyMap<string, TeamGameLog[]>, q: { category: Category; range: SituationalRange; gameType: SeasonGameTypeFilter; venue?: FigureVenue; period?: PeriodRangeValue; periodSource?: TeamPeriodSource | null }): AllTeamsRow[] {
+export function buildVennRows(teams: readonly { teamId: string; teamName: string }[], logsByTeam: ReadonlyMap<string, TeamGameLog[]>, q: { category: Category; range: SituationalRange; gameType: SeasonGameTypeFilter; venue?: FigureVenue; period?: PeriodRangeValue; periodSource?: TeamPeriodSource | null; tovBalls?: TovBallsFile | null }): AllTeamsRow[] {
   const rows: AllTeamsRow[] = [];
   for (const team of teams) {
     const ranged = filterGameLogs(logsByTeam.get(team.teamId) ?? [], { range: q.range, includePlayoffs: true, ...venueFilter(q.venue ?? 'all') }, undefined, undefined, undefined, undefined, q.category);
@@ -124,7 +126,7 @@ export function buildVennRows(teams: readonly { teamId: string; teamName: string
     // 区間を選んだときは、全チームスタッツと同じく区間の値がある試合だけを数える
     const counted = figureTeamTotals(scoped, q.period ?? 'all', q.periodSource);
     if (!counted || !counted.games.length || !figureTeamMeetsPeriodMinimum(counted.games.length, q.period ?? 'all')) continue;
-    rows.push({ team, gamesPlayed: counted.games.length, wins: counted.games.filter(g => g.win).length, losses: counted.games.filter(g => !g.win).length, totals: counted.totals });
+    rows.push({ team, gamesPlayed: counted.games.length, wins: counted.games.filter(g => g.win).length, losses: counted.games.filter(g => !g.win).length, totals: withTovBalls(counted.totals, q.tovBalls, counted.games, q.period ?? 'all') });
   }
   return rows;
 }

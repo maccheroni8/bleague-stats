@@ -38,6 +38,7 @@ import { NumberTextInput, type NumberTextInputHandle } from '../components/Numbe
 import {
   condAvailable, condRecords, condWinLabel, DEFAULT_COND, parseCondSpec, parseRateInput, rateText, recordText, sameCond, condSpecToText, type CondRecord, type CondSpec,
 } from '../lib/figureCondWinPct';
+import { isTovBallKey, needsTovBalls, tovBallsShortReason, TOV_BALLS_FAILED, useTovBalls } from '../lib/tovBalls';
 import { useCondEnv } from '../lib/useCondEnv';
 import { CondPicker } from './CondPicker';
 import { figureScopeExtras, figureScopeLabels, isFigureRangeOption, useFigureBiweek } from "./figureBiweek";
@@ -86,7 +87,12 @@ export default function TeamVennFigure({ season, category }: FigureProps) {
     return { teams, divisions, missing: entries.filter(([, l]) => l === null).length, logs: new Map(entries.map(([id, l]) => [id, l ?? []])) };
   }, [season, category]);
   const ts = useFigureTeamSituation({ season, category, gameType, range: filter.range, logs: request.data?.logs, biweekPeriods: bw.periods });
-  const rows = useMemo(() => request.data && !ts.waiting && !request.data.missing && !pp.waiting ? buildVennRows(request.data.teams, ts.apply(request.data.logs), { category, range: filter.range, gameType, venue, period, periodSource: pp.source }) : [], [ts.apply, ts.waiting, request.data, category, filter, gameType, venue, period, pp.source, pp.waiting]);
+  // LIVETOV・DEADTOV は、記録の無いシーズン・リーグでは選べない。円で使うときだけ、ライブ／デッドの記録を読む
+  const ballKey = (id: string) => id.startsWith('misc.') && isTovBallKey(id.slice(5));
+  const ballReason = tovBallsShortReason(season, category);
+  const itemBlocked = (id: string) => ballKey(id) && !!ballReason;
+  const balls = useTovBalls(season, selParam.some(s => ballKey(s.item) && needsTovBalls(s.item.slice(5), period)), category);
+  const rows = useMemo(() => request.data && !ts.waiting && !request.data.missing && !pp.waiting && !balls.loading ? buildVennRows(request.data.teams, ts.apply(request.data.logs), { category, range: filter.range, gameType, venue, period, periodSource: pp.source, tovBalls: balls.source }) : [], [balls.source, balls.loading, ts.apply, ts.waiting, request.data, category, filter, gameType, venue, period, pp.source, pp.waiting]);
   // 順位で絞る範囲の上限＝そのシーズンのチーム数（B.PREMIER と B.ONE で違う）
   const teamCount = Math.max(rows.length, request.data?.teams.length ?? 0, 1);
   const top: VennTop = Math.max(1, Math.min(topParam, teamCount));
@@ -94,7 +100,7 @@ export default function TeamVennFigure({ season, category }: FigureProps) {
   const boxItems = vennItems(season);
   const hl = useHighlightClubs({ season, category, teams: request.data?.teams ?? [], divisionOf: id => request.data?.divisions?.[category]?.[season]?.[id] });
   const perspectiveOk = useMemo(() => new Map(items.map(i => [i.id, isVennWinItem(i.id) ? false : itemHasPerspective(i, rows, season)])), [items, rows, season]);
-  const selection = resolveVennSelection(selParam, season, id => perspectiveOk.get(id) ?? false);
+  const selection = resolveVennSelection(selParam, season, id => perspectiveOk.get(id) ?? false, itemBlocked);
   const itemOf = (id: string) => items.find(i => i.id === id)!;
   // 勝率の円は、条件別順位表と同じ材料（結果だけの試合を含む）で数える
   const usesWin = selection.some(s => isVennWinItem(s.item));
@@ -169,7 +175,7 @@ export default function TeamVennFigure({ season, category }: FigureProps) {
             <select id={id} value={s.item} onChange={e => setSlot(i, { item: e.target.value, cond: e.target.value === VENN_WINPCT_COND_ID ? (s.cond ?? DEFAULT_COND) : undefined, mode: undefined })}>
               <optgroup label="勝率">{VENN_WINPCT_ITEMS.map(it => <option key={it.id} value={it.id} disabled={periodOn || (it.id !== VENN_WINPCT_COND_ID && others.some(o => o.item === it.id))}>{it.label}</option>)}</optgroup>
               {VENN_CATEGORIES.map(cat => <optgroup key={cat.key} label={cat.label}>
-                {boxItems.filter(it => it.category === cat.key).map(it => <option key={it.id} value={it.id} disabled={taken(it.id, perspectiveOk.get(it.id) ? s.perspective : 'own')}>{it.label}</option>)}
+                {boxItems.filter(it => it.category === cat.key).map(it => <option key={it.id} value={it.id} disabled={itemBlocked(it.id) || taken(it.id, perspectiveOk.get(it.id) ? s.perspective : 'own')}>{it.label}{itemBlocked(it.id) ? ballReason : ''}</option>)}
               </optgroup>)}
             </select>}
           </VennField>
@@ -190,7 +196,7 @@ export default function TeamVennFigure({ season, category }: FigureProps) {
         </div>;
       })}
     </div>
-    {request.loading || pp.loading || (usesWin && envLoading && !request.error) ? <p role="status">読み込み中…</p> : pp.failed ? <p role="alert">Q別の記録を読み込めませんでした。ページを読み直してください。</p> : periodOn && usesWin ? <p className="empty-message">勝率の円は試合全体の勝敗で数えるため、区間（Q別・前後半・延長・クラッチタイム）では選べません。別の項目を選ぶか、区間を「試合全体」に戻してください。</p> : request.error || request.data?.missing ? <p role="alert">チームの試合データを読み込めませんでした。ページを読み直してください。</p> : !model ? <p className="empty-message">この条件で表示できるチームがありません。</p> : <>
+    {request.loading || pp.loading || balls.loading || (usesWin && envLoading && !request.error) ? <p role="status">読み込み中…</p> : pp.failed ? <p role="alert">Q別の記録を読み込めませんでした。ページを読み直してください。</p> : balls.failed ? <p role="alert">{TOV_BALLS_FAILED}</p> : periodOn && usesWin ? <p className="empty-message">勝率の円は試合全体の勝敗で数えるため、区間（Q別・前後半・延長・クラッチタイム）では選べません。別の項目を選ぶか、区間を「試合全体」に戻してください。</p> : request.error || request.data?.missing ? <p role="alert">チームの試合データを読み込めませんでした。ページを読み直してください。</p> : !model ? <p className="empty-message">この条件で表示できるチームがありません。</p> : <>
       <FigureExportButton targetRef={target} filename={`ベン図_${circleNames.join('_')}_${[...conditions.slice(0, 2), ...figurePeriodLabels(period)].join('_')}`} baseDate={baseDate} />
       <ExportTarget ref={target} className="ratings-export venn-export" baseDate={baseDate}>
         <ConditionTitle periodHead={figurePeriodHead(period)} title={circleNames.join('・')} exportScopeExtra={figureScopeExtras(bw, ts.label)} exportScope={`${season}シーズン`} conditions={conditions} />

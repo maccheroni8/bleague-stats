@@ -75,6 +75,7 @@ import type { LeagueCompareFile } from "./leagueAverage";
 import { playerRecordPartPath, teamRecordPartPath, type PlayerRecordPartGroup, type TeamRecordPartTable } from "./leagueRecordParts";
 import { replacementGameOf } from "./replacementGames";
 import { SEARCH_INDEX_FILE, type SearchIndexFile } from "./searchIndex";
+import { tovBallsPath, type TovBallsFile } from "./tovBallsFile";
 
 const dataBase = `${import.meta.env.BASE_URL}data`;
 
@@ -86,6 +87,11 @@ export function fetchSearchIndex(): Promise<SearchIndexFile> {
     throw e;
   });
   return searchIndexCache;
+}
+
+/** ライブ／デッドのターンオーバーの数（公開用のビルドで作る。B.PREMIER の 2023-24 以降だけ）。読むのは src/lib/tovBalls.ts だけ */
+export function fetchTovBalls(season: string): Promise<TovBallsFile> {
+  return fetchJson<TovBallsFile>(`${dataBase}/${tovBallsPath(season)}`);
 }
 
 /** 全シーズンをまたぐ導出データ・リーグごとの王者と個人賞の置き場所（B.PREMIER は data/ 直下、B.ONE は data/one/。DESIGN.md 506-14章） */

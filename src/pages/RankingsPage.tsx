@@ -1,3 +1,4 @@
+import { isTovBallKey, tovBallsBlock, tovBallsShortReason, TOV_BALLS_CLASS_REASON, TOV_BALLS_FAILED, TOV_BALLS_SEASON_REASON } from "../lib/tovBalls";
 import { useDropUnavailableHalf } from "../lib/useDropUnavailableHalf";
 import { PageTitleRow } from "../components/HeaderActions";
 import { RankedList, type RankCompare, type RankableStat } from "../components/RankedList";
@@ -505,6 +506,7 @@ function TeamRankingSection({ season, league, teamColors, allTime = false }: { s
     teamsWithForcedTurnovers,
     forcedTurnoverScoped,
     scopedLogsByTeam: teamScopedLogs,
+    tovBallsFailed,
   } = useTeamSeasonRanking(season, teamParams, { league, foulIndex });
   // Shooting・Forced TOV は、スポーツナビの記録がある試合（レギュラーシーズン）の試合数と勝敗
   const yahooRecords = useMemo(
@@ -795,6 +797,8 @@ function TeamRankingSection({ season, league, teamColors, allTime = false }: { s
                     .filter((c) => c.key !== "paint2games")
                     // クラッチタイムの被ファウルは「値なし」なので選べない（設計書375章）
                     .map((c) => (period === "clutch" && c.key === "fd" ? { ...c, label: `${c.label}（クラッチタイムは対象外）`, disabled: true } : c))
+                    // LIVETOV・DEADTOV は、記録の無いシーズン・リーグでは選べない（歴代は記録のあるシーズンだけを並べる）
+                    .map((c) => (!allTime && isTovBallKey(c.key) && tovBallsShortReason(season, league) ? { ...c, label: `${c.label}${tovBallsShortReason(season, league)}`, disabled: true } : c))
                     // 登録区分別では出せない項目は選べない
                     .map((c) => (classActive && isClassUnavailableRankingStat(c.key, period) ? { ...c, label: `${c.label}（登録区分別は対象外）`, disabled: true } : c)),
             statKey,
@@ -806,6 +810,9 @@ function TeamRankingSection({ season, league, teamColors, allTime = false }: { s
         simple
         wide
       />
+      {category === "misc" && classActive && <p className="standings-tab-note">{TOV_BALLS_CLASS_REASON}。</p>}
+      {isTovBallKey(statKey) && !allTime && tovBallsBlock(season, league) && <p className="standings-tab-note">{tovBallsBlock(season, league)}。</p>}
+      {tovBallsFailed && !allTime && <p className="error-message">{TOV_BALLS_FAILED}</p>}
 
       {allTime ? (
         <TeamAllTimeRanking
@@ -818,7 +825,7 @@ function TeamRankingSection({ season, league, teamColors, allTime = false }: { s
           conditions={teamAllTimeInfo.conditions}
           statConditions={mergedStatConditionsTitle(statConditions, conditionItems)}
           filename={buildExportFilename(["チームランキング", "歴代シーズン成績", teamAllTimeInfo.stat, ...teamAllTimeInfo.conditions])}
-          notes={displayMode === "total" && !(category === "shooting" || category === "forcedTurnovers") ? <p className="rule-change-footnote">※ {ALLTIME_TOTAL_NOTE}</p> : category === "shooting" || category === "forcedTurnovers" ? <p className="rule-change-footnote">※ {CATEGORY_LABELS[category]}は、記録のある2023-24シーズン以降だけです。{displayMode === "total" ? ALLTIME_TOTAL_NOTE : ""}</p> : null}
+          notes={displayMode === "total" && !(category === "shooting" || category === "forcedTurnovers") ? <p className="rule-change-footnote">※ {isTovBallKey(statKey) ? `${TOV_BALLS_SEASON_REASON}。` : ""}{ALLTIME_TOTAL_NOTE}</p> : category === "shooting" || category === "forcedTurnovers" ? <p className="rule-change-footnote">※ {CATEGORY_LABELS[category]}は、記録のある2023-24シーズン以降だけです。{displayMode === "total" ? ALLTIME_TOTAL_NOTE : ""}</p> : isTovBallKey(statKey) ? <p className="rule-change-footnote">※ {TOV_BALLS_SEASON_REASON}。</p> : null}
         />
       ) : compareActive && prevRanking.teamsError ? (
         <p className="error-message">前のシーズンのデータを読み込めませんでした。{prevRanking.teamsError}</p>

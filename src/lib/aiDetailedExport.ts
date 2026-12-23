@@ -641,7 +641,7 @@ function buildPart(i: DetailedInput, slices: TimeSlice[], split: SplitInfo | und
     // 試合全体の Forced TOV は試合ログに保存した値の合計（全チームの記録を読み直さない。DESIGN.md 333章）
     const tovOwn = cols.map(c => sumTovPair(c.logs));
     const tovLeague = cols.map(c => (hasLeague ? leagueOf(c, logs => sumTovPair(logs), d => d.forced.gamesWithData > 0, addTovPair, emptyTovPair) : undefined));
-    out.push(`### Forced TOV${slices.length > 1 ? '・試合全体' : ''}`, '', `ターンオーバーの種類別の1試合平均（スポーツナビの記録）。視点は 自チーム＝相手から奪った（自チームが強制した）／opp＝相手に強制された（自チームが記録した）／差＝奪った−強制された。「全チームスタッツ > Forced TOV」と同じ値・同じ分類。**分母は、スポーツナビの記録がある試合だけ**（データあり試合数）。「ライブボール（参考）」はスティール由来で参考値${noteLeague ? noteLeague.replace('成功率', '割合') + '。順位の向きは、自チーム・差は多いほうが上位、opp（相手に強制された）は少ないほうが上位' : ''}。`, '');
+    out.push(`### Forced TOV${slices.length > 1 ? '・試合全体' : ''}`, '', `ターンオーバーの種類別の1試合平均（スポーツナビの記録）。視点は 自チーム＝相手から奪った（自チームが強制した）／opp＝相手に強制された（自チームが記録した）／差＝奪った−強制された。「全チームスタッツ > Forced TOV」と同じ値・同じ分類。**分母は、スポーツナビの記録がある試合だけ**（データあり試合数）。「ライブボール（LIVETOV）」はスティール由来で、Misc の LIVETOV と同じ数${noteLeague ? noteLeague.replace('成功率', '割合') + '。順位の向きは、自チーム・差は多いほうが上位、opp（相手に強制された）は少ないほうが上位' : ''}。`, '');
     out.push(table(['項目', ...colHeads(cols)], [
       ['データあり試合数', ...cols.flatMap((c, k) => (leagueCols.has(c.key) ? [String(tovOwn[k]!.forced.gamesWithData), `チーム延べ${tovLeague[k]?.pooled?.forced.gamesWithData ?? 0}試合`] : [String(tovOwn[k]!.forced.gamesWithData)]))],
       ...metricRows(forcedMetrics(), cols.map((c, k) => ({ own: tovOwn[k]!.forced.gamesWithData > 0 ? tovOwn[k] : undefined, league: tovLeague[k] })), m => perspectivePrefix.get(m.perspective) ?? ''),

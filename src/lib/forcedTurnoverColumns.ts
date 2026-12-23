@@ -22,8 +22,8 @@ export const FORCED_TURNOVER_COLUMNS: { key: string; label: string; title?: stri
   },
   {
     key: "live",
-    label: "ライブボール（参考）",
-    title: "スティール由来（バッドパス・ボールハンドリングロスト）のライブボールターンオーバー。参考値",
+    label: "ライブボール（LIVETOV）",
+    title: "スティール由来（バッドパス・ボールハンドリングロスト）のライブボールターンオーバー。Misc の LIVETOV と同じ数",
     value: (d) => d.live,
   },
   {

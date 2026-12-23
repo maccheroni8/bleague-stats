@@ -90,7 +90,7 @@ export const RANK_DIRECTION_GLOSSARY: { direction: RankDirection; title: string;
   {
     direction: "lower",
     title: "少ないほど良い（少ない順が1位）",
-    items: "TOV・TOV%・LIVETOV・LIVE TOV%・F（ファウル）・BSR（被ブロック）・DRtg・失点（opp PTS）、ファウル系（TF・TF1・TF2・UFOUL・FLAG・DISR・DQFOUL・OFF FOUL）。チームの opp（相手）の視点は、相手の FG% などは少ないほうが良い（相手の TOV・F は奪った・誘った数なので多いほうが良い）。",
+    items: "TOV・TOV%・LIVETOV・LIVE TOV%・DEADTOV・DEAD TOV%・F（ファウル）・BSR（被ブロック）・DRtg・失点（opp PTS）、ファウル系（TF・TF1・TF2・UFOUL・FLAG・DISR・DQFOUL・OFF FOUL）。チームの opp（相手）の視点は、相手の FG% などは少ないほうが良い（相手の TOV・F は奪った・誘った数なので多いほうが良い）。",
   },
   {
     direction: "neutral",

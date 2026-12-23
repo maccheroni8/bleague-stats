@@ -1,3 +1,4 @@
+import { TOV_BALLS_FAILED } from "../lib/tovBalls";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { RankedList, type RankableStat } from "./RankedList";
 import { ExportImageButton } from "./ExportImageButton";
@@ -264,7 +265,7 @@ function TeamSeasonCollector({ season, league, params, foulIndex, rowsOf, onResu
   const r = useTeamSeasonRanking(season, params, { league, foulIndex });
   const ready =
     !r.teamsLoading && !!r.teams && !r.gameLogsLoading && !!r.gameLogsByTeam && !r.rawGamesLoading && r.periodDataReady && !r.classLoading;
-  const error = r.teamsError ?? (r.classUnreadable ? "登録区分別の値を読み込めませんでした。" : null);
+  const error = r.teamsError ?? (r.classUnreadable ? "登録区分別の値を読み込めませんでした。" : r.tovBallsFailed ? TOV_BALLS_FAILED : null);
   const result = useMemo<SeasonResult<AllTimeTeamRow> | { error: string } | null>(() => {
     if (error) return { error };
     if (!ready) return null;

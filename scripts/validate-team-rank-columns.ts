@@ -19,6 +19,8 @@ import { sumSplitClassPoints, teamCompareDefs, type TeamCompareColumnData } from
 import { matchRankColumn } from "../src/lib/compareRank";
 import { rankDirectionOf } from "../src/lib/rankDirection";
 import { foulColumnsSplit } from "../src/lib/ruleChange";
+import { withTovBalls } from "../src/lib/tovBalls";
+import { buildTovBalls } from "./lib/tovBallsBuild.ts";
 import { splitClassificationSeason } from "../src/lib/classificationFilter";
 import type { BoxscoreTabKey } from "../src/components/BoxscoreTable";
 
@@ -27,14 +29,12 @@ const only = args.includes("--season") ? args[args.indexOf("--season") + 1] : nu
 const SEASONS = only ? [only] : ["2026-27", "2025-26", "2023-24", "2021-22", "2017-18"];
 /** 今回足した項目（ランキングの列の値を比較の値と突き合わせる） */
 const NEW_KEYS = new Set([
-  "bsr", "eff", "offfoul", "charge", "livetov", "livetovpct",
+  "bsr", "eff", "offfoul", "charge", "livetov", "deadtov", "livetovpct", "deadtovpct",
   "japanesePts3", "internationalPts3", "foreignPts3", "naturalizedAsiaPts3",
   "pctforeign3", "pctnaturalizedAsia3", "pct3p", "pct2p", "midptspct", "pctft", "pctopa",
 ]);
 /** 比較の表に並ぶが順位を付けない項目（良し悪しなし。値の無い列） */
 const NO_RANK_KEYS = new Set(["g", "min", "usg", "paint2games"]);
-/** 比較ページには並ぶがランキングには足していない項目（ライブ／デッドを判別できなかったターンオーバーの扱いが違い、同じ値にならない） */
-const NOT_ADDED_KEYS = new Set(["deadtov", "deadtovpct"]);
 /** 値が少し違うことが分かっている項目と許容（比較は選手の公式 EFF の合計、ランキングはシーズン成績・シチュエーション別成績と同じ式。1試合あたりの差の上限） */
 const APPROX_KEYS = new Map<string, number>([["eff", 1.5]]);
 
@@ -65,6 +65,7 @@ async function main(): Promise<void> {
     const periodFile = read(path.join(dir, "team-period-index.json.gz"));
     const gameIndex = read(path.join(dir, "team-game-index.json.gz"));
     const source = { season, file: periodFile, gameNo: new Map<string, number>((gameIndex.games.key as string[]).map((k, i) => [k, i])) };
+    const tovBalls = yahooPbpSupported ? await buildTovBalls(season) : null;
     const foulSplit = foulColumnsSplit([season]);
     const context = { seasonStartYear: Number(season.split("-")[0]), classPointsSupported: splitClassificationSeason(season) };
     let seasonChecked = 0;
@@ -82,7 +83,7 @@ async function main(): Promise<void> {
       if (!boxTotals) continue;
       const foul = sumTeamGameFoulTotals(source, logs);
       const baseTotals = sumTeamGameLogs(logs);
-      const totals = { ...baseTotals, ...(foul ?? {}) };
+      const totals = withTovBalls({ ...baseTotals, ...(foul ?? {}) }, tovBalls, logs, "all");
       // 合計をコピーすると添えた内訳が消えるので、ランキング本体（teamSeasonRanking.ts）と同じく引き継ぐ
       const paint = paintOf(baseTotals);
       if (paint) withPaint(totals, paint);
@@ -99,7 +100,7 @@ async function main(): Promise<void> {
           for (const def of defs) {
             const col = matchRankColumn(cols, def);
             if (!col) {
-              if (!NO_RANK_KEYS.has(def.key) && !NOT_ADDED_KEYS.has(def.key)) ng(`${season} ${tab} ${persp}: 比較の項目 ${def.key}（${def.label}）に対応するランキングの列が無い`);
+              if (!NO_RANK_KEYS.has(def.key)) ng(`${season} ${tab} ${persp}: 比較の項目 ${def.key}（${def.label}）に対応するランキングの列が無い`);
               continue;
             }
             if (!NEW_KEYS.has(def.key)) continue;

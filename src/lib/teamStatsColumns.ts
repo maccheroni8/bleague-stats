@@ -166,11 +166,15 @@ export interface TeamTotals {
   oppNaturalizedAsiaPoints: number;
   /**
    * ライブボールのターンオーバー（スポーツナビの記録。試合ログの turnoversCommitted〔自チームが記録〕・forcedTurnovers〔相手が記録〕の live）。
-   * tovRecordGames＝その記録がある試合数（0ならこの項目は「-」。区間・登録区分では出さない）
+   * tovRecordGames＝その記録がある試合数（0ならこの項目は「-」。登録区分では出さない）。区間の値とデッドボールは tovBalls.ts の withTovBalls が入れる
    */
   liveTov: number;
   oppLiveTov: number;
   tovRecordGames: number;
+  /** デッドボールのターンオーバー（分類不能は含めない。比較ページと同じ）。試合ログには無く、withTovBalls で入れたときだけ deadTovRecordGames が1以上になる */
+  deadTov: number;
+  oppDeadTov: number;
+  deadTovRecordGames: number;
 }
 
 export const EMPTY_TOTALS: TeamTotals = {
@@ -274,6 +278,9 @@ export const EMPTY_TOTALS: TeamTotals = {
   liveTov: 0,
   oppLiveTov: 0,
   tovRecordGames: 0,
+  deadTov: 0,
+  oppDeadTov: 0,
+  deadTovRecordGames: 0,
 };
 
 function addNoFlow(acc: TeamTotals, g: TeamGameLog): Pick<TeamTotals, "noFlowGames" | "noFlow2m" | "noFlow3m" | "noFlowFtm" | "oppNoFlow2m" | "oppNoFlow3m" | "oppNoFlowFtm"> {
@@ -391,6 +398,9 @@ export function sumTeamGameLogs(logs: TeamGameLog[]): TeamTotals {
       oppForeignPoints: acc.oppForeignPoints + g.opponentForeignPoints,
       oppNaturalizedAsiaPoints: acc.oppNaturalizedAsiaPoints + g.opponentNaturalizedOrAsianPoints,
       ...addTovBalls(acc, g),
+      deadTov: acc.deadTov,
+      oppDeadTov: acc.oppDeadTov,
+      deadTovRecordGames: acc.deadTovRecordGames,
       offFoul: acc.offFoul,
       charge: acc.charge,
       oppOffFoul: acc.oppOffFoul,
@@ -615,7 +625,7 @@ function pct100Column(
     calcOpp,
     perspective,
     (v) => formatPct100(v),
-    (v) => `${formatSigned(v, 2)}%`,
+    (v) => (Number.isNaN(v) ? "-" : `${formatSigned(v, 2)}%`),
     ownHigherIsBetter,
   );
 }
@@ -1174,23 +1184,36 @@ export function buildOffFoulChargeColumns(mode: SeasonDisplayMode, perspective: 
 }
 
 /**
- * Misc の LIVETOV・LIVE TOV%（スポーツナビの記録がある試合の合計。記録が無いシーズンは「-」）。
- * DEADTOV・DEAD TOV% は足していない: 比較ページの値は「ライブ／デッドを判別できなかったターンオーバー」を除くが、試合ログの分類はそれをデッド側に含めるため、同じ値にならない
+ * Misc の LIVETOV・DEADTOV・LIVE TOV%・DEAD TOV%（比較ページと同じ並び・同じ値。スポーツナビの記録がある試合の合計）。記録が無い・読めないときは「-」。
+ * DEADTOV と、区間の LIVETOV は、呼び出し側が withTovBalls（tovBalls.ts）で入れた値
  */
-export function buildLiveTovColumns(mode: SeasonDisplayMode, perspective: TeamPerspective): Column<AllTeamsRow>[] {
-  const has = (t: TeamTotals) => t.tovRecordGames > 0;
-  const part = (live: number, tov: number, fga: number, fta: number, t: TeamTotals) => (has(t) ? tovPartPct(live, tov, fga, fta) : NO_VALUE);
+export function buildLiveDeadTovColumns(mode: SeasonDisplayMode, perspective: TeamPerspective): Column<AllTeamsRow>[] {
+  type Pick = (t: TeamTotals) => number;
+  const kinds: { key: string; label: string; own: Pick; opp: Pick }[] = [
+    { key: "livetov", label: "LIVETOV", own: (t) => (t.tovRecordGames > 0 ? t.liveTov : NO_VALUE), opp: (t) => (t.tovRecordGames > 0 ? t.oppLiveTov : NO_VALUE) },
+    { key: "deadtov", label: "DEADTOV", own: (t) => (t.deadTovRecordGames > 0 ? t.deadTov : NO_VALUE), opp: (t) => (t.deadTovRecordGames > 0 ? t.oppDeadTov : NO_VALUE) },
+  ];
+  const part = (n: number, tov: number, fga: number, fta: number) => (Number.isNaN(n) ? NO_VALUE : tovPartPct(n, tov, fga, fta));
+  const pctLabel = { livetov: "LIVE TOV%", deadtov: "DEAD TOV%" } as Record<string, string>;
   return [
-    countColumn("livetov", "LIVETOV", (t) => (has(t) ? t.liveTov : NO_VALUE), (t) => (has(t) ? t.oppLiveTov : NO_VALUE), mode, perspective, { higherIsBetter: false }),
-    pct100Column(
-      "livetovpct",
-      "LIVE TOV%",
-      (t) => part(t.liveTov, t.tov, t.fga, t.fta, t),
-      (t) => part(t.oppLiveTov, t.oppTov, t.oppFga, t.oppFta, t),
-      perspective,
-      false,
+    ...kinds.map((k) => countColumn(k.key, k.label, k.own, k.opp, mode, perspective, { higherIsBetter: false })),
+    ...kinds.map((k) =>
+      pct100Column(
+        `${k.key}pct`,
+        pctLabel[k.key]!,
+        (t) => part(k.own(t), t.tov, t.fga, t.fta),
+        (t) => part(k.opp(t), t.oppTov, t.oppFga, t.oppFta),
+        perspective,
+        false,
+      ),
     ),
   ];
+}
+
+/** Misc の列の AST% の右に LIVETOV など4列を足す（ランキング・全チームスタッツ・図解で共通。ほかの表は buildMiscColumns のまま） */
+export function withLiveDeadTovColumns(columns: Column<AllTeamsRow>[], mode: SeasonDisplayMode, perspective: TeamPerspective): Column<AllTeamsRow>[] {
+  const at = columns.findIndex((c) => c.key === "astpct") + 1;
+  return [...columns.slice(0, at), ...buildLiveDeadTovColumns(mode, perspective), ...columns.slice(at)];
 }
 
 /** Misc の登録区分別の得点（日本人・外国籍・帰化・アジア・外国籍・帰化・アジアの合計）。区分を分けて記録していないシーズンは「-」 */

@@ -24,6 +24,7 @@ import { effectiveOverlap, NO_OVERLAP, orderByOverlap, OVERLAP_HIGHLIGHT, overla
 import { useMediaQuery } from '../lib/useMediaQuery';
 import { axisRangeAxis } from './axisRangeAxis';
 import { overlapOrderAxis } from './overlapOrderAxis';
+import { isTovBallKey, needsTovBalls, tovBallsBlock, TOV_BALLS_FAILED, useTovBalls } from '../lib/tovBalls';
 import { useOpponentStrengths } from './useOpponentStrengths';
 import {
   condAvailable, condCodec, condRecords, condWinLabel, DEFAULT_COND, MIN_GAMES_MAX, minGamesCodec, parseCondSpec, rateText, recordText, sameCond, condSpecToText, type CondEnv, type CondRecord, type CondSpec,
@@ -70,6 +71,7 @@ const invXCodec = invertCodec('fxi'), invYCodec = invertCodec('fyi');
 const rangeXCodec = axisRangeCodec('fxr'), rangeYCodec = axisRangeCodec('fyr'), overlapOrderCodec = overlapCodec('for');
 const xCodec = itemCodec('fx', 'shx', LEGACY_X, DEFAULT_FREE_X);
 const yCodec = itemCodec('fy', 'shy', LEGACY_Y, DEFAULT_FREE_Y);
+const isTovBallItem = (item: FreeItem) => item.category === 'misc' && isTovBallKey(item.key);
 type Persp = 'own' | 'opp' | 'diff';
 const PERSPS: readonly Persp[] = ['own', 'opp', 'diff'];
 interface PerspPair { x: Persp; y: Persp }
@@ -142,7 +144,7 @@ export default function TeamFreeScatterFigure({ season, category }: FigureProps)
   // 区間（Q別・前後半・延長・クラッチタイム）を選んでいるとき、試合全体の記録でしか出せない項目（Forced TOV・勝率）は選べない
   const periodBlock = (item: FreeItem) => figurePeriodActive(periodParam) && (item.category === 'forcedTurnovers' || isWinPctItem(item))
     ? (item.category === 'forcedTurnovers' ? 'Forced TOV は試合全体の記録のため、区間（Q別・前後半・延長・クラッチタイム）は選べません。' : '勝率は試合全体の勝敗で数えるため、区間（Q別・前後半・延長・クラッチタイム）は選べません。') : undefined;
-  const itemBlock = (item: FreeItem) => freeCategoryBlock(item.category, request.data?.teams ?? null, category, reasons) ?? periodBlock(item);
+  const itemBlock = (item: FreeItem) => freeCategoryBlock(item.category, request.data?.teams ?? null, category, reasons) ?? (isTovBallItem(item) ? tovBallsBlock(season, category) : undefined) ?? periodBlock(item);
   const blocked = (id: string) => { const item = freeItems(season).find(i => i.id === id); return item ? itemBlock(item) : undefined; };
   // URL の項目が選べない（古い・B.ONE で出せない）ときは、初期の項目で描く
   const xItem = resolveFreeItem(blocked(xId) ? undefined : xId, season, DEFAULT_FREE_X), yItem = resolveFreeItem(blocked(yId) ? undefined : yId, season, DEFAULT_FREE_Y);
@@ -150,6 +152,9 @@ export default function TeamFreeScatterFigure({ season, category }: FigureProps)
   // Shooting はシーズン全体の値のため区間は効かない
   const period = seasonTotals ? 'all' as const : periodParam;
   const pp = useFigureTeamPeriod(season, category, period);
+  // LIVETOV・DEADTOV を軸か重なり順で使うときだけ、ライブ／デッドの記録を読む
+  const usesBalls = [xItem, yItem, ...overlap.flatMap(r => freeItems(season).filter(i => i.id === r?.item))].some(i => isTovBallItem(i) && needsTovBalls(i.key, period));
+  const balls = useTovBalls(season, usesBalls, category);
   // 相手の強さは、順位表と同じ材料を読んで同じ関数で出す（シーズン全体の値。期間・会場の絞り込みは効かない）
   const usesStrength = isOpponentStrengthItem(xItem) || isOpponentStrengthItem(yItem);
   const strengths = useOpponentStrengths(season, category, usesStrength);
@@ -166,8 +171,8 @@ export default function TeamFreeScatterFigure({ season, category }: FigureProps)
   const recY = useMemo(() => recordsFor(yItem, cy), [env, teamIds, scope, yItem.id, condSpecToText(cy)]);
   const winName = (item: FreeItem, spec: CondSpec, e: CondEnv | null) => (item.id === WINPCT_COND_ITEM_ID && e ? condWinLabel(e, spec) : item.label);
   const ts = useFigureTeamSituation({ season, category, gameType, range: filter.range, logs: request.data?.logs, biweekPeriods: bw.periods, disabledReason: seasonTotals ? 'Shooting はレギュラーシーズン全体の値のため、シチュエーションの絞り込みは効きません。' : undefined });
-  const model = useMemo(() => request.data && !ts.waiting && !request.data.missing && !pp.waiting ? buildFreeRows(request.data.teams, (seasonTotals ? request.data.logs : ts.apply(request.data.logs)), request.data.divisions, { season, category, range: filter.range, gameType, seasonTotals, venue, period, periodSource: pp.source, strength: strengths.data ? { sofar: strengths.data.sofar, remaining: strengths.data.remaining } : undefined }) : null,
-    [ts.apply, ts.waiting, request.data, season, category, filter, gameType, seasonTotals, venue, strengths.data, period, pp.source, pp.waiting]);
+  const model = useMemo(() => request.data && !ts.waiting && !request.data.missing && !pp.waiting && !balls.loading ? buildFreeRows(request.data.teams, (seasonTotals ? request.data.logs : ts.apply(request.data.logs)), request.data.divisions, { season, category, range: filter.range, gameType, seasonTotals, venue, period, periodSource: pp.source, tovBalls: balls.source, strength: strengths.data ? { sofar: strengths.data.sofar, remaining: strengths.data.remaining } : undefined }) : null,
+    [ts.apply, ts.waiting, request.data, season, category, filter, gameType, seasonTotals, venue, strengths.data, period, pp.source, pp.waiting, balls.source, balls.loading]);
   const hl = useHighlightClubs({ season, category, teams: request.data?.teams ?? [], divisionOf: id => request.data?.divisions?.[category]?.[season]?.[id] });
   const fm = mode as 'perGame' | 'total';
   const xWin = isWinPctItem(xItem), yWin = isWinPctItem(yItem);
@@ -267,7 +272,7 @@ export default function TeamFreeScatterFigure({ season, category }: FigureProps)
       {yItem.id === WINPCT_COND_ITEM_ID && <CondPicker env={env} spec={cy} label="縦軸" onChange={setCondY} />}
       {xItem.id === WINPCT_COND_ITEM_ID && <CondPicker env={env} spec={cx} label="横軸" onChange={setCondX} />}
     </div>}
-    {request.loading || pp.loading || (usesStrength && strengths.loading) || (usesWin && envLoading && !request.error) ? <p role="status">読み込み中…</p> : pp.failed ? <p role="alert">Q別の記録を読み込めませんでした。ページを読み直してください。</p> : request.error || request.data?.missing ? <p role="alert">チームの試合データを読み込めませんでした。ページを読み直してください。</p> : !points.length || !model?.league ? <p className="empty-message">この条件で表示できるチームがありません。</p> : <>
+    {request.loading || pp.loading || balls.loading || (usesStrength && strengths.loading) || (usesWin && envLoading && !request.error) ? <p role="status">読み込み中…</p> : pp.failed ? <p role="alert">Q別の記録を読み込めませんでした。ページを読み直してください。</p> : balls.failed ? <p role="alert">{TOV_BALLS_FAILED}</p> : request.error || request.data?.missing ? <p role="alert">チームの試合データを読み込めませんでした。ページを読み直してください。</p> : !points.length || !model?.league ? <p className="empty-message">この条件で表示できるチームがありません。</p> : <>
       <FigureExportButton targetRef={target} filename={`${yBase}_${xBase}_${conditions.join('_')}`} baseDate={baseDate} />
       <ExportTarget ref={target} className="ratings-export axis-scatter-export" baseDate={baseDate}>
         <ConditionTitle periodHead={figurePeriodHead(period)} title={`${yBase} × ${xBase}`} exportScopeExtra={figureScopeExtras(bwScope, seasonTotals ? undefined : ts.label)} exportScope={`${season}シーズン`} conditions={conditions} />

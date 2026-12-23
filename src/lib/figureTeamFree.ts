@@ -7,9 +7,11 @@ import type { Category, Division, DivisionHistoryFile, TeamForcedTurnovers, Team
 import { filterByGameType, type SeasonGameTypeFilter } from '../../shared/gameType';
 import { filterGameLogs, type SituationalRange } from './situational';
 import {
-  buildAdvancedColumns, buildMiscColumns, buildScoringColumns, buildTraditionalColumns, sumTeamGameLogs, type AllTeamsRow, type TeamPerspective,
+  buildAdvancedColumns, buildMiscColumns, buildScoringColumns, buildTraditionalColumns, sumTeamGameLogs, withLiveDeadTovColumns, type AllTeamsRow, type TeamPerspective,
 } from './teamStatsColumns';
 import { foulColumnsSplit } from './ruleChange';
+import { withTovBalls } from './tovBalls';
+import type { TovBallsFile } from './tovBallsFile';
 import { averageTotals } from './leagueAverage';
 import { CATEGORY_LABELS, type BoxCategoryKey } from './categoryLabels';
 import { SHOT_TYPE_DISPLAY_ORDER, shotTypeDiffColumns, shotTypeEntityColumns } from './shotTypeBreakdown';
@@ -101,7 +103,7 @@ function boxColumns(category: BoxCategoryKey, perspective: TeamPerspective, mode
   switch (category) {
     case 'traditional': return buildTraditionalColumns(mode, perspective);
     case 'advanced': return buildAdvancedColumns(mode, perspective);
-    case 'misc': return buildMiscColumns(mode, perspective, true, foulSplit);
+    case 'misc': return withLiveDeadTovColumns(buildMiscColumns(mode, perspective, true, foulSplit), mode, perspective);
     case 'scoring': return buildScoringColumns(mode, perspective, true, true);
   }
 }
@@ -206,6 +208,8 @@ export interface FreeQuery {
   venue?: FigureVenue;
   /** 区間（省略は試合全体）と、区間を選んだときのチームのピリオド別の索引。Shooting などシーズン全体の値のときは効かない */
   period?: PeriodRangeValue; periodSource?: TeamPeriodSource | null;
+  /** LIVETOV・DEADTOV の軸を使うときの、ライブ／デッドの記録（渡さなければ DEADTOV と区間の LIVETOV は「-」） */
+  tovBalls?: TovBallsFile | null;
   /** 相手の強さ（シーズン全体の値。期間・会場の絞り込みは効かない）。渡さなければ相手の強さの軸は「-」 */
   strength?: { sofar: ReadonlyMap<string, OpponentStrength>; remaining: ReadonlyMap<string, OpponentStrength> | null };
 }
@@ -258,7 +262,7 @@ export function buildFreeRows(teams: readonly TeamSummary[], logsByTeam: Readonl
       : team.forcedTurnovers && team.turnoversCommitted ? { forced: team.forcedTurnovers, committed: team.turnoversCommitted } : undefined;
     rows.push({
       teamId: team.teamId, teamName: team.teamName, division: divisions?.[q.category]?.[q.season]?.[team.teamId], games: counted.games.length,
-      row: { team, gamesPlayed: counted.games.length, wins: counted.games.filter(g => g.win).length, losses: counted.games.filter(g => !g.win).length, totals: counted.totals },
+      row: { team, gamesPlayed: counted.games.length, wins: counted.games.filter(g => g.win).length, losses: counted.games.filter(g => !g.win).length, totals: withTovBalls(counted.totals, q.tovBalls, counted.games, period) },
       summary: team.shotTypes ? team : undefined, shotGames: team.shotTypeGames ?? team.gamesPlayed, tov,
       strength: q.strength ? { sofar: q.strength.sofar.get(team.teamId)?.value ?? null, remaining: q.strength.remaining?.get(team.teamId)?.value ?? null } : undefined,
     });

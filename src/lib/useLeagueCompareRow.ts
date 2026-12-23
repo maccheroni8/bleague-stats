@@ -45,7 +45,7 @@ export function useLeagueCompareRow({
     classFilter: "all",
   });
   const on = enabled && !!season;
-  const main = useTeamSeasonRanking(season, paramsFor(cat), { enabled: on, skipConditionItems: true, league, foulIndex: cat === "misc" });
+  const main = useTeamSeasonRanking(season, paramsFor(cat), { enabled: on, skipConditionItems: true, league, foulIndex: cat === "misc", tovBalls: cat === "misc" });
   // 比較の Scoring には、ランキングでは Misc にある項目も並ぶ。2つ目は Traditional 以外で、列の式を探す先を増やすためだけに使う
   const second = useTeamSeasonRanking(season, paramsFor(cat === "scoring" ? "misc" : "traditional"), {
     enabled: on && cat !== "traditional",
