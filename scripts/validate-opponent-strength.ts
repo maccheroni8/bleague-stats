@@ -7,6 +7,8 @@
 // ④全シーズン・両リーグの実データで、最新勝率の元の2つ（teams.json と順位表の最新日）の勝敗が一致すること（チーム詳細と順位表で同じ最新勝率になる）、
 // 残りの相手の強さが別の書き方の計算と一致し、数えた試合数＝開催予定の試合数であること。今季は数えた残り＋消化試合が規定の試合数に届かないクラブ（日程が決まっていない試合）を出す
 //
+// 開催前のオールスターの試合（選抜チーム・「未定」）はクラブに結び付かないので、④の確認から外す（isUpcomingAllStar。見分け方と、間違ったデータで失敗することの例は③-2）
+//
 // ⑤最新勝率と試合時点の勝率（450章）: 小さな例（同じ相手でも時期で区分が変わる・5試合未満は対象外）・選択肢の並びと名前・絞り込みの部品・URL（opw は前のまま、opl が新しい値）・
 // 条件別順位表のグループのまとめ（キーは前のまま・ほかの並びは変えない）
 //
@@ -35,6 +37,7 @@ import { situationalParam } from "../src/lib/urlState";
 import { withResultOnlyLogs } from "../src/lib/resultOnlyGames";
 import { pendingUpcomingGames } from "../shared/pendingUpcoming";
 import { resultOnlySummaries } from "../src/lib/resultOnlyGames";
+import { LEAGUE_BREAK_EVENTS, type LeagueBreakEvent } from "../src/lib/leagueBreakEvents";
 import type { GameSummary, StandingsSnapshot, TeamGameLog, TeamSummary, UpcomingGameEntry } from "../shared/types";
 
 let failures = 0;
@@ -151,10 +154,43 @@ for (const season of seasons) {
     [true, true, true, true, false, false]);
 }
 
+// --- ③-2 開催前のオールスターの見分け ---
+/**
+ * 開催前のオールスターの試合か。開催前の日程には大会名が無いので、次の3つがすべて当てはまる試合だけをオールスターとする:
+ * ①休みの日程の一覧（src/lib/leagueBreakEvents.ts。毎シーズン手で足す。523章）のオールスターの期間中
+ * ②両チームとも、どちらのリーグのクラブでもない（選抜チーム・「未定」）
+ * ③同じ試合番号が B.PREMIER と B.ONE の両方の日程に載っている（リーグ戦は片方だけ）
+ * 期間が未登録・片方がクラブ・片方の日程だけの試合は外さない（＝結び付かなければ今までどおり失敗する）
+ */
+function isUpcomingAllStar(g: UpcomingGameEntry, ctx: { events: readonly LeagueBreakEvent[]; clubNames: Set<string>; otherLeagueKeys: Set<string> }): boolean {
+  return (
+    ctx.events.some((e) => e.kind === "allstar" && e.start <= g.date && g.date <= e.end) &&
+    !ctx.clubNames.has(g.homeTeamName) &&
+    !ctx.clubNames.has(g.awayTeamName) &&
+    ctx.otherLeagueKeys.has(g.scheduleKey)
+  );
+}
+/** クラブに結び付かない開催予定の試合（オールスターは除く） */
+const unmappedGames = (games: UpcomingGameEntry[], leagueNames: { has(name: string): boolean }, ctx: Parameters<typeof isUpcomingAllStar>[1]) =>
+  games.filter((g) => (!leagueNames.has(g.homeTeamName) || !leagueNames.has(g.awayTeamName)) && !isUpcomingAllStar(g, ctx));
+{
+  const ctx = { events: [{ kind: "allstar", start: "2030-01-18", end: "2030-01-20" }, { kind: "cup", start: "2030-01-05", end: "2030-01-12" }] as LeagueBreakEvent[], clubNames: new Set(["東京", "千葉", "福岡"]), otherLeagueKeys: new Set(["1", "2", "3", "4", "5", "6"]) };
+  const u = (key: string, date: string, home: string, away: string): UpcomingGameEntry => ({ scheduleKey: key, date, homeTeamName: home, awayTeamName: away });
+  const left = (g: UpcomingGameEntry, c = ctx) => unmappedGames([g], new Set(["東京", "千葉"]), c).length;
+  eq("オールスター（期間中・選抜チームや「未定」どうし・両方の日程）は外す", [left(u("1", "2030-01-18", "B.BLACK", "B.WHITE")), left(u("2", "2030-01-20", "未定", "未定"))], [0, 0]);
+  eq("間違ったデータは外さない: 期間中の片方だけクラブでない名前・期間の前後・天皇杯の期間・片方の日程だけ・期間が未登録", [
+    left(u("3", "2030-01-19", "東京", "千葉（誤記）")), left(u("4", "2030-01-17", "未定", "未定")), left(u("4", "2030-01-21", "未定", "未定")), left(u("5", "2030-01-10", "未定", "未定")),
+    left(u("99", "2030-01-19", "東京（誤記）", "千葉（誤記）")), left(u("1", "2030-01-18", "B.BLACK", "B.WHITE"), { ...ctx, events: [] }),
+  ], [1, 1, 1, 1, 1, 1]);
+  eq("間違ったデータは外さない: 期間中に別のリーグのクラブ・クラブどうしの試合", [left(u("6", "2030-01-19", "福岡", "未定")), left(u("6", "2030-01-19", "東京", "千葉"))], [1, 0]);
+}
+
 // --- ④全シーズン・両リーグの実データ（最新勝率の元の一致・残りの相手の強さ） ---
 const readAny = <T>(file: string): T | null => readGz<T>(file + ".gz") ?? (existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as T) : null);
 for (const season of seasons) {
-  for (const dir of [path.join(dataDir, season), path.join(dataDir, season, "one")]) {
+  const leagueDirs = [path.join(dataDir, season), path.join(dataDir, season, "one")];
+  const seasonClubNames = new Set(leagueDirs.flatMap((d) => (readAny<TeamSummary[]>(path.join(d, "teams.json")) ?? []).map((t) => t.teamName)));
+  for (const dir of leagueDirs) {
     const label = path.relative(dataDir, dir);
     const teams = readAny<TeamSummary[]>(path.join(dir, "teams.json"));
     const history = readAny<StandingsSnapshot[]>(path.join(dir, "standings-history.json"));
@@ -188,8 +224,11 @@ for (const season of seasons) {
       if (n === 0 ? got !== undefined : !got || got.games !== n || !close(got.value, sum / n)) bad.push(t.teamId);
     }
     eq(`${label}: 残りの相手の強さが別の計算（相手ごとに1試合ずつ足す）と一致・残りなしは値なし`, bad, []);
-    const unmapped = pending.filter((g) => !byName.has(g.homeTeamName) || !byName.has(g.awayTeamName)).length;
-    eq(`${label}: 開催予定の試合はすべて名寄せできる（${pending.length}試合）`, unmapped, 0);
+    const otherSchedule = readAny<{ upcomingGames?: UpcomingGameEntry[] }>(path.join(leagueDirs.find((d) => d !== dir)!, "schedule.json"));
+    const allStarCtx = { events: LEAGUE_BREAK_EVENTS, clubNames: seasonClubNames, otherLeagueKeys: new Set((otherSchedule?.upcomingGames ?? []).map((g) => g.scheduleKey)) };
+    const allStar = pending.filter((g) => isUpcomingAllStar(g, allStarCtx)).length;
+    const unmapped = unmappedGames(pending, byName, allStarCtx).map((g) => `${g.scheduleKey} ${g.date} ${g.homeTeamName}-${g.awayTeamName}`);
+    eq(`${label}: 開催予定の試合はすべて名寄せできる（${pending.length}試合${allStar > 0 ? `。うちオールスター${allStar}試合は除く` : ""}）${unmapped.length > 0 ? "。オールスターの試合なら、オールスターの期間が leagueBreakEvents.ts に入っているか確認" : ""}`, unmapped, []);
     if (season === seasons[seasons.length - 1]) {
       const short = teams
         .map((t) => ({ name: t.teamName, n: t.wins + t.losses + (remaining.get(t.teamId)?.games ?? 0) }))
