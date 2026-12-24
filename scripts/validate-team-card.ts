@@ -3,6 +3,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { gunzipSync } from "node:zlib";
 import { SOFT } from "../src/components/gameImages/parts";
+import { layoutLongName } from "../src/lib/teamCard/leaderName";
 import { teamCardAccent } from "../src/lib/teamCard/accent";
 import { contrastRatio } from "../src/lib/color";
 import { TEAM_CARD_PAGES, teamCardFilename, teamCardSeasonDone, teamCardStamp, traitRankRange, type TeamCardModel } from "../src/lib/teamCard/model";
@@ -40,6 +41,14 @@ const name = (teamName: string, i: number) => teamCardFilename({ season: "2026-2
 eq("ファイル名", [name("宇都宮ブレックス", 0), name("A/B C", 9)], ["2026-27_宇都宮ブレックス_01_攻守マップ_2026-12-20時点.png", "2026-27_ABC_10_試合の流れ別の勝敗_2026-12-20時点.png"]);
 eq("画像は10種類", TEAM_CARD_PAGES.length, 10);
 eq("上位・下位の範囲（26・24・18・14チーム）と、どのチーム数でも半分を超えない", [[26, 24, 18, 14].map(traitRankRange), [14, 16, 18, 20, 22, 24, 25, 26].every((n) => traitRankRange(n) <= n / 2)], [[8, 7, 5, 4], true]);
+
+// --- チーム内リーダーの長い名前: 縮める → 2行 → どちらも無理なら null（1文字＝大きさの幅で数える） ---
+const slot = { weight: 700, size: 20, width: 200, minOneLine: 16, maxTwoLine: 16, minTwoLine: 15 };
+const wide = (t: string, size: number) => [...t].length * size;
+eq("長い名前: 下限までで入れば1行", layoutLongName("あ".repeat(12), slot, wide)?.lines.length, 1);
+eq("長い名前: 1行で無理なら「・」で2行", layoutLongName("あいうえ・おかきくけこ・さしす", slot, wide)?.lines, ["あいうえ・", "おかきくけこ・さしす"]);
+eq("長い名前: 「・」で分けられれば、姓の中の空白では切らない", layoutLongName("あいうえおかき・エル ダーウィッチ", slot, wide)?.lines, ["あいうえおかき・", "エル ダーウィッチ"]);
+eq("長い名前: 分けられなければ null（名字だけの表示に戻る）", layoutLongName("あ".repeat(20), slot, wide), null);
 
 // --- 実データ: 過去の季はすべて終了・差し色は全チーム・全シーズンで読める ---
 const readGz = <T>(file: string): T => JSON.parse(gunzipSync(readFileSync(file)).toString("utf8")) as T;
