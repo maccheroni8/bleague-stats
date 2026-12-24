@@ -111,7 +111,7 @@ export function conditionNumberKind(c: ConditionalCondition): "count" | "score" 
 }
 export const NUMBER_CONDITION_DEFAULTS = { count: 2, score: 80 } as const;
 const MODE_LABELS = { eq: "", le: "以下", ge: "以上" } as const;
-export const CHECKPOINT_LABELS = { 1: "Q1終了時点", 2: "前半終了時点", 3: "3Q終了時点" } as const;
+export const CHECKPOINT_LABELS = { 1: "1Q終了時点", 2: "前半終了時点", 3: "3Q終了時点" } as const;
 
 /** 外国籍の人数の条件のキーの頭（数え方ごと） */
 const FOREIGN_CONDITION_KEYS: { measure: ForeignMeasure; prefix: string }[] = [

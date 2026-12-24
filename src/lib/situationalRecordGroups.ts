@@ -231,12 +231,12 @@ export function buildSituationalRecordGroups(
     {
       key: "q1status",
       qualifyRows: true,
-      label: "Q1終了時点",
+      label: "1Q終了時点",
       needsRawGame: !logMode,
       rows: (["lead", "tie", "behind"] as const).map((status) => ({
         key: status,
         label: SITUATIONAL_RECORD_STATUS_LABELS[status],
-        title: "Q1終了時点で" + SITUATIONAL_RECORD_STATUS_LABELS[status] + "の試合",
+        title: "1Q終了時点で" + SITUATIONAL_RECORD_STATUS_LABELS[status] + "の試合",
         predicate: (g, raw) => statusAtCheckpoint(g, raw, 1) === status,
       })),
     },
