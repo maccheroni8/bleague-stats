@@ -12,6 +12,7 @@ export function ExportImagePreview({
   notice,
   onShare,
   onClose,
+  container,
 }: {
   /** できた画像（1枚。タブをまとめて保存するときは複数。縦に続けて出し、「写真に保存」で全部を渡す） */
   files: File[];
@@ -20,6 +21,8 @@ export function ExportImagePreview({
   /** 「写真に保存」。押した処理の中で、await を挟まずに共有シートを開く */
   onShare: () => void;
   onClose: () => void;
+  /** 出す場所（既定は body の直下）。モーダルの窓（dialog）の中から使うときは、その窓を渡す（外に出すと窓の後ろに隠れる） */
+  container?: HTMLElement;
 }) {
   const urls = useMemo(() => files.map((f) => URL.createObjectURL(f)), [files]);
   useEffect(() => () => urls.forEach((u) => URL.revokeObjectURL(u)), [urls]);
@@ -56,6 +59,6 @@ export function ExportImagePreview({
         </div>
       </div>
     </div>,
-    document.body,
+    container ?? document.body,
   );
 }

@@ -124,7 +124,7 @@ function SaveButton({
 }
 
 /** 見出しの行の右端などに置く「保存」の部品。ページに1つだけ置く */
-export function SaveMenu() {
+export function SaveMenu({ imageLabel }: { /** 「画像」の選択肢の、このページでの呼び名（チーム詳細の「今の画面を保存」。省くと「画像」のまま） */ imageLabel?: string } = {}) {
   const entries = useSyncExternalStore(subscribe, getItems, () => NO_ITEMS);
   useLayoutEffect(() => {
     hostCount += 1;
@@ -194,7 +194,7 @@ export function SaveMenu() {
                   e.onSelect();
                 }}
               >
-                {e.label}
+                {e.label === "画像" ? (imageLabel ?? e.label) : e.label}
               </button>
             </li>
           ))}

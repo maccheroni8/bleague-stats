@@ -32,11 +32,11 @@ export interface RenderedGameImage {
   ext: "png" | "jpg";
 }
 
-export async function renderGameImage(svg: SVGSVGElement): Promise<RenderedGameImage> {
+export async function renderGameImage(svg: SVGSVGElement, width: number = GAME_IMAGE_WIDTH, height: number = GAME_IMAGE_HEIGHT): Promise<RenderedGameImage> {
   const clone = svg.cloneNode(true) as SVGSVGElement;
   clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
-  clone.setAttribute("width", String(GAME_IMAGE_WIDTH));
-  clone.setAttribute("height", String(GAME_IMAGE_HEIGHT));
+  clone.setAttribute("width", String(width));
+  clone.setAttribute("height", String(height));
   const source = new XMLSerializer().serializeToString(clone);
   const url = URL.createObjectURL(new Blob([source], { type: "image/svg+xml;charset=utf-8" }));
   try {
@@ -47,16 +47,19 @@ export async function renderGameImage(svg: SVGSVGElement): Promise<RenderedGameI
       img.src = url;
     });
     const canvas = document.createElement("canvas");
-    canvas.width = GAME_IMAGE_WIDTH;
-    canvas.height = GAME_IMAGE_HEIGHT;
+    canvas.width = width;
+    canvas.height = height;
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("画像を描けませんでした");
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
     const png = await canvasBlob(canvas, "image/png");
-    if (png.size <= GAME_IMAGE_MAX_BYTES) return { blob: png, ext: "png" };
-    return { blob: await canvasBlob(canvas, "image/jpeg", 0.95), ext: "jpg" };
+    const out: RenderedGameImage = png.size <= GAME_IMAGE_MAX_BYTES ? { blob: png, ext: "png" } : { blob: await canvasBlob(canvas, "image/jpeg", 0.95), ext: "jpg" };
+    // 続けて何枚も作るとき、iPhone で前の画像のメモリが残らないようにすぐ空ける
+    canvas.width = 0;
+    canvas.height = 0;
+    return out;
   } finally {
     URL.revokeObjectURL(url);
   }

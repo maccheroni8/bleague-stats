@@ -5,6 +5,7 @@ import { useHalfForGameType, useTabSituationalFilter } from "../lib/tabSituation
 import { eff as effFormulaOf } from "../../shared/formulas";
 import { SaveMenu } from "../components/SaveMenu";
 import { AiExportButton } from "../components/AiExportButton";
+import { TeamCardButton } from "../components/TeamCardButton";
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { GLOSSARY_ANCHORS } from "../lib/glossaryAnchors";
 import { TeamSeasonTtsTable } from "../components/TeamSeasonTtsTable";
@@ -4717,7 +4718,8 @@ export function TeamDetailPage({ season }: { season: string }) {
           ← チーム一覧に戻る
         </Link>
         <AiExportButton season={season} teamId={team.teamId} league={league} />
-        <SaveMenu />
+        <TeamCardButton season={season} league={league} teamId={team.teamId} teamName={team.teamName} />
+        <SaveMenu imageLabel="今の画面を保存" />
       </div>
 
       <div className="team-detail-header" style={accentColor ? { borderTopColor: accentColor } : undefined}>

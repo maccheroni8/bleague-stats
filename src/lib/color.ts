@@ -60,6 +60,13 @@ function wcagLuminance(hex: string): number | null {
   return 0.2126 * lin(0) + 0.7152 * lin(2) + 0.0722 * lin(4);
 }
 
+/** 2つの色の明るさの比（WCAG。1〜21。大きな文字は3以上が目安）。"#rrggbb" 以外は null */
+export function contrastRatio(a: string, b: string): number | null {
+  const la = wcagLuminance(a);
+  const lb = wcagLuminance(b);
+  return la === null || lb === null ? null : (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+
 /**
  * 背景を指定した色で塗るときの文字の色（白か黒）。コントラスト比が高いほうを選ぶ（保存画像のチーム名の塗り。DESIGN.md 362章）。
  * "#rrggbb" 以外は undefined（塗らない）

@@ -21,3 +21,10 @@
 .game-images-item label { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; cursor: pointer; }
 @media (max-width: 900px) { .game-images-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .game-images-dialog { padding: 12px; } .game-images-grid { grid-template-columns: minmax(0, 1fr); } }
+/* チーム画像（10種類）の窓。横長なので2列（スマホは1列） */
+.game-images-grid.team-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.team-card-scope { margin: 8px 0 0; font-size: 0.95rem; line-height: 1.6; }
+.team-card-scope + .game-images-lead { margin-top: 4px; }
+.team-card-unavailable { display: flex; align-items: center; justify-content: center; aspect-ratio: 16 / 9; background: var(--bg); color: var(--muted); line-height: 1.5; }
+.team-card-unavailable p { margin: 0; padding: 0 16px; text-align: center; }
+@media (max-width: 700px) { .game-images-grid.team-card-grid { grid-template-columns: minmax(0, 1fr); } }
