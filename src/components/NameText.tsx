@@ -2,8 +2,8 @@ import { Fragment, useLayoutEffect, useRef } from "react";
 import { useTeamText } from "../lib/teamLabel";
 import { fitNameText, playerNameUnits, teamNameUnits } from "../lib/nameLayout";
 
-/** 「パークスジュニア」のような長い名字は「ジュニア」の前でも折り返せる（fitWords のとき） */
-const beforeJunior = (word: string): string[] => word.replace(/([ァ-ヶー]{2})ジュニア/g, "$1\nジュニア").split("\n");
+/** 「パークスジュニア」「パークスJr.」のような長い名字は「ジュニア」「Jr.」の前でも折り返せる（fitWords のとき） */
+const beforeJunior = (word: string): string[] => word.replace(/([ァ-ヶー]{2})(ジュニア|Jr\.)/g, "$1\n$2").split("\n");
 
 /**
  * 単位の中を切らず、入るだけ左から詰める名前。保存画像は複製後の幅で再計測する。

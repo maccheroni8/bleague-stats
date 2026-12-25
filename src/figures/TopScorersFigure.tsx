@@ -140,9 +140,9 @@ export default function TopScorersFigure({season,category}:FigureProps){
  </section>;
 }
 // 写真がない選手の点：自作の上半身の影の上に名字を載せる。点（36px／スマホ28px）の中に収めるため、名字だけを使い、
-// 3文字までは1行、4文字以上は2行に折り返して文字を小さくする
+// 3文字までは1行、4文字以上は2行に折り返して文字を小さくする。「Jr.」は入りきらないので点では付けない（563-5章）
 export function scorerNameLines(name:string):string[]{
- const s=Array.from(surnameOf(name.replace(/\s+/g,' ').trim()));
+ const s=Array.from(surnameOf(name.replace(/\s+/g,' ').trim()).replace(/Jr\.$/,''));
  if(s.length<=3)return [s.join('')];
  const half=Math.ceil(s.length/2);
  return [s.slice(0,half).join(''),s.slice(half).join('')];

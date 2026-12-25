@@ -5,7 +5,7 @@ import { BIWEEK_GROUP_KEY } from "../biweekSituation";
 import { formatRecord, formatWinPct } from "../format";
 import { per100 } from "../lineupRatings";
 import { lineupsByCondition } from "../lineupsByCondition";
-import { buildSurnameMap } from "../playerSurname";
+import { teamCardNames } from "./shortName";
 import { FOREIGN_MEASURE_LABELS, matchesForeignCount } from "../situationalRecords";
 import type { SituationalRecordGroupDef } from "../situationalRecordGroups";
 import type { ForeignShare } from "../shareCharts";
@@ -13,6 +13,8 @@ import { lineupForeignCount, type SeasonOnCourtRow, type TotalRatings } from "..
 
 export interface WideLineup {
   names: string[];
+  /** names が1行に入らないときの表記（「ジュニア」などが付く選手がいる組だけ） */
+  shortestNames?: string[];
   oc: number | null;
   games: number;
   seconds: number;
@@ -40,15 +42,17 @@ export function buildWideLineups(stints: TeamStintsFile, logs: readonly TeamGame
   const keys = new Set(logs.map((g) => g.scheduleKey));
   const { lineups } = lineupsByCondition(stints, { includeGame: (k) => keys.has(k), periods: null });
   const byId = new Map(players.map((p) => [p.playerId, p]));
-  const surname = buildSurnameMap([players.filter((p) => p.teamId === teamId).map((p) => ({ id: p.playerId, name: p.name }))]);
+  const cardNames = teamCardNames(players.filter((p) => p.teamId === teamId).map((p) => ({ id: p.playerId, name: p.name })));
   // 組の中の並びは、チームでの出場時間の長い選手から
   const seconds = new Map<string, number>();
   for (const l of lineups) for (const id of l.playerIds) seconds.set(id, (seconds.get(id) ?? 0) + l.secondsPlayed);
   return lineups.slice(0, WIDE_LINEUP_COUNT).map((l) => {
     const ortg = per100(l.ownPoints, l.ownPoss ?? 0);
     const drtg = per100(l.oppPoints, l.oppPoss ?? 0);
+    const ids = [...l.playerIds].sort((a, b) => (seconds.get(b) ?? 0) - (seconds.get(a) ?? 0));
     return {
-      names: [...l.playerIds].sort((a, b) => (seconds.get(b) ?? 0) - (seconds.get(a) ?? 0)).map((id) => surname.get(id) ?? byId.get(id)?.name ?? id),
+      names: ids.map((id) => cardNames.get(id)?.short ?? byId.get(id)?.name ?? id),
+      shortestNames: ids.some((id) => cardNames.get(id)?.shortest) ? ids.map((id) => cardNames.get(id)?.shortest ?? cardNames.get(id)?.short ?? byId.get(id)?.name ?? id) : undefined,
       oc: lineupForeignCount(l, (id) => byId.get(id)?.classification),
       games: l.gamesPlayed,
       seconds: l.secondsPlayed,

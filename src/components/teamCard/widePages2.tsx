@@ -317,7 +317,7 @@ export function WideOnCourt({ model, logos, data }: PageProps & { data: OnCourtD
               {l.oc === null ? "-" : "OC " + l.oc}
             </T>
             <T x={P + 90} y={y + 47} size={28} weight={800} maxWidth={640}>
-              {l.names.join("・")}
+              {(l.shortestNames && textWidth(l.names.join("・"), 28, 800) > 640 ? l.shortestNames : l.names).join("・")}
             </T>
             <T x={COL.games} y={y + 47} size={27} weight={700} anchor="end">
               {l.games}

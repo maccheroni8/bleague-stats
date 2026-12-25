@@ -297,7 +297,7 @@ function VennChart({ season, display, model, labels, circleNames, circleLines, c
 
 /** 円の中の選手の写真（ほかの選手の図と同じ写真・地区の色の枠。写真が無い・読めないときは同じ代わりの表示） */
 function VennPhoto({ player, season, diameter }: { player: PlayerFigurePoint; season: string; diameter: number }) {
-  return <span className="venn-photo-circle" style={{ width: diameter, height: diameter, borderColor: DIVISION_RATING_COLORS[player.division ?? 'unknown'] }}>
+  return <span className={`venn-photo-circle${diameter < 32 ? ' is-small' : ''}`} style={{ width: diameter, height: diameter, borderColor: DIVISION_RATING_COLORS[player.division ?? 'unknown'] }}>
     <PlayerPhoto playerId={player.playerId} season={season} teamId={player.lastTeamId} plain loading="eager" fallback={<ScorerSilhouette name={player.name} />} />
   </span>;
 }

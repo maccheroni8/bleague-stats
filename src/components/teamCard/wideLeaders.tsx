@@ -72,7 +72,7 @@ export function WideLeaders({ model, logos, data }: PageProps & { data: LeadersD
                   ))
                 ) : (
                   <T x={x + 42} y={y + 77} size={31} weight={800} maxWidth={cw - 58}>
-                    {fitName(first.name, first.surname, 26, 800, cw - 58)}
+                    {fitName(first.name, fitName(first.surname, first.shortest ?? first.surname, 26, 800, cw - 58), 26, 800, cw - 58)}
                   </T>
                 )}
                 <T x={x + cw - 16} y={y + 125} size={40} weight={900} fill={model.accent} anchor="end" maxWidth={cw - 32}>
@@ -99,7 +99,7 @@ export function WideLeaders({ model, logos, data }: PageProps & { data: LeadersD
                     ))
                   ) : (
                     <T x={x + 42} y={top + 27} size={21} weight={700} maxWidth={nameW}>
-                      {fitName(p.name, p.surname, 21, 700, nameW)}
+                      {fitName(p.name, fitName(p.surname, p.shortest ?? p.surname, 21, 700, nameW), 21, 700, nameW)}
                     </T>
                   )}
                   <T x={x + cw - 16} y={top + 28} size={24} weight={800} anchor="end">

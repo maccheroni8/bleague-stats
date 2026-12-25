@@ -144,7 +144,7 @@ export function PlayersScoringShareChart({
     const team = teamShortName(r.teamId, r.teamName);
     return {
       key: r.playerId,
-      // スマホ幅は名字だけ（見出しの幅に収めるため。サイト全体と同じ出し方で、「〜・ジュニア」は「ジュニア」）
+      // スマホ幅は名字だけ（見出しの幅に収めるため。サイト全体と同じ出し方で、「〜・ジュニア」は「〜Jr.」）
       labelLines: [narrow ? surnameOf(r.name) : r.name, team],
       pct: r.share.pct,
       details: d.details,

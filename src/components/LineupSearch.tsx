@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { surnameOf } from "../lib/playerSurname";
 import type { GameType, TeamStintsFile } from "../../shared/types";
 import { SEASON_GAME_TYPE_KEYS, type SeasonGameTypeFilter } from "../../shared/gameType";
 import { seasonGameTypeLabels } from "../lib/postseasonLabels";
@@ -744,12 +745,6 @@ function RowHeader({ row, expanded, onToggle, staticLabel = false }: { row: RowS
       {row.label}
     </th>
   );
-}
-
-/** 名字（「・」で区切られた外国籍の名前は最後の部分、日本人の名前は空白の前） */
-function surnameOf(name: string): string {
-  if (name.includes("・")) return name.split("・").pop()!;
-  return name.split(/[\s\u3000]+/)[0]!;
 }
 
 /**

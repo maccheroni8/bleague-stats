@@ -71,4 +71,7 @@
 .venn-photo-circle { display:block; box-sizing:border-box; border:2px solid; border-radius:50%; background:#fff; overflow:hidden; }
 .venn-photo-circle img { display:block; width:100%; height:100%; object-fit:contain; border-radius:50%; }
 .venn-photo-circle .scorer-silhouette { width:100%; height:100%; }
+/* ベン図（選手）の写真がない点の字はスクリーンの幅で決まるが、PC幅でも丸は条件で小さくなる（20〜44px）。
+   32px（字の大きさの前提）より小さい丸は、PC幅でもスマホ幅の点と同じ大きさにする（563-5章） */
+@media (min-width: 561px) { .venn-photo-circle.is-small .scorer-name-one .scorer-name { font-size:8px; } .venn-photo-circle.is-small .scorer-name-two .scorer-name { font-size:7px; } .venn-photo-circle.is-small .scorer-name-long .scorer-name { font-size:6px; } }
 .venn-photo.is-emphasized .venn-photo-circle { box-shadow:0 0 0 2px var(--accent); }

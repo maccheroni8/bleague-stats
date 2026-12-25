@@ -8,6 +8,8 @@ import { teamCardAccent } from "../src/lib/teamCard/accent";
 import { contrastRatio } from "../src/lib/color";
 import { TEAM_CARD_PAGES, teamCardFilename, teamCardSeasonDone, teamCardStamp, traitRankRange, type TeamCardModel } from "../src/lib/teamCard/model";
 import { teamColorOf } from "../src/lib/teamSeasonColors";
+import { teamCardNames } from "../src/lib/teamCard/shortName";
+import { surnameOf } from "../src/lib/playerSurname";
 
 let bad = 0;
 const eq = (label: string, actual: unknown, expected: unknown) => {
@@ -79,6 +81,16 @@ const direct = walk("src")
   .filter((f) => /\.tsx?$/.test(f) && !/[\\/]teamCard[\\/]/.test(f))
   .filter((f) => /from\s+["'][^"']*\/teamCard\//.test(readFileSync(f, "utf8")));
 eq("ふだんの画面のファイルが、画像の部品を直接読み込んでいない", direct, []);
+
+// --- 「ジュニア」の付く名字（短い表記は「Jr.」） ---
+const card = (names: string[]) => [...teamCardNames(names.map((n, i) => ({ id: String(i), name: n }))).values()];
+const shorts = (names: string[]) => names.map((n) => surnameOf(n));
+eq("「・ジュニア」は前の部分に Jr. を付ける", shorts(["ケリー・ブラックシアー・ジュニア", "アンソニー・ゲインズ・ジュニア"]), ["ブラックシアーJr.", "ゲインズJr."]);
+eq("「・」なしで付く形もそろえる", shorts(["レイ・パークスジュニア", "ダラル・ウィリス ジュニア", "ディクソンジュニア タリキ", "クレイグウィリアムスジュニア"]), ["パークスJr.", "ウィリスJr.", "ディクソンJr.", "ウィリアムスJr."]);
+eq("ハーパーはどの登録名でも同じ", shorts(["ハーパー・ジャン・ローレンス・ジュニア", "ジャン・ローレンス・ハーパージュニア", "ハーパー ジャン ジュニア"]), ["ハーパーJr.", "ハーパーJr.", "ハーパーJr."]);
+eq("ジュニアが名前の一部の選手は変えない", shorts(["児玉 ジュニア", "ピータージュニア・オコエ", "アンソニー・ローレンス Ⅱ"]), ["児玉", "オコエ", "ローレンス Ⅱ"]);
+eq("画像は入らないとき姓だけにする", card(["ケリー・ブラックシアー・ジュニア"]), [{ short: "ブラックシアーJr.", shortest: "ブラックシアー" }]);
+eq("同じ名字の選手がいるときは Jr. を外さない", card(["ケリー・ブラックシアー・ジュニア", "ジョン・ブラックシアー"])[0]?.shortest, "ブラックシアーJr.");
 
 console.log(bad ? `\nNG: ${bad} 件` : "\nすべて一致しました");
 process.exit(bad ? 1 : 0);
