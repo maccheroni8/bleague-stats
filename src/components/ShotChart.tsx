@@ -1,4 +1,5 @@
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from "react";
+import type { PeriodBoundary } from "../lib/leadTracker";
 import { useMediaQuery } from "../lib/useMediaQuery";
 import {
   BASKET_X_M,
@@ -183,6 +184,36 @@ function ZoneHeatmap({ shots }: { shots: ShotEvent[] }) {
   );
 }
 
+/**
+ * シュートの印にマウスを乗せたときのポップアップ（選手名・Qと残り時間・2P/3Pと成否）。見た目は出場交代の図と同じ sub-bar-tooltip。
+ * 印の上に出し、上に入りきらないときは下に回す。左右は画面の中に収める
+ */
+function ShotPopup({ shot, anchor, periods }: { shot: ShotEvent; anchor: DOMRect; periods: PeriodBoundary[] }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const { offsetWidth: w, offsetHeight: h } = el;
+    const margin = 4;
+    const gap = 8;
+    const maxLeft = document.documentElement.clientWidth - w - margin;
+    el.style.left = `${Math.max(margin, Math.min(maxLeft, anchor.left + anchor.width / 2 - w / 2))}px`;
+    const above = anchor.top - h - gap;
+    el.style.top = `${above >= margin ? above : anchor.bottom + gap}px`;
+  });
+  const periodName = periods.find((b) => b.period === shot.period)?.label ?? `${shot.period}Q`;
+  return (
+    <div ref={ref} className="sub-bar-tooltip shot-popup" role="tooltip">
+      <div>{shot.playerName}</div>
+      <div>{shot.restTime ? `${periodName} 残り${shot.restTime}` : periodName}</div>
+      <div>
+        {shot.isThree ? "3P" : "2P"} {shot.made ? "成功" : "失敗"}
+      </div>
+      {shot.longShot && <div>センターラインより後ろからのロングシュート</div>}
+    </div>
+  );
+}
+
 interface ShotChartPanelProps {
   teamName: string;
   /** スマホ幅（560px以下）で見出しが2行に折り返さないよう、代わりに出す略称（省略時は常にteamName） */
@@ -196,15 +227,39 @@ interface ShotChartPanelProps {
   /** 選手選択プルダウンの表示可否。既にshotsが単一選手分に絞られている場合（個人詳細ページの
    * シーズン集計版等）はfalseで非表示にする。省略時はtrue（試合詳細ページの既存動作） */
   showPlayerSelector?: boolean;
+  /** 指定すると、マウスで印に乗せたときにポップアップを出す（試合詳細ページだけ。Qと延長の呼び名に使う）。
+   * 省略時とマウスの無い端末は、これまでどおりの title の説明 */
+  popupPeriods?: PeriodBoundary[];
 }
 
-export function ShotChartPanel({ teamName, shortName, players, shots, color, accentColor, showPlayerSelector = true }: ShotChartPanelProps) {
+export function ShotChartPanel({ teamName, shortName, players, shots, color, accentColor, showPlayerSelector = true, popupPeriods }: ShotChartPanelProps) {
   const narrow = useMediaQuery("(max-width: 560px)");
+  const hasMouse = useMediaQuery("(hover: hover) and (pointer: fine)");
+  const usePopup = popupPeriods !== undefined && hasMouse;
+  const [hovered, setHovered] = useState<{ shot: ShotEvent; anchor: DOMRect } | null>(null);
+  // 画面に固定して出すので、スクロールしたら消す（印と離れて残らないように）
+  useEffect(() => {
+    if (!hovered) return;
+    const hide = () => setHovered(null);
+    window.addEventListener("scroll", hide, true);
+    return () => window.removeEventListener("scroll", hide, true);
+  }, [hovered]);
   const [selectedPlayerId, setSelectedPlayerId] = useState("");
   const [viewMode, setViewMode] = useState<"dots" | "zones">("dots");
   const selectablePlayers = useMemo(() => playersWithShots(players, shots), [players, shots]);
   const visibleShots = showPlayerSelector && selectedPlayerId ? shots.filter((s) => s.playerId === selectedPlayerId) : shots;
   const longShotCount = visibleShots.filter((s) => s.longShot).length;
+  // 塗りの無い丸（失敗）も、内側に乗せて出せるようにする（pointerEvents="all"）
+  const popupProps = (shot: ShotEvent) =>
+    usePopup
+      ? {
+          pointerEvents: "all",
+          onPointerEnter: (e: PointerEvent<SVGElement>) => {
+            if (e.pointerType === "mouse") setHovered({ shot, anchor: e.currentTarget.getBoundingClientRect() });
+          },
+          onPointerLeave: () => setHovered(null),
+        }
+      : {};
 
   return (
     <div className="shot-chart-panel" style={accentColor ? { borderLeftColor: accentColor } : undefined}>
@@ -257,7 +312,7 @@ export function ShotChartPanel({ teamName, shortName, players, shots, color, acc
         <HalfCourt />
         {viewMode === "dots" ? (
           visibleShots.map((s, i) => {
-            const title = (
+            const title = usePopup ? null : (
               <title>
                 {s.playerName} {s.isThree ? "3P" : "2P"} {s.made ? "Made" : "Missed"}
                 {s.longShot ? "（センターラインより後ろからのロングシュート）" : ""}
@@ -275,6 +330,7 @@ export function ShotChartPanel({ teamName, shortName, players, shots, color, acc
                   className={`shot-dot shot-long ${s.made ? "shot-made" : "shot-missed"}`}
                   stroke={color}
                   fill={s.made ? color : "none"}
+                  {...popupProps(s)}
                 >
                   {title}
                 </path>
@@ -289,6 +345,7 @@ export function ShotChartPanel({ teamName, shortName, players, shots, color, acc
                 className={`shot-dot ${s.made ? "shot-made" : "shot-missed"}`}
                 stroke={color}
                 fill={s.made ? color : "none"}
+                {...popupProps(s)}
               >
                 {title}
               </circle>
@@ -298,6 +355,9 @@ export function ShotChartPanel({ teamName, shortName, players, shots, color, acc
           <ZoneHeatmap shots={visibleShots} />
         )}
       </svg>
+      {usePopup && viewMode === "dots" && hovered && visibleShots.includes(hovered.shot) && (
+        <ShotPopup shot={hovered.shot} anchor={hovered.anchor} periods={popupPeriods} />
+      )}
     </div>
   );
 }

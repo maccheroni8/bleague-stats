@@ -3724,6 +3724,13 @@ table.rankings-table-compact.rankings-table-compare td.rank-diff {
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
 }
 
+/* ショットチャートのポップアップ。位置は ShotChart.tsx が画面内に収めて決めるので、ずらし（transform）は使わない */
+.shot-popup {
+  left: 0;
+  top: 0;
+  transform: none;
+}
+
 .sub-bar-gridline {
   position: absolute;
   top: 0;

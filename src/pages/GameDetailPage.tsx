@@ -1009,6 +1009,7 @@ export function GameDetailPage({ season }: { season: string }) {
                 shots={shotPeriodHomeShots}
                 color={homeColor ?? "var(--accent)"}
                 accentColor={homeColor}
+                popupPeriods={periodBoundaries}
               />
               <ShotChartPanel
                 teamName={game.awayTeam.name}
@@ -1017,6 +1018,7 @@ export function GameDetailPage({ season }: { season: string }) {
                 shots={shotPeriodAwayShots}
                 color={awayColor ?? "var(--muted)"}
                 accentColor={awayColor}
+                popupPeriods={periodBoundaries}
               />
             </div>
           </MobileCollapse>

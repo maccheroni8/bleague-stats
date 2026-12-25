@@ -37,6 +37,8 @@ export interface ShotEvent {
   y: number;
   /** 発生したピリオド（1〜4=各Q、5以降=延長）。試合/Q別/前半後半の絞り込みに使う */
   period: number;
+  /** そのピリオドの残り時間（試合データの RestTime、"m:ss"）。記録が無いシュートには付けない */
+  restTime?: string;
   /** センターラインより後ろから打ったロングシュート（座標はセンターラインの位置に寄せてある。ゾーンの集計には入れない） */
   longShot?: boolean;
 }
@@ -84,6 +86,7 @@ export function buildShotEvents(events: PlayByPlayEvent[]): ShotEvent[] {
       x,
       y: Math.min(100, Math.max(0, y)),
       period: ev.Period,
+      ...(ev.RestTime ? { restTime: ev.RestTime } : {}),
       ...(longShot ? { longShot } : {}),
     });
   }
