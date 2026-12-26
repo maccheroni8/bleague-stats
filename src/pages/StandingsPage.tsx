@@ -1723,6 +1723,7 @@ export function StandingsPage({ season }: { season: string }) {
           upcomingGames={pendingUpcoming}
           teamColors={teamColors ?? undefined}
           resultOnlyGames={resultOnlyEntries}
+          seasonRunning={seasonRunning}
         />
       )}
 

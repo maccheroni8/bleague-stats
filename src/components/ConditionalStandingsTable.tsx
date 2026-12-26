@@ -176,6 +176,23 @@ interface ConditionalRow {
   remaining: number | null;
 }
 
+/**
+ * 見出しの頭に付ける対象クラブのまとまりの名前。選んだクラブが、地区（1つ以上。「・」でつなぐ）か
+ * プレーオフ圏内とちょうど同じときだけ返す（両方に当たるときは地区名）。全クラブ・個別の選択・混ぜた選択は undefined
+ */
+function selectedClubGroupTitle(
+  selected: ReadonlySet<string> | null,
+  clubCount: number,
+  divisions: readonly { label: string; teamIds: readonly string[] }[],
+  playoffZone: { label: string; teamIds: readonly string[] } | null,
+): string | undefined {
+  if (!selected || selected.size === 0 || selected.size >= clubCount) return undefined;
+  const whole = divisions.filter((d) => d.teamIds.every((id) => selected.has(id)));
+  if (whole.reduce((n, d) => n + d.teamIds.length, 0) === selected.size) return whole.map((d) => d.label).join("・");
+  if (playoffZone && playoffZone.teamIds.length === selected.size && playoffZone.teamIds.every((id) => selected.has(id))) return playoffZone.label;
+  return undefined;
+}
+
 export function ConditionalStandingsTable({
   season,
   league,
@@ -185,6 +202,7 @@ export function ConditionalStandingsTable({
   upcomingGames,
   teamColors,
   resultOnlyGames,
+  seasonRunning,
 }: {
   season: string;
   league: League;
@@ -196,6 +214,8 @@ export function ConditionalStandingsTable({
   teamColors?: Record<string, TeamColors>;
   /** 結果だけの試合（ボックススコアが無い試合・不戦勝）。対戦相手の勝率・連戦・バイウィークの判定にも含める */
   resultOnlyGames?: ResultOnlyGameEntry[];
+  /** そのシーズンがまだ終わっていないか。終わったシーズンは、見出しの「圏内」に「（現時点）」を付けない */
+  seasonRunning: boolean;
 }) {
   const { summaries: statSummaries, divisionHistory, opponentRecords: statOpponentRecords } = useLeagueSituationalContext(season, true, league);
   const summaries = useMemo(
@@ -495,25 +515,33 @@ export function ConditionalStandingsTable({
     },
   ];
 
-  const savedConditions = composeLabels(
-    `${season}シーズン`,
-    gameTypeLabels("regular", null),
-    ...(range.kind === "all" ? [] : situationalFilterLabels(rangeFilter, { season })),
+  const clubGroups = divisionPresets(
+    teamOptions.map((t) => t.teamId),
+    (id) => divisionByTeamId.get(id),
+    league,
+  );
+  const clubConditions =
     selectedTeamIds === null
       ? multiSelectLabels("対象クラブ", [], "全クラブ")
       : selectedTeamIds.size === 0
-        ? "対象クラブ: なし"
+        ? ["対象クラブ: なし"]
         : clubSelectionLabels(
             "対象クラブ",
             [...selectedTeamIds],
             teamOptions.map((t) => ({ value: t.teamId, label: teamShortName(t.teamId, t.teamName) })),
-            divisionPresets(
-              teamOptions.map((t) => t.teamId),
-              (id) => divisionByTeamId.get(id),
-              league,
-            ).map((g) => ({ label: g.label, values: g.teamIds })),
-          ),
+            clubGroups.map((g) => ({ label: g.label, values: g.teamIds })),
+          );
+  const savedConditions = composeLabels(
+    `${season}シーズン`,
+    gameTypeLabels("regular", null),
+    ...(range.kind === "all" ? [] : situationalFilterLabels(rangeFilter, { season })),
+    clubConditions,
   );
+  // 対象クラブがまとまりとちょうど同じときは、名前を見出しの頭に出して条件の行からは外す（ファイル名は savedConditions のまま）
+  // 終わったシーズンは最終順位なので、見出しの名前からだけ「（現時点）」を外す（ボタンの名前・ファイル名は変えない）
+  const headingZone = playoffZone && !seasonRunning ? { ...playoffZone, label: playoffZone.label.replace("（現時点）", "") } : playoffZone;
+  const clubTitleLabel = selectedClubGroupTitle(selectedTeamIds, teams.length, clubGroups, headingZone);
+  const headingConditions = clubTitleLabel ? savedConditions.filter((label) => !clubConditions.includes(label)) : savedConditions;
 
   if (gameLogsLoading || (range.kind === "half" && !range.byGame)) return <p className="loading">読み込み中...</p>;
   if (teams.length === 0) return <p className="empty-message">データがありません</p>;
@@ -556,8 +584,11 @@ export function ConditionalStandingsTable({
         {/* 見出しは条件（単一軸）のみ。シーズン・対象試合・チーム絞り込みは条件行で補う（Batch 5、DESIGN.md 99章） */}
         <ConditionTitle
           title={conditionalStandingsTitle([condition])}
+          classLabel={clubTitleLabel}
           exportScope={`${season}シーズン`}
-          conditions={[...savedConditions, ...(sortText ? [sortText] : [])]}
+          conditions={[...headingConditions, ...(sortText ? [sortText] : [])]}
+          // 保存画像は見出しの1行目に季が出るので、条件の行からは外す
+          exportOmitLabels={[`${season}シーズン`]}
         />
         {opponentWinRateCoverage && (
           <p className="standings-tab-note">
@@ -584,7 +615,7 @@ export function ConditionalStandingsTable({
         )}
         {/* 天皇杯・オールスター・EASL の区切りをまたぐ区間は前後の区間と重なる（設計書523章） */}
         {condition.kind === "biweekPeriod" && biweekPeriods.some((p) => p.spansBreak) && (
-          <p className="standings-tab-note">
+          <p className="standings-tab-note conditional-biweek-note">
             バイウィークの区間のうち、天皇杯・オールスター・EASL の区切りをまたぐ区間（{biweekPeriods.filter((p) => p.spansBreak).map((p) => `「${p.label}」`).join("")}）は、前後の区間と重なります。区間ごとの勝敗を足しても、シーズン全体の勝敗にはなりません。
           </p>
         )}

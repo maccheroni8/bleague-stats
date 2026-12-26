@@ -11124,3 +11124,8 @@ table.compare-table tr.compare-group-row th.align-left {
     max-width: 100%;
   }
 }
+
+/* 条件別順位表のバイウィークの注記の保存画像。html2canvas は「（「」の詰めを再現できず「「」が次の字に重なるので、画像のときだけ詰めない */
+.export-rendering .conditional-biweek-note {
+  text-spacing-trim: space-all;
+}
