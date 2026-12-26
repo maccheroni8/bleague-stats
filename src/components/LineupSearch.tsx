@@ -176,7 +176,7 @@ export function LineupSearch({
     venue !== "all" && VENUE_LABELS[venue],
     resultTab !== "rating" && displayModeLabels(statsMode),
     resultTab !== "rating" && perspectiveLabels(perspective),
-    selected.length > 0 && `選手：${selected.map((id) => playerLabel(nameOf(id))).join("・")}`,
+    selected.length > 0 && `選手：${selected.map((id) => playerLabel(nameOf(id))).join(" / ")}`,
   );
 
   if (exportTitle) {
@@ -195,7 +195,7 @@ export function LineupSearch({
             venue !== "all" && VENUE_LABELS[venue],
             resultTab !== "rating" && displayModeLabels(statsMode),
             resultTab !== "rating" && perspectiveLabels(perspective),
-            `選手：${selected.map((id) => (short ? surnameOf(nameOf(id)) : nameOf(id))).join("・")}`,
+            `選手：${selected.map((id) => (short ? surnameOf(nameOf(id)) : nameOf(id))).join(" / ")}`,
           )
         }
         render={(short) => (
@@ -482,7 +482,7 @@ function buildRows(split: LineupSplitResult, selected: string[], labelOf: (id: s
       for (const mask of masksOfCount(size, c)) {
         const ids = selected.filter((_, i) => mask & (1 << i));
         const names = ids.map(labelOf);
-        rows.push({ key: `m${mask}`, label: names.join("・"), totals: split.byMask.get(mask) ?? emptyLike(split), child: true, expandable: false, count: c, ids });
+        rows.push({ key: `m${mask}`, label: names.join(" / "), totals: split.byMask.get(mask) ?? emptyLike(split), child: true, expandable: false, count: c, ids });
       }
     }
   }

@@ -88,7 +88,8 @@ function Lineup({ model, team, card, rank, x, y, width, height }: { model: GameI
   const bandY = y + height - 40;
   const bandH = 18;
   const xOf = (sec: number) => bandX + (bandW * Math.min(totalSeconds, Math.max(0, sec))) / totalSeconds;
-  const sep = "・";
+  // 区切りは「 / 」（外国籍選手の名前の中の「・」と紛らわしくないように。チーム画像の8番と同じ。設計書563-6章）
+  const sep = "/";
   // 名前はいつも名字（チームによってフルネームと名字が混ざらないように）
   const names = card.surnames.join(` ${sep} `);
   const colW = statsW / 3;
