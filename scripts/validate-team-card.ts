@@ -9,6 +9,7 @@ import { contrastRatio } from "../src/lib/color";
 import { TEAM_CARD_PAGES, teamCardFilename, teamCardSeasonDone, teamCardStamp, traitRankRange, type TeamCardModel } from "../src/lib/teamCard/model";
 import { teamColorOf } from "../src/lib/teamSeasonColors";
 import { teamCardNames } from "../src/lib/teamCard/shortName";
+import { buildWideLineups } from "../src/lib/teamCard/wideData";
 import { surnameOf } from "../src/lib/playerSurname";
 
 let bad = 0;
@@ -91,6 +92,19 @@ eq("ハーパーはどの登録名でも同じ", shorts(["ハーパー・ジャ�
 eq("ジュニアが名前の一部の選手は変えない", shorts(["児玉 ジュニア", "ピータージュニア・オコエ", "アンソニー・ローレンス Ⅱ"]), ["児玉", "オコエ", "ローレンス Ⅱ"]);
 eq("画像は入らないとき姓だけにする", card(["ケリー・ブラックシアー・ジュニア"]), [{ short: "ブラックシアーJr.", shortest: "ブラックシアー" }]);
 eq("同じ名字の選手がいるときは Jr. を外さない", card(["ケリー・ブラックシアー・ジュニア", "ジョン・ブラックシアー"])[0]?.shortest, "ブラックシアーJr.");
+
+// --- 8番: 移籍して今は別のチームの選手も、組に出ていれば名字にする。今の所属の同じ名字の選手とは見分ける ---
+const stintsOf = (ids: string[]) => ({ teamId: "1", games: ["g"], players: ids, countKeys: ["pts", "poss"], rows: [[0, 1, 0, 600, 0, 1, 2, 3, 4, 10, 8, 8, 8]] });
+const lineupNames = (list: [string, string][]) =>
+  buildWideLineups(
+    stintsOf(["a", "b", "c", "d", "e"]) as unknown as Parameters<typeof buildWideLineups>[0],
+    [{ scheduleKey: "g" }] as unknown as Parameters<typeof buildWideLineups>[1],
+    list.map(([name, team], i) => ({ playerId: "abcdefg"[i], name, teamId: team })) as unknown as Parameters<typeof buildWideLineups>[2],
+    "1",
+  )[0]?.names;
+const five: [string, string][] = [["ラウリー・アルキンズ", "2"], ["田中 一郎", "1"], ["佐藤 二郎", "1"], ["鈴木 三郎", "1"], ["高橋 四郎", "1"]];
+eq("移籍した選手も名字", lineupNames(five), ["アルキンズ", "田中", "佐藤", "鈴木", "高橋"]);
+eq("今の所属に同じ名字がいれば両方とも見分ける", lineupNames([...five, ["ジョン・アルキンズ", "1"]])?.[0], "ラウリー・アルキンズ");
 
 console.log(bad ? `\nNG: ${bad} 件` : "\nすべて一致しました");
 process.exit(bad ? 1 : 0);

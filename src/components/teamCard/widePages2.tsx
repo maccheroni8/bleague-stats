@@ -11,6 +11,8 @@ import { WIDE_W, WideFrame, type PageProps } from "./widePages";
 const P = 44;
 const IN = WIDE_W - P * 2;
 const OPP = "#4b5563";
+/** 8番の組の選手の区切り（名前の中の「・」と見分ける。サイトの GameLineupTable と同じ） */
+const LINEUP_SEPARATOR = " / ";
 /** 濃い順の4色。隣どうしが見分けられるよう、白へ寄せる */
 const shades = (base: string) => [base, mix(base, 0.35), mix(base, 0.62), mix(base, 0.82)];
 
@@ -317,7 +319,7 @@ export function WideOnCourt({ model, logos, data }: PageProps & { data: OnCourtD
               {l.oc === null ? "-" : "OC " + l.oc}
             </T>
             <T x={P + 90} y={y + 47} size={28} weight={800} maxWidth={640}>
-              {(l.shortestNames && textWidth(l.names.join("・"), 28, 800) > 640 ? l.shortestNames : l.names).join("・")}
+              {(l.shortestNames && textWidth(l.names.join(LINEUP_SEPARATOR), 28, 800) > 640 ? l.shortestNames : l.names).join(LINEUP_SEPARATOR)}
             </T>
             <T x={COL.games} y={y + 47} size={27} weight={700} anchor="end">
               {l.games}

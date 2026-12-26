@@ -42,11 +42,14 @@ export function buildWideLineups(stints: TeamStintsFile, logs: readonly TeamGame
   const keys = new Set(logs.map((g) => g.scheduleKey));
   const { lineups } = lineupsByCondition(stints, { includeGame: (k) => keys.has(k), periods: null });
   const byId = new Map(players.map((p) => [p.playerId, p]));
-  const cardNames = teamCardNames(players.filter((p) => p.teamId === teamId).map((p) => ({ id: p.playerId, name: p.name })));
+  const shown = lineups.slice(0, WIDE_LINEUP_COUNT);
+  // 名字の表記の対象は、今の所属の選手と、出す組の選手（移籍した選手は今の所属が別のチーム）
+  const shownIds = new Set(shown.flatMap((l) => l.playerIds));
+  const cardNames = teamCardNames(players.filter((p) => p.teamId === teamId || shownIds.has(p.playerId)).map((p) => ({ id: p.playerId, name: p.name })));
   // 組の中の並びは、チームでの出場時間の長い選手から
   const seconds = new Map<string, number>();
   for (const l of lineups) for (const id of l.playerIds) seconds.set(id, (seconds.get(id) ?? 0) + l.secondsPlayed);
-  return lineups.slice(0, WIDE_LINEUP_COUNT).map((l) => {
+  return shown.map((l) => {
     const ortg = per100(l.ownPoints, l.ownPoss ?? 0);
     const drtg = per100(l.oppPoints, l.oppPoss ?? 0);
     const ids = [...l.playerIds].sort((a, b) => (seconds.get(b) ?? 0) - (seconds.get(a) ?? 0));
