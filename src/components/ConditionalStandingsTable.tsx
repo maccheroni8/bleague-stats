@@ -68,7 +68,7 @@ import {
   type CountMode,
   type Lead,
 } from "../lib/situationalRecords";
-import { buildOpponentSeasonWinRates, matchesOpponentSeasonWinRate, type OpponentSeasonTier } from "../lib/opponentStrength";
+import { buildOpponentSeasonWinRates, computeOpponentStrengthByTeam, type OpponentStrength } from "../lib/opponentStrength";
 import { resultOnlySummaries } from "../lib/resultOnlyGames";
 import type { ResultOnlyGameEntry } from "../../shared/resultOnlyGames";
 
@@ -174,6 +174,8 @@ interface ConditionalRow {
   /** 試合割合＝その条件の試合数 ÷ そのクラブのレギュラーシーズンの対象試合数（347章）。対象試合が0のときは0 */
   gameShare: number;
   remaining: number | null;
+  /** 対戦相手の強さ（選んだ条件の試合で対戦した相手の最新勝率の平均とリーグ内の順位）。当てはまる試合が無いクラブは null */
+  opponentStrength: OpponentStrength | null;
 }
 
 /**
@@ -347,7 +349,9 @@ export function ConditionalStandingsTable({
     // 後半戦を選んでいるときは、後半戦に届いていないチームを表に出さない（561章）
     const secondHalfIds = range.kind === "half" && range.half === 2 ? half.halves?.secondHalfTeamIds : undefined;
     const shown = secondHalfIds ? teams.filter((t) => secondHalfIds.has(t.teamId)) : teams;
-    const built = shown.map((team): Omit<ConditionalRow, "rank"> => {
+    // 条件に当てはまる試合の相手（勝敗の列と同じ試合）。順位表と同じく、順位は全クラブの中で付ける
+    const opponentsByTeam = new Map<string, string[]>();
+    const built = shown.map((team): Omit<ConditionalRow, "rank" | "opponentStrength"> => {
       const allLogs = (gameLogsByTeam.get(team.teamId) ?? []).filter((g) => g.gameType === "regular");
       // 対象期間で試合を絞ってから条件を当てる（直近5試合などの条件は、期間の中での直近）
       const sorted = applySituationalRange(
@@ -363,6 +367,7 @@ export function ConditionalStandingsTable({
         backToBackStatus,
         opponentLatestWinRates,
       });
+      opponentsByTeam.set(team.teamId, filtered.map((g) => g.opponentTeamId));
       const wins = filtered.filter((g) => g.win).length;
       const losses = filtered.length - wins;
       const pts = filtered.reduce((s, g) => s + g.teamScore, 0);
@@ -393,7 +398,10 @@ export function ConditionalStandingsTable({
         remaining,
       };
     });
-    const visible = built.filter((r) => !selectedTeamIds || selectedTeamIds.has(r.team.teamId));
+    const strengths = computeOpponentStrengthByTeam(teams, opponentsByTeam);
+    const visible = built
+      .map((r) => ({ ...r, opponentStrength: strengths.get(r.team.teamId) ?? null }))
+      .filter((r) => !selectedTeamIds || selectedTeamIds.has(r.team.teamId));
     // 並び: 「条件なし」は順位表の全体順位と同じ並び（同率のタイブレークを順位表と揃える）。条件を付けたときは
     // 勝率→得失点差（同値は全体順位の順）。当てはまる試合が無いクラブは順位を付けず、末尾に全体順位の順でまとめる
     const played = visible.filter((r) => r.gamesPlayed > 0);
@@ -512,6 +520,25 @@ export function ConditionalStandingsTable({
       sortValue: (r) => r.remaining ?? -1,
       format: (r) => (r.remaining === null ? "-" : String(r.remaining)),
       cellClass: colorClass((r) => r.remaining ?? undefined, "high"),
+    },
+    // 順位表の「対戦相手の強さ」と同じ名前・書き方（値の右にリーグ内の順位）。色は低いほう（相手が弱め）が緑、高いほう（相手が強め）が赤。順位は相手が強い順。
+    // 同じ表示値（小数第3位まで）は同じ色にする
+    {
+      key: "opponentStrength",
+      label: "対戦相手の強さ",
+      description: `選んだ条件の試合で対戦した相手の、${seasonRunning ? "今季の勝率の平均" : `${season}シーズンの最終の勝率の平均`}（同じ相手との試合は、その試合数だけ数える）。右の数字はリーグ内の順位（高い順）`,
+      cellClass: colorClass((r) => (r.opponentStrength ? Number(r.opponentStrength.value.toFixed(3)) : undefined), "low"),
+      // 当てはまる試合が無いクラブは、どちらの向きに並べても末尾
+      sortValue: (r) => r.opponentStrength?.value ?? Number.NaN,
+      render: (r) =>
+        r.opponentStrength ? (
+          <>
+            {formatWinPct(r.opponentStrength.value)}
+            <span className="opponent-strength-rank">{r.opponentStrength.rank}位</span>
+          </>
+        ) : (
+          "-"
+        ),
     },
   ];
 

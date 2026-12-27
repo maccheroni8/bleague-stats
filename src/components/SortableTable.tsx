@@ -11,6 +11,8 @@ import { leagueStatDescription, type StatScope } from "../lib/statDescriptions";
 export interface Column<T> {
   key: string;
   label: string;
+  /** 見出しの説明（省略は項目名の辞書）。同じ名前の列で、この表だけ数え方の対象が違うときに使う */
+  description?: string;
   /** ソート専用の値。表示は format（デフォルト値をそのまま文字列化）または render で決める */
   sortValue: (row: T) => number | string;
   format?: (row: T) => string;
@@ -145,7 +147,7 @@ export function SortableTable<T>({
               key={col.key}
               data-col={col.key}
               className={`${col.align === "left" ? "align-left sortable-col" : "align-right sortable-col"} ${groupStartClass(columns, i)}`}
-              title={leagueStatDescription(col.label, statScope, league)}
+              title={col.description ?? leagueStatDescription(col.label, statScope, league)}
               onClick={() => handleHeaderClick(col.key)}
               aria-sort={sortKey === col.key ? (sortDir === "asc" ? "ascending" : "descending") : undefined}
             >

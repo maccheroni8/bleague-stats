@@ -114,20 +114,42 @@ export function computeOpponentStrength(
   teams: readonly OpponentSeasonRecord[],
   games: readonly GameSummary[],
 ): Map<string, OpponentStrength> {
-  const rates = buildOpponentSeasonWinRates(teams);
-  const sums = new Map<string, { sum: number; games: number }>();
+  const opponentsByTeam = new Map<string, string[]>();
   const add = (teamId: string, opponentId: string) => {
-    const opponentWinPct = rates.get(opponentId);
-    if (opponentWinPct === undefined || !rates.has(teamId)) return;
-    const s = sums.get(teamId) ?? { sum: 0, games: 0 };
-    s.sum += opponentWinPct;
-    s.games += 1;
-    sums.set(teamId, s);
+    const list = opponentsByTeam.get(teamId);
+    if (list) list.push(opponentId);
+    else opponentsByTeam.set(teamId, [opponentId]);
   };
   for (const g of games) {
     if (g.gameType !== "regular" || !g.gameEndedFlg) continue;
     add(g.homeTeamId, g.awayTeamId);
     add(g.awayTeamId, g.homeTeamId);
+  }
+  return computeOpponentStrengthByTeam(teams, opponentsByTeam);
+}
+
+/**
+ * クラブごとの「対戦した相手（1試合につき1つ）」から、相手の最新勝率の平均とリーグ内の順位を出す。
+ * 順位表の「対戦相手の強さ」（全試合）と、条件別の同じ名前の列（選んだ条件の試合だけ）が通る1か所。
+ * 自チームの勝率を出せないクラブと、試合が1つも無いクラブは値を持たない
+ */
+export function computeOpponentStrengthByTeam(
+  teams: readonly OpponentSeasonRecord[],
+  opponentsByTeam: ReadonlyMap<string, readonly string[]>,
+): Map<string, OpponentStrength> {
+  const rates = buildOpponentSeasonWinRates(teams);
+  const sums = new Map<string, { sum: number; games: number }>();
+  for (const [teamId, opponentIds] of opponentsByTeam) {
+    if (!rates.has(teamId)) continue;
+    let sum = 0;
+    let games = 0;
+    for (const opponentId of opponentIds) {
+      const opponentWinPct = rates.get(opponentId);
+      if (opponentWinPct === undefined) continue;
+      sum += opponentWinPct;
+      games += 1;
+    }
+    if (games > 0) sums.set(teamId, { sum, games });
   }
   return rankAverages(sums);
 }
