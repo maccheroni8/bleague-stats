@@ -8858,6 +8858,12 @@ table.sortable-table.lineup-search-table tbody th {
   --export-rank-width: 1312px;
 }
 
+/* 達成記録の達成時の年齢は、値が「20歳120日」と長く、30px では 150px の列に収まらず右端が欠けるので、値の列を広げる（表も同じだけ広げ、名前の列は変えない）。写真なしは今の幅に収まる */
+.export-rendering.export-target-rankings-player.export-target-teamcol.export-target-age:not(.export-plain) {
+  --export-rank-value-width: 172px;
+  --export-rank-width: 902px;
+}
+
 .export-rendering.export-plain.export-target-rankings-player.export-target-teamcol {
   --export-rank-name: 20px;
   --export-rank-value: 22px;

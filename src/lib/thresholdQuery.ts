@@ -69,7 +69,7 @@ export function thresholdDetail(row: IndexedPlayerGame, state: StatConditionsSta
     if (item.key === DOUBLE_DIGIT_ITEM.key) {
       for (const c of DOUBLE_DIGIT_CATEGORIES) if (row[c] >= 10) parts.push(`${CATEGORY_LABELS[c]} ${row[c]}`);
     } else {
-      const text = `${item.label} ${item.display(row)}${item.suffix}`;
+      const text = `${item.label} ${item.display(row)}`; // 成功率の display は % まで付いている
       if (!parts.includes(text)) parts.push(text);
     }
   }

@@ -347,7 +347,7 @@ export function PlayerThresholdRanking({ season, teamColors }: { season: string;
             baseDate={baseDateOf(allTime, season, gameType)}
             ranking={{ media: "写真", unit: "名", top: 20 }}
           />
-          <ExportTarget ref={exportRef} className="export-target-compact export-target-rankings-player export-target-teamcol" baseDate={baseDateOf(allTime, season, gameType)}>
+          <ExportTarget ref={exportRef} className={`export-target-compact export-target-rankings-player export-target-teamcol${result.kind === "age" ? " export-target-age" : ""}`} baseDate={baseDateOf(allTime, season, gameType)}>
             <ConditionTitle title={title} conditions={conditionLabels} exportTitle={exportTitle} exportConditions={exportConditionLabels} />
             {result.kind === "age" ? (
               <>
