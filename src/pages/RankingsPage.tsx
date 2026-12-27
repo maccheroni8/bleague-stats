@@ -1022,7 +1022,7 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
   // 区間を選んだときは、そのシーズンのピリオド別の索引から組み立てる（DESIGN.md 256章。以前は対象選手全員分の試合の生データを読んでいた）
   const [urlPeriod, setPeriod] = useUrlState(PLAYER_SEASON_PERIOD_PARAM, "all");
   const period = allTime ? "all" : urlPeriod;
-  // バイウィークの区間を選んだときは、掲載基準の出場率を「所属していた間のチームの試合のうち、区間の試合」で数え、「達成可能」は使わない（設計書533章）。
+  // バイウィークの区間を選んだときは、掲載基準の出場率を「出場した試合 ÷ 今のチームの区間の全試合」で数え、「達成可能」は使わない（設計書533章）。
   // 期間指定（日付）のとき・期間が効かないカテゴリ（Shooting・Profile・Career）・延長とクラッチタイム（試合数の基準）は今までどおり
   // 前半戦・後半戦も同じ数え方（561章）
   const halfRange = filter.range.kind === "half" ? filter.range.half : null;

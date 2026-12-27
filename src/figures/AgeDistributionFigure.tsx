@@ -83,7 +83,7 @@ export default function AgeFigure({ season, category: league }: FigureProps) {
   const scopedData = scopedRequest.data;
   const gameKeys = useMemo(() => {
     if (!scoped || !scopedData || ps.waiting) return undefined;
-    // 図解（選手）と同じ点の作り方・掲載基準（所属していた間のチームの試合のうち、期間・場面の試合の出場率）
+    // 図解（選手）と同じ点の作り方・掲載基準（場面・区間は今のチームの全試合に対する出場率）
     const points = buildPlayerFigurePoints(scopedData, { season, category: league, range: filter.range, gameType, classification, tenure: ps.tenure, withKeys: true });
     return new Map(points.filter(p => passesRatio(p, minRatio, maxRatio, achRemaining)).map(p => [p.playerId, new Set(p.scheduleKeys)] as const));
   }, [scoped, scopedData, ps.waiting, ps.tenure, season, league, filter, gameType, classification, minRatio, maxRatio, achRemaining]);

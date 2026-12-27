@@ -339,7 +339,7 @@ interface PlayerRow {
   ddtd?: { dd: number; td: number; p10: number } | null;
   /** 区間（Q別・前後半・延長・クラッチタイム）を選んでいるときは true。DD2・TD3・PTS10 は試合全体でしか判定できないので「-」 */
   periodRow?: boolean;
-  /** シチュエーションを選んでいるとき: その場面で出場した試合数と、所属していた間の所属チームのその場面の試合数（掲載基準・出場率の列。設計書522章） */
+  /** シチュエーションを選んでいるとき: その場面で出場した試合数（出場率の上限100%に合わせ、分母まで）と、今のチームのその場面の全試合数（掲載基準・出場率の列。設計書522章） */
   situationGames?: { games: number; teamGames: number };
 }
 
@@ -865,7 +865,7 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
   const situationLabel = situationFound ? situationText(situationFound.group, situationFound.row) : null;
   /**
    * 場面で絞る: 個人詳細と同じ一覧・判定を、この選手の試合（試合区分・詳細フィルタで絞ったあと）で作り直して当てる（直近N試合はこの選手の出場した試合の最後のN試合）。
-   * 掲載基準（出場率）の分母に、所属していた間（その選手の試合ログに、そのチームの試合として最初に載った日〜最後の日）の所属チームの試合のうち、
+   * 掲載基準（出場率）の分母に、今のチーム（対象の試合の中で最後に所属したチーム）の全試合のうち、
    * 試合区分・詳細フィルタ・場面に当てはまる試合の数を返す（設計書522章）
    */
   // 前半戦・後半戦も、場面・バイウィークの区間と同じく、出場率の分母を「その区間のチームの試合」にする（561章）
@@ -1143,7 +1143,7 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
             ctx: ctx ? { ...ctx, onOff: null } : undefined,
             ddtd: null,
             periodRow: true,
-            situationGames: ratioScoped ? { games: scoped.length, teamGames: sit.teamGames } : undefined,
+            situationGames: ratioScoped ? { games: Math.min(scoped.length, sit.teamGames), teamGames: sit.teamGames } : undefined,
           };
         }
         if (filterActive) {
@@ -1164,7 +1164,7 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
             player: p,
             ctx: { ...buildSeasonBoxscoreCtx(raw, team, displayMode, seasonStartYear), onOff: onOffOf(filteredLogs, p.teamId) },
             ddtd: countDoubleTripleDoubles(filteredLogs.filter((g) => g.min > 0)),
-            situationGames: ratioScoped ? { games: filteredLogs.length, teamGames: sit.teamGames } : undefined,
+            situationGames: ratioScoped ? { games: Math.min(filteredLogs.length, sit.teamGames), teamGames: sit.teamGames } : undefined,
           };
         }
         // 絞り込みなし（試合種別＝レギュラー）の経路。チーム総計（teams.json）がレギュラーのみのため、

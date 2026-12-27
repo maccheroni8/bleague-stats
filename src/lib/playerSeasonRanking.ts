@@ -487,7 +487,7 @@ export interface PlayerRankingParams {
   gamesRatioMax?: number;
   /** 掲載基準の出場率を「達成可能」（今の出場試合数＋チームの残り試合数で、出場率に届く）で判定する */
   achievable: boolean;
-  /** 対象期間がバイウィークの区間のとき、掲載基準の出場率を「所属していた間のチームの試合のうち、区間の試合」で数える（設計書533章。シーズン全体の出場率では判定しない） */
+  /** 対象期間がバイウィークの区間のとき、掲載基準の出場率を「出場した試合 ÷ 今のチームの区間の全試合」で数える（設計書533章。シーズン全体の出場率では判定しない） */
   biweekRatio?: boolean;
   extraThreshold: number;
   /** 追加の基準の上限（詳細フィルタの基準の行の「以下」。省略は上限なし） */
@@ -894,7 +894,7 @@ export function usePlayerSeasonRanking(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [roleActive, gameLogsByPlayer, eligible, filter, gameType, opponentRecords, divisionHistory, season, league, playerOwnTeamOf, group, classScope.changed, role, rolePercent, starterKnown]);
 
-  // バイウィークの区間: 所属していた間のチームの試合のうち区間の試合（試合区分も同じ）で出場率を数え、掲載基準を満たす選手（全選手スタッツの場面と同じ数え方。設計書522・533章）
+  // バイウィークの区間: 今のチームの区間の全試合（試合区分も同じ）で出場率を数え、掲載基準を満たす選手（全選手スタッツの場面と同じ数え方。設計書522・533章）
   const biweekOk = useMemo<ReadonlySet<string> | null>(() => {
     if (!biweekActive || !gameLogsByPlayer || !gameLogsByTeam) return null;
     const scopeOf = <T extends Parameters<typeof filterGameLogs>[0][number]>(list: T[], ownTeam: Parameters<typeof filterGameLogs>[5]) =>

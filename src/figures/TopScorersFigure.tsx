@@ -77,7 +77,7 @@ export default function TopScorersFigure({season,category}:FigureProps){
  const divisionOf=(id:string)=>request.data?.divisions?.[category]?.[season]?.[id];
  const figurePoints=useMemo(()=>request.data&&!ps.waiting?buildPlayerFigurePoints(request.data,{season,category,range:filter.range,gameType,classification,tenure:ps.tenure}):[],[request.data,season,category,filter,gameType,classification,ps.tenure,ps.waiting]);
  const ach=useFigureAchievable(season,category,{range:filter.range,gameType});
- // 場面・バイウィークの区間を選んでいるときは「達成可能」を使わない（出場率は所属していた間のチームの試合のうち、場面・区間の試合で数える。DESIGN.md 533章）
+ // 場面・バイウィークの区間を選んでいるときは「達成可能」を使わない（出場率は今のチームの場面・区間の全試合で数える。DESIGN.md 533章）
  const achOn=ach.achievable&&ps.ratioScope==='season',achRemaining=ps.ratioScope==='season'?ach.remaining:undefined;
  const ratioPassed=useMemo(()=>figurePoints.filter(p=>passesRatio(p,minRatio,maxRatio,achRemaining)),[figurePoints,minRatio,maxRatio,achRemaining]);
  const pf=usePlayerFigureFilter({season,category,teams,divisionOf,ratioPassed,rankBase:figurePoints,clubKey:'scl',legacyDivisionKey:'dv',axisId:'scorerClubs'});

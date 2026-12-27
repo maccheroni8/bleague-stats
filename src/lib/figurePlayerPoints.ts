@@ -68,7 +68,7 @@ export function buildPlayerFigurePoints(data: ScorerData, q: PlayerFigureQuery):
     if (!scopedPlayerMatches(p, group, changed)) continue;
     const allLogs = data.playerLogs.get(p.playerId) ?? [];
     const classLogs = scopeLogsByClassification(allLogs, p.playerId, group, changed);
-    // 場面・バイウィークの区間: 全選手スタッツの場面と同じく、所属していた間のチームの試合のうち、条件と場面に当てはまる試合で出場率を数える
+    // 場面・バイウィークの区間: 全選手スタッツの場面と同じく、今のチームの全試合のうち、条件と場面に当てはまる試合で出場率を数える（上限100%）
     const tenure = q.tenure ? playerTenureScope({ allLogs: classLogs, scopedLogs: scope(classLogs), ownTeamOf, teamLogs: data.teamLogs, scopeTeam: list => scope(list), situation: q.tenure.situation }) : null;
     const logs = tenure ? tenure.logs : scope(classLogs);
     let raw = sumPlayerGameLogs(logs);
@@ -102,7 +102,7 @@ export function buildPlayerFigurePoints(data: ScorerData, q: PlayerFigureQuery):
     }
     points.push({ id: p.playerId, playerId: p.playerId, name: p.name, teamId: p.teamId, teamName: p.teamName,
       division: data.divisions?.[q.category]?.[q.season]?.[p.teamId], teamIds, lastTeamId: lastPlayed ?? teamIds[teamIds.length - 1] ?? p.teamId,
-      games: raw.gamesPlayed, teamGames, ratio: teamGames ? 100 * raw.gamesPlayed / teamGames : 0, raw, team, summary: p, doubles,
+      games: raw.gamesPlayed, teamGames, ratio: !teamGames ? 0 : tenure ? Math.min(100, 100 * raw.gamesPlayed / teamGames) : 100 * raw.gamesPlayed / teamGames, raw, team, summary: p, doubles,
       ...(subset ? { subset: true, rankOk: clutchIds ? clutchIds.has(p.playerId) : true } : {}),
       ...(q.withKeys ? { scheduleKeys: logs.map(g => g.scheduleKey) } : {}) });
   }

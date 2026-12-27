@@ -1,4 +1,4 @@
-// 選手の「場面」と「所属していた間のチームの試合」の数え方（DESIGN.md 522・533章）。画面だけの部品（保存キーの対象外）。
+// 選手の「場面」と、場面・区間を選んだときの出場率の分母（今のチームの全試合）の数え方（DESIGN.md 522・533章）。画面だけの部品（保存キーの対象外）。
 // 全選手スタッツのシチュエーション（522章）・図解（選手）のシチュエーションとバイウィーク・ランキング（個人）のバイウィークで共通。
 import type { PlayerGameLog, TeamGameLog } from "../../shared/types";
 import { findSituationRow, playedMonths, playerSituationGroupDefs, recentPlayedKeys, type PlayerSituationContext } from "./playerSituationGroups";
@@ -7,83 +7,65 @@ import { findSituationRow, playedMonths, playerSituationGroupDefs, recentPlayedK
 export type PlayerSituationBase = Omit<PlayerSituationContext, "monthsWithData" | "recentKeys" | "ownTeamOf">;
 
 export interface PlayerTenureScope {
-  /** 場面に当てはまる、この選手の試合（場面を選んでいなければ scopedLogs のまま） */
+  /** 場面に当てはまる、この選手の試合（場面を選んでいなければ scopedLogs のまま。移籍した選手は両チームの試合） */
   logs: PlayerGameLog[];
-  /** 出場率の分母: 所属していた間の所属チームの試合のうち、対象期間・試合区分（scopeTeam）と場面に当てはまる試合の数 */
+  /** 出場率の分母: 今のチーム（対象の試合の中で最後に所属したチーム）が終えた全試合のうち、対象期間・試合区分（scopeTeam）と場面に当てはまる試合の数。加入前の試合も含む */
   teamGames: number;
-  /** teamGames のチームごとの内訳 */
-  teamGamesByTeam: Map<string, number>;
 }
 
 /**
- * 出場率の分母を「所属していた間（その選手の試合ログに、そのチームの試合として最初に載った日〜最後の日。最後に載ったチーム〔今の所属〕はシーズンの終わりまで）の所属チームの試合」で数える。
+ * 出場率の分母を「今のチーム（対象期間・場面に当てはまる試合の中で、その選手の試合ログに最後に載ったチーム）が終えた、対象期間・場面の全試合」で数える
+ * （2026-12-28 のユーザーの決定。加入前の試合も含む。出場は移籍前のチームの試合も合わせて数えるので、分母を上回ることがある。出場率を出すときは100%を上限にする）。
  * situation を渡すと、個人詳細のシチュエーション別成績と同じ一覧・判定を、この選手の試合（scopedLogs）で作り直して当てる
  * （直近N試合はこの選手の出場した試合の最後のN試合。チームの試合にも同じ行の判定を当てる）。行が見つからなければ空
  */
 export function playerTenureScope(opts: {
-  /** この選手の試合ログ（登録区分で絞ったあと・対象期間などで絞る前） */
+  /** この選手の試合ログ（登録区分で絞ったあと・対象期間などで絞る前。出場0分の試合も含む） */
   allLogs: readonly PlayerGameLog[];
   /** 対象期間・試合区分などで絞ったこの選手の試合ログ */
   scopedLogs: PlayerGameLog[];
   ownTeamOf: (g: { scheduleKey: string; isHome: boolean }) => string | undefined;
   teamLogs: ReadonlyMap<string, readonly TeamGameLog[]>;
-  /** 所属していた間のチームの試合に、選手と同じ対象期間・試合区分などを掛ける */
+  /** チームの試合に、選手と同じ対象期間・試合区分などを掛ける */
   scopeTeam: (list: TeamGameLog[], teamId: string) => TeamGameLog[];
   situation?: { base: PlayerSituationBase; value: string } | null;
 }): PlayerTenureScope {
   const { allLogs, scopedLogs, ownTeamOf, teamLogs, scopeTeam, situation } = opts;
-  const spans = new Map<string, { from: string; to: string }>();
   const teamOfKey = new Map<string, string>();
   for (const g of allLogs) {
     const t = ownTeamOf(g);
-    if (!t) continue;
-    teamOfKey.set(g.scheduleKey, t);
-    const sp = spans.get(t);
-    if (!sp) spans.set(t, { from: g.date, to: g.date });
-    else {
-      if (g.date < sp.from) sp.from = g.date;
-      if (g.date > sp.to) sp.to = g.date;
-    }
+    if (t) teamOfKey.set(g.scheduleKey, t);
   }
-  // 最後に試合ログに載ったチーム（今の所属）は、シーズンの終わりまで所属していたとみなす（けがなどで試合ログに載らない間も分母に入れる。設計書533章）。
-  // 移籍した選手の前のチームは、そのチームで最後に載った日まで
-  let lastTeam: string | undefined;
-  let lastDate = "";
-  for (const g of allLogs) {
-    const t = ownTeamOf(g);
-    if (t && g.date >= lastDate) {
-      lastDate = g.date;
-      lastTeam = t;
-    }
-  }
-  if (lastTeam) spans.get(lastTeam)!.to = "9999-12-31";
-  const teamLogsInSpan = [...spans].map(([t, sp]) => {
-    const list = (teamLogs.get(t) ?? []).filter((l) => l.date >= sp.from && l.date <= sp.to);
-    for (const l of list) if (!teamOfKey.has(l.scheduleKey)) teamOfKey.set(l.scheduleKey, t);
-    return [t, list] as const;
-  });
-  let predicate: ((g: PlayerGameLog) => boolean) | null = null;
-  if (situation) {
+  /** 場面の判定。連戦は所属チームで変わるので、チームの試合に当てるときはそのチームを渡す。行が見つからなければ null */
+  const predicateFor = (teamOf: (key: string) => string | undefined): ((g: PlayerGameLog) => boolean) | null => {
+    if (!situation) return () => true;
     const defs = playerSituationGroupDefs({
       ...situation.base,
       monthsWithData: playedMonths(scopedLogs),
       recentKeys: recentPlayedKeys(scopedLogs),
-      ownTeamOf: (key) => teamOfKey.get(key),
+      ownTeamOf: teamOf,
     });
-    const row = findSituationRow(defs, situation.value)?.row;
-    if (!row) return { logs: [], teamGames: 0, teamGamesByTeam: new Map() };
-    predicate = row.predicate;
-  }
+    return findSituationRow(defs, situation.value)?.row.predicate ?? null;
+  };
+  const own = predicateFor((key) => teamOfKey.get(key));
+  if (!own) return { logs: [], teamGames: 0 };
+  const logs = situation ? scopedLogs.filter(own) : scopedLogs;
+  if (logs.length === 0) return { logs, teamGames: 0 };
+
+  // 今のチーム: 対象の試合のうち、この選手の試合ログ（出場0分も含む）に最後に載った試合のチーム
   let teamGames = 0;
-  const teamGamesByTeam = new Map<string, number>();
-  for (const [t, list] of teamLogsInSpan) {
-    const scopedTeam = scopeTeam(list, t);
+  let lastDate = "";
+  for (const t of new Set(teamOfKey.values())) {
+    const matches = predicateFor(() => t)!;
     // 判定に使う項目（勝敗・日付・会場・相手・試合中の点差・外国籍の人数）はチームの試合ログにも同じ名前である
-    const n = predicate ? scopedTeam.filter((l) => predicate!(l as unknown as PlayerGameLog)).length : scopedTeam.length;
-    teamGamesByTeam.set(t, (teamGamesByTeam.get(t) ?? 0) + n);
-    teamGames += n;
+    const games = scopeTeam([...(teamLogs.get(t) ?? [])], t).filter((l) => matches(l as unknown as PlayerGameLog));
+    for (const l of games) {
+      if (teamOfKey.get(l.scheduleKey) !== t || l.date <= lastDate) continue;
+      lastDate = l.date;
+      teamGames = games.length;
+    }
   }
-  return { logs: predicate ? scopedLogs.filter(predicate) : scopedLogs, teamGames, teamGamesByTeam };
+  return { logs, teamGames };
 }
 
 /** 出場率の数え方の範囲（season＝今までどおり、situation＝場面の試合、biweek＝バイウィークの区間の試合） */
@@ -97,8 +79,8 @@ export function scopedRatioLabels(scope: RatioScope | undefined, labels: string[
 
 /** 「達成可能」を出さない理由（掲載基準の小窓に出す） */
 export const ACHIEVABLE_HIDDEN_REASONS: Record<Exclude<RatioScope, "season">, string> = {
-  situation: "シチュエーションを選んでいるときは「達成可能」を使えません（これからの試合がその場面に当てはまるか分からないため）。出場率は、所属していた間のチームの試合のうち、その場面の試合で数えます。",
-  half1: "前半戦を選んでいるときは「達成可能」を使えません（残り試合数はシーズン全体の数のため）。出場率は、所属していた間のチームの試合のうち、前半戦の試合で数えます。",
-  half2: "後半戦を選んでいるときは「達成可能」を使えません（残り試合数はシーズン全体の数のため）。出場率は、所属していた間のチームの試合のうち、後半戦の試合で数えます。",
-  biweek: "バイウィークの区間を選んでいるときは「達成可能」を使えません（残り試合数はシーズン全体の数のため）。出場率は、所属していた間のチームの試合のうち、その区間の試合で数えます。",
+  situation: "シチュエーションを選んでいるときは「達成可能」を使えません（これからの試合がその場面に当てはまるか分からないため）。出場率は、出場した試合 ÷ 今のチームのその場面の全試合です。",
+  half1: "前半戦を選んでいるときは「達成可能」を使えません（残り試合数はシーズン全体の数のため）。出場率は、出場した試合 ÷ 今のチームの前半戦の全試合です。",
+  half2: "後半戦を選んでいるときは「達成可能」を使えません（残り試合数はシーズン全体の数のため）。出場率は、出場した試合 ÷ 今のチームの後半戦の全試合です。",
+  biweek: "バイウィークの区間を選んでいるときは「達成可能」を使えません（残り試合数はシーズン全体の数のため）。出場率は、出場した試合 ÷ 今のチームのその区間の全試合です。",
 };

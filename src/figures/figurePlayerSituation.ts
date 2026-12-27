@@ -1,6 +1,6 @@
 // 図解（選手）の「シチュエーション」と、場面・バイウィークの区間を選んだときの出場率の数え方（DESIGN.md 533章）。
 // 場面の一覧・判定は個人詳細・全選手スタッツのシチュエーション別と同じ playerSituationGroupDefs（518・521章）、
-// 数え方は全選手スタッツの場面と同じ playerTenureScope（522章: 所属していた間のチームの試合のうち、場面に当てはまる試合の出場率）。
+// 数え方は全選手スタッツの場面と同じ playerTenureScope（522・533章: 今のチームの全試合のうち、場面に当てはまる試合の出場率）。
 // 画面だけの部品（保存キーの対象外）。
 import { useMemo } from "react";
 import type { Category } from "../../shared/types";
@@ -37,7 +37,7 @@ export function useFigurePlayerSituation(opts: {
   /** バイウィークの区間を選んでいるか（figureBiweek の scopeExtra がある） */
   biweekSelected: boolean;
   disabledReason?: string;
-  /** 対象期間（前半戦・後半戦は、出場率を所属していた間のチームのその区間の試合で数える。561章） */
+  /** 対象期間（前半戦・後半戦は、出場率を今のチームのその区間の全試合で数える。561章） */
   range?: SituationalRange;
 }): FigurePlayerSituation {
   const { season, category, biweekPeriods, biweekSelected, disabledReason, range } = opts;
