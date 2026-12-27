@@ -27,6 +27,17 @@ import {
   thresholdActive,
 } from "../lib/thresholdQuery";
 import { THRESHOLD_AGE_PARAM, THRESHOLD_ONGOING_PARAM, THRESHOLD_REVERSE_PARAM, THRESHOLD_SORT_PARAM, THRESHOLD_UNIT_PARAM, thresholdParam } from "../lib/thresholdParams";
+import {
+  DEFAULT_PLAYER_CONDITIONS,
+  filterRowsByPlayer,
+  playerConditionJudge,
+  playerConditionLabels,
+  thresholdPlayerItems,
+  thresholdPlayerParam,
+  usesCareer,
+} from "../lib/thresholdPlayerConditions";
+import { useThresholdPlayers } from "../lib/useThresholdPlayers";
+import { AGE_BASE_NOTE } from "../lib/age";
 import { useUrlState } from "../lib/urlState";
 import { GAME_TYPE_PARAM, PLAYER_GROUP_PARAM, POSITION_PARAM, RECORDS_SCOPE_PARAM } from "../lib/urlFilterParams";
 import { useGameIndexViews, useGameRecordOptions, useRookieFile, useSeasonRosters } from "../lib/useGameRecordData";
@@ -58,6 +69,7 @@ export function PlayerThresholdRanking({ season, teamColors }: { season: string;
   const [positions, setPositions] = useUrlState(POSITION_PARAM, EMPTY_POSITIONS);
   const [conditions, setConditions] = useUrlState(gameRecordConditionsParam, DEFAULT_GAME_RECORD_CONDITIONS);
   const [threshold, setThreshold] = useUrlState(thresholdParam, DEFAULT_THRESHOLD);
+  const [playerConditions, setPlayerConditions] = useUrlState(thresholdPlayerParam, DEFAULT_PLAYER_CONDITIONS);
   const [activeParamValue, setActive] = useUrlState(ACTIVE_PARAM, "all");
   const [sort, setSort] = useUrlState(THRESHOLD_SORT_PARAM, "count");
   const [which, setWhich] = useUrlState(THRESHOLD_AGE_PARAM, "young");
@@ -104,7 +116,12 @@ export function PlayerThresholdRanking({ season, teamColors }: { season: string;
   // 全シーズンの表は、選手名を今の登録名にそろえる
   const current = useCurrentPlayerNames(allTime);
 
-  const result = useMemo(() => {
+  // 選手の条件（年齢・身長など）。シーズンの表はシーズン成績ランキングと同じ値、全シーズンの表は今の値で判定する
+  const playerItems = useMemo(() => thresholdPlayerItems(allTime ? currentSeason() : season, allTime, unit === "age"), [allTime, season, unit]);
+  const judge = useMemo(() => playerConditionJudge(playerConditions, playerItems), [playerConditions, playerItems]);
+  const condPlayers = useThresholdPlayers(ready && !!judge, { allTime, season, league, careers: usesCareer(playerConditions, playerItems) });
+
+  const baseResult = useMemo(() => {
     if (!ready || !index.views || (isRookieFilter(group) && !rookies.file) || ((activeOn || unit === "streak") && !active.ids) || (allTime && !current.names)) return null;
     const input = {
       views: index.views,
@@ -131,6 +148,20 @@ export function PlayerThresholdRanking({ season, teamColors }: { season: string;
     return r && { kind: "count" as const, ...r };
   }, [ready, unit, index.views, gameType, conditions, group, positions, rookies.file, activeOn, active.ids, rosters.rosters, ongoingOnly, which, allTime, current.names, threshold, includeSpecial, sort]);
 
+  // 選手の条件は、集計が終わった行（1選手1行）を選手ごとに絞って順位を付け直す（試合は抜かないので、連続記録・達成率は変わらない）
+  const result = useMemo(() => {
+    if (!baseResult || !judge) return baseResult && { ...baseResult, unknownPlayers: 0, missingItems: [] as string[] };
+    if (!condPlayers.players) return null;
+    const playerOf = (id: string) => condPlayers.players!.get(id);
+    const apply = <T extends { rank: number; value: number; playerId: string }>(rows: readonly T[]) => {
+      const f = filterRowsByPlayer(rows, judge, playerOf);
+      return { rows: f.rows, players: f.rows.length, unknownPlayers: f.unknown, missingItems: f.missing };
+    };
+    if (baseResult.kind === "streak") return { ...baseResult, ...apply(baseResult.rows) };
+    if (baseResult.kind === "count") return { ...baseResult, ...apply(baseResult.rows) };
+    return { ...baseResult, ...apply(baseResult.rows), unknownBirth: baseResult.unknownBirthIds.filter((id) => judge(playerOf(id)).verdict === "pass").length };
+  }, [baseResult, judge, condPlayers.players]);
+
   // シーズンを変えたとき（とページを開いたとき）に、そのシーズンに無い対戦相手・地区・ルーキーを外す
   useEffect(() => {
     if (allTime) return;
@@ -152,6 +183,7 @@ export function PlayerThresholdRanking({ season, teamColors }: { season: string;
     composeLabels(
     activeOn && ACTIVE_LABEL,
     group !== "all" && classLabels,
+    playerConditionLabels(playerConditions, playerItems),
     positionLabels,
     gameTypeLabels(gameType, seasonForTitle),
     gameRecordConditionLabels(conditions, teamName, false),
@@ -185,7 +217,7 @@ export function PlayerThresholdRanking({ season, teamColors }: { season: string;
   const filename = buildExportFilename(["達成記録", unitText, scopeText, thresholdFilenameText(thresholdText), ...(classTitle ? [classTitle] : []), ...exportConditionLabels], "png", THRESHOLD_FILENAME_MAX_BYTES);
   // 通算の達成率の掲載基準の文（選んだ試合種別に合わせる。例: 「ポストシーズンの通算の出場試合数が20試合以上の選手だけです」）
   const careerRateBasis = `${gameTypeLabels(gameType, null)[0]}の通算の出場試合数が${THRESHOLD_CAREER_MIN_GAMES[gameType]}試合以上の選手だけです`;
-  const failure = index.error ?? rookies.error ?? active.error ?? current.error ?? rosters.error;
+  const failure = index.error ?? rookies.error ?? active.error ?? current.error ?? rosters.error ?? condPlayers.error;
   const hasLte = activeStatConditions(threshold, THRESHOLD_ITEMS).some((c) => c.condition.op === "lte");
 
   const axesInput = { conditions, onChange: setConditions, teams: options.teams, divisions: options.divisions, teamDivisions: options.teamDivisions, includeSpecial, includeSpecialDefault: false, league };
@@ -226,6 +258,16 @@ export function PlayerThresholdRanking({ season, teamColors }: { season: string;
   };
 
   const rows = result?.rows;
+  const unknownNote =
+    result && result.unknownPlayers > 0 ? `${result.missingItems.join("・")}が登録されていない選手（${result.unknownPlayers}人）は、対象から外しています。` : "";
+  // 選手の条件の値をいつの時点で見ているか（使っている項目の分だけ書く）
+  const usedKeys = activeStatConditions(playerConditions, playerItems).map((c) => c.item.key);
+  const basisNote = [
+    allTime && usedKeys.some((k) => k !== "age") && "選手の条件は、いまの（引退・退団した選手は最後の）登録の値で絞っています。",
+    usedKeys.includes("age") && (allTime ? "年齢の条件は、今日の年齢で絞っています。" : `${AGE_BASE_NOTE}です。`),
+  ]
+    .filter(Boolean)
+    .join("");
   const season0 = currentSeason();
   return (
     <>
@@ -240,6 +282,20 @@ export function PlayerThresholdRanking({ season, teamColors }: { season: string;
           minConditions={1}
           quickValues={THRESHOLD_QUICK_VALUES}
           hint={hasLte ? "「以下」の条件は、出場時間が短い試合も満たします。出場時間（MIN）の条件を足すと、出場時間の長い試合に絞れます。" : undefined}
+        />
+        <StatConditionsEditor
+          state={playerConditions}
+          onChange={setPlayerConditions}
+          items={playerItems}
+          defaultKey="height"
+          title="選手の条件"
+          rowLabel="選手の条件"
+          hideMatch
+          hint={
+            playerConditions.conditions.length > 0
+              ? "選んだ条件をすべて満たす選手だけを並べます。しきい値が「どれかを満たす」でも、選手の条件は必ず満たします。"
+              : undefined
+          }
         />
       </div>
       {unit === "streak" && (
@@ -324,6 +380,7 @@ export function PlayerThresholdRanking({ season, teamColors }: { season: string;
               active.retry();
               current.retry();
               rosters.retry();
+              condPlayers.retry();
             }}
           >
             再読み込み
@@ -331,14 +388,19 @@ export function PlayerThresholdRanking({ season, teamColors }: { season: string;
         </div>
       ) : classBlocked ? (
         <p className="empty-message">{SPLIT_CLASSIFICATION_UNAVAILABLE_REASON}</p>
-      ) : index.loading || rookies.loading || active.loading || current.loading || rosters.loading || !result ? (
+      ) : index.loading || rookies.loading || active.loading || current.loading || rosters.loading || condPlayers.loading || !result ? (
         <p className="loading">読み込み中...</p>
       ) : !rows || rows.length === 0 ? (
-        <p className="empty-message">
-          {unit === "count" && sort === "rate" && allTime
-            ? `この条件の記録がありません（達成率の順は、${careerRateBasis}）`
-            : "この条件の試合がありません"}
-        </p>
+        <>
+          <p className="empty-message">
+            {judge && baseResult && baseResult.rows.length > 0
+              ? "この条件に合う選手がいません"
+              : unit === "count" && sort === "rate" && allTime
+                ? `この条件の記録がありません（達成率の順は、${careerRateBasis}）`
+                : "この条件の試合がありません"}
+          </p>
+          {unknownNote && <p className="rule-change-footnote">※ {unknownNote}</p>}
+        </>
       ) : (
         <>
           <ExportImageButton
@@ -392,6 +454,8 @@ export function PlayerThresholdRanking({ season, teamColors }: { season: string;
                 </p>
               </>
             )}
+            {unknownNote && <p className="rule-change-footnote">※ {unknownNote}</p>}
+            {basisNote && <p className="rule-change-footnote">※ {basisNote}</p>}
             {result.excludedSpecial > 0 && (
               <>
                 <p className="rule-change-footnote export-only">※ 前後半5分ずつで行った特別な試合（{league === "one" ? "2016-17・2017-18のプレーオフ。2試合" : "2016-17・2017-18のCS。4試合"}）は数えていません。</p>

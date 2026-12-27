@@ -497,7 +497,7 @@ export function ageValue(age: AgeOnDate): number {
  * 選手ごとに、しきい値を満たした試合のうち、最初（最年少）または最後（最年長）の試合の年齢を出して並べる（1選手1行）。
  * 生年月日の無い選手は含めない（unknownBirth に人数）
  */
-export function queryThresholdAge(q: ThresholdAgeQuery): { rows: ThresholdAgeRow[]; players: number; unknownBirth: number; excludedSpecial: number } | null {
+export function queryThresholdAge(q: ThresholdAgeQuery): { rows: ThresholdAgeRow[]; players: number; unknownBirth: number; unknownBirthIds: string[]; excludedSpecial: number } | null {
   const birth = new Map<string, string>();
   for (const view of q.views) for (const p of view.file.players) if (p[4] && !birth.has(p[0])) birth.set(p[0], p[4]);
 
@@ -520,12 +520,12 @@ export function queryThresholdAge(q: ThresholdAgeQuery): { rows: ThresholdAgeRow
   });
   if (!scan) return null;
 
-  let unknownBirth = 0;
+  const unknownBirthIds: string[] = [];
   const list: Omit<ThresholdAgeRow, "rank">[] = [];
   for (const [id, pick] of picks) {
     const age = ageOnDate(birth.get(id), pick.date);
     if (!age) {
-      unknownBirth += 1;
+      unknownBirthIds.push(id);
       continue;
     }
     const row = playerGameAt(q.views[pick.ref.vi]!, pick.ref.i);
@@ -548,5 +548,5 @@ export function queryThresholdAge(q: ThresholdAgeQuery): { rows: ThresholdAgeRow
   // 同じ年齢（〇歳〇日まで同じ）は同じ順位。並びは、試合日の早い順→選手ID
   const sign = q.which === "young" ? 1 : -1;
   list.sort((a, b) => sign * compareAge(a.age, b.age) || compareText(a.date, b.date) || compareText(a.playerId, b.playerId));
-  return { rows: rankSorted(list, (a, b) => compareAge(a.age, b.age) === 0, q.topN ?? Infinity), players: list.length, unknownBirth, excludedSpecial: scan.excludedSpecial };
+  return { rows: rankSorted(list, (a, b) => compareAge(a.age, b.age) === 0, q.topN ?? Infinity), players: list.length, unknownBirth: unknownBirthIds.length, unknownBirthIds, excludedSpecial: scan.excludedSpecial };
 }

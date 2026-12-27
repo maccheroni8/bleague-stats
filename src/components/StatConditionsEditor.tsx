@@ -32,6 +32,8 @@ export function StatConditionsEditor({
   quickValues,
   hint,
   onReset,
+  hideMatch = false,
+  rowLabel = "条件",
 }: {
   state: StatConditionsState;
   onChange: (next: StatConditionsState) => void;
@@ -49,6 +51,10 @@ export function StatConditionsEditor({
   hint?: ReactNode;
   /** 最初の条件（掲載基準の行）に戻す。渡したときだけ「初期の条件に戻す」を出す（ランキングの詳細フィルタ） */
   onReset?: () => void;
+  /** 「すべて満たす／どれかを満たす」を出さない（いつもすべて満たす。達成記録の「選手の条件」） */
+  hideMatch?: boolean;
+  /** 各行の読み上げの名前（1つの画面に編集欄が2つあるとき、区別できるようにする） */
+  rowLabel?: string;
 }) {
   const baseId = useId();
   const groups: { label: string; items: ItemOption[] }[] = [];
@@ -73,7 +79,7 @@ export function StatConditionsEditor({
     <div className={`stat-conditions${disabled ? " disabled" : ""}`}>
       <div className="stat-conditions-head">
         <span className="stat-conditions-title">{title}</span>
-        {(minConditions === 0 || state.conditions.length > 1) && (
+        {!hideMatch && (minConditions === 0 || state.conditions.length > 1) && (
         <div className="mode-toggle stat-conditions-match" role="group" aria-label="条件の組み合わせ">
           {(Object.keys(STAT_CONDITION_MATCH_LABELS) as StatConditionMatch[]).map((m) => (
             <button
@@ -103,7 +109,7 @@ export function StatConditionsEditor({
           <div className="stat-condition-row">
             <select
               className="stat-condition-item"
-              aria-label={`条件${i + 1}の項目`}
+              aria-label={`${rowLabel}${i + 1}の項目`}
               value={item ? c.key : ""}
               disabled={disabled}
               onChange={(e) => update(c.id, { key: e.target.value })}
@@ -121,7 +127,7 @@ export function StatConditionsEditor({
             </select>
             <select
               className="stat-condition-op"
-              aria-label={`条件${i + 1}の以上/以下`}
+              aria-label={`${rowLabel}${i + 1}の以上/以下`}
               value={c.op}
               disabled={disabled}
               onChange={(e) => update(c.id, { op: e.target.value as StatConditionOp })}
@@ -141,7 +147,7 @@ export function StatConditionsEditor({
               className={`stat-condition-value${invalid ? " invalid" : ""}`}
               kind={isMinutes ? "minutes" : "text"}
               placeholder={c.op === "rank" ? "順位" : isMinutes ? "20:00" : "値"}
-              aria-label={`条件${i + 1}の値`}
+              aria-label={`${rowLabel}${i + 1}の値`}
               value={c.value}
               disabled={disabled}
               onCommit={(text) => update(c.id, { value: text })}
@@ -150,7 +156,7 @@ export function StatConditionsEditor({
             <button
               type="button"
               className="stat-condition-remove"
-              aria-label={`条件${i + 1}を削除`}
+              aria-label={`${rowLabel}${i + 1}を削除`}
               disabled={disabled || state.conditions.length <= minConditions}
               onClick={() => remove(c.id)}
             >
@@ -163,7 +169,7 @@ export function StatConditionsEditor({
             </p>
           )}
           {(isMinutes || showSign || quick.length > 0) && (
-            <div className="stat-condition-quick" role="group" aria-label={`条件${i + 1}のよく使う値`}>
+            <div className="stat-condition-quick" role="group" aria-label={`${rowLabel}${i + 1}のよく使う値`}>
               {isMinutes && (
                 <button
                   type="button"
@@ -180,7 +186,7 @@ export function StatConditionsEditor({
                 <button
                   type="button"
                   className="stat-condition-sign"
-                  aria-label={`条件${i + 1}の値の符号（−）を付け外し`}
+                  aria-label={`${rowLabel}${i + 1}の値の符号（−）を付け外し`}
                   disabled={disabled}
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => inputs.current.get(c.id)?.toggleSign()}
