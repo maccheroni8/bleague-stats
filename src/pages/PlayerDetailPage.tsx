@@ -1,4 +1,7 @@
 import { teamNameSortValue, teamReadingSortValue } from "../lib/teamLabel";
+import { ALL_TEAMS, COMBINED_LABEL, logsOfTeam, ownTeamsOf, resolveTeamSelection, teamOptionsOf, teamSelectionLabel, withTeamLabel, type PlayerTeamSelection } from "../lib/playerTeamSelect";
+import { combinedRowsOnly, groupConsecutive, hasMergedGroup, mergedRowClass, mergedRows, sortGroups } from "../lib/mergedRows";
+import { PlayerTeamSelector } from "../components/PlayerTeamSelector";
 import { ScoringGroupRow } from "../components/ScoringGroupRow";
 import { groupOfColumn, groupStartClass } from "../lib/scoringGroups";
 import { seasonBoxColumnsWithFtrPpp } from "../lib/pppColumn";
@@ -233,6 +236,7 @@ type GameLogTableRow =
       isHome: boolean;
       win: boolean;
       gameType: GameType;
+      teamId?: string;
     };
 
 function gameLogRowInfo(r: GameLogTableRow) {
@@ -534,6 +538,8 @@ interface CareerSeasonLogs {
  */
 interface CareerSeasonTeamInfo {
   ownTeamByScheduleKey: Map<string, GameTeamInfo>;
+  /** 出場しなかった試合の行も含めた、試合ごとの所属チーム（表示するチームの選択で試合ログを絞るのに使う） */
+  ownTeamAllByScheduleKey: Map<string, GameTeamInfo>;
   teamTotalsByTeamId: Map<string, TeamSeasonRawTotals>;
   /** チーム総計の元になった試合ログ。絞り込み（シチュエーション別・レギュラー/プレーオフ）後の
    * 試合だけに分母を揃える再集計に使う（sumTeamTotalsForLogs） */
@@ -937,6 +943,26 @@ export function PlayerDetailPage({ season }: { season: string }) {
       });
   }, [league]);
 
+  // 表示するチーム（すべて／各チーム／合算）。シーズンの途中で移籍した選手だけに出し、全タブに効かせる
+  const [storedTeamSel, setTeamSel] = usePageState<PlayerTeamSelection>(pk("teamSel"), ALL_TEAMS);
+  const { data: pageSeasonSummaries } = useJsonData(() => fetchGameSummaries(season, league), [season, league], { discardStale: true });
+  const pageSeasonOwnTeams = useMemo(
+    () => (gameLogs && pageSeasonSummaries ? ownTeamsOf(gameLogs, pageSeasonSummaries) : null),
+    [gameLogs, pageSeasonSummaries],
+  );
+  const seasonTeamOptions = useMemo(
+    () => (gameLogs && pageSeasonOwnTeams ? teamOptionsOf(gameLogs, pageSeasonOwnTeams) : null),
+    [gameLogs, pageSeasonOwnTeams],
+  );
+  const teamSel = resolveTeamSelection(storedTeamSel, season, seasonTeamOptions);
+  // シーズンを変えて無くなった選択は、前のシーズンに戻したときに復活しないよう、保存した値も「すべて」にする
+  useEffect(() => {
+    if (seasonTeamOptions && resolveTeamSelection(storedTeamSel, season, seasonTeamOptions).kind !== storedTeamSel.kind) setTeamSel(ALL_TEAMS);
+  }, [seasonTeamOptions, storedTeamSel, season, setTeamSel]);
+  const selTeamId = teamSel.kind === "team" ? teamSel.teamId : null;
+  const combinedOnly = teamSel.kind === "combined";
+  const teamSelLabel = teamSelectionLabel(teamSel);
+
   const [storedTab, setTab] = usePageState<DetailTab>(pk("tab"), "stats");
   // B.ONE で見られないタブが残っているときはスタッツにする（タブのボタンには理由を出す）
   const tab: DetailTab = league === "one" && ONE_PLAYER_DETAIL_TAB_REASONS[storedTab] ? "stats" : storedTab;
@@ -1120,6 +1146,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
     if (skipFirstPlayerReset()) return;
     careerGenerationRef.current += 1;
     setTab("stats");
+    setTeamSel(ALL_TEAMS);
     setCareerData(null);
     setCareerError(null);
     careerFetchStartedRef.current = false;
@@ -1215,7 +1242,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
   );
   const shotChartOpponentRecords = useOpponentRecords(shotChartGameSummaries, season, league);
   // シーズン内移籍対応: 所属チームを試合ログから動的に導出する（resolveOwnTeam参照）。
-  // 複数チームでプレーしたシーズンのみショットチャートのフィルタバーにチーム別の選択が表示される
+  // ページ上部の「表示するチーム」で絞るのに使う
   const shotChartGameTeams = useMemo(
     () => (shotChartGameSummaries ? buildGameTeamsByScheduleKey(shotChartGameSummaries) : new Map()),
     [shotChartGameSummaries],
@@ -1228,17 +1255,13 @@ export function PlayerDetailPage({ season }: { season: string }) {
     }
     return map;
   }, [seasonShotGameData, shotChartGameTeams]);
-  const shotChartTeamOptions = useMemo(() => {
-    const byId = new Map<string, string>();
-    for (const t of shotChartOwnTeamByScheduleKey.values()) byId.set(t.teamId, t.teamName);
-    return [...byId.entries()].map(([teamId, teamName]) => ({ teamId, label: teamShortName(teamId, teamName) }));
-  }, [shotChartOwnTeamByScheduleKey]);
 
   // ショットはピリオド番号で絞るので、クラッチタイムは選べない（設計書375章）
   const shotChartPeriodOption = SEASON_PERIOD_OPTIONS_NO_CLUTCH.find((o) => o.value === shotChartPeriod);
-  const filteredSeasonShotEvents = useMemo(() => {
+  const filteredSeasonShotGames = useMemo(() => {
     if (!seasonShotGameData) return [];
     return seasonShotGameData
+      .filter(({ log }) => selTeamId === null || shotChartOwnTeamByScheduleKey.get(log.scheduleKey)?.teamId === selTeamId)
       .filter(({ log }) =>
         matchesShotChartGameFilters(
           log,
@@ -1250,8 +1273,12 @@ export function PlayerDetailPage({ season }: { season: string }) {
           league,
         ),
       )
-      .flatMap(({ shots }) => shots.filter((s) => periodInRange(shotChartPeriodOption, s.period)));
-  }, [seasonShotGameData, shotChartFilters, shotChartOpponentRecords, shotChartOwnTeamByScheduleKey, shotChartPeriodOption, league]);
+      .map(({ log, shots }) => ({
+        teamId: shotChartOwnTeamByScheduleKey.get(log.scheduleKey)?.teamId ?? null,
+        shots: shots.filter((s) => periodInRange(shotChartPeriodOption, s.period)),
+      }));
+  }, [seasonShotGameData, shotChartFilters, shotChartOpponentRecords, shotChartOwnTeamByScheduleKey, shotChartPeriodOption, league, selTeamId]);
+  const filteredSeasonShotEvents = useMemo(() => filteredSeasonShotGames.flatMap((g) => g.shots), [filteredSeasonShotGames]);
 
   useEffect(() => {
     if (tab !== "gamelog" || !playerId || !gameLogs) return;
@@ -1355,6 +1382,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
         isHome: log.isHome,
         win: log.win,
         gameType: log.gameType,
+        teamId: gameLogOwnTeamByScheduleKey.get(log.scheduleKey)?.teamId,
       });
     }
     if (gameLogTeamGameLogsByTeam) {
@@ -1372,12 +1400,15 @@ export function PlayerDetailPage({ season }: { season: string }) {
             isHome: t.isHome,
             win: t.win,
             gameType: t.gameType,
+            teamId,
           });
         }
       }
     }
     return rows;
-  }, [gameLogs, gameBoxRows, gameLogTeamGameLogsByTeam, gameLogTeamDateRangeById]);
+  }, [gameLogs, gameBoxRows, gameLogTeamGameLogsByTeam, gameLogTeamDateRangeById, gameLogOwnTeamByScheduleKey]);
+  const gameLogTeamOf = (r: GameLogTableRow): string | undefined =>
+    r.kind === "box" ? gameLogOwnTeamByScheduleKey.get(r.box.gameLog.scheduleKey)?.teamId : r.teamId;
 
   useEffect(() => {
     if (
@@ -1508,7 +1539,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
               }
             }),
           );
-          return [cd.season, { ownTeamByScheduleKey, teamTotalsByTeamId, teamLogsByTeamId }] as const;
+          return [cd.season, { ownTeamByScheduleKey, ownTeamAllByScheduleKey: ownTeamsOf(cd.logs, summaries), teamTotalsByTeamId, teamLogsByTeamId }] as const;
         } catch {
           return null;
         }
@@ -1559,10 +1590,8 @@ export function PlayerDetailPage({ season }: { season: string }) {
   // 通算成績・キャリアハイの B.PREMIER の分（ヘッダーが B.PREMIER ならその careerData、B.ONE なら別に読んだ分）
   const careerPremierData = league === "premier" ? careerData : careerDataAlt;
   const careerPremierLoading = league === "premier" ? careerLoading : careerAltLoading;
-  const careerCategoryLoading =
-    careerCategory === "one" ? careerOneLoading : careerCategory === "premier" ? careerPremierLoading : careerOneLoading || careerPremierLoading;
   // 「B1+B2 合算」は両方が読めてから（どちらかが null のあいだは読み込み中の扱い）。季ごとにリーグを付けて並べる
-  const careerCountTotalsSource = useMemo((): CareerSeasonLogs[] | null => {
+  const careerAllTeamsSource = useMemo((): CareerSeasonLogs[] | null => {
     if (careerCategory === "one") return careerDataOne;
     if (careerCategory === "premier") return careerPremierData;
     if (!careerDataOne || !careerPremierData) return null;
@@ -1571,6 +1600,63 @@ export function PlayerDetailPage({ season }: { season: string }) {
       ...careerDataOne.map((cd) => ({ ...cd, league: "one" as const })),
     ].sort((a, b) => a.season.localeCompare(b.season) || (a.league === "premier" ? -1 : 1));
   }, [careerCategory, careerDataOne, careerPremierData]);
+  // 表示するチームの選択用: ヘッダーと違うリーグの季の、試合ごとの所属チーム（ヘッダーのリーグの分は careerTeamData が持つ）
+  const teamSelectable = (seasonTeamOptions?.length ?? 0) >= 2;
+  const careerOtherLeagueData = league === "one" ? careerDataAlt : careerDataOne;
+  const { data: careerOtherOwnTeams } = useJsonData(
+    async () => {
+      if (!teamSelectable || !careerOtherLeagueData) return null;
+      const entries = await Promise.all(
+        careerOtherLeagueData
+          .filter((cd) => cd.logs.length > 0)
+          .map(async (cd) => [cd.season, ownTeamsOf(cd.logs, await fetchGameSummaries(cd.season, otherLeague))] as const),
+      );
+      return new Map(entries);
+    },
+    [teamSelectable, careerOtherLeagueData, otherLeague],
+    { discardStale: true },
+  );
+  const careerOwnTeamsOf = (cdSeason: string, cdLeague: League): ReadonlyMap<string, GameTeamInfo> | undefined =>
+    cdLeague === league ? careerTeamData?.get(cdSeason)?.ownTeamAllByScheduleKey : careerOtherOwnTeams?.get(cdSeason);
+  const careerSingleLeague: League = careerCategory === "one" ? "one" : "premier";
+  // チームを選んでいるのに、試合ごとの所属チームがまだ読めていない
+  const careerTeamsPending =
+    selTeamId !== null && ((careerCategory !== otherLeague && !careerTeamData) || (careerCategory !== league && !careerOtherOwnTeams));
+  const careerCategoryLoading =
+    (careerCategory === "one" ? careerOneLoading : careerCategory === "premier" ? careerPremierLoading : careerOneLoading || careerPremierLoading) ||
+    (careerTeamsPending && !!careerAllTeamsSource);
+  // 通算成績・キャリアハイは全期間が対象。選んだチームでの試合だけに絞る
+  const careerCountTotalsSource = useMemo((): CareerSeasonLogs[] | null => {
+    if (selTeamId === null || !careerAllTeamsSource) return careerAllTeamsSource;
+    if (careerTeamsPending) return null;
+    return careerAllTeamsSource
+      .map((cd) => ({ ...cd, logs: logsOfTeam(cd.logs, careerOwnTeamsOf(cd.season, cd.league ?? careerSingleLeague), selTeamId) }))
+      .filter((cd) => cd.logs.length > 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [careerAllTeamsSource, selTeamId, careerTeamsPending, careerTeamData, careerOtherOwnTeams, careerSingleLeague, league]);
+  // シーズン別成績の元（ヘッダーのリーグの全シーズン）。チームを選んでいるときはその試合だけ（所属チームが読めるまで null）
+  const careerDataOfTeam = useMemo((): CareerSeasonLogs[] | null => {
+    if (selTeamId === null || !careerData) return careerData;
+    if (!careerTeamData) return null;
+    return careerData
+      .map((cd) => ({ ...cd, logs: logsOfTeam(cd.logs, careerTeamData.get(cd.season)?.ownTeamAllByScheduleKey, selTeamId) }))
+      .filter((cd) => cd.logs.length > 0);
+  }, [careerData, careerTeamData, selTeamId]);
+  // ほかのシーズンに所属したチーム（新しい順）。通算成績・キャリアハイなど全期間を出す項目で選ぶ
+  const otherSeasonTeamOptions = useMemo(() => {
+    if (!teamSelectable) return [];
+    const byId = new Map<string, string>();
+    const add = (list: CareerSeasonLogs[] | null, lg: League) => {
+      for (const cd of [...(list ?? [])].sort((a, b) => b.season.localeCompare(a.season))) {
+        const ownBy = careerOwnTeamsOf(cd.season, lg);
+        if (ownBy) for (const o of teamOptionsOf(cd.logs, ownBy)) if (!byId.has(o.teamId)) byId.set(o.teamId, o.label);
+      }
+    };
+    add(careerData, league);
+    add(careerOtherLeagueData, otherLeague);
+    return [...byId].map(([teamId, label]) => ({ teamId, label })).filter((o) => !seasonTeamOptions?.some((t) => t.teamId === o.teamId));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [teamSelectable, careerData, careerOtherLeagueData, careerTeamData, careerOtherOwnTeams, seasonTeamOptions, league, otherLeague]);
   // ファウルの列・項目は、通算のシーズンがすべて2026-27以降のときだけ新しい区分（TF1・TF2・FLAG・DISR）にする（DESIGN.md 16-8章）
   const careerFoulSplit = foulColumnsSplit((careerCountTotalsSource ?? []).map((cd) => cd.season));
   const careerHighStats = CAREER_HIGH_STATS.filter((d) => !d.foulGroup || (d.foulGroup === "split") === careerFoulSplit);
@@ -1892,12 +1978,20 @@ export function PlayerDetailPage({ season }: { season: string }) {
   // 「対戦相手別」タブ: 試合ログ・所属チームごとの分母は、通算成績と同じ全シーズン分の読み込み（careerData・careerTeamData）を使い回す。
   // Shooting だけは、選んだシーズンの出場した試合のスポーツナビの記録（この選手のシュート）を読む
   // 「Q別」タブ: 試合ログ・所属チームごとの分母は、通算成績と同じ全シーズン分の読み込みを使い回す
-  const quarterLogs = careerData?.find((cd) => cd.season === season)?.logs;
+  const quarterLogsAllTeams = careerData?.find((cd) => cd.season === season)?.logs;
   const quarterTeamInfo = careerTeamData?.get(season);
+  const quarterLogs = useMemo(
+    () => quarterLogsAllTeams && logsOfTeam(quarterLogsAllTeams, quarterTeamInfo?.ownTeamAllByScheduleKey, selTeamId),
+    [quarterLogsAllTeams, quarterTeamInfo, selTeamId],
+  );
   const opponentSplitSeasons = useMemo(() => [...(careerData ?? [])].map((cd) => cd.season).reverse(), [careerData]);
   const opponentSplitSeason = opponentSplitSeasons.includes(opponentSplitSeasonState) ? opponentSplitSeasonState : (opponentSplitSeasons[0] ?? opponentSplitSeasonState);
-  const opponentSplitLogs = careerData?.find((cd) => cd.season === opponentSplitSeason)?.logs;
+  const opponentSplitLogsAllTeams = careerData?.find((cd) => cd.season === opponentSplitSeason)?.logs;
   const opponentSplitTeamInfo = careerTeamData?.get(opponentSplitSeason);
+  const opponentSplitLogs = useMemo(
+    () => opponentSplitLogsAllTeams && logsOfTeam(opponentSplitLogsAllTeams, opponentSplitTeamInfo?.ownTeamAllByScheduleKey, selTeamId),
+    [opponentSplitLogsAllTeams, opponentSplitTeamInfo, selTeamId],
+  );
   const opponentSplitYahooSupported = seasons?.find((s) => s.season === opponentSplitSeason)?.yahooPbp ?? false;
 
   // 試合ログ・Q別・On-Court Foreign・出場有無・対戦相手別の詳細フィルタ（比較タブと同じ軸。試合を絞ってから今の集計に渡す。DESIGN.md 517章）。
@@ -1940,21 +2034,26 @@ export function PlayerDetailPage({ season }: { season: string }) {
   const gameLogSituationalKeys = useMemo(
     () =>
       gameLogs && gameLogSituational.active
-        ? new Set(gameLogSituational.apply(gameLogs, (g) => gameLogOwnTeamByScheduleKey.get(g.scheduleKey)?.teamId).map((g) => g.scheduleKey))
+        ? new Set(gameLogSituational.apply(logsOfTeam(gameLogs, gameLogOwnTeamByScheduleKey, selTeamId), (g) => gameLogOwnTeamByScheduleKey.get(g.scheduleKey)?.teamId).map((g) => g.scheduleKey))
         : null,
-    [gameLogs, gameLogSituational, gameLogOwnTeamByScheduleKey],
+    [gameLogs, gameLogSituational, gameLogOwnTeamByScheduleKey, selTeamId],
   );
   const gameLogRowsShown = useMemo(
-    () => (gameLogSituationalKeys ? gameLogTableRows.filter((r) => r.kind === "box" && gameLogSituationalKeys.has(gameLogRowInfo(r).scheduleKey)) : gameLogTableRows),
-    [gameLogTableRows, gameLogSituationalKeys],
+    () =>
+      (gameLogSituationalKeys
+        ? gameLogTableRows.filter((r) => r.kind === "box" && gameLogSituationalKeys.has(gameLogRowInfo(r).scheduleKey))
+        : gameLogTableRows
+      ).filter((r) => selTeamId === null || gameLogTeamOf(r) === selTeamId),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [gameLogTableRows, gameLogSituationalKeys, selTeamId],
   );
   const opponentSplitNeedsShots =
-    tab === "opponentSplit" && opponentSplitCategory === "shooting" && opponentSplitYahooSupported && !!opponentSplitLogs && !!playerId;
+    tab === "opponentSplit" && opponentSplitCategory === "shooting" && opponentSplitYahooSupported && !!opponentSplitLogsAllTeams && !!playerId;
   const { data: opponentSplitShots, loading: opponentSplitShotsLoading } = useJsonData(
     () =>
-      opponentSplitNeedsShots && opponentSplitLogs
+      opponentSplitNeedsShots && opponentSplitLogsAllTeams
         ? Promise.all(
-            opponentSplitLogs
+            opponentSplitLogsAllTeams
               .filter((g) => g.min > 0)
               .map(async (g) => {
                 const pbp = await fetchYahooGamePbp(opponentSplitSeason, g.scheduleKey, league);
@@ -1962,16 +2061,26 @@ export function PlayerDetailPage({ season }: { season: string }) {
               }),
           ).then((entries) => new Map(entries))
         : Promise.resolve(null),
-    [opponentSplitNeedsShots, opponentSplitSeason, playerId, opponentSplitLogs, league],
+    [opponentSplitNeedsShots, opponentSplitSeason, playerId, opponentSplitLogsAllTeams, league],
   );
 
   // アシストの関係性（Batch 3）: 「誰へのアシストが多いか」「誰からのアシストで得点が多いか」を、
   // シチュエーション別成績と同じ絞り込み（レギュラー/プレーオフ/合算・Q別/前後半）で集計する。
   // buildAssistPairs()（18章）を試合ごとに呼び、assisterId/scorerIdがこの選手のペアだけ拾い出す
   const situationalStatsAssistPeriodOption = seasonPeriodOption(situationalStatsPeriod);
+  // 表示するチームで絞ったもの（所属チームが読めるまで undefined）
+  const situationalTeamLogs = useMemo(
+    () =>
+      selTeamId === null || !situationalStatsLogs
+        ? situationalStatsLogs
+        : situationalStatsSummaries
+          ? logsOfTeam(situationalStatsLogs, situationalStatsOwnTeamByScheduleKey, selTeamId)
+          : undefined,
+    [selTeamId, situationalStatsLogs, situationalStatsSummaries, situationalStatsOwnTeamByScheduleKey],
+  );
   const assistRelationships = useMemo(() => {
-    if (!playerId || !situationalStatsLogs) return null;
-    const scopedLogs = filterByGameType(situationalStatsLogs, situationalStatsGameType).filter((g) => g.min > 0);
+    if (!playerId || !situationalTeamLogs) return null;
+    const scopedLogs = filterByGameType(situationalTeamLogs, situationalStatsGameType).filter((g) => g.min > 0);
     const given = new Map<string, AssistPair>();
     const received = new Map<string, AssistPair>();
     // この選手のアシストの数（相手ごと・相手不明）。PBP の無い試合（手入力の試合など）は分子・分母の両方から外す
@@ -2086,7 +2195,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
       received: receivedList,
       dataReady: readyCount === scopedLogs.length,
     };
-  }, [playerId, situationalStatsLogs, situationalStatsGameType, periodRawGames, situationalStatsAssistPeriodOption, situationalStatsPeriod]);
+  }, [playerId, situationalTeamLogs, situationalStatsGameType, periodRawGames, situationalStatsAssistPeriodOption, situationalStatsPeriod]);
 
   // オンコート/オフコート比較（Batch 4）: reconstructOnCourt()の在コート区間と、
   // 「よく使われるラインナップ」（78章）と同じポゼッション推定ロジックを再利用し、選手が
@@ -2094,8 +2203,8 @@ export function PlayerDetailPage({ season }: { season: string }) {
   // 成功率を集計する。この選手が出場した試合のみを対象にする（既存の個人オンコート/
   // オフコート純得失点＝advanced.onCourtNet/offCourtNetと同じ「出場試合内で完結させる」方針）
   const onOffSplit = useMemo((): { merged: OnOffSplit; dataReady: boolean } | null => {
-    if (!playerId || !situationalStatsLogs) return null;
-    const scopedLogs = filterByGameType(situationalStatsLogs, situationalStatsGameType).filter((g) => g.min > 0);
+    if (!playerId || !situationalTeamLogs) return null;
+    const scopedLogs = filterByGameType(situationalTeamLogs, situationalStatsGameType).filter((g) => g.min > 0);
     const substitutionModel = substitutionModelForSeason(situationalStatsSeason);
     // 試合ログの出場中の材料から、ランキングの On/Off と同じ計算で出す（DESIGN.md 304章。372章で 2016-17〜2019-20 も）。
     // 出場中の数え上げが無いシーズン（今は無い）だけ、今までの計算（在コートの復元から推定）のまま
@@ -2130,7 +2239,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
     return { merged: mergeOnOffSplits(splits), dataReady: readyCount === scopedLogs.length };
   }, [
     playerId,
-    situationalStatsLogs,
+    situationalTeamLogs,
     situationalStatsGameType,
     situationalStatsSeason,
     situationalStatsOwnTeamByScheduleKey,
@@ -2148,14 +2257,14 @@ export function PlayerDetailPage({ season }: { season: string }) {
     // eslint-disable-next-line react-hooks/rules-of-hooks
     usePlayerCompareExtra({ season: compareSlots[i].season, league, playerId: playerId ?? "", active: tab === "compare" && !!compareSlots[i].season, needCareer: compareTab === "career" }),
   );
-  const compareFiltered = ([0, 1] as const).map((i) => compareGameType !== "regular" || !isDefaultFilter(compareSlots[i].filter));
+  const compareFiltered = ([0, 1] as const).map((i) => selTeamId !== null || compareGameType !== "regular" || !isDefaultFilter(compareSlots[i].filter));
   const compareRows: ComparisonRow<CompareColumnData>[] = compareSlots
     .map((slot, i): ComparisonRow<CompareColumnData> | null => {
       if (!slot.season || !careerData) return null;
       const logs = careerData.find((cd) => cd.season === slot.season)?.logs;
       if (!logs) return null;
-      const gameTypeScoped = filterByGameType(logs, compareGameType);
       const teamInfo = careerTeamData?.get(slot.season);
+      const gameTypeScoped = filterByGameType(logsOfTeam(logs, teamInfo?.ownTeamAllByScheduleKey, selTeamId), compareGameType);
       const filtered = filterGameLogs(
         gameTypeScoped,
         { ...slot.filter, includePlayoffs: true },
@@ -2237,6 +2346,21 @@ export function PlayerDetailPage({ season }: { season: string }) {
   }
 
   const accentColor = teamColors?.[player.teamId]?.primary;
+  // チームを選んでいるときは、そのシーズンのそのチームの色
+  const shotChartColor = (selTeamId !== null ? teamColorOf(currentTeamColors, selTeamId, season)?.primary : undefined) ?? accentColor;
+  // 全チームの合算（「すべて」「合算」）では、シュートの印を、その試合で所属していたチームの色にする
+  const shotChartTeams =
+    selTeamId === null && seasonTeamOptions && seasonTeamOptions.length >= 2
+      ? seasonTeamOptions
+          .map((t) => ({
+            label: t.label,
+            color: teamColorOf(currentTeamColors, t.teamId, season)?.primary ?? "var(--accent)",
+            shots: new Set(filteredSeasonShotGames.filter((g) => g.teamId === t.teamId).flatMap((g) => g.shots)),
+          }))
+          .filter((t) => t.shots.size > 0)
+      : undefined;
+  // 見出し・保存ファイル名に使う名前。チームを選んでいるときは「選手名（東京SR）」
+  const playerTitle = withTeamLabel(player.name, teamSelLabel);
   const nameHistory = playerHistory?.find((h) => h.playerId === player.playerId)?.names ?? [];
   // 両リーグの個人賞（B.ONE 側の年間表彰〔B2 レギュラーシーズンMVP〕は「(B2)」を添える。部門別表彰は両方のファイルにあるので1つにまとめる）
   const playerAwardList = (() => {
@@ -2276,12 +2400,13 @@ export function PlayerDetailPage({ season }: { season: string }) {
   // 個別のSeasonBoxscoreCtxを組み立てる（シーズン内移籍でチームが複数に分かれる場合は
   // buildTeamSplitRowsがチーム別行＋合計行に分ける。1チームのみなら1行のみ）。
   // 表示は常に平均（1試合あたり）固定（合計だと行ごとの試合数の違いで比較しづらいため）
-  const situationalStatsScopedLogs = situationalStatsLogs
-    ? filterByGameType(situationalStatsLogs, situationalStatsGameType)
+  const situationalStatsScopedLogs = situationalTeamLogs
+    ? filterByGameType(situationalTeamLogs, situationalStatsGameType)
     : [];
 
   const situationalStatsPeriodOption = seasonPeriodOption(situationalStatsPeriod);
 
+  const rowsForSelection = (rows: SituationalStatsRow[]) => (combinedOnly ? combinedRowsOnly(rows) : rows);
   const buildSituationalStatsRows = (rowKey: string, rowLabel: string, matched: PlayerGameLog[]): SituationalStatsRow[] => {
     const seasonStartYear = Number(situationalStatsSeason.split("-")[0]);
     // USG%・%-shareの分母は、この行のmatched（絞り込み後）の試合だけに限定する（行ごとに再集計）
@@ -2333,7 +2458,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
     .map((group) => ({
       key: group.key,
       label: group.label,
-      rows: group.rows.flatMap((row) => buildSituationalStatsRows(row.key, row.label, situationalStatsScopedLogs.filter(row.predicate))),
+      rows: group.rows.flatMap((row) => rowsForSelection(buildSituationalStatsRows(row.key, row.label, situationalStatsScopedLogs.filter(row.predicate)))),
     }))
     .filter((group) => group.rows.length > 0);
 
@@ -2382,16 +2507,13 @@ export function PlayerDetailPage({ season }: { season: string }) {
       }
     }
   };
-  const sortSituationalStatsRows = (rows: SituationalStatsRow[]): SituationalStatsRow[] => {
-    if (!situationalStatsSortKey) return rows;
-    const factor = situationalStatsSortDir === "asc" ? 1 : -1;
-    return [...rows].sort((a, b) => {
-      const av = situationalStatsRowSortValue(a, situationalStatsSortKey);
-      const bv = situationalStatsRowSortValue(b, situationalStatsSortKey);
-      if (typeof av === "number" && typeof bv === "number") return (av - bv) * factor;
-      return String(av).localeCompare(String(bv), "ja") * factor;
-    });
-  };
+  // 並べ替えは、同じ区分の行（チーム別の行と合計行）をひとまとまりにして動かす
+  const sortSituationalStatsRows = (rows: SituationalStatsRow[]): SituationalStatsRow[][] =>
+    sortGroups(
+      groupConsecutive(rows, (r) => r.key.slice(0, r.key.lastIndexOf("|"))),
+      situationalStatsSortKey ? { key: situationalStatsSortKey, dir: situationalStatsSortDir } : null,
+      situationalStatsSortKey ? { [situationalStatsSortKey]: (r) => situationalStatsRowSortValue(r, situationalStatsSortKey) } : {},
+    );
   const handleSituationalStatsHeaderClick = (key: string) => {
     if (key === situationalStatsSortKey) {
       setSituationalStatsSortDir((prev) => (prev === "asc" ? "desc" : "asc"));
@@ -2410,10 +2532,8 @@ export function PlayerDetailPage({ season }: { season: string }) {
   const situationalMultiTeam = situationalStatsRawGroups.some(
     (g) => g.rows.some((r) => r.isCombined) || new Set(g.rows.map((r) => r.teamId ?? r.teamLabel)).size > 1,
   );
-  const situationalStatsGroups: SituationalStatsGroup[] = situationalStatsRawGroups.map((group) => ({
-    ...group,
-    rows: sortSituationalStatsRows(group.rows),
-  }));
+  const situationalStatsGroups = situationalStatsRawGroups.map((group) => ({ ...group, rowGroups: sortSituationalStatsRows(group.rows) }));
+  const situationalMerged = situationalStatsGroups.some((g) => hasMergedGroup(g.rowGroups));
 
   // 各セクションに出す「選択中の条件」（Batch 4、DESIGN.md 98章）。ラベルは、そのセクションの
   // useMemo/useEffectが実際に参照しているステートから作る（タイトルと実際の絞り込みを食い違わせない）。
@@ -2470,33 +2590,15 @@ export function PlayerDetailPage({ season }: { season: string }) {
     gameTypeLabels(situationalStatsGameType, situationalStatsSeason),
     "試合全体（Q別/前後半は対象外）",
   );
-  const shotChartOwnTeamName = shotChartFilters.ownTeamId
-    ? shotChartTeamOptions.find((t) => t.teamId === shotChartFilters.ownTeamId)?.label
-    : undefined;
   const shotChartConditions = composeLabels(
     `${season}シーズン`,
     gameTypeLabels(gameTypeFilter, season),
-    shotChartGameFilterLabels(shotChartFilters, shotChartOwnTeamName),
+    shotChartGameFilterLabels(shotChartFilters),
     periodLabels(shotChartPeriodOption),
   );
   // フィルタバー（DESIGN.md 105章 B5）。ショットチャートは AND 条件の軸（対象期間の range は元々無い）を
-  // 共通の軸定義から作り、勝敗を主要軸に上げる。チームは移籍で複数チームに所属したシーズンだけ出す
+  // 共通の軸定義から作り、勝敗を主要軸に上げる。チームはページ上部の「表示するチーム」で選ぶ
   const shotChartFilterAxes: FilterAxis[] = [
-    ...(shotChartTeamOptions.length > 1
-      ? [
-          simpleSelectAxis({
-            id: "shotChartTeam",
-            label: "チーム",
-            options: [
-              { value: "", label: "全チーム合算" },
-              ...shotChartTeamOptions.map((t) => ({ value: t.teamId, label: t.label })),
-            ],
-            value: shotChartFilters.ownTeamId ?? "",
-            defaultValue: "",
-            onChange: (v) => setShotChartFilters({ ...shotChartFilters, ownTeamId: v || undefined }),
-          }),
-        ]
-      : []),
     ...situationalAndAxes(shotChartFilters, setShotChartFilters, {
       opponentWinRateSupported: !!shotChartGameSummaries,
       opponentLatestWinRateSupported: !!shotChartOpponentRecords?.latestWinRates,
@@ -2539,8 +2641,8 @@ export function PlayerDetailPage({ season }: { season: string }) {
   const careerConditions = composeLabels(careerBaseConditions, displayModeLabels("total"));
   // 試合ログはシーズン内の全試合（レギュラー+プレーオフ）を1試合ずつ並べる表で、G・Pのトグルは無い
   const gameLogTitle = {
-    title: `${season}シーズン 試合ログ：${BOXSCORE_TABS.find((t) => t.key === gameBoxTab)?.label ?? gameBoxTab}`,
-    exportTitle: `${season}シーズン ${player.name}　試合ログ：${BOXSCORE_TABS.find((t) => t.key === gameBoxTab)?.label ?? gameBoxTab}`,
+    title: `${season}シーズン ${withTeamLabel("試合ログ", teamSelLabel)}：${BOXSCORE_TABS.find((t) => t.key === gameBoxTab)?.label ?? gameBoxTab}`,
+    exportTitle: `${season}シーズン ${playerTitle}　試合ログ：${BOXSCORE_TABS.find((t) => t.key === gameBoxTab)?.label ?? gameBoxTab}`,
     conditions: composeLabels(`レギュラー+${postseasonLabel(season)}`, "試合全体", gameLogSituational.labels),
   };
   // 「比較」タブ: スロットごとのシーズン・シチュエーションをタイトルに、共通の軸（カテゴリ・平均・G）を条件行に出す。
@@ -2549,7 +2651,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
     .map((slot, i) => (slot.season ? `${slot.season}${formerSeasonSuffix(slot.season, league)}（${describeSituationalFilter(slot.season ?? null, slot.filter, compareGameType, compareBiweek[i])}）` : null))
     .filter((d): d is string => d !== null);
   const compareTitle = {
-    title: `${player.name} 比較：${compareSlotDescriptions.join(" vs ")}`,
+    title: `${playerTitle} 比較：${compareSlotDescriptions.join(" vs ")}`,
     conditions: composeLabels(
       (CATEGORY_LABELS as Record<string, string>)[compareTab] ?? compareTab,
       displayModeLabels("perGame"),
@@ -2594,7 +2696,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
     window.setTimeout(() => window.scrollTo({ top: original.scrollY }), 50);
   };
   const withoutSeasonLabel = (labels: string[], label: string) => labels.filter((l) => l !== label);
-  const saveName = [`${season}シーズン`, player.name];
+  const saveName = [`${season}シーズン`, playerTitle];
   const gameTypeOfMark = (selector: string): "regular" | "playoff" | "both" => {
     const v = document.querySelector<HTMLElement>(`${selector} [data-save-game-type]`)?.dataset.saveGameType;
     return v === "playoff" || v === "both" ? v : "regular";
@@ -2698,7 +2800,8 @@ export function PlayerDetailPage({ season }: { season: string }) {
       key: "header",
       label: "ヘッダー（経歴・レーダーチャート・スタッツタイル）",
       targetRef: headerSaveRef,
-      filename: buildExportFilename([...saveName, "ヘッダー"]),
+      // ヘッダーはチームで分けられないシーズン全体の値なので、チーム名を付けない
+      filename: buildExportFilename([`${season}シーズン`, player.name, "ヘッダー"]),
       baseDate: { kind: "season", season, gameType: "both" },
     },
     {
@@ -2837,7 +2940,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
       key: "career",
       label: "通算成績",
       targetRef: careerSaveRef,
-      filename: buildExportFilename([player.name, "通算成績", ...careerConditions]),
+      filename: buildExportFilename([playerTitle, "通算成績", ...careerConditions]),
       baseDate: { kind: "allTime", gameType: careerGameTypeFilter },
       disabledReason: oneBlocked("career"),
       activate: () => showForSave("career", careerSaveRef, "career"),
@@ -2855,7 +2958,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
       label: "キャリアハイ（開いた項目のランキング）",
       targetRef: highsSaveRef,
       filename: buildExportFilename([
-        player.name,
+        playerTitle,
         openedHighRef ? `キャリア${openedHighRef.kind === "high" ? "ハイ" : "ワースト"}` : "キャリアハイ",
         openedHighRef?.h.label ?? "",
         ...careerBaseConditions,
@@ -2869,7 +2972,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
     tab === "stats" ? ["season", "situational", "assist", "onoff"] : tab === "quarter" ? ["quarter"] : tab === "playedSplit" ? ["played"] : tab === "foreign" ? ["foreign"] : tab === "gamelog" ? ["gamelog"] : tab === "opponentSplit" ? ["opponent"] : tab === "career" ? ["career"] : tab === "highs" && openedHighRef ? ["highs"] : ["header"];
   // キャリアハイのランキングの1行（個人1試合記録のランキングと同じ部品に渡す形。当時のチームは試合ログから）
   const highRowOf = (g: CareerHighGame): PlayerRecordRow => {
-    const own = careerTeamData?.get(g.season)?.ownTeamByScheduleKey.get(g.scheduleKey);
+    const own = careerOwnTeamsOf(g.season, g.league ?? careerSingleLeague)?.get(g.scheduleKey);
     return {
       teamId: own?.teamId ?? player.teamId,
       teamName: own?.teamName ?? player.teamName,
@@ -2884,13 +2987,49 @@ export function PlayerDetailPage({ season }: { season: string }) {
     } as unknown as PlayerRecordRow;
   };
 
+  // 試合ログの帯: 日付順に並べているときだけ、チームごとの試合の先頭に見出しとして出す（2チーム以上の試合が並ぶときだけ）
+  const gameLogBand = (rows: readonly GameLogTableRow[], index: number, sort: { key: string; dir: "asc" | "desc" }): ReactNode => {
+    if (sort.key !== "date") return null;
+    const teamId = gameLogTeamOf(rows[index]!);
+    if (!teamId || (index > 0 && gameLogTeamOf(rows[index - 1]!) === teamId)) return null;
+    let end = index;
+    while (end + 1 < rows.length && gameLogTeamOf(rows[end + 1]!) === teamId) end += 1;
+    const atTop = index === 0;
+    const atBottom = end === rows.length - 1;
+    if (atTop && atBottom) return null;
+    const asc = sort.dir === "asc";
+    const first = gameLogRowInfo(rows[asc ? index : end]!).date;
+    const last = gameLogRowInfo(rows[asc ? end : index]!).date;
+    // 3チーム以上のときの間のチームは、前でも後でもあるので期間だけ
+    const note = (asc ? atTop : atBottom) ? `移籍前・〜${last}` : (asc ? atBottom : atTop) ? `移籍後・${first}〜` : `${first}〜${last}`;
+    return (
+      <>
+        <TeamChip teamId={teamId} season={season}>
+          {seasonTeamOptions?.find((t) => t.teamId === teamId)?.label ?? teamShortName(teamId, "")}
+        </TeamChip>
+        <span className="table-band-note">（{note}）</span>
+      </>
+    );
+  };
+
   return (
     <div className="player-detail-page" data-design="v2">
       <div className="team-detail-top-actions">
         <Link to="/players" className="back-link">
           ← 個人一覧に戻る
         </Link>
-        <AiPlayerExportButton season={season} playerId={player.playerId} league={league} />
+        <AiPlayerExportButton
+          season={season}
+          playerId={player.playerId}
+          league={league}
+          team={
+            teamSel.kind === "combined"
+              ? { teamId: null, label: COMBINED_LABEL }
+              : teamSel.kind === "team" && seasonTeamOptions?.some((t) => t.teamId === teamSel.teamId)
+                ? { teamId: teamSel.teamId, label: teamSel.label }
+                : undefined
+          }
+        />
         <SaveMenu />
       </div>
       <div ref={headerSaveRef} className="player-save-target" data-save-key="header">
@@ -3019,6 +3158,9 @@ export function PlayerDetailPage({ season }: { season: string }) {
               </ResponsiveContainer>
             </div>
           )}
+          {selTeamId !== null && (
+            <p className="player-radar-note export-hide">レーダーチャートと下のスタッツ・順位は、チームで分けられないため、シーズン全体の値です。</p>
+          )}
         </div>
       </div>
 
@@ -3034,6 +3176,10 @@ export function PlayerDetailPage({ season }: { season: string }) {
       </div>
 
       </div>
+
+      {seasonTeamOptions && seasonTeamOptions.length >= 2 && (
+        <PlayerTeamSelector season={season} options={seasonTeamOptions} otherOptions={otherSeasonTeamOptions} value={teamSel} onChange={setTeamSel} />
+      )}
 
       <div className="tab-bar">
         {(Object.keys(TAB_LABELS) as DetailTab[]).map((t) => (
@@ -3053,7 +3199,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
       {tab === "stats" && (
         <div className="player-tab-panel">
           <div ref={seasonSaveRef} className="player-save-target" data-save-key="season">
-          <ConditionTitle section title="シーズン別成績" periodHead={periodTitleHead(seasonPeriodOption(seasonBreakdownPeriod))} periodHeadAfter={`${player.name}　`} exportTitle={`${player.name}　シーズン別成績：${seasonBoxCategoryLabel(seasonBreakdownTab)}`} exportScope="通算" conditions={seasonBreakdownConditions} />
+          <ConditionTitle section title={withTeamLabel("シーズン別成績", teamSelLabel)} periodHead={periodTitleHead(seasonPeriodOption(seasonBreakdownPeriod))} periodHeadAfter={`${playerTitle}　`} exportTitle={`${playerTitle}　シーズン別成績：${seasonBoxCategoryLabel(seasonBreakdownTab)}`} exportScope="通算" conditions={seasonBreakdownConditions} />
           <FilterBar
             simple
             stateKey={pk("seasonBreakdownFilter")}
@@ -3080,15 +3226,19 @@ export function PlayerDetailPage({ season }: { season: string }) {
             <p className="loading">この期間の再集計中...</p>
           ) : seasonBreakdownTab === "shooting" && seasonBreakdownPeriod === "clutch" ? (
             <p className="empty-message">{SHOOTING_CLUTCH_UNSUPPORTED_REASON}</p>
+          ) : careerData && !careerDataOfTeam ? (
+            <p className="loading">読み込み中...</p>
           ) : (
             <SeasonBreakdownTable
               league={league}
-              careerData={careerData}
+              careerData={careerDataOfTeam}
+              teamId={selTeamId}
+              combinedOnly={combinedOnly}
               gameTypeFilter={gameTypeFilter}
               teamData={careerTeamData}
               displayMode={seasonDisplayMode}
               playerId={player.playerId}
-              playerName={player.name}
+              playerName={playerTitle}
               period={seasonBreakdownPeriod}
               periodSources={breakdownPeriodSources.sources}
               activeTab={seasonBreakdownTab}
@@ -3112,10 +3262,10 @@ export function PlayerDetailPage({ season }: { season: string }) {
           <div ref={situationalSaveRef} className="player-save-target" data-save-key="situational">
           <ConditionTitle
             section
-            title="シチュエーション別成績"
+            title={withTeamLabel("シチュエーション別成績", teamSelLabel)}
             periodHead={periodTitleHead(situationalStatsPeriodOption)}
-            periodHeadAfter={`${player.name}　`}
-            exportTitle={`${player.name}　シチュエーション別成績`}
+            periodHeadAfter={`${playerTitle}　`}
+            exportTitle={`${playerTitle}　シチュエーション別成績`}
             exportScope={situationalSeasonLabel}
             conditions={situationalStatsConditions}
             exportConditions={withoutSeasonLabel(situationalStatsConditions, situationalSeasonLabel)}
@@ -3166,7 +3316,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
               {CATEGORY_LABELS.shooting}
             </button>
           </div>
-          {!careerData ? (
+          {!careerData || (situationalStatsLogs && !situationalTeamLogs) ? (
             <p className="loading">読み込み中...</p>
           ) : situationalStatsTab === "shooting" && situationalStatsPeriod === "clutch" ? (
             <p className="empty-message">{SHOOTING_CLUTCH_UNSUPPORTED_REASON}</p>
@@ -3182,7 +3332,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
             <p className="empty-message">このシーズンのデータには対応していません</p>
           ) : (
             <StickyHeaderScroll className="player-sticky-2 player-sticky-situation">
-              <table className={`stats-table${situationalMultiTeam ? "" : " save-hide-team"}`}>
+              <table className={`stats-table${situationalMultiTeam ? "" : " save-hide-team"}${situationalMerged ? " merged-table" : ""}${teamSelectable ? " save-wide-label" : ""}`}>
                 <thead>
                   <ScoringGroupRow columns={situationalStatsTab === "shooting" ? situationalStatsShotColumns : seasonBoxColumnsWithFtrPpp(situationalStatsTab, situationalFoulSplit)} leading={5} />
                   <tr>
@@ -3244,10 +3394,14 @@ export function PlayerDetailPage({ season }: { season: string }) {
                           <span className="sticky-group-label">{group.label}</span>
                         </td>
                       </tr>
-                      {group.rows.map((row) => (
-                        <tr key={row.key} className={[row.isCombined ? "season-team-total-row" : "", situationalSaveOff.includes(group.key) ? "export-hide" : ""].filter(Boolean).join(" ") || undefined}>
-                          <td className="align-left">{row.label}</td>
-                          <td className="align-left">
+                      {mergedRows(group.rowGroups).map(({ row, span }) => (
+                        <tr key={row.key} className={mergedRowClass(span, row.isCombined && "season-team-total-row", situationalSaveOff.includes(group.key) && "export-hide")}>
+                          {span > 0 && (
+                            <td className="align-left" rowSpan={span > 1 ? span : undefined}>
+                              {row.label}
+                            </td>
+                          )}
+                          <td className="align-left player-team-cell">
                             {row.teamId ? (
                               <RouterLink to={`/teams/${row.teamId}?season=${situationalStatsSeason}&league=${league}`} className="cell-link">
                                 <TeamChip teamId={row.teamId} season={situationalStatsSeason}>{row.teamLabel}</TeamChip>
@@ -3350,10 +3504,10 @@ export function PlayerDetailPage({ season }: { season: string }) {
           <div ref={assistSaveRef} className="player-save-target" data-save-key="assist">
           <ConditionTitle
             section
-            title="アシストの関係性"
+            title={withTeamLabel("アシストの関係性", teamSelLabel)}
             periodHead={periodTitleHead(situationalStatsAssistPeriodOption)}
-            periodHeadAfter={`${player.name}　`}
-            exportTitle={`${player.name}　アシストの関係性`}
+            periodHeadAfter={`${playerTitle}　`}
+            exportTitle={`${playerTitle}　アシストの関係性`}
             exportScope={situationalSeasonLabel}
             conditions={assistConditions}
             exportConditions={withoutSeasonLabel(assistConditions, situationalSeasonLabel)}
@@ -3503,8 +3657,8 @@ export function PlayerDetailPage({ season }: { season: string }) {
           <div ref={onOffSaveRef} className="player-save-target" data-save-key="onoff">
           <ConditionTitle
             section
-            title="オンコート/オフコート比較"
-            exportTitle={`${player.name}　オンコート／オフコート比較`}
+            title={withTeamLabel("オンコート/オフコート比較", teamSelLabel)}
+            exportTitle={`${playerTitle}　オンコート／オフコート比較`}
             exportScope={situationalSeasonLabel}
             conditions={onOffConditions}
             exportConditions={withoutSeasonLabel(onOffConditions, situationalSeasonLabel)}
@@ -3607,7 +3761,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
             onClick={shotChartSupported ? () => setSeasonShotChartExpanded((v) => !v) : undefined}
           >
             {shotChartSupported ? (seasonShotChartExpanded ? "▼ " : "▶ ") : ""}
-            ショットチャート
+            {withTeamLabel("ショットチャート", teamSelLabel)}
           </h2>
           {shotChartSupported && seasonShotChartExpanded && <ConditionLine conditions={shotChartConditions} />}
           {!shotChartSupported ? (
@@ -3622,11 +3776,12 @@ export function PlayerDetailPage({ season }: { season: string }) {
               )}
               <div className="shot-chart-grid shot-chart-grid-single">
                 <ShotChartPanel
-                  teamName={player.name}
+                  teamName={playerTitle}
                   players={[]}
                   shots={filteredSeasonShotEvents}
-                  color={accentColor ?? "var(--accent)"}
-                  accentColor={accentColor}
+                  color={shotChartColor ?? "var(--accent)"}
+                  accentColor={shotChartColor}
+                  teams={shotChartTeams}
                   showPlayerSelector={false}
                 />
               </div>
@@ -3669,6 +3824,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
                   rowKey={(r) => gameLogRowInfo(r).scheduleKey}
                   defaultSortKey="date"
                   linkTo={(r) => `/games/${gameLogRowInfo(r).scheduleKey}`}
+                  rowBand={gameLogBand}
                 />
               </div>
             )}
@@ -3685,7 +3841,9 @@ export function PlayerDetailPage({ season }: { season: string }) {
       {tab === "quarter" && playerId && (
         <div ref={quarterSaveRef} className="player-save-target" data-save-key="quarter">
         <PlayerQuarterTab
-          playerName={player?.name}
+          playerName={playerTitle}
+          teamLabel={teamSelLabel}
+          combinedOnly={combinedOnly}
           playerId={playerId}
           season={season}
           league={league}
@@ -3707,7 +3865,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
       {tab === "foreign" && playerId && (
         <PlayerForeignTab
           playerId={playerId}
-          playerName={player?.name ?? ""}
+          playerName={playerTitle}
           season={season}
           league={league}
           logs={quarterLogs}
@@ -3721,10 +3879,11 @@ export function PlayerDetailPage({ season }: { season: string }) {
       {tab === "playedSplit" && playerId && (
         <PlayerPlayedSplit
           playerId={playerId}
-          playerName={player?.name ?? ""}
+          playerName={playerTitle}
           season={season}
           league={league}
-          logs={quarterLogs}
+          logs={quarterLogsAllTeams}
+          teamSelection={teamSel}
           loading={careerLoading || !careerData}
           situational={playedSituational}
         />
@@ -3734,7 +3893,9 @@ export function PlayerDetailPage({ season }: { season: string }) {
         <div ref={opponentSaveRef} className="player-save-target" data-save-key="opponent">
         <PlayerOpponentSplit
           playerId={playerId}
-          playerName={player?.name ?? ""}
+          playerName={playerTitle}
+          teamLabel={teamSelLabel}
+          teamSelected={selTeamId !== null}
           season={opponentSplitSeason}
           seasonOptions={opponentSplitSeasons}
           onSeasonChange={setOpponentSplitSeason}
@@ -3760,7 +3921,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
         <div className="player-tab-panel">
           <div ref={careerSaveRef} className="player-save-target" data-save-key="career">
           <FilterBar simple stateKey={pk("careerFilter")} axes={careerFilterAxes} />
-          <ConditionTitle title="通算成績" exportTitle={`${player.name}　通算成績`} exportScope="通算" conditions={careerConditions} />
+          <ConditionTitle title={withTeamLabel("通算成績", teamSelLabel)} exportTitle={`${playerTitle}　通算成績`} exportScope="通算" conditions={careerConditions} />
           {careerCategoryLoading ? (
             <p className="loading">読み込み中...</p>
           ) : careerCategory === "premier" && league === "premier" && careerError ? (
@@ -3814,7 +3975,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
       {tab === "highs" && (
         <div className="player-tab-panel">
           <FilterBar simple stateKey={pk("careerFilter")} axes={careerFilterAxes} />
-          <ConditionTitle title="キャリアハイ・ワースト" exportScope="通算" conditions={careerBaseConditions} />
+          <ConditionTitle title={withTeamLabel("キャリアハイ・ワースト", teamSelLabel)} exportScope="通算" conditions={careerBaseConditions} />
           {careerCategoryLoading ? (
             <p className="loading">読み込み中...</p>
           ) : careerCategory === "premier" && league === "premier" && careerError ? (
@@ -3891,7 +4052,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
             >
               <div data-save-key="highs">
                 <ConditionTitle
-                  title={`通算 ${player.name} キャリア${openedHighRef.kind === "high" ? "ハイ" : "ワースト"} ${openedHighRef.h.label}ランキング`}
+                  title={`通算 ${playerTitle} キャリア${openedHighRef.kind === "high" ? "ハイ" : "ワースト"} ${openedHighRef.h.label}ランキング`}
                   conditions={careerBaseConditions}
                 />
                 <PlayerNamePool names={[player.name]}>
@@ -4008,7 +4169,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
             />
           )}
           {tabIgnoresFilters(compareTab) && compareTab === "shooting" && compareFiltered.some(Boolean) && (
-            <p className="page-subtitle">この表の項目は、試合区分・シチュエーションの絞り込みを掛けられないため、絞り込みのある枠は「-」です（シーズン全体の記録）。</p>
+            <p className="page-subtitle">この表の項目は、{selTeamId !== null ? "チーム・" : ""}試合区分・シチュエーションの絞り込みを掛けられないため、絞り込みのある枠は「-」です（シーズン全体の記録）。</p>
           )}
           {compareTab === "misc" && (
             <RuleChangeFootnote seasons={compareSlots.map((slot) => slot.season).filter((s): s is string => !!s)} />
@@ -4071,6 +4232,8 @@ export function PlayerDetailPage({ season }: { season: string }) {
 function SeasonBreakdownTable({
   league,
   careerData,
+  teamId,
+  combinedOnly,
   gameTypeFilter,
   teamData,
   displayMode,
@@ -4084,7 +4247,11 @@ function SeasonBreakdownTable({
   careerShotsLoading,
 }: {
   league: League;
+  /** 表示するチームを選んでいるときは、そのチームの試合だけの試合ログ */
   careerData: CareerSeasonLogs[] | null;
+  teamId: string | null;
+  /** 「合算」のとき、移籍したシーズンは合計行だけを出す */
+  combinedOnly: boolean;
   gameTypeFilter: SeasonGameTypeFilter;
   teamData: Map<string, CareerSeasonTeamInfo> | null;
   /** 試合種別・Q別/前後半・表示は親のFilterBarで選ぶ（表示モードは読むだけ） */
@@ -4286,17 +4453,17 @@ function SeasonBreakdownTable({
     }
   };
 
-  const sortedSeasonRows = useMemo(() => {
-    if (!sortKey) return seasonRows;
-    const factor = sortDir === "asc" ? 1 : -1;
-    return [...seasonRows].sort((a, b) => {
-      const av = seasonRowSortValue(a, sortKey);
-      const bv = seasonRowSortValue(b, sortKey);
-      if (typeof av === "number" && typeof bv === "number") return (av - bv) * factor;
-      return String(av).localeCompare(String(bv), "ja") * factor;
-    });
+  // 並べ替えは、同じシーズンの行（チーム別の行と合計行）をひとまとまりにして動かす
+  const seasonGroups = useMemo(
+    () =>
+      sortGroups(
+        groupConsecutive(combinedOnly ? seasonRows.filter((r) => r.countsTowardTotal) : seasonRows, (r) => r.season),
+        sortKey ? { key: sortKey, dir: sortDir } : null,
+        sortKey ? { [sortKey]: (r) => seasonRowSortValue(r, sortKey) } : {},
+      ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [seasonRows, sortKey, sortDir, columns, displayMode, tab, seasonShotColumns, seasonShotBreakdownByKey]);
+    [seasonRows, sortKey, sortDir, columns, displayMode, tab, seasonShotColumns, seasonShotBreakdownByKey, combinedOnly],
+  );
 
   const handleHeaderClick = (key: string) => {
     if (key === sortKey) {
@@ -4357,6 +4524,8 @@ function SeasonBreakdownTable({
           gameType={gameTypeFilter}
           league={league}
           blocked={period !== "all"}
+          teamId={teamId}
+          combinedOnly={combinedOnly}
           playerName={playerName}
           teamNameOf={(season, teamId) => {
             for (const t of teamData?.get(season)?.ownTeamByScheduleKey.values() ?? []) if (t.teamId === teamId) return t.teamName;
@@ -4403,7 +4572,7 @@ function SeasonBreakdownTable({
     <>
       {tabBar}
       <div className="table-scroll player-sticky-2 player-sticky-season">
-        <table className="stats-table">
+        <table className={`stats-table${hasMergedGroup(seasonGroups) ? " merged-table" : ""}`}>
           <thead>
             <ScoringGroupRow columns={tab === "shooting" ? seasonShotColumns : columns} leading={2} trailing={3} />
             <tr>
@@ -4452,14 +4621,16 @@ function SeasonBreakdownTable({
             </tr>
           </thead>
           <tbody>
-            {sortedSeasonRows.map((r) => (
-              <tr key={r.key} className={r.isCombined ? "season-team-total-row" : undefined}>
-                <td className="align-left">
-                  {r.season}
-                  {isRookie(playerId, r.season) && <RookieBadge />}
-                  {isYouth(playerId, r.season) && <YouthBadge />}
-                </td>
-                <td className="align-left">
+            {mergedRows(seasonGroups).map(({ row: r, span }) => (
+              <tr key={r.key} className={mergedRowClass(span, r.isCombined && "season-team-total-row")}>
+                {span > 0 && (
+                  <td className="align-left" rowSpan={span > 1 ? span : undefined}>
+                    {r.season}
+                    {isRookie(playerId, r.season) && <RookieBadge />}
+                    {isYouth(playerId, r.season) && <YouthBadge />}
+                  </td>
+                )}
+                <td className="align-left player-team-cell">
                   {r.teamId ? (
                     <RouterLink to={`/teams/${r.teamId}?season=${r.season}&league=${league}`} className="cell-link">
                       <TeamChip teamId={r.teamId} season={r.season}>{r.teamLabel}</TeamChip>

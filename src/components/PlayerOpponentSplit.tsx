@@ -2,6 +2,7 @@ import { useCallback, useMemo, type ReactNode } from "react";
 import type { TabSituationalFilter } from "../lib/tabSituationalFilter";
 import { SeasonLink as Link } from "./SeasonLink";
 import { ConditionTitle } from "./ConditionTitle";
+import { withTeamLabel } from "../lib/playerTeamSelect";
 import { FilterBar } from "./FilterBar";
 import { OpponentSplitTable } from "./OpponentSplitTable";
 import { ResponsiveTeamName } from "./ResponsiveTeamName";
@@ -39,6 +40,8 @@ export function PlayerOpponentSplit({
   loading,
   category,
   onCategoryChange,
+  teamLabel,
+  teamSelected,
   playerName,
   gameType,
   onGameTypeChange,
@@ -64,6 +67,10 @@ export function PlayerOpponentSplit({
   category: PlayerOpponentCategory;
   /** 保存画像の見出しに入れる選手名 */
   playerName?: string;
+  /** 「表示するチーム」で選んでいるもの（見出しに入れる。「すべて」は null） */
+  teamLabel: string | null;
+  /** 1つのチームを選んでいる */
+  teamSelected: boolean;
   onCategoryChange: (c: PlayerOpponentCategory) => void;
   gameType: SeasonGameTypeFilter;
   onGameTypeChange: (v: SeasonGameTypeFilter) => void;
@@ -164,7 +171,7 @@ export function PlayerOpponentSplit({
     <div className="player-tab-panel">
       <ConditionTitle
         section
-        title={`${season}シーズン 対戦相手別：${categoryLabel}`}
+        title={`${season}シーズン ${withTeamLabel("対戦相手別", teamLabel)}：${categoryLabel}`}
         exportTitle={playerName ? `${season}シーズン ${playerName}　対戦相手別：${categoryLabel}` : undefined}
         conditions={conditions}
       />
@@ -180,7 +187,7 @@ export function PlayerOpponentSplit({
       {category === "misc" && total && <RuleChangeFootnote seasons={[season]} />}
       {total && (
         <p className="page-subtitle">
-          出場した試合だけを数えています。シーズンの途中で移籍した選手は、所属の違う試合も相手ごとにまとめています。
+          出場した試合だけを数えています。{!teamSelected && "シーズンの途中で移籍した選手は、所属の違う試合も相手ごとにまとめています。"}
         </p>
       )}
     </div>

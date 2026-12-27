@@ -43,7 +43,14 @@ export interface PlayerMdCareerSeason {
   player: PlayerSummary | null;
 }
 
+/** 個人詳細の「表示するチーム」。teamId が null は「合算」 */
+export interface PlayerMdTeam { teamId: string | null; label: string }
+
 export interface PlayerMdInput {
+  /** 表示するチーム（「すべて」は無し）。cur・career の試合ログは、このチームの試合だけに絞ってある */
+  team?: PlayerMdTeam;
+  /** 絞る前の今季（出場有無の在籍期間を決めるため） */
+  curAll?: PlayerMdSeason;
   league: League;
   season: string;
   playerId: string;
@@ -140,7 +147,9 @@ function lastTeamOf(s: PlayerMdSeason, ownBy: Map<string, GameTeamInfo>): GameTe
 }
 
 /** 対象期間の試合を決める。1シーズン・全チームのときは、移籍した選手の全チームの試合を含む */
-export function playerScope(i: Pick<PlayerMdInput, 'season' | 'league' | 'term' | 'opp' | 'history' | 'division' | 'cur'>): PlayerScope {
+export function playerScope(i: Pick<PlayerMdInput, 'season' | 'league' | 'term' | 'opp' | 'history' | 'division' | 'cur' | 'team'>): PlayerScope {
+  // チームを選んでいるときは、cur の試合ログがそのチームの試合だけになっている
+  const chosen = i.team?.teamId ? i.team.label : null;
   const cur = i.cur;
   const ownBy = ownTeamMap(cur);
   const regularLogs = cur.logs.filter(g => g.gameType === 'regular').sort(byDate);
@@ -161,7 +170,7 @@ export function playerScope(i: Pick<PlayerMdInput, 'season' | 'league' | 'term' 
     });
     const t: PlayerScopeTerm = {
       key: 'season', label: '1シーズン',
-      rule: 'このシーズンのレギュラーシーズンの全試合。シーズンの途中で移籍した選手は、所属したすべてのチームでの試合を含む',
+      rule: chosen ? `${chosen}に所属していたレギュラーシーズンの、この選手の試合ログにある試合` : 'このシーズンのレギュラーシーズンの全試合。シーズンの途中で移籍した選手は、所属したすべてのチームでの試合を含む',
       teamGames: games, logs: regularLogs, excluded: 0,
     };
     return done([t], t, true);
@@ -191,7 +200,7 @@ export function playerScope(i: Pick<PlayerMdInput, 'season' | 'league' | 'term' 
       });
       const all = merged.flatMap(t => t.logs).sort(byDate);
       const seasonAll: PlayerScopeTerm = {
-        key: 'season', label: '1シーズン', rule: '所属したすべてのチームでの試合（前半戦と後半戦の合計）',
+        key: 'season', label: '1シーズン', rule: chosen ? `${chosen}での試合（前半戦と後半戦の合計）` : '所属したすべてのチームでの試合（前半戦と後半戦の合計）',
         teamGames: all.map(g => ({ scheduleKey: g.scheduleKey, date: g.date, win: g.win, resultOnly: false })),
         logs: all, excluded: merged.reduce((s, t) => s + t.excluded, 0),
       };

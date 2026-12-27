@@ -15,6 +15,7 @@ import { ageBaseDate, ageForSeason, formatBaseDateLabel } from './age';
 import { positionText, heightText, weightText } from './profileMark';
 import { registrationLabel } from './registrationLabel';
 import { teamNameInSeason } from './teamLabel';
+import { withTeamLabel } from './playerTeamSelect';
 import { statDescription } from './statDescriptions';
 import { formatMinutesFromSeconds } from './boxscoreAggregate';
 
@@ -33,8 +34,10 @@ export function buildPlayerExport(i: PlayerMdInput): PlayerMdOutput {
   const name = normalizePlayerName(p.name);
   const ended = baseDateOf(i);
   const complete = isRegularSeasonComplete({ schedule: i.cur.schedule, summaries: i.cur.summaries });
-  const filename = `${name}_${i.season}${i.league === 'one' ? `_${i.season < '2026-27' ? 'B2' : 'B.ONE'}` : ''}_選手情報_${TERM_KIND_LABELS[i.term]}${i.opp !== 'all' ? `_${OPPONENT_KIND_FILE_WORDS[i.opp]}` : ''}${i.compare ? '_前季比較' : ''}_${ended}.md`.replace(/[\\/:*?"<>|\s]+/g, '');
-  out.push(`# ${name} ${i.season} 選手情報（詳しい版）`, '');
+  const filename = `${withTeamLabel(name, i.team?.label)}_${i.season}${i.league === 'one' ? `_${i.season < '2026-27' ? 'B2' : 'B.ONE'}` : ''}_選手情報_${TERM_KIND_LABELS[i.term]}${i.opp !== 'all' ? `_${OPPONENT_KIND_FILE_WORDS[i.opp]}` : ''}${i.compare ? '_前季比較' : ''}_${ended}.md`.replace(/[\\/:*?"<>|\s]+/g, '');
+  out.push(`# ${withTeamLabel(name, i.team?.label)} ${i.season} 選手情報（詳しい版）`, '');
+  const teamId = i.team?.teamId ?? null;
+  if (teamId !== null) out.push(`> **${i.team!.label}に所属していた試合だけの書き出し**：シーズン成績・シュート・時間帯・出場有無・チームへの影響・条件別・試合ログ・通算と記録は、${i.team!.label}での試合だけ。リーグ内の順位と記録のランキング・PER${i.compare ? '・前季全体' : ''}は、チームで分けられないためシーズン全体（全チーム）の値。`, '');
   if (i.compare) {
     const whole = i.term === 'season' && i.opp === 'all';
     const now = `${TERM_KIND_LABELS[i.term]}${i.opp === 'all' ? '' : `・${OPPONENT_KIND_LABELS[i.opp]}`}`;
@@ -79,13 +82,14 @@ function sectionBasic(i: PlayerMdInput, scope: PlayerScope, name: string, ended:
     ['データの基準日', `${ended}（収録済みのリーグの最新の終了試合日）`],
     ['対象期間', `${TERM_KIND_LABELS[i.term]}${i.opp === 'all' ? '' : `・${OPPONENT_KIND_LABELS[i.opp]}`}`],
     ['試合区分', 'レギュラーシーズン'],
+    ...(i.team ? [['表示するチーム', i.team.label]] : []),
     ...(i.compare ? [['前季全体との比較', i.prevReason ? `前季なし：${i.prevReason}` : `あり（比べる相手＝${i.prevName}シーズンのレギュラーシーズン全体。${prevTeams(i)}）`]] : []),
     ['書き出した日', i.exportedAt],
   ];
   const out = ['## 1. 基本情報', '', mdTable(['項目', '内容'], rows), '', '### 対象期間の試合', '',
     mdTable(['ターム', '期間・決め方', 'チームの試合（勝敗・勝率）', 'この選手が出場した試合', '相手の条件で外した試合'], games), ''];
   const careerRows = careerHistory(i);
-  if (careerRows.length) out.push('### 所属歴（このサイトに記録のあるシーズン）', '', mdTable(['シーズン', 'リーグ', 'チーム', '出場'], careerRows), '');
+  if (careerRows.length) out.push(!i.team?.teamId ? '### 所属歴（このサイトに記録のあるシーズン）' : `### ${i.team.label}での所属歴（このサイトに記録のあるシーズン）`, '', mdTable(['シーズン', 'リーグ', 'チーム', '出場'], careerRows), '');
   if (i.awards.length) out.push('### 個人賞', '', ...i.awards.map(a => `- ${a.season} ${a.name}${a.category ? `（${a.category}）` : ''}`), '');
   if (i.nameHistory.length > 1) out.push(`- 登録名の変更：${i.nameHistory.map(n => n.name).join(' → ')}`, '');
   return out;
@@ -135,7 +139,7 @@ function sectionStats(i: PlayerMdInput, scope: PlayerScope, used: UsedLabels): s
     });
     // サイトの選手の表にある、期間では出せない項目を足す（PER＝シーズン全体の値だけ、DD2・TD3・PTS10＝試合全体の達成の数）
     if (cat === 'advanced') {
-      const wholeOk = (t: unknown) => t === scope.seasonTerm && i.opp === 'all';
+      const wholeOk = (t: unknown) => t === scope.seasonTerm && i.opp === 'all' && !i.team?.teamId;
       const per = (pl: PlayerSummary | undefined) => (pl && pl.advanced.per !== undefined && Number.isFinite(pl.advanced.per) ? formatDecimal(pl.advanced.per) : '-');
       const pp = i.compare && i.prev ? per(i.prev.player) : '-';
       const cur = per(p);
@@ -200,10 +204,19 @@ function sectionGameLog(i: PlayerMdInput, scope: PlayerScope): string[] {
   const logs = scope.union;
   if (!logs.length) return [...out, '- 対象の試合はありません。', ''];
   const opp = (g: PlayerGameLog) => teamNameInSeason(i.history, g.opponentTeamId, i.season, g.opponentTeamName);
-  const body = logs.map(g => g.min > 0 ? [
+  const rowOf = (g: PlayerGameLog): string[] => g.min > 0 ? [
     g.date, opp(g), g.isHome ? 'H' : 'A', g.win ? '勝' : '敗', g.isStarter ? '○' : '', formatMinutesFromSeconds(Math.round(g.min * 60)),
     String(g.pts), `${g.fgm}/${g.fga}`, `${g.tpm}/${g.tpa}`, `${g.ftm}/${g.fta}`, String(g.oreb), String(g.dreb), String(g.reb), String(g.ast), String(g.stl), String(g.blk), String(g.tov), String(g.pf), g.plusMinus > 0 ? `+${g.plusMinus}` : String(g.plusMinus),
-  ] : [g.date, opp(g), g.isHome ? 'H' : 'A', g.win ? '勝' : '敗', '', '出場なし', ...Array(13).fill('-')]);
+  ] : [g.date, opp(g), g.isHome ? 'H' : 'A', g.win ? '勝' : '敗', '', '出場なし', ...Array(13).fill('-')];
+  // 2チーム以上の試合があるときは、チームごとの試合の先頭にチーム名の行を入れる（日付順）
+  const byDateLogs = logs.every((g, k) => k === 0 || logs[k - 1]!.date <= g.date) ? logs : [...logs].sort((a, b) => a.date.localeCompare(b.date));
+  const teamOf = (g: PlayerGameLog) => scope.ownBy.get(g.scheduleKey);
+  const multiTeam = new Set(byDateLogs.map((g) => teamOf(g)?.teamId).filter(Boolean)).size >= 2;
+  const body = byDateLogs.flatMap((g, k) => {
+    const own = teamOf(g), before = k > 0 ? teamOf(byDateLogs[k - 1]!) : undefined;
+    const band = multiTeam && own && own.teamId !== before?.teamId ? [[`**${teamNameInSeason(i.history, own.teamId, i.season, own.teamName)}**`, ...Array(18).fill('')]] : [];
+    return [...band, rowOf(g)];
+  });
   out.push('- 対象期間の全試合を1行1試合で並べる（日付順）。H＝ホーム、A＝アウェイ、勝敗はチームの結果。先発は○。FG・3P・FT は成功/試投。MIN は分:秒。', '',
     mdTable(['日付', '相手', '会場', '勝敗', '先発', 'MIN', 'PTS', 'FG', '3P', 'FT', 'OR', 'DR', 'TR', 'AST', 'STL', 'BLK', 'TOV', 'PF', '+/-'], body), '');
   return out;

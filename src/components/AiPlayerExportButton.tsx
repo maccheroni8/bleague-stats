@@ -1,6 +1,7 @@
 import { useSaveMenuEntry } from './SaveMenu';
 import { Component, lazy, Suspense, useMemo, useState, type ReactNode } from 'react';
 import type { League } from '../lib/league';
+import type { PlayerMdTeam } from '../lib/aiPlayerScope';
 const AI_EXPORT_BUTTON_LABEL = 'md';
 
 /** 書き出し画面の部品（別ファイル）を読み込めなかったことを表す。画面の中の別のエラーとは区別する。 */
@@ -25,7 +26,7 @@ class DialogLoadBoundary extends Component<{ onFail: () => void; children: React
 }
 
 /** 選手詳細からはこのボタンだけを置く。部品の読み込みも取得も、ボタンを押したときに始める。 */
-export function AiPlayerExportButton({ season, playerId, league }: { season: string; playerId: string; league: League }) {
+export function AiPlayerExportButton({ season, playerId, league, team }: { season: string; playerId: string; league: League; team?: PlayerMdTeam }) {
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState(false);
   // 読み込みの試行ごとに作り直す（失敗した読み込みの結果は React.lazy に残るため、同じものでは再試行できない）
@@ -41,7 +42,7 @@ export function AiPlayerExportButton({ season, playerId, league }: { season: str
     {saveEntry}
     {open && !failed && <DialogLoadBoundary key={attempt} onFail={() => setFailed(true)}>
       <Suspense fallback={<p role="status">書き出し画面を準備しています…</p>}>
-        <Dialog key={`${league}/${season}/${playerId}`} season={season} playerId={playerId} league={league} close={() => setOpen(false)} />
+        <Dialog key={`${league}/${season}/${playerId}`} season={season} playerId={playerId} league={league} team={team} close={() => setOpen(false)} />
       </Suspense>
     </DialogLoadBoundary>}
     {open && failed && <div className="ai-export-load-error" role="alert">

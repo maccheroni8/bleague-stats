@@ -5,7 +5,7 @@ import type { GameSummary, PlayerGameLog, TeamGameLog } from '../../shared/types
 import { CATEGORY_LABELS } from './categoryLabels';
 import { foulColumnsSplit } from './ruleChange';
 import { scoringCompositionColumns, periodColumns, standardColumns, type OpponentSplitRow } from './opponentSplit';
-import { buildPlayedSplit, formatWinPct, formatWinPctDiff, playedSplitStatColumns, DIFF_LABEL, NOT_PLAYED_LABEL, PLAYED_LABEL, type PlayedSplitBlock, type TenureRange } from './playedSplit';
+import { buildPlayedSplit, combinePlayedBlocks, formatWinPct, formatWinPctDiff, playedSplitStatColumns, DIFF_LABEL, NOT_PLAYED_LABEL, PLAYED_LABEL, type PlayedSplitBlock, type TenureRange } from './playedSplit';
 import { buildGameTeamsByScheduleKey, resolveOwnTeam } from './situational';
 import type { TeamPerspective } from './teamStatsColumns';
 import { teamNameInSeason } from './teamLabel';
@@ -57,7 +57,11 @@ function statRows(b: PlayedSplitBlock, cat: Cat, season: string, perspective: Te
 export function sectionPlayed(i: PlayerMdInput, used: UsedLabels): string[] {
   const out: string[] = ['## 5-2. 出場有無（本人が出場した試合と、出場しなかった試合のチームの成績）', ''];
   let cur: PlayedSplitBlock[];
-  try { cur = playedBlocksOf(i.cur); } catch { return [...out, '- 出せません：チームの試合記録を確認できませんでした。', '']; }
+  try {
+    // 在籍期間は絞る前の試合ログから決め、出す表だけを「表示するチーム」に合わせる
+    const all = playedBlocksOf(i.curAll ?? i.cur);
+    cur = !i.team ? all : i.team.teamId === null ? combinePlayedBlocks(all) : all.filter(b => b.teamId === i.team!.teamId);
+  } catch { return [...out, '- 出せません：チームの試合記録を確認できませんでした。', '']; }
   if (!cur.length) return [...out, '- 該当する試合がありません。', ''];
   let prev: PlayedSplitBlock[] | null = null;
   if (i.compare && i.prev) { try { prev = playedBlocksOf(i.prev); } catch { prev = null; } }

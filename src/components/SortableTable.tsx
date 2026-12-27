@@ -1,5 +1,5 @@
 import { useLeague } from "../lib/league";
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { SeasonLink as Link } from "./SeasonLink";
 import { ExternalLinkIcon } from "./ExternalLinkIcon";
 import { StatHeaderLabel } from "./StatHeaderLabel";
@@ -65,6 +65,11 @@ interface SortableTableProps<T> {
   rowNumbers?: boolean;
   /** 表（table）に足すクラス（列幅をCSSで決める表など） */
   tableClassName?: string;
+  /**
+   * 並べ終えた行（rows）の index 番目の行の上に帯（全列にまたがる行）をはさむ。出さない行では null を返す（個人詳細の試合ログの、チームごとの見出し）。
+   * sort は今の並び
+   */
+  rowBand?: (rows: readonly T[], index: number, sort: { key: string; dir: "asc" | "desc" }) => ReactNode;
   /** 並び（列の見出しとその向き）が変わったとき、最初の表示のときにも呼ぶ。保存画像のサブタイトルに並び順を出す呼び出し側が使う */
   onSortChange?: (sort: { key: string; label: string; dir: "asc" | "desc" }) => void;
 }
@@ -86,6 +91,7 @@ export function SortableTable<T>({
   pinnedRows,
   rowNumbers,
   onSortChange,
+  rowBand,
 }: SortableTableProps<T>) {
   const league = useLeague();
   const [sortKey, setSortKey] = useState(defaultSortKey);
@@ -153,9 +159,17 @@ export function SortableTable<T>({
         {visibleRows.map((row, rowIndex) => {
           const accent = rowAccentColor?.(row);
           const highlight = rowHighlightColor?.(row);
+          const band = rowBand?.(visibleRows, rowIndex, { key: sortKey, dir: sortDir });
           return (
+            <Fragment key={rowKey(row)}>
+            {band && (
+              <tr className="table-band-row">
+                <td colSpan={columns.length + (rowNumbers ? 1 : 0)}>
+                  <span className="sticky-group-label">{band}</span>
+                </td>
+              </tr>
+            )}
             <tr
-              key={rowKey(row)}
               className={highlight ? (rowHighlightStrength?.(row) === "half" ? "row-highlight row-highlight-half" : "row-highlight") : undefined}
               style={highlight ? ({ "--row-highlight-color": highlight } as CSSProperties) : undefined}
             >
@@ -185,6 +199,7 @@ export function SortableTable<T>({
                 );
               })}
             </tr>
+            </Fragment>
           );
         })}
         {pinnedRows?.map((row) => (

@@ -2195,7 +2195,8 @@ table.quarter-table th {
 
 .shot-chart-legend {
   display: flex;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 4px 12px;
 }
 
 .shot-chart-legend-item {
@@ -11128,4 +11129,169 @@ table.compare-table tr.compare-group-row th.align-left {
 /* 条件別順位表のバイウィークの注記の保存画像。html2canvas は「（「」の詰めを再現できず「「」が次の字に重なるので、画像のときだけ詰めない */
 .export-rendering .conditional-biweek-note {
   text-spacing-trim: space-all;
+}
+
+/* --- 個人詳細: 表示するチーム（シーズンの途中で移籍した選手だけ） --- */
+.player-team-select {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 20px 0 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.player-team-select-label {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.player-team-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.player-team-button {
+  min-height: 34px;
+  padding: 4px 14px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.player-team-button:hover {
+  background: var(--row-hover);
+}
+
+.player-team-button.active {
+  border-color: var(--fg);
+  background: var(--fg);
+  color: var(--bg);
+  font-weight: 700;
+}
+
+.player-team-other {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.player-team-other select {
+  min-height: 34px;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+  font-size: 13px;
+}
+
+.player-team-other.active select {
+  border-color: var(--fg);
+  font-weight: 700;
+}
+
+.player-radar-note {
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+@media (max-width: 560px) {
+  .player-team-other {
+    margin-left: 0;
+  }
+}
+
+/* --- 同じ項目（シーズン・区分・区間）の行をまとめた表: 項目のセルは縦に1つ。項目の境目だけ線を濃くする --- */
+table.stats-table.merged-table tr.merged-start > td {
+  border-top: 1px solid color-mix(in srgb, var(--fg) 45%, transparent);
+}
+
+table.stats-table.merged-table td[rowspan] {
+  vertical-align: middle;
+}
+
+/* 2行目以降は、項目のセルが上の行にあるので、チームのセルが行の先頭になる。左端の列の決まり（固定・太字）を外す */
+[data-design="v2"] table.stats-table.merged-table tr.merged-follow > td:first-child {
+  position: static;
+  font-weight: 400;
+}
+
+/* 2列固定の表では、チームのセルを2列目の位置に固定し、その右のセルは流す */
+[data-design="v2"] .player-sticky-2 table.merged-table tr.merged-follow > td.player-team-cell:first-child {
+  position: sticky;
+  width: auto;
+  min-width: 0;
+  max-width: none;
+  white-space: nowrap;
+  box-shadow: 1px 0 0 var(--border);
+}
+
+[data-design="v2"] .player-sticky-season table.merged-table tr.merged-follow > td.player-team-cell:first-child {
+  left: 84px;
+}
+
+[data-design="v2"] .player-sticky-situation table.merged-table tr.merged-follow > td.player-team-cell:first-child {
+  left: 116px;
+}
+
+[data-design="v2"] .player-sticky-2 table.merged-table tr.merged-follow > td:nth-child(2) {
+  position: static;
+  box-shadow: none;
+  background: none;
+}
+
+[data-design="v2"] .export-rendering.player-save-target[data-save-key="quarter"] .player-sticky-season table.merged-table tr.merged-follow > td.player-team-cell:first-child {
+  left: 112px;
+  width: auto;
+  min-width: 0;
+  max-width: none;
+}
+
+/* --- 表の途中の帯（試合ログの、チームごとの見出し） --- */
+table.sortable-table tr.table-band-row td {
+  border-top: 3px solid var(--fg);
+  background: var(--header-bg);
+  padding-top: 6px;
+  padding-bottom: 6px;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+table.sortable-table tr.table-band-row .table-band-note {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+/* 横スクロールしても左に残るよう、帯の文字の箱を中身の幅にする */
+.table-band-row .sticky-group-label {
+  display: inline-block;
+}
+
+/* 固定幅の項目の列に入りきらない名前（クラッチタイム）は折り返す */
+[data-design="v2"] [data-save-key="quarter"] .player-sticky-season table.merged-table td[rowspan] {
+  white-space: normal;
+}
+
+/* 保存画像では、項目の列を名前の長さに合わせる（切れたり、右の列と重なったりしない） */
+[data-design="v2"] .export-rendering.player-save-target .player-sticky-situation table.save-wide-label tr > :is(th, td):first-child:not([colspan], .player-team-cell),
+[data-design="v2"] .export-rendering.player-save-target[data-save-key="quarter"] .player-sticky-season table.merged-table tr > :is(th, td):first-child:not([colspan], .player-team-cell) {
+  width: auto;
+  min-width: 0;
+  max-width: none;
+  white-space: nowrap;
 }

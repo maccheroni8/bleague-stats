@@ -3,6 +3,7 @@ import { buildPlayerExport, type PlayerMdOutput } from '../lib/aiPlayerExport';
 import { loadPlayerExport } from '../lib/aiPlayerExportLoad';
 import { OPPONENT_KIND_LABELS, ONE_THREE_TERMS_REASON, TERM_CHOICES, type OpponentKind, type TermKind } from '../lib/aiExportScope';
 import { leagueName, type League } from '../lib/league';
+import type { PlayerMdTeam } from '../lib/aiPlayerScope';
 import './AiExportDialog.css';
 
 const OPP_CHOICES: OpponentKind[] = ['all', 'atLeast60Latest', 'atLeast60'];
@@ -12,7 +13,7 @@ const TERM_HINTS: Partial<Record<TermKind, string>> = {
 };
 
 /** 選手詳細の md。選ぶのは ターム → 対戦相手。作るのは「書き出しを作る」を押したときだけ（リーグ全体の記録を読むため）。 */
-export default function AiPlayerExportDialog({ season, playerId, league, close }: { season: string; playerId: string; league: League; close: () => void }) {
+export default function AiPlayerExportDialog({ season, playerId, league, team, close }: { season: string; playerId: string; league: League; team?: PlayerMdTeam; close: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const text = useRef<HTMLTextAreaElement>(null);
   const [term, setTerm] = useState<TermKind>('season');
@@ -27,7 +28,7 @@ export default function AiPlayerExportDialog({ season, playerId, league, close }
   const abort = useRef({ aborted: false });
   useEffect(() => { dialog.current?.showModal(); }, []);
   // 選び直したら、前に作った内容は古いので消す
-  useEffect(() => { run.current++; abort.current.aborted = true; setOutput(null); setError(''); setNotice(''); setBusy(false); setProgress(''); }, [term, opp, compare, season, playerId, league]);
+  useEffect(() => { run.current++; abort.current.aborted = true; setOutput(null); setError(''); setNotice(''); setBusy(false); setProgress(''); }, [term, opp, compare, season, playerId, league, team?.teamId, team?.label]);
   useEffect(() => { if (league === 'one' && term === 'threeTerms') setTerm('season'); }, [league, term]);
 
   const cancel = () => { run.current++; abort.current.aborted = true; setBusy(false); setProgress(''); setNotice('中止しました。'); };
@@ -41,7 +42,7 @@ export default function AiPlayerExportDialog({ season, playerId, league, close }
     const arm = () => { window.clearTimeout(timeout); timeout = window.setTimeout(() => { if (run.current === id) { run.current++; signal.aborted = true; setBusy(false); setProgress(''); setError('読み込みに時間がかかっています。もう一度お試しください。'); } }, 60_000); };
     arm();
     try {
-      const input = await loadPlayerExport(season, playerId, { league, term, opp, compare }, undefined, undefined, { signal, onProgress: t => { arm(); if (run.current === id) setProgress(t); } });
+      const input = await loadPlayerExport(season, playerId, { league, term, opp, compare, team }, undefined, undefined, { signal, onProgress: t => { arm(); if (run.current === id) setProgress(t); } });
       const out = buildPlayerExport(input);
       if (run.current === id) setOutput(out);
     } catch (e) {
@@ -67,6 +68,7 @@ export default function AiPlayerExportDialog({ season, playerId, league, close }
     <div className="ai-export-heading"><h2 id="ai-player-export-title">AI向けに選手のデータを書き出す</h2><button type="button" onClick={() => dialog.current?.close()}>閉じる</button></div>
     <div className="ai-detailed">
       <p>対象：{leagueName(league, season)}・{season}シーズン・レギュラーシーズン。基本情報・シーズン成績・リーグ内の順位・シュート・時間帯・チームへの影響・条件別・試合ログ・通算と記録を、AIに渡しやすい形の表で書き出します（「書き出しを作る」を押すと作ります。リーグ全体の記録を読むため、パソコンで数秒、スマホでは30秒ほどかかることがあります）。</p>
+      {team && <p>表示するチーム：<strong>{team.label}</strong>（ページ上部の選択）。{team.teamId === null ? '出場有無の章も、所属したチームを合わせた1つの表にします。' : `${team.label}に所属していた試合だけで集計します。リーグ内の順位・PER・前季全体との比較は、チームで分けられないためシーズン全体の値です。`}</p>}
       {league === 'one' && <p className="ai-detailed-hint">B2・B.ONE にはスポーツナビの記録が無いため、シュートタイプとシュートタイプ別の順位は出ません（書き出しにも理由を書きます）。</p>}
       <fieldset className="ai-detailed-group"><legend>ターム</legend>
         {TERM_CHOICES.map(c => { const oneNo = league === 'one' && c.kind === 'threeTerms'; return <label key={c.kind}><input type="radio" name="ai-player-term" disabled={!c.available || oneNo} checked={term === c.kind} onChange={() => setTerm(c.kind)} />{c.label}</label>; })}

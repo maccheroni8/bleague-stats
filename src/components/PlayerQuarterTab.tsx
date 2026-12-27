@@ -15,7 +15,7 @@ import { composeLabels, displayModeLabels, gameTypeLabels } from "../lib/conditi
 import { displayModeAxis, gameTypeAxis } from "../lib/filterAxes";
 import { seasonBoxColumnsWithFtrPpp } from "../lib/pppColumn";
 import type { League } from "../lib/league";
-import { PLAYER_QUARTER_CATEGORY_KEYS, buildPlayerQuarterRows } from "../lib/playerQuarterSplit";
+import { PLAYER_QUARTER_CATEGORY_KEYS, PLAYER_QUARTER_ROWS, buildPlayerQuarterRows } from "../lib/playerQuarterSplit";
 import type { SeasonBoxTabKey, SeasonDisplayMode, SeasonGameTypeFilter } from "../lib/playerSeasonBoxscore";
 import { foulColumnsSplit } from "../lib/ruleChange";
 import {
@@ -30,7 +30,10 @@ import { statDescription } from "../lib/statDescriptions";
 import type { GameTeamInfo } from "../lib/situational";
 import type { PlayerGameLog, TeamGameLog } from "../../shared/types";
 import { SortTh } from "./SortTh";
-import { cellSortValue, sortRowsBy, useTableSort } from "../lib/useTableSort";
+import { cellSortValue, useTableSort } from "../lib/useTableSort";
+import { combinedRowsOnly, groupConsecutive, hasMergedGroup, mergedRowClass, mergedRows, sortGroups } from "../lib/mergedRows";
+import { withTeamLabel } from "../lib/playerTeamSelect";
+import type { PeriodRangeValue } from "../lib/periodRange";
 
 /**
  * 個人詳細の「Q別」タブ。ページで選んでいるシーズンの 1Q〜4Q・前半・後半・延長を行にして、チーム詳細のQ別タブの下の表と同じ作り（見出し → 選択 → 表）で出す。
@@ -53,8 +56,14 @@ export function PlayerQuarterTab({
   displayMode,
   onDisplayModeChange,
   playerName,
+  teamLabel,
+  combinedOnly,
   situational,
 }: {
+  /** 「表示するチーム」で選んでいるもの（見出しに入れる。「すべて」は null） */
+  teamLabel: string | null;
+  /** 「合算」のとき、移籍した選手は区間ごとの合計行だけを出す */
+  combinedOnly: boolean;
   /** 保存画像の見出し（「選手名　Q別」）に入れる名前 */
   playerName?: string;
   playerId: string;
@@ -79,13 +88,11 @@ export function PlayerQuarterTab({
   const source = periodSources.sources.get(season) ?? null;
   const ready = !loading && !!logs && !!ownTeamByScheduleKey && !!teamLogsByTeamId;
 
-  const { rows, empty } = useMemo(
-    () =>
-      ready && source
-        ? buildPlayerQuarterRows({ playerId, season, logs, gameType, displayMode, ownTeamByScheduleKey, teamLogsByTeamId, source })
-        : { rows: [], empty: [] },
-    [ready, source, playerId, season, logs, gameType, displayMode, ownTeamByScheduleKey, teamLogsByTeamId],
-  );
+  const { rows, empty } = useMemo(() => {
+    if (!ready || !source) return { rows: [], empty: [] };
+    const built = buildPlayerQuarterRows({ playerId, season, logs, gameType, displayMode, ownTeamByScheduleKey, teamLogsByTeamId, source });
+    return combinedOnly ? { ...built, rows: groupConsecutive(built.rows, (r) => r.periodValue).flatMap(combinedRowsOnly) } : built;
+  }, [ready, source, playerId, season, logs, gameType, displayMode, ownTeamByScheduleKey, teamLogsByTeamId, combinedOnly]);
 
   const foulSplit = foulColumnsSplit([season]);
   const columns = useMemo(() => seasonBoxColumnsWithFtrPpp(category, foulSplit), [category, foulSplit]);
@@ -111,15 +118,15 @@ export function PlayerQuarterTab({
 
   const table = useTableSort();
 
-  // 区間の順に、値のある行と値の無い区間（「-」の行）を並べる
-  const lines = useMemo(() => {
-    const order = ["q1", "q2", "q3", "q4", "h1", "h2", "ot", "clutch"];
-    const all: ({ kind: "row"; row: (typeof rows)[number] } | { kind: "empty"; value: string; label: string })[] = [
-      ...rows.map((row) => ({ kind: "row" as const, row })),
-      ...empty.map((e) => ({ kind: "empty" as const, value: e.periodValue, label: e.periodLabel })),
+  // 区間の順に、値のある行と値の無い区間（「-」の行）を並べる。同じ区間の行（チーム別の行と合計行）は1つのまとまり
+  const groups = useMemo(() => {
+    const order = PLAYER_QUARTER_ROWS.map((q) => q.value);
+    type Line = { value: PeriodRangeValue; label: string; isCombined: boolean; row: (typeof rows)[number] | null };
+    const all: Line[][] = [
+      ...groupConsecutive(rows, (r) => r.periodValue).map((g) => g.map((row) => ({ value: row.periodValue, label: row.periodLabel, isCombined: row.isCombined, row }))),
+      ...empty.map((e) => [{ value: e.periodValue, label: e.periodLabel, isCombined: false, row: null }]),
     ];
-    const keyOf = (l: (typeof all)[number]) => order.indexOf(l.kind === "row" ? l.row.periodValue : l.value);
-    return all.map((l, i) => [l, i] as const).sort((a, b) => keyOf(a[0]) - keyOf(b[0]) || a[1] - b[1]).map(([l]) => l);
+    return all.sort((a, b) => order.indexOf(a[0]!.value) - order.indexOf(b[0]!.value));
   }, [rows, empty]);
 
   let body: ReactNode;
@@ -132,7 +139,7 @@ export function PlayerQuarterTab({
   } else {
     body = (
       <div className="table-scroll player-sticky-2 player-sticky-season">
-        <table className={`stats-table${rows.some((r) => r.isCombined) || new Set(rows.map((r) => r.teamId ?? r.teamLabel)).size > 1 ? "" : " save-hide-team"}`}>
+        <table className={`stats-table${rows.some((r) => r.isCombined) || new Set(rows.map((r) => r.teamId ?? r.teamLabel)).size > 1 ? "" : " save-hide-team"}${hasMergedGroup(groups) ? " merged-table" : ""}`}>
           <thead>
             <ScoringGroupRow columns={columns} leading={2} />
             <tr>
@@ -146,41 +153,37 @@ export function PlayerQuarterTab({
             </tr>
           </thead>
           <tbody>
-            {sortRowsBy(lines, table.sort, {
-              period: (l) => lines.indexOf(l),
-              team: (l) => (l.kind === "row" ? teamReadingSortValue(l.row.teamLabel) : null),
-              ...Object.fromEntries(columns.map((c) => [`c:${c.key}`, (l: (typeof lines)[number]) => (l.kind === "row" ? cellSortValue(String(c.format(l.row.ctx, displayMode))) : null)])),
-            }).map((l) =>
-              l.kind === "row" ? (
-                <tr key={l.row.key} className={l.row.isCombined ? "season-team-total-row" : undefined}>
-                  <td className="align-left">{l.row.firstOfPeriod || table.sort ? l.row.periodLabel : ""}</td>
-                  <td className="align-left">
-                    {l.row.teamId ? (
-                      <RouterLink to={`/teams/${l.row.teamId}?season=${season}&league=${league}`} className="cell-link">
-                        <TeamChip teamId={l.row.teamId}>{l.row.teamLabel}</TeamChip>
-                      </RouterLink>
-                    ) : (
-                      l.row.teamLabel
-                    )}
+            {mergedRows(
+              sortGroups(groups, table.sort, {
+                period: (l) => PLAYER_QUARTER_ROWS.findIndex((q) => q.value === l.value),
+                team: (l) => (l.row ? teamReadingSortValue(l.row.teamLabel) : null),
+                ...Object.fromEntries(
+                  columns.map((c) => [`c:${c.key}`, (l: (typeof groups)[number][number]) => (l.row ? cellSortValue(String(c.format(l.row.ctx, displayMode))) : null)]),
+                ),
+              }),
+            ).map(({ row: l, span }) => (
+              <tr key={l.row?.key ?? `empty|${l.value}`} className={mergedRowClass(span, l.isCombined && "season-team-total-row")}>
+                {span > 0 && (
+                  <td className="align-left" rowSpan={span > 1 ? span : undefined}>
+                    {l.label}
                   </td>
-                  {columns.map((c, i) => (
-                    <td className={`align-right ${groupStartClass(columns, i)}`} key={c.key}>
-                      {c.format(l.row.ctx, displayMode)}
-                    </td>
-                  ))}
-                </tr>
-              ) : (
-                <tr key={`empty|${l.value}`}>
-                  <td className="align-left">{l.label}</td>
-                  <td className="align-left" />
-                  {columns.map((c, i) => (
-                    <td className={`align-right ${groupStartClass(columns, i)}`} key={c.key}>
-                      -
-                    </td>
-                  ))}
-                </tr>
-              ),
-            )}
+                )}
+                <td className="align-left player-team-cell">
+                  {l.row?.teamId ? (
+                    <RouterLink to={`/teams/${l.row.teamId}?season=${season}&league=${league}`} className="cell-link">
+                      <TeamChip teamId={l.row.teamId} season={season}>{l.row.teamLabel}</TeamChip>
+                    </RouterLink>
+                  ) : (
+                    l.row?.teamLabel
+                  )}
+                </td>
+                {columns.map((c, i) => (
+                  <td className={`align-right ${groupStartClass(columns, i)}`} key={c.key}>
+                    {l.row ? c.format(l.row.ctx, displayMode) : "-"}
+                  </td>
+                ))}
+              </tr>
+            ))}
           </tbody>
         </table>
       </div>
@@ -192,7 +195,7 @@ export function PlayerQuarterTab({
     <div className="player-tab-panel">
       <ConditionTitle
         section
-        title={`${season}シーズン Q別：${categoryLabel}`}
+        title={`${season}シーズン ${withTeamLabel("Q別", teamLabel)}：${categoryLabel}`}
         exportTitle={playerName ? `${season}シーズン ${playerName}　Q別：${categoryLabel}` : undefined}
         conditions={conditions}
       />

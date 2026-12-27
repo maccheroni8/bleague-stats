@@ -110,6 +110,22 @@ export function buildPlayedSplit(input: PlayedSplitInput): PlayedSplitBlock[] {
   return blocks;
 }
 
+/** 全チームの試合を足した1つの表（「合算」）。出場しなかった試合は、それぞれのチームでの在籍期間の試合だけ */
+export function combinePlayedBlocks(blocks: readonly PlayedSplitBlock[]): PlayedSplitBlock[] {
+  if (blocks.length < 2) return [...blocks];
+  const id = "combined";
+  return [
+    {
+      teamId: id,
+      teamName: "合算",
+      played: makeRow(id, "played", PLAYED_LABEL, null, blocks.flatMap((b) => b.played.logs)),
+      notPlayed: makeRow(id, "notPlayed", NOT_PLAYED_LABEL, null, blocks.flatMap((b) => b.notPlayed.logs)),
+      diff: makeRow(id, "diff", DIFF_LABEL, null, []),
+      tenure: blocks.flatMap((b) => b.tenure),
+    },
+  ];
+}
+
 /** 勝率の表記（.750・1.000）。試合が無いときは「-」 */
 export function formatWinPct(wins: number, losses: number): string {
   const n = wins + losses;

@@ -22,7 +22,8 @@ import { ConditionTitle } from "./ConditionTitle";
 import { composeLabels, gameTypeLabels } from "../lib/conditionLabels";
 import { GLOSSARY_ANCHORS } from "../lib/glossaryAnchors";
 import { SortTh } from "./SortTh";
-import { cellSortValue, sortRowsBy, useTableSort } from "../lib/useTableSort";
+import { cellSortValue, useTableSort } from "../lib/useTableSort";
+import { groupConsecutive, hasMergedGroup, mergedRowClass, mergedRows, sortGroups } from "../lib/mergedRows";
 
 interface Row {
   key: string;
@@ -30,6 +31,7 @@ interface Row {
   teamLabel: string;
   totals: PlayerTtsTotals | null;
   kind: "team" | "combined" | "career";
+  isCombined: boolean;
 }
 
 const COLUMNS = [
@@ -49,7 +51,13 @@ export function PlayerSeasonTtsTable({
   blocked,
   teamNameOf,
   playerName,
+  teamId,
+  combinedOnly,
 }: {
+  /** 表示するチーム（選んでいなければ null） */
+  teamId: string | null;
+  /** 「合算」のとき、移籍したシーズンは合計行だけを出す */
+  combinedOnly: boolean;
   /** 保存画像のタイトル・ファイル名（DESIGN.md 480章） */
   playerName: string;
   playerId: string;
@@ -82,25 +90,28 @@ export function PlayerSeasonTtsTable({
     let any = false;
     for (const season of [...seasons].sort((a, b) => b.localeCompare(a))) {
       const file = files.get(season);
-      const teams = file ? playerTtsByTeam(file, gameType).get(playerId) : undefined;
+      const allTeams = file ? playerTtsByTeam(file, gameType).get(playerId) : undefined;
+      const teams = allTeams && teamId !== null ? new Map([...allTeams].filter(([id]) => id === teamId)) : allTeams;
       if (!teams || teams.size === 0) {
-        out.push({ key: season, season, teamLabel: "-", totals: null, kind: "team" });
+        out.push({ key: season, season, teamLabel: "-", totals: null, kind: "team", isCombined: false });
         continue;
       }
       any = true;
       const combined = emptyPlayerTtsTotals();
-      for (const [teamId, t] of teams) {
-        out.push({ key: `${season}|${teamId}`, season, teamLabel: teamShortName(teamId, teamNameOf(season, teamId)), totals: t, kind: "team" });
+      for (const [id, t] of teams) {
+        if (!combinedOnly || teams.size === 1)
+          out.push({ key: `${season}|${id}`, season, teamLabel: teamShortName(id, teamNameOf(season, id)), totals: t, kind: "team", isCombined: false });
         addPlayerTtsTotals(combined, t);
       }
-      if (teams.size > 1) out.push({ key: `${season}|combined`, season, teamLabel: "複数チーム", totals: combined, kind: "combined" });
+      if (teams.size > 1) out.push({ key: `${season}|combined`, season, teamLabel: "複数チーム", totals: combined, kind: "combined", isCombined: true });
       addPlayerTtsTotals(career, combined);
     }
-    if (any) out.push({ key: "career", season: "通算", teamLabel: "", totals: career, kind: "career" });
+    if (any) out.push({ key: "career", season: "通算", teamLabel: "", totals: career, kind: "career", isCombined: false });
     return out;
-  }, [seasons, files, gameType, playerId, teamNameOf]);
+  }, [seasons, files, gameType, playerId, teamNameOf, teamId, combinedOnly]);
 
   const table = useTableSort({ key: "season", dir: "desc" });
+  const seasonGroups = groupConsecutive(rows.filter((r) => r.kind !== "career"), (r) => r.season);
   const conditions = composeLabels(gameTypeLabels(gameType, null));
   const loading = seasons.filter((s) => playerTtsSeasonSupported(s) && !files.has(s)).length;
   const cell = (r: Row, kind: "fg" | "ft") => {
@@ -115,7 +126,7 @@ export function PlayerSeasonTtsTable({
       <ConditionTitle title={playerName + "　シーズン別成績：Time to Shot"} conditions={conditions} />
       </div>
       <div className="table-scroll">
-        <table className="stats-table tts-table">
+        <table className={`stats-table tts-table${hasMergedGroup(seasonGroups) ? " merged-table" : ""}`}>
           <thead>
             <tr>
               <SortTh table={table} sortKey="season" rowSpan={2} className="align-left">シーズン</SortTh>
@@ -136,8 +147,8 @@ export function PlayerSeasonTtsTable({
             </tr>
           </thead>
           <tbody>
-            {[
-              ...sortRowsBy(rows.filter((r) => r.kind !== "career"), table.sort, {
+            {mergedRows([
+              ...sortGroups(seasonGroups, table.sort, {
                 season: (r) => r.season,
                 team: (r) => teamReadingSortValue(r.teamLabel),
                 ...Object.fromEntries(
@@ -148,11 +159,15 @@ export function PlayerSeasonTtsTable({
                 ),
               }),
               // 通算の行は並べ替えても末尾
-              ...rows.filter((r) => r.kind === "career"),
-            ].map((r) => (
-              <tr key={r.key} className={r.kind === "career" ? "total-row" : r.kind === "combined" ? "combined-row" : undefined}>
-                <td className="align-left">{r.season}</td>
-                <td className="align-left">{r.teamLabel}</td>
+              ...rows.filter((r) => r.kind === "career").map((r) => [r]),
+            ]).map(({ row: r, span }) => (
+              <tr key={r.key} className={mergedRowClass(span, r.kind === "career" ? "total-row" : r.kind === "combined" && "combined-row")}>
+                {span > 0 && (
+                  <td className="align-left" rowSpan={span > 1 ? span : undefined}>
+                    {r.season}
+                  </td>
+                )}
+                <td className="align-left player-team-cell">{r.teamLabel}</td>
                 {COLUMNS.map((c) => {
                   const [v, n] = cell(r, c.key);
                   return (

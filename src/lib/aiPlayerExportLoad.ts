@@ -7,7 +7,8 @@ import { ONE_DATA_SEASONS, type League } from './league';
 import { previousSeason } from './seasonCompare';
 import type { OpponentKind, TermKind } from './aiExportScope';
 import type { PlayerGameLog, TeamGameLog } from '../../shared/types';
-import { ownTeamMap, type PlayerMdCareerSeason, type PlayerMdInput, type PlayerMdSeason } from './aiPlayerScope';
+import { ownTeamMap, type PlayerMdCareerSeason, type PlayerMdInput, type PlayerMdSeason, type PlayerMdTeam } from './aiPlayerScope';
+import { logsOfTeam } from './playerTeamSelect';
 import { rankLogPlayers, type AiPlayerRankData } from './aiPlayerRank';
 import { playerScope } from './aiPlayerScope';
 import { fetchYahooGamePbp, fetchGame, fetchTeamStints, fetchAssistPairs, fetchPlayerGameRecords, fetchLeaguePlayerGameRecords, fetchLeaguePlayerCareerTop } from './data';
@@ -17,7 +18,7 @@ import type { StoredGame, YahooGamePbp } from '../../shared/types';
 
 export const aiPlayerSource = { fetchSeasons, fetchPlayers, fetchTeams, fetchGameSummaries, fetchSchedule, fetchPlayerGameLogs, fetchTeamGameLogs, fetchTeamHistory, fetchDivisionHistory, fetchPlayerCareers, fetchPlayerHistory, fetchPlayerAwards, loadSeasonRegistrations, loadSeasonPeriodSource, fetchYahooGamePbp, fetchGame, fetchTeamStints, fetchAssistPairs, fetchPlayerGameRecords, fetchLeaguePlayerGameRecords, fetchLeaguePlayerCareerTop };
 export type AiPlayerSource = typeof aiPlayerSource;
-export interface PlayerChoice { league?: League; term: TermKind; opp: OpponentKind; compare?: boolean }
+export interface PlayerChoice { league?: League; term: TermKind; opp: OpponentKind; compare?: boolean; team?: PlayerMdTeam }
 export interface LoadHooks { onProgress?: (text: string) => void; signal?: { aborted: boolean } }
 export class LoadAborted extends Error { constructor() { super('中止しました。'); } }
 
@@ -57,28 +58,33 @@ export async function loadPlayerExport(season: string, playerId: string, choice:
   const compare = !!choice.compare;
   const prevName = previousSeason(season);
   const prevKnown = compare && prevName && (league === 'one' ? ONE_DATA_SEASONS.includes(prevName) : seasons.some(s => s.season === prevName));
-  const [history, division, cur, prev, careers, histories, awardsAll] = await Promise.all([
+  const [history, division, curAll, prev, careers, histories, awardsAll] = await Promise.all([
     source.fetchTeamHistory(), source.fetchDivisionHistory(), loadPlayerSeason(source, season, playerId, league, hooks.signal),
     prevKnown ? loadPlayerSeason(source, prevName!, playerId, league, hooks.signal).catch(() => null) : Promise.resolve(null),
     source.fetchPlayerCareers(league).catch(() => null),
     source.fetchPlayerHistory().catch(() => []), source.fetchPlayerAwards(league).catch(() => ({})),
   ]);
-  if (!cur) throw new Error('この選手のこのシーズンの記録がありません。');
+  if (!curAll) throw new Error('この選手のこのシーズンの記録がありません。');
+  // 表示するチームを選んでいるときは、そのチームの試合だけにする（順位の材料と、出場有無の在籍期間は絞る前のものを使う）
+  const teamId = choice.team?.teamId ?? null;
+  const cur: PlayerMdSeason = teamId === null ? curAll : { ...curAll, logs: logsOfTeam(curAll.logs, ownTeamMap(curAll), teamId) };
   const awards = [...((awardsAll as Record<string, { season: string; name: string; category?: string }[]>)[playerId] ?? [])].sort((a, b) => a.season.localeCompare(b.season));
   const nameHistory = histories.find(h => h.playerId === playerId)?.names ?? [];
   const registrations = splitClassificationSeason(season) ? await source.loadSeasonRegistrations(season, league).catch(() => null) : null;
   const periodSource = await source.loadSeasonPeriodSource(season, league);
   // 順位の材料：掲載基準（出場率）を満たす選手の試合ログと、全チームの試合ログ（Misc・Scoring の分母）
   hooks.onProgress?.('リーグ全体の記録を読み込んでいます…');
-  const rank = await loadRank(source, cur, season, league, playerId, hooks.signal);
+  const rank = await loadRank(source, curAll, season, league, playerId, hooks.signal);
   // 通算（在籍が分かっているシーズン）
   hooks.onProgress?.('過去のシーズンの記録を読み込んでいます…');
   const enrolled = league === 'premier' && careers ? seasons.filter(s => careers.seasons[s.season]?.[playerId]).map(s => s.season) : [season];
   const career: PlayerMdCareerSeason[] = (await mapLimited(enrolled, async s => {
-    const logsS = s === season ? cur.logs : await source.fetchPlayerGameLogs(s, playerId, league).catch(() => [] as PlayerGameLog[]);
-    if (!logsS.length) return null;
+    const logsAll = s === season ? curAll.logs : await source.fetchPlayerGameLogs(s, playerId, league).catch(() => [] as PlayerGameLog[]);
+    if (!logsAll.length) return null;
     const summaries = s === season ? cur.summaries : await source.fetchGameSummaries(s, league);
-    const ownBy = ownTeamMap({ summaries, logs: logsS });
+    const ownBy = ownTeamMap({ summaries, logs: logsAll });
+    const logsS = logsOfTeam(logsAll, ownBy, teamId);
+    if (!logsS.length) return null;
     const tl = new Map<string, TeamGameLog[]>();
     for (const id of new Set([...ownBy.values()].map(t => t.teamId))) tl.set(id, s === season ? (cur.teamLogs.get(id) ?? []) : await source.fetchTeamGameLogs(s, id, league).catch(() => []));
     const players = s === season ? cur.players : await source.fetchPlayers(s, league).catch(() => []);
@@ -132,7 +138,7 @@ export async function loadPlayerExport(season: string, playerId: string, choice:
   const d = now();
   const exportedAt = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
   return {
-    league, season, playerId, term: choice.term, opp: choice.opp, history, division, cur, prev: prevReason === null ? prev : null, compare, prevName: compare ? prevName : null, prevReason, prevRank, prevPeriodSource, prevPbps, prevRawGames, registrations, careers, awards, nameHistory, periodSource, rank,
+    league, season, playerId, term: choice.term, opp: choice.opp, history, division, cur, curAll, team: choice.team, prev: prevReason === null ? prev : null, compare, prevName: compare ? prevName : null, prevReason, prevRank, prevPeriodSource, prevPbps, prevRawGames, registrations, careers, awards, nameHistory, periodSource, rank,
     pbps, rawGames, career, extra, exportedAt,
   };
 }

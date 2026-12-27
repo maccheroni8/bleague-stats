@@ -230,9 +230,11 @@ interface ShotChartPanelProps {
   /** 指定すると、マウスで印に乗せたときにポップアップを出す（試合詳細ページだけ。Qと延長の呼び名に使う）。
    * 省略時とマウスの無い端末は、これまでどおりの title の説明 */
   popupPeriods?: PeriodBoundary[];
+  /** 移籍した選手の合算: チームごとの色とシュート。指定すると、印を各チームの色で描き、凡例にチーム名を出す */
+  teams?: { label: string; color: string; shots: ReadonlySet<ShotEvent> }[];
 }
 
-export function ShotChartPanel({ teamName, shortName, players, shots, color, accentColor, showPlayerSelector = true, popupPeriods }: ShotChartPanelProps) {
+export function ShotChartPanel({ teamName, shortName, players, shots, color, accentColor, showPlayerSelector = true, popupPeriods, teams }: ShotChartPanelProps) {
   const narrow = useMediaQuery("(max-width: 560px)");
   const hasMouse = useMediaQuery("(hover: hover) and (pointer: fine)");
   const usePopup = popupPeriods !== undefined && hasMouse;
@@ -249,6 +251,9 @@ export function ShotChartPanel({ teamName, shortName, players, shots, color, acc
   const selectablePlayers = useMemo(() => playersWithShots(players, shots), [players, shots]);
   const visibleShots = showPlayerSelector && selectedPlayerId ? shots.filter((s) => s.playerId === selectedPlayerId) : shots;
   const longShotCount = visibleShots.filter((s) => s.longShot).length;
+  const colorOf = (shot: ShotEvent) => teams?.find((t) => t.shots.has(shot))?.color ?? color;
+  // チームごとに色が違うときは、成功・失敗の見本は、どのチームの色でもない文字の色にする
+  const legendColor = teams?.length ? "var(--muted)" : color;
   // 塗りの無い丸（失敗）も、内側に乗せて出せるようにする（pointerEvents="all"）
   const popupProps = (shot: ShotEvent) =>
     usePopup
@@ -287,17 +292,23 @@ export function ShotChartPanel({ teamName, shortName, players, shots, color, acc
         </div>
         {viewMode === "dots" && (
           <div className="shot-chart-legend">
+            {teams?.map((t) => (
+              <span key={t.label} className="shot-chart-legend-item">
+                <span className="shot-dot-sample shot-made" style={{ borderColor: t.color, background: t.color }} />
+                {t.label}
+              </span>
+            ))}
             <span className="shot-chart-legend-item">
-              <span className="shot-dot-sample shot-made" style={{ borderColor: color, background: color }} />
+              <span className="shot-dot-sample shot-made" style={{ borderColor: legendColor, background: legendColor }} />
               Made
             </span>
             <span className="shot-chart-legend-item">
-              <span className="shot-dot-sample shot-missed" style={{ borderColor: color }} />
+              <span className="shot-dot-sample shot-missed" style={{ borderColor: legendColor }} />
               Missed
             </span>
             {longShotCount > 0 && (
               <span className="shot-chart-legend-item">
-                <span className="shot-long-sample" style={{ borderColor: color }} />
+                <span className="shot-long-sample" style={{ borderColor: legendColor }} />
                 センターラインより後ろ
               </span>
             )}
@@ -328,8 +339,8 @@ export function ShotChartPanel({ teamName, shortName, players, shots, color, acc
                   key={i}
                   d={`M ${cx} ${cy - d} L ${cx + d} ${cy} L ${cx} ${cy + d} L ${cx - d} ${cy} Z`}
                   className={`shot-dot shot-long ${s.made ? "shot-made" : "shot-missed"}`}
-                  stroke={color}
-                  fill={s.made ? color : "none"}
+                  stroke={colorOf(s)}
+                  fill={s.made ? colorOf(s) : "none"}
                   {...popupProps(s)}
                 >
                   {title}
@@ -343,8 +354,8 @@ export function ShotChartPanel({ teamName, shortName, players, shots, color, acc
                 cy={s.x * X_SCALE}
                 r={2.4}
                 className={`shot-dot ${s.made ? "shot-made" : "shot-missed"}`}
-                stroke={color}
-                fill={s.made ? color : "none"}
+                stroke={colorOf(s)}
+                fill={s.made ? colorOf(s) : "none"}
                 {...popupProps(s)}
               >
                 {title}

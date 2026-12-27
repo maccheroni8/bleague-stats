@@ -15,6 +15,7 @@ import { scoringCompositionColumns, periodColumns, standardColumns, type Opponen
 import { usePageState } from "../lib/pageStateCache";
 import {
   buildPlayedSplit,
+  combinePlayedBlocks,
   formatWinPct,
   formatWinPctDiff,
   playedSplitStatColumns,
@@ -27,6 +28,8 @@ import { buildGameTeamsByScheduleKey, resolveOwnTeam } from "../lib/situational"
 import type { TeamPerspective } from "../lib/teamStatsColumns";
 import { useJsonData } from "../lib/useJsonData";
 import type { PlayerGameLog, TeamGameLog } from "../../shared/types";
+
+import type { PlayerTeamSelection } from "../lib/playerTeamSelect";
 
 type PlayedSplitCategory = "traditional" | "advanced" | "misc" | "scoring" | "scoringComposition" | "periods";
 
@@ -47,7 +50,10 @@ export function PlayerPlayedSplit({
   logs: logsProp,
   loading,
   situational: rawSituational,
+  teamSelection,
 }: {
+  /** 表示するチーム。在籍期間は全チームの試合ログから決め、出す表だけを選ぶ */
+  teamSelection: PlayerTeamSelection;
   playerId: string;
   playerName: string;
   season: string;
@@ -93,7 +99,7 @@ export function PlayerPlayedSplit({
   );
 
   const ready = !loading && !!logs && !teamLoading && !!teamInfo;
-  const blocks = useMemo<PlayedSplitBlock[]>(
+  const allBlocks = useMemo<PlayedSplitBlock[]>(
     () => (ready && logs && teamInfo ? buildPlayedSplit({
             logs,
             gameType,
@@ -103,6 +109,16 @@ export function PlayerPlayedSplit({
           })
         : []),
     [ready, logs, teamInfo, gameType, situational],
+  );
+
+  const blocks = useMemo(
+    () =>
+      teamSelection.kind === "combined"
+        ? combinePlayedBlocks(allBlocks)
+        : teamSelection.kind === "team"
+          ? allBlocks.filter((b) => b.teamId === teamSelection.teamId)
+          : allBlocks,
+    [allBlocks, teamSelection],
   );
 
   const foulSplit = foulColumnsSplit([season]);
@@ -158,7 +174,7 @@ export function PlayerPlayedSplit({
           <span hidden data-save-game-type={gameType} />
           <ConditionTitle title={heading} conditions={conditions} exportScope={`${season}シーズン`} />
           {blocks.map((b) => (
-            <PlayedSplitTable key={b.teamId} block={b} showTeam={blocks.length > 1} statColumnsBase={statColumnsBase} />
+            <PlayedSplitTable key={b.teamId} block={b} season={season} showTeam={blocks.length > 1} statColumnsBase={statColumnsBase} />
           ))}
           {category === "misc" && <RuleChangeFootnote seasons={[season]} />}
         </ExportTarget>
@@ -184,9 +200,11 @@ export function PlayerPlayedSplit({
 
 function PlayedSplitTable({
   block,
+  season,
   showTeam,
   statColumnsBase,
 }: {
+  season: string;
   block: PlayedSplitBlock;
   showTeam: boolean;
   statColumnsBase: Column<OpponentSplitRow>[];
@@ -220,7 +238,7 @@ function PlayedSplitTable({
     <div className="played-split-block">
       {showTeam && (
         <h3 className="played-split-team">
-          <TeamChip teamId={block.teamId}>{block.teamName}</TeamChip>
+          <TeamChip teamId={block.teamId} season={season}>{block.teamName}</TeamChip>
         </h3>
       )}
       <div className="table-scroll played-split-table">
