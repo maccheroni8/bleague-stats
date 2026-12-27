@@ -11202,11 +11202,13 @@ table.compare-table tr.compare-group-row th.align-left {
   font-weight: 700;
 }
 
-.player-radar-note {
-  margin: 4px 0 0;
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--muted);
+/* ヘッダーのスタッツタイルのすぐ下の注記（文字の大きさと色は .rule-change-footnote のまま） */
+.player-header-stat-grid.with-note {
+  margin-bottom: 0;
+}
+
+.player-header-note {
+  margin-top: 8px;
 }
 
 @media (max-width: 560px) {

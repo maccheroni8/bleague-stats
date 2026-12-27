@@ -3158,13 +3158,10 @@ export function PlayerDetailPage({ season }: { season: string }) {
               </ResponsiveContainer>
             </div>
           )}
-          {selTeamId !== null && (
-            <p className="player-radar-note export-hide">レーダーチャートとスタッツタイルはシーズン全体の値</p>
-          )}
         </div>
       </div>
 
-      <div className="stat-grid player-header-stat-grid">
+      <div className={`stat-grid player-header-stat-grid${teamSelectable ? " with-note" : ""}`}>
         {TILE_STAT_DEFS.map((def) => (
           <StatTile
             key={def.key}
@@ -3174,6 +3171,8 @@ export function PlayerDetailPage({ season }: { season: string }) {
           />
         ))}
       </div>
+      {/* 「表示するチーム」の欄が出る選手にだけ、どれを選んでいても出す（保存画像にも入る） */}
+      {teamSelectable && <p className="rule-change-footnote player-header-note">※ レーダーチャートとスタッツタイルはシーズン全体の値</p>}
 
       </div>
 
