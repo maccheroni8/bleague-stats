@@ -56,11 +56,15 @@ export function useTrendPlayback(length: number, resetKey: string) {
     if (store.raf) cancelAnimationFrame(store.raf);
     store.progress = 0;
     setIsAnimating(true);
-    let startedAt: number | null = null;
+    let previous: number | null = null;
+    let elapsed = 0;
     const tick = (now: number) => {
-      if (startedAt === null) startedAt = now;
-      // 経過時間から決める（描画が1フレーム遅れても、全体の再生時間は変わらない）
-      const progress = Math.min((now - startedAt) / TREND_STEP_MS, last);
+      // 経過時間を足して決める（描画が1フレーム遅れても、全体の再生時間は変わらない）。
+      // ただし1回に進めるのは1日分まで。別のタブへ移っている間などは描画が止まるので、戻ったときに
+      // その時間をまとめて進めると途中が飛ぶ
+      if (previous !== null) elapsed += Math.min(now - previous, TREND_STEP_MS);
+      previous = now;
+      const progress = Math.min(elapsed / TREND_STEP_MS, last);
       store.progress = progress;
       store.listeners.forEach((listener) => listener(progress));
       if (progress >= last) {

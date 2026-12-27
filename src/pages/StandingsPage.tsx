@@ -920,13 +920,16 @@ export function StandingsPage({ season }: { season: string }) {
 
   // 順位推移・勝ち星推移・貯金推移タブの「アニメーション再生」。進み具合は1つの値で、グラフが毎フレーム
   // その値からラインの先端とロゴの位置を出す（src/lib/trendPlayback.ts。設計書378章）
+  // 時計の目盛りは、表示中のグラフの横軸に合わせる。順位推移は常に日付の横軸なので、ほかの推移タブで選んだ「試合数」
+  // （URL xa=games はタブを移っても残る）は使わない。使うと、日数より少ない試合数のぶんで再生が打ち切られる
+  const playbackAxis = tab === "rankTrend" ? "date" : trendXAxis;
   const {
     isAnimating,
     play: playAnimation,
     playback: trendPlayback,
   } = useTrendPlayback(
-    history ? (trendXAxis === "games" ? gamesRange(history).hi - gamesRange(history).lo + 1 : history.length) : 0,
-    `${league}:${season}:${trendXAxis}`,
+    history ? (playbackAxis === "games" ? gamesRange(history).hi - gamesRange(history).lo + 1 : history.length) : 0,
+    `${league}:${season}:${playbackAxis}`,
   );
   const playback = isAnimating ? trendPlayback : undefined;
 
