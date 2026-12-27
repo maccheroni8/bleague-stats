@@ -1247,6 +1247,10 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
   if (playersError) return <p className="error-message">{playersError}</p>;
   if (!players || players.length === 0) return <p className="empty-message">データがありません</p>;
 
+  // 「対象◯名」: すべての条件（区間の出場率・試合の条件・スタメン／ベンチの割合など）で絞ったあとの、順位の表に並ぶ人数。
+  // Profile・Career は「対象＝登録していた選手全員、値の無い・0の選手は並べない」（DESIGN.md 173・175章）なので、スタッツの条件が無ければ登録選手の人数のまま
+  const targetCount = registeredTarget && !conditionActive && !comparison ? eligible.length : shownRows.length;
+
   // PER は試合の条件を選んでいる間は値が無いので、表の代わりに理由を出す（設計書559章）
   const perBlocked = perOff && selectedItem.key === "per";
   const playerCategoryLabel =
@@ -1510,7 +1514,8 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
       <div className="filter-block">
         {!perBlocked && (
           <p className="page-subtitle">
-            対象{comparison ? comparison.rows.length : conditionActive ? shownRows.length : eligible.length}名中、上位{PLAYER_RANK_TOP_N}名を表示
+            {/* 試合ログを読み終えるまでは人数が決まらないので、途中の数を出さない */}
+            {waitingForGameLogs ? "" : `対象${targetCount}名中、`}上位{PLAYER_RANK_TOP_N}名を表示
             {comparison && `（今季の掲載基準を満たす選手。前季に記録がない選手は「-」）`}
             {conditionActive && "（スタッツの条件で絞り込んだ中での順位）"}
           </p>
