@@ -9,7 +9,7 @@ type Appearance = { size?: number; className?: string; placeholder?: boolean };
 type PlayerRequest = MediaRequest & { kind: "player"; playerId: string };
 type TeamRequest = MediaRequest & { kind: "team"; teamId: string };
 
-/** 公開画像だけを扱う。元の写真・ロゴと同じimg／class／寸法を保ち、保存用の属性は付けない。 */
+/** 公開画像だけを扱う。元の写真・ロゴと同じimg／class／寸法を保ち、保存から外す属性は付けない（読み込み待ちの目印 data-player-photo・data-image-pending だけ）。 */
 export function PublicPlayerPhoto({ request, affiliations, ...appearance }: Appearance & {
   request: PlayerRequest; affiliations?: readonly FinalAffiliation[];
 }) {
@@ -32,7 +32,7 @@ function PublicMediaImage({ request, affiliations, ...appearance }: Appearance &
   if (selected.source === "none") return <CurrentImage key={requestKey} request={request} {...appearance} />;
   if (selected.source === "current" && selected.reason === "catalog-loading") {
     const cls = `${request.kind === "player" ? "player-photo" : "team-logo"}${appearance.className ? ` ${appearance.className}` : ""}`;
-    return <span key={requestKey} className={cls} style={{ display: "inline-block", width: appearance.size, height: appearance.size }} aria-hidden="true" />;
+    return <span key={requestKey} className={cls} style={{ display: "inline-block", width: appearance.size, height: appearance.size }} aria-hidden="true" data-image-pending="" />;
   }
   if (selected.source !== "catalog") return <CurrentImage key={requestKey} request={request} {...appearance} />;
   return <CatalogImage key={`${requestKey}:${selected.url}`} selected={selected} request={request} {...appearance} />;
@@ -53,5 +53,5 @@ function CatalogImage({ selected, request, size, className, placeholder }: Appea
   const choice = failed ? fallbackPublicMediaImage(selected, selected.url) : selected;
   if (choice.source !== "catalog") return <CurrentImage request={request} size={size} className={className} placeholder={placeholder} />;
   const cls = `${request.kind === "player" ? "player-photo" : "team-logo"}${className ? ` ${className}` : ""}`;
-  return <img src={choice.url} alt="" width={size} height={size} loading="lazy" className={cls} onError={() => setFailed(true)} />;
+  return <img src={choice.url} alt="" width={size} height={size} loading="lazy" className={cls} data-player-photo={request.kind === "player" ? "" : undefined} onError={() => setFailed(true)} />;
 }

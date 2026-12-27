@@ -56,7 +56,7 @@ export function PlayerPhoto({
   const cls = plain ? className : `player-photo${className ? ` ${className}` : ""}`;
   if (seasonUrl === undefined) {
     // 台帳の読み込み中（1シーズン1回・小さなファイル）。同じ大きさの空きだけ取って待つ
-    return <span className={cls} style={{ display: "inline-block", width: plain && !sizeGiven ? "100%" : size, height: plain && !sizeGiven ? "100%" : size, visibility: "hidden" }} aria-hidden="true" />;
+    return <span className={cls} style={{ display: "inline-block", width: plain && !sizeGiven ? "100%" : size, height: plain && !sizeGiven ? "100%" : size, visibility: "hidden" }} aria-hidden="true" data-image-pending="" />;
   }
   if (stage >= 2) {
     if (fallback !== undefined) return <>{fallback}</>;
@@ -82,6 +82,10 @@ export function PlayerPhoto({
       height={plain && !sizeGiven ? undefined : size}
       loading={loading}
       className={cls}
+      // 保存画像で読み込みを待つときに使う目印と、読めないときの次の写真（src/lib/exportImageLoad.ts）
+      // 値は、画面の「NO PHOTO」の枠と同じ大きさ（placeholder の場所だけ。空なら出ている写真の大きさ）
+      data-player-photo={placeholder ? size : ""}
+      data-fallback-src={stage === 0 ? playerPhotoUrl(playerId) : undefined}
       onError={fail}
     />
   );

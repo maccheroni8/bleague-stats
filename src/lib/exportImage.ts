@@ -1,5 +1,6 @@
 import { applyColumnPart, labelColumnPart } from "./exportColumnSplit";
 import { fitHeadingIn } from "./exportHeadingFit";
+import { holdPendingImage, settleExportImages, waitForPendingImageSlots, type PendingImage } from "./exportImageLoad";
 import { cloneHasNoStyles, restoreMissingStyleSheets } from "./exportStyles";
 import { fitNamesIn } from "./nameLayout";
 import type html2canvas from "html2canvas";
@@ -132,10 +133,10 @@ export async function renderExportCanvas(
       scale: requested,
       ...(forceWide ? { windowWidth: EXPORT_WINDOW_WIDTH } : {}),
       ignoreElements,
-      onclone: (doc, clonedEl) => {
-        // ここまでで複製（写真・ロゴの読み込み待ちを含む）が終わり、このあとは canvas に描く
+      // html2canvas は onclone の結果（Promise）を待ってから、写し取った側を読む
+      onclone: async (doc, clonedEl) => {
+        // ここまでで複製が終わった
         cloned = true;
-        deadline?.setPhase("draw");
         if (exportDebugEnabled()) {
           const images = Array.from(doc.images);
           exportDebug(`複製ができた（写し取った要素 ${doc.getElementsByTagName("*").length}・画像 ${images.length}・読み込み中の画像 ${images.filter((i) => !i.complete).length}）`);
@@ -144,8 +145,14 @@ export async function renderExportCanvas(
         const styles = restoreMissingStyleSheets(document, doc);
         if (styles.restored > 0 || styles.unreadable > 0) exportDebug(`写し取った側に無いスタイルシートを補った: ${styles.restored}（補えなかった ${styles.unreadable}）`);
         if (cloneHasNoStyles(doc)) throw new ExportImageError("clone", "failed", undefined, "stylesheet");
-        if (detachImages) restoreImageSlots(doc, clonedEl, slots);
+        const pending = detachImages ? restoreImageSlots(doc, clonedEl, slots) : [];
         prepareClone(doc, clonedEl, options);
+        // 画面でまだ読み込めていない写真・ロゴを読み込む（隠した行・列は対象外）。読めなければ枠にして先へ進む
+        const placeholders = await settleExportImages(clonedEl, pending);
+        placeholders.forEach(convertModernColors);
+        deadline?.checkpoint();
+        // このあとは canvas に描く
+        deadline?.setPhase("draw");
         // 複製側の寸法（画面幅1280pxで組まれた結果）から倍率を決める。html2canvas は onclone のあとに倍率を読む
         const rect = clonedEl.getBoundingClientRect();
         html2canvasOptions.scale = fitExportScale(Math.ceil(rect.width), Math.ceil(rect.height), requested, env);
@@ -228,7 +235,8 @@ function planImageSlots(el: HTMLElement, isCloned: (node: Node) => boolean): Ima
  * html2canvas が読む元の寸法（naturalWidth・naturalHeight）だけを、画面の読み込み済みの値で持たせる。html2canvas は絵を自分で読み込み直して
  * （画面の側で。上限15秒）描くので、描き方は前の形と同じで、写し取った iframe の中の読み込みを待たない（iPhone でも止まらない）
  */
-function restoreImageSlots(doc: Document, clonedEl: HTMLElement, slots: readonly ImageSlot[]): void {
+function restoreImageSlots(doc: Document, clonedEl: HTMLElement, slots: readonly ImageSlot[]): PendingImage[] {
+  const pending: PendingImage[] = [];
   const inserted = new Set<Node>();
   const clonedChildren = (node: Node): Node[] =>
     Array.from(node.childNodes).filter((n) => !inserted.has(n) && !(n.nodeType === Node.ELEMENT_NODE && (n as Element).tagName === PSEUDO_TAG));
@@ -244,7 +252,10 @@ function restoreImageSlots(doc: Document, clonedEl: HTMLElement, slots: readonly
     }
     const replacement = imageReplacement(doc, slot.img);
     restored += 1;
-    if (!(slot.img.complete && slot.img.naturalWidth > 0)) notLoaded += 1;
+    if (!(slot.img.complete && slot.img.naturalWidth > 0)) {
+      notLoaded += 1;
+      pending.push(holdPendingImage(replacement, slot.img));
+    }
     const list = clonedChildren(parent);
     let ref: Node | null;
     if (slot.index < list.length) {
@@ -262,6 +273,7 @@ function restoreImageSlots(doc: Document, clonedEl: HTMLElement, slots: readonly
     inserted.add(replacement);
   }
   exportDebug(`写真・ロゴを戻した: ${restored}（画面でまだ読み込めていないもの ${notLoaded}）・位置が見つからない ${missing}`);
+  return pending;
 }
 
 function imageReplacement(doc: Document, img: HTMLImageElement): HTMLImageElement {
@@ -447,6 +459,8 @@ export async function prepareExportImage(
       exportDebug(`段階: ${EXPORT_PHASE_LABELS.baseDate} 開始`);
       onPhase?.("baseDate");
       const resolved = baseDateResolver ? { ...options, baseDate: await baseDateResolver() } : options;
+      // 写真の置き場所を調べている途中の空き枠があれば、決まるまで待つ
+      await waitForPendingImageSlots(el);
       deadline.checkpoint();
       const { canvas, info } = await renderExportCanvas(el, resolved, EXPORT_SCALE, env, deadline);
       deadline.checkpoint();

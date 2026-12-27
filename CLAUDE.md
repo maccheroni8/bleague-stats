@@ -292,6 +292,7 @@ B.LEAGUE（B.PREMIER優先）の個人用スタッツサイト。設計と各機
 - 561章: 「対象期間」の**前半戦・後半戦**（`src/lib/seasonHalves.ts`の1か所。30戦目まで／31戦目から。**2019-20〜2021-22（B1・B2）は各チームの試合数の半分**。呼び名「前半戦（〜30戦目）」「後半戦（31戦目〜）」／その3季は「（前半分）」「（後半分）」。移籍した選手は試合ごとの所属チームで分ける。md も同じ。ランキング・条件別順位表・図解は561-4章〔図解と条件別は `useHalfRange`〕。`situationalFilterLabels` には `season` を必ず渡す。検証は `npm run validate:season-halves`。**画面だけの変更でキー不変**）
 - 562章: **チームの LIVETOV・LIVE TOV%・DEADTOV・DEAD TOV%** をランキング（シーズン成績・歴代）・全チームスタッツ・図解（散布図・ベン図）・比較のリーグ平均に（B.PREMIER〔旧B1〕の2023-24以降）。DEAD と区間の LIVE は**公開用ビルドが毎回作る `dist/data/parts/tov-balls/{season}.json.gz`**（`vite.config.ts` の `tovBalls`・`scripts/lib/tovBallsBuild.ts`。`data/` には書かない）。この項目を使う画面だけが読む（`src/lib/tovBalls.ts`）。**分類不能はどちらにも入れない**。登録区分・記録の無い季は「-」と理由。Forced TOV の「ライブボール（参考）」は「ライブボール（LIVETOV）」に改名。検証は `npm run validate:tov-balls`。**画面だけの変更でキー不変**
 - 567章: **選手詳細の「表示するチーム」（すべて／各チーム／合算）**。シーズン中に2チーム以上で出場した選手だけに出し、全タブ・保存画像・md に効く（`src/lib/playerTeamSelect.ts`。選んだチームの試合ログだけを今の集計に渡す）。同じ項目のセルのまとめ（`mergedRows.ts`）、ショットチャートは合算でも印ごとにその試合の所属チームの色、試合ログはチームごとの先頭に見出しの帯。**画面だけの変更でキー不変**
+- 570章: **保存画像の写真・ロゴは、未読み込みのものを保存のときに読み込んでから描く**（`src/lib/exportImageLoad.ts`。8秒の上限・読めない写真は「NO PHOTO」。写真は `PlayerPhoto` を通す・保存の枠の中で CSS の背景画像に写真を使わない）。**画面だけの変更でキー不変**
 - 206章: 集計結果（導出データ）はコミットせず、デプロイのときに元データから作る（データの仕分け、`npm run build:data`、キャッシュ）
 - 155章: ペイント内外（Mid-range）は公式の区分（インサイドペイント／アウトサイドペイント）で数える
 - 529章: **サイト上部の検索（選手・チーム）**。一覧 `data/search-index.json.gz` は公開用のビルドと確認用サーバーで `vite.config.ts` が作る（`scripts/lib/searchIndexBuild.ts`。抜き出すだけ・`data/` にコミットしない）。検証は `npm run validate:site-search`。**キー不変**
