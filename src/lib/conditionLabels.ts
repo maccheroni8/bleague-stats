@@ -346,6 +346,12 @@ const MAX_FILENAME_BODY_BYTES = 150;
  */
 export const WIDE_FILENAME_MAX_BYTES = 230;
 
+/**
+ * 達成記録の保存ファイル名の本体の上限（DESIGN.md 569章）。条件はいくつでも足せるので、いちばん長いときでも
+ * 「B.PREMIER_」10＋本体210＋「_写真なし_上位10」22＋「.png」4＋「 (99)」5＝251バイトで、OSの上限255バイトに収まる
+ */
+export const THRESHOLD_FILENAME_MAX_BYTES = 210;
+
 function sanitizeFilenamePart(part: string): string {
   // 先に NFC にそろえる（濁点・半濁点が分かれた形のままだと、保存先や共有先で「ランキンク」のように落ちることがあるため）。
   // 「登録区分: 日本人」「ポジション: PG」のような見出し付きのラベルは、ファイル名では値だけにする（「登録区分：_日本人」にしない）

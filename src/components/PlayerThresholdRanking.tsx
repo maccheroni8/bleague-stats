@@ -5,7 +5,7 @@ import { isRookieFilter, rookieKindOf, splitSeasonsOnly, withRookie, SPLIT_CLASS
 import { ClassificationNotes } from "./ClassificationNotes";
 import { ACTIVE_LABEL, ACTIVE_PARAM, activeAxis, activeNote, useActivePlayerIds } from "../lib/activePlayers";
 import { useCurrentPlayerNames } from "../lib/currentPlayerNames";
-import { buildExportFilename, classTitleLabel, classificationConditionLabels, classificationLabels, composeLabels, gameTypeLabels, multiSelectLabels } from "../lib/conditionLabels";
+import { buildExportFilename, classTitleLabel, classificationConditionLabels, classificationLabels, composeLabels, gameTypeLabels, multiSelectLabels, THRESHOLD_FILENAME_MAX_BYTES } from "../lib/conditionLabels";
 import { selectedPositionLabels } from "../lib/classificationFilter";
 import { classificationAxis, rookieAxis, gameTypeAxis, multiSelectAxis, simpleSelectAxis, type FilterAxis } from "../lib/filterAxes";
 import { currentSeason } from "../lib/season";
@@ -13,7 +13,8 @@ import { seasonGameTypeLabels } from "../lib/postseasonLabels";
 import { DEFAULT_GAME_RECORD_CONDITIONS, cleanGameConditionsForSeason, gameRecordConditionLabels, gameRecordConditionsParam } from "../lib/gameRecordConditions";
 import { gameRecordAdvancedAxes, gameRecordPrimaryAxes } from "../lib/gameRecordAxes";
 import { rookieNote, ROOKIE_UNSUPPORTED_REASON, rookieSupportedSeason } from "../lib/rookieFilter";
-import { activeStatConditions, mergedStatConditionLabels, statConditionJoiner } from "../lib/statConditions";
+import { activeStatConditions } from "../lib/statConditions";
+import { TITLE_BREAK, thresholdFilenameText, thresholdTitleText } from "../lib/thresholdTitle";
 import { useNarrow } from "../lib/teamLabel";
 import {
   DEFAULT_THRESHOLD,
@@ -143,9 +144,8 @@ export function PlayerThresholdRanking({ season, teamColors }: { season: string;
     const t = options.teams.find((o) => o.value === id);
     return t ? (narrow ? t.label : t.name) : id;
   };
-  // 同じ項目に下限と上限を入れたときは、ランキングのほかのタブと同じく1つにまとめる（「3PM 3以上」「3PM 5以下」「3PM 3〜5」）。
-  // 「どれか」のときは、まとめずに1つずつ書く（mergedStatConditionParts）
-  const thresholdText = mergedStatConditionLabels(threshold, THRESHOLD_ITEMS, { mergeByKey: true }).join(statConditionJoiner(threshold.match));
+  // 見出し・保存ファイル名の条件の文（「20得点以上かつ10アシスト以上」。条件の欄・表の中の書き方とは別。DESIGN.md 569章）
+  const thresholdText = thresholdTitleText(threshold, THRESHOLD_ITEMS);
   const positionLabels = positions.length > 0 ? multiSelectLabels("ポジション", selectedPositionLabels(POSITION_OPTIONS, positions), "全ポジション") : [];
   // 条件の行: 画面は「登録区分: 日本人」を書き、保存画像はタイトルの頭に区分名を付けるので書かない（DESIGN.md 472章）
   const conditionLabelsFor = (classLabels: string[]) =>
@@ -179,9 +179,10 @@ export function PlayerThresholdRanking({ season, teamColors }: { season: string;
           ? "達成率"
           : "達成試合数";
   const classTitle = classTitleLabel(group);
-  const exportTitle = `${scopeText} ${classTitle ? `${classTitle} ` : ""}${unitText}（${thresholdText}）`;
-  const title = `${scopeText} ${unitText}（${thresholdText}）`;
-  const filename = buildExportFilename(["達成記録", unitText, scopeText, thresholdText, ...(classTitle ? [classTitle] : []), ...exportConditionLabels]);
+  const exportTitle = `${scopeText} ${classTitle ? `${classTitle} ` : ""}${unitText}${TITLE_BREAK}（${thresholdText}）`;
+  const title = `${scopeText} ${unitText}${TITLE_BREAK}（${thresholdText}）`;
+  // 日本語の呼び名は長くなるので、ファイル名の上限は150バイトより長い210バイト
+  const filename = buildExportFilename(["達成記録", unitText, scopeText, thresholdFilenameText(thresholdText), ...(classTitle ? [classTitle] : []), ...exportConditionLabels], "png", THRESHOLD_FILENAME_MAX_BYTES);
   // 通算の達成率の掲載基準の文（選んだ試合種別に合わせる。例: 「ポストシーズンの通算の出場試合数が20試合以上の選手だけです」）
   const careerRateBasis = `${gameTypeLabels(gameType, null)[0]}の通算の出場試合数が${THRESHOLD_CAREER_MIN_GAMES[gameType]}試合以上の選手だけです`;
   const failure = index.error ?? rookies.error ?? active.error ?? current.error ?? rosters.error;

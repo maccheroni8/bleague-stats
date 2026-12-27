@@ -25,20 +25,31 @@ function ConditionLabel({ label }: { label: string }) {
 
 /**
  * 大見出しは、半角スペースの位置と文節の切れ目（titlePhrases）でだけ折り返す（「2026-27シーズン 得点ランキング」「A vs B」。単語や名前の途中で
- * 「組み/合わせ」「名古/屋〜」のように切れないように。DESIGN.md 239章）
+ * 「組み/合わせ」「名古/屋〜」のように切れないように。DESIGN.md 239章）。幅のない空白（U+200B）で区切った見出しは、区切りごとのかたまり（.title-unit）にして、区切りの位置で折り返す（達成記録の条件。569章）
  */
 function renderTitle(title: string, classLabel?: string, breakAfterName = false) {
   const parts = title.split(" ");
-  const body = parts.map((part, i) => (
-    <Fragment key={i}>
-      {i > 0 && " "}
-      {(breakAfterName ? part.split(/(?<=　)/) : [part]).flatMap(titlePhrases).map((phrase, j) => (
-        <span key={j} className="title-nowrap">
-          {phrase}
-        </span>
-      ))}
-    </Fragment>
-  ));
+  const phrasesOf = (text: string) =>
+    (breakAfterName ? text.split(/(?<=　)/) : [text]).flatMap(titlePhrases).map((phrase, j) => (
+      <span key={j} className="title-nowrap">
+        {phrase}
+      </span>
+    ));
+  const body = parts.map((part, i) => {
+    const units = part.split("\u200B");
+    return (
+      <Fragment key={i}>
+        {i > 0 && " "}
+        {units.length === 1
+          ? phrasesOf(part)
+          : units.map((unit, k) => (
+              <span key={k} className="title-unit">
+                {phrasesOf(unit)}
+              </span>
+            ))}
+      </Fragment>
+    );
+  });
   if (!classLabel) return body;
   // 登録区分名はタイトルの頭。1行に収まらないときは、1行目に区分名・2行目に項目名（項目名は1つのかたまりとして次の行へ送る。DESIGN.md 475章）
   return (
