@@ -3331,7 +3331,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
             <p className="empty-message">このシーズンのデータには対応していません</p>
           ) : (
             <StickyHeaderScroll className="player-sticky-2 player-sticky-situation">
-              <table className={`stats-table${situationalMultiTeam ? "" : " save-hide-team"}${situationalMerged ? " merged-table" : ""}${teamSelectable ? " save-wide-label" : ""}`}>
+              <table className={`stats-table save-wide-label${situationalMultiTeam ? "" : " save-hide-team"}${situationalMerged ? " merged-table" : ""}`}>
                 <thead>
                   <ScoringGroupRow columns={situationalStatsTab === "shooting" ? situationalStatsShotColumns : seasonBoxColumnsWithFtrPpp(situationalStatsTab, situationalFoulSplit)} leading={5} />
                   <tr>
