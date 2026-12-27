@@ -3159,7 +3159,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
             </div>
           )}
           {selTeamId !== null && (
-            <p className="player-radar-note export-hide">レーダーチャートと下のスタッツ・順位は、チームで分けられないため、シーズン全体の値です。</p>
+            <p className="player-radar-note export-hide">レーダーチャートとスタッツタイルはシーズン全体の値</p>
           )}
         </div>
       </div>
