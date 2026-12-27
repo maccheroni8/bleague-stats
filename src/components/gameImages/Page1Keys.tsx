@@ -1,4 +1,5 @@
 // 1枚目「スコア・キースタッツ・ゲームリーダー」: クォーター別スコア → キースタッツ（全幅）→ ゲームリーダー（全幅・項目ごとに左右で比べる）
+import { normalizePlayerName } from "../../../shared/playerName";
 import type { GameImageModel, KeyStatRow, LeaderBlock, LeaderRow, TeamSide } from "../../lib/gameImages/model";
 import { CONTENT_BOTTOM, CONTENT_TOP, FAINT, Frame, INK, LINE, type Logos, MUTED, PAD, SOFT, SectionTitle, T, TeamTag, W, mix, teamInk, teamTagWidth, textWidth } from "./parts";
 
@@ -107,7 +108,11 @@ function KeyStatLine({ row, y, rowH, home, away }: { row: KeyStatRow; y: number;
   );
 }
 
-/** ゲームリーダーの片側（1位は大きく、2位・3位は下に小さく1行）。数字が真ん中の項目名の側に来る。名前はいつも名字 */
+/** ゲームリーダーの片側の文字に使える幅（真ん中の項目名の側の端から、画像の外側の端の手前まで） */
+const LEADER_SIDE_W = 400;
+
+/** ゲームリーダーの片側（1位は大きく、2位・3位は下に小さく1行）。数字が真ん中の項目名の側に来る。
+    名前はいつも登録名のフルネームで、幅に入らないときはその名前（小さい行はその行）だけ字を小さくする */
 function LeaderSide({ rows, team, side, edge, y }: { rows: LeaderRow[]; team: TeamSide; side: "home" | "away"; edge: number; y: number }) {
   const top = rows[0];
   if (!top) return null;
@@ -118,18 +123,18 @@ function LeaderSide({ rows, team, side, edge, y }: { rows: LeaderRow[]; team: Te
   const numW = textWidth(String(top.value), numSize, 900);
   const rest = rows
     .slice(1)
-    .map((r) => `${r.surname} ${r.value}`)
-    .join("・");
+    .map((r) => `${normalizePlayerName(r.name)} ${r.value}`)
+    .join(" / ");
   return (
     <g>
       <T x={edge} y={y + 40} size={numSize} weight={900} fill={teamInk(team.color)} anchor={anchor}>
         {top.value}
       </T>
-      <T x={edge + dir * (numW + 16)} y={y + 37} size={27} weight={800} anchor={anchor} maxWidth={300}>
-        {top.surname}
+      <T x={edge + dir * (numW + 16)} y={y + 37} size={27} weight={800} anchor={anchor} maxWidth={LEADER_SIDE_W - numW - 16}>
+        {normalizePlayerName(top.name)}
       </T>
       {rest && (
-        <T x={edge} y={y + 68} size={17} fill={MUTED} anchor={anchor} maxWidth={400}>
+        <T x={edge} y={y + 68} size={17} fill={MUTED} anchor={anchor} maxWidth={LEADER_SIDE_W}>
           {rest}
         </T>
       )}
