@@ -41,7 +41,7 @@ import { isRookieFilter, matchesPositionFilter, type PlayerGroupFilter } from ".
 import { matchesGamesPlayedRatioRange } from "./gamesPlayedRatio";
 import { playerTenureScope } from "./playerSituationScope";
 import { needsClassificationRecompute, scopedPlayerMatches, scopeLogsByClassification, useClassScopedPlayers } from "./registrationScope";
-import { filterEligiblePlayers, filterShotPctMinAttempts, meetsExtraRule, type ExtraRuleBasis } from "./playerRankingEligibility";
+import { extraRuleKey, extraRuleUsesSelectedGames, filterEligiblePlayers, filterShotPctMinAttempts, meetsExtraRule, type ExtraRuleBasis } from "./playerRankingEligibility";
 import { rankDirectionProps } from "./rankDirection";
 import { formatDecimal } from "./format";
 import { hasRelatedStats, relatedStatsFor } from "./rankingRelatedStats";
@@ -63,17 +63,7 @@ import type { RankableStat } from "../components/RankedList";
 
 export const PLAYER_RANK_TOP_N = 20;
 
-/** ボックススコア列キー（SEASON_TRADITIONAL_COLUMNS等、小文字。例: "fgpct"）→掲載基準
- * （EXTRA_ELIGIBILITY_RULES、statDefs.ts由来のキャメルケース。例: "fgPct"）キーの対応 */
-const BOX_KEY_TO_EXTRA_RULE_KEY: Record<string, string> = {
-  fgpct: "fgPct",
-  "2ppct": "twoPct",
-  "3ppct": "tpPct",
-  ftpct: "ftPct",
-};
-export function extraRuleKey(statKey: string): string {
-  return BOX_KEY_TO_EXTRA_RULE_KEY[statKey] ?? statKey;
-}
+export { extraRuleKey };
 
 /** 選手ランキングのカテゴリ項目1つを表す最小限の型。valueがctx（未計算ならnull）を
  * 受け取れるようにし、SeasonBoxscoreColumn（PlayerGameLog取得が要る）とPLAYER_STAT_DEFS・
@@ -614,9 +604,9 @@ export function usePlayerSeasonRanking(
     [overtimeActive, periodFiltersApply, periodSource, period, clutchRatio],
   );
 
-  // 項目ごとの追加の基準（FTM 1.0以上など）を、選んだ試合だけの1試合平均で判定するか。対象期間・場面・スタメン／ベンチを選んだときだけ
+  // 項目ごとの追加の基準（FTM 1.0以上など）を、選んだ試合だけの1試合平均で判定するか。対象期間・場面・スタメン／ベンチ・ポストシーズンだけを選んだとき
   // （選ばないときはシーズン全体の値のまま。延長・クラッチタイムは出た試合数の基準だけで、追加の基準は使わない）
-  const extraScoped = periodFiltersApply && !overtimeActive && (filterActive || role !== "both");
+  const extraScoped = periodFiltersApply && !overtimeActive && extraRuleUsesSelectedGames({ filterActive: filterActive || role !== "both", gameType });
   const seasonExtraMin = extraScoped ? 0 : extraThreshold;
   const seasonExtraMax = extraScoped ? undefined : params.extraMax;
 

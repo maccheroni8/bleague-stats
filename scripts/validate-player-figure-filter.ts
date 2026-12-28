@@ -71,6 +71,27 @@ for (const [season, category] of [["2026-27", "premier"], ["2026-27", "one"], ["
         assert.deepEqual(mergedStatConditionLabels(st, r.items, { showDefaultCriterion: true, decimalRate: true }), [`${r.items.find(i => i.key === key)!.shortLabel ?? item.label} ${n}位以上`]);
       }
     }
+    // 割合の4項目は、ランキングと同じ追加の基準（FGM 1.5・2PM 1.5・3PM 1.5・FTM 1.0以上。1試合平均）を満たす選手だけに順位が付く（DESIGN.md 580章）。
+    // 期間・会場・ポストシーズンだけを選んだときは選んだ試合の値、合算はレギュラーシーズンの値で判定する。試合ログから数え直して比べる
+    const MADE: Record<string, [(g: PlayerGameLog) => number, (g: PlayerGameLog) => number, number]> = { fgpct: [g => g.fgm, g => g.fga, 1.5], "2ppct": [g => g.fgm - g.tpm, g => g.fga - g.tpa, 1.5], "3ppct": [g => g.tpm, g => g.tpa, 1.5], ftpct: [g => g.ftm, g => g.fta, 1] };
+    for (const [name, query, inScope, basisIsRegular] of [
+      ["レギュラー", { gameType: "regular" }, (g: PlayerGameLog) => g.gameType === "regular", false],
+      ["ホーム", { gameType: "regular", venue: "home" }, (g: PlayerGameLog) => g.gameType === "regular" && g.isHome, false],
+      ["ポストシーズン", { gameType: "playoff" }, (g: PlayerGameLog) => g.gameType === "playoff", false],
+      ["合算", { gameType: "both" }, () => true, true],
+    ] as const) {
+      const pts = buildPlayerFigurePoints(data, { season, category, range: { kind: "all" }, classification: "all", ...query });
+      const index = buildPlayerRankIndex(pts, season, category);
+      for (const [key, [made, tried, min]] of Object.entries(MADE)) {
+        assert.ok(index.has(key), `${season} ${category} ${key} の項目がある`);
+        const want = pts.filter(p => passesRatio(p, 85, 100)).filter(p => {
+          const played = data.playerLogs.get(p.playerId)!.filter(g => g.min > 0);
+          const basis = played.filter(g => basisIsRegular ? g.gameType === "regular" : inScope(g));
+          return basis.length > 0 && basis.reduce((a, g) => a + made(g), 0) / basis.length >= min && played.filter(inScope).some(g => tried(g) > 0);
+        }).map(p => p.id);
+        assert.deepEqual(new Set(pts.filter(p => index.rankOf(key, p.id) !== null).map(p => p.id)), new Set(want), `${season} ${category} ${name} ${key} の順位が付く選手`);
+      }
+    }
     // URL の往復（key.rk.N）と、順位を出せない項目・0や小数の人数は使わない
     const q = new URLSearchParams(); statConditionsParam.write(q, { match: "all", conditions: [{ id: 1, key: "pts", op: "rank", value: "10" }, { id: 2, key: "3pm", op: "gte", value: "1" }] });
     assert.equal(q.get("sc"), "pts.rk.10,3pm.ge.1"); assert.deepEqual(statConditionsParam.read(q)!.conditions.map(c => c.op), ["rank", "gte"]);

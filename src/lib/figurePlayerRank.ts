@@ -7,7 +7,7 @@ import { rankDirectionProps } from "./rankDirection";
 import { rankVennRows } from "./figureVenn";
 import { passesRatio, type PlayerFigurePoint } from "./figurePlayerPoints";
 import { playerVennConditionDefs } from "./figurePlayerVenn";
-import { EXTRA_ELIGIBILITY_RULES, MIN_GAMES_PLAYED_RATIO_FOR_RANKING } from "./playerRankingEligibility";
+import { EXTRA_ELIGIBILITY_RULES, extraRuleKey, meetsExtraRule, MIN_GAMES_PLAYED_RATIO_FOR_RANKING } from "./playerRankingEligibility";
 import { buildStatConditionItems, parseDisplayedValue, type StatConditionItem } from "./statConditions";
 
 export interface PlayerRankIndex {
@@ -33,8 +33,10 @@ export function buildPlayerRankIndex(rankBase: readonly PlayerFigurePoint[], sea
     m = new Map();
     const item = byKey.get(key);
     if (item) {
-      const rule = EXTRA_ELIGIBILITY_RULES[key];
-      const rows = population.filter((p) => !rule || rule.perGameValue(p.summary) >= rule.defaultValue);
+      // 延長・クラッチタイムは、ランキングと同じく追加の基準を使わない
+      const ruleKey = extraRuleKey(key);
+      const min = EXTRA_ELIGIBILITY_RULES[ruleKey]?.defaultValue ?? 0;
+      const rows = population.filter((p) => p.subset || meetsExtraRule(p.extraBasis, ruleKey, min));
       const entries = rows.flatMap((row) => {
         const text = item.display(row);
         const value = parseDisplayedValue(text, item.kind);

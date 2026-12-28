@@ -17,6 +17,7 @@ import type { ScorerData, ScorerQuery } from './figureTopScorers';
 import { buildPeriodFilteredRawTotals, type GamePeriodTotals } from './playerSeasonBoxscore';
 import { CLUTCH_RATIO_DEFAULT, OVERTIME_MIN_GAMES, clutchCandidates, seasonPeriodTotalsOf, type SeasonPeriodSource } from './seasonPeriod';
 import type { PeriodRangeValue } from './periodRange';
+import { extraRuleUsesSelectedGames, type ExtraRuleBasis } from './playerRankingEligibility';
 import { playerTenureScope, type PlayerSituationBase } from './playerSituationScope';
 
 export interface PlayerFigurePoint {
@@ -34,6 +35,8 @@ export interface PlayerFigurePoint {
   subset?: boolean;
   /** 区間を選んだとき、ランキングの順位の母集団に入れてよいか（延長＝3試合以上、クラッチタイム＝3試合以上かつクラッチタイム出場率50%以上。ほかの区間は出場率85%で判断する） */
   rankOk?: boolean;
+  /** ランキングの順位の追加の基準（FTM 1.0以上など）を判定する合計。ランキングと同じで、期間・場面・ポストシーズンだけを選んだときは選んだ試合、それ以外はレギュラーシーズン全体。Q別・前後半を選んでも1試合全体の合計（DESIGN.md 580章） */
+  extraBasis: ExtraRuleBasis;
   /** 数えた試合（scheduleKey）。withKeys を渡したときだけ（年齢分布が索引の行を同じ試合に絞る。DESIGN.md 534章） */
   scheduleKeys?: string[];
 }
@@ -63,6 +66,7 @@ export function buildPlayerFigurePoints(data: ScorerData, q: PlayerFigureQuery):
   const periodOn = period !== 'all';
   if (periodOn && !q.periodSource) return points;
   const subset = period === 'ot' || period === 'clutch';
+  const extraScoped = extraRuleUsesSelectedGames({ filterActive: q.range.kind !== 'all' || (q.venue ?? 'all') !== 'all' || !!q.tenure?.situation, gameType: q.gameType });
   const clutchIds = period === 'clutch' && q.periodSource ? clutchCandidates(q.periodSource, OVERTIME_MIN_GAMES, CLUTCH_RATIO_DEFAULT) : null;
   for (const p of data.players) {
     if (!scopedPlayerMatches(p, group, changed)) continue;
@@ -73,6 +77,7 @@ export function buildPlayerFigurePoints(data: ScorerData, q: PlayerFigureQuery):
     const logs = tenure ? tenure.logs : scope(classLogs);
     let raw = sumPlayerGameLogs(logs);
     if (!raw.gamesPlayed) continue;
+    const extraTotals = extraScoped ? raw : sumPlayerGameLogs(filterByGameType(classLogs, 'regular'));
     const played = logs.filter(g => g.min > 0);
     let doubles = { ...countDoubleTripleDoubles(played), games: played.length };
     // 区間を選んだときは、全選手スタッツ・ランキングと同じく、試合の条件で絞った試合の区間の値を索引から足す（DD2・TD3・PTS10 は試合全体でしか判定できない）
@@ -102,7 +107,7 @@ export function buildPlayerFigurePoints(data: ScorerData, q: PlayerFigureQuery):
     }
     points.push({ id: p.playerId, playerId: p.playerId, name: p.name, teamId: p.teamId, teamName: p.teamName,
       division: data.divisions?.[q.category]?.[q.season]?.[p.teamId], teamIds, lastTeamId: lastPlayed ?? teamIds[teamIds.length - 1] ?? p.teamId,
-      games: raw.gamesPlayed, teamGames, ratio: !teamGames ? 0 : tenure ? Math.min(100, 100 * raw.gamesPlayed / teamGames) : 100 * raw.gamesPlayed / teamGames, raw, team, summary: p, doubles,
+      games: raw.gamesPlayed, teamGames, ratio: !teamGames ? 0 : tenure ? Math.min(100, 100 * raw.gamesPlayed / teamGames) : 100 * raw.gamesPlayed / teamGames, raw, team, summary: p, doubles, extraBasis: { gamesPlayed: extraTotals.gamesPlayed, totals: extraTotals },
       ...(subset ? { subset: true, rankOk: clutchIds ? clutchIds.has(p.playerId) : true } : {}),
       ...(q.withKeys ? { scheduleKeys: logs.map(g => g.scheduleKey) } : {}) });
   }

@@ -16,6 +16,7 @@
 // 除く水準を狙った）
 
 import type { PlayerSummary, TeamSummary } from "../../shared/types";
+import type { SeasonGameTypeFilter } from "../../shared/gameType";
 import { MIN_GAMES_PLAYED_RATIO_FOR_RANKING, filterPlayersByGamesPlayedRatio } from "./statDefs";
 import { safeDiv } from "../../shared/formulas";
 import { matchesGamesPlayedRatioRange } from "./gamesPlayedRatio";
@@ -81,6 +82,26 @@ export const EXTRA_ELIGIBILITY_RULES: Partial<Record<string, ExtraEligibilityRul
     perGameValue: (p) => safeDiv(p.totals.fgm - p.totals.tpm, p.gamesPlayed),
   },
 };
+
+/** ボックススコア列キー（SEASON_TRADITIONAL_COLUMNS等、小文字。例: "fgpct"）→掲載基準
+ * （EXTRA_ELIGIBILITY_RULES、statDefs.ts由来のキャメルケース。例: "fgPct"）キーの対応 */
+const BOX_KEY_TO_EXTRA_RULE_KEY: Record<string, string> = {
+  fgpct: "fgPct",
+  "2ppct": "twoPct",
+  "3ppct": "tpPct",
+  ftpct: "ftPct",
+};
+export function extraRuleKey(statKey: string): string {
+  return BOX_KEY_TO_EXTRA_RULE_KEY[statKey] ?? statKey;
+}
+
+/**
+ * 項目ごとの追加の基準を、選んだ試合だけの1試合平均で判定するか（ランキングと図解の順位で共通）。
+ * 対象期間・場面を選んだときと、ポストシーズンだけを選んだとき。それ以外（レギュラーシーズン・合算で何も選ばない）はレギュラーシーズン全体の値
+ */
+export function extraRuleUsesSelectedGames(s: { filterActive: boolean; gameType: SeasonGameTypeFilter }): boolean {
+  return s.filterActive || s.gameType === "playoff";
+}
 
 /** 項目ごとの追加の基準（1試合平均の成功数の下限・上限）を、渡した合計で満たすか。基準の無い項目は常に満たす */
 export function meetsExtraRule(basis: ExtraRuleBasis, statKey: string, min: number, max?: number): boolean {
