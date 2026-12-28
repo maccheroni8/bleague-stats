@@ -17,12 +17,14 @@ import {
   DOUBLE_DIGIT_ITEM,
   PLAYER_STAT_CONDITION_ITEMS,
   gameFacts,
+  matchesGameRange,
   playerRowFilter,
   rowSideFacts,
   type PlayerRowFilterInput,
 } from "./gameRecordQuery";
 import { playerGameAt, type IndexedPlayerGame, type PlayerGameIndexView } from "./gameIndex";
 import { MIN_GAMES_PLAYED_RATIO_FOR_RANKING } from "./playerRankingEligibility";
+import type { SituationalRange } from "./situational";
 import { activeStatConditions, statConditionMatcher, type StatConditionItem, type StatConditionsState } from "./statConditions";
 
 export const THRESHOLD_TOP_N = 20;
@@ -162,15 +164,17 @@ function gameCounts(flags: number, gameType: SeasonGameTypeFilter, includeSpecia
 /**
  * ランキングの掲載基準（所属チームの試合数の85%以上に出場。statDefs.ts の MIN_GAMES_PLAYED_RATIO_FOR_RANKING）を満たす選手。
  * シーズンごとに「その選手の最後の試合のチーム」の試合数を分母にし（シーズン成績の掲載基準と同じ）、複数のシーズンは出場試合数と分母をそれぞれ合計して比べる。
- * 試合の条件・しきい値には依存しない（試合区分と、前後半5分の特別な試合の扱いだけ）
+ * 試合の条件・しきい値には依存しない（試合区分と、前後半5分の特別な試合の扱いだけ）。
+ * 対象期間（バイウィークの区間・前半戦と後半戦など）を選んだときは、出場試合数もチームの試合数もその期間の試合だけで数える（シーズン成績の575章と同じ）
  */
 export function ratioEligiblePlayers(
   views: readonly PlayerGameIndexView[],
   gameType: SeasonGameTypeFilter,
   includeSpecial: boolean,
   minRatio: number = MIN_GAMES_PLAYED_RATIO_FOR_RANKING,
+  range?: SituationalRange,
 ): Set<string> {
-  const { played, teamGames } = playedAndTeamGames(views, gameType, includeSpecial);
+  const { played, teamGames } = playedAndTeamGames(views, gameType, includeSpecial, range);
   const out = new Set<string>();
   for (const [id, gp] of played) {
     const denom = teamGames.get(id) ?? 0;
@@ -198,22 +202,27 @@ export function careerEligiblePlayers(
   return out;
 }
 
-/** 選手ごとの出場試合数と、出場した各シーズンの「最後の試合のチーム」の試合数の合計 */
-function playedAndTeamGames(
+/** 選手ごとの出場試合数と、出場した各シーズンの「最後の試合のチーム」の試合数の合計（検証からも使う） */
+export function playedAndTeamGames(
   views: readonly PlayerGameIndexView[],
   gameType: SeasonGameTypeFilter,
   includeSpecial: boolean,
+  range?: SituationalRange,
 ): { played: Map<string, number>; teamGames: Map<string, number> } {
   const played = new Map<string, number>();
   const teamGames = new Map<string, number>();
   for (const view of views) {
     const { games, teams, rows, players } = view.file;
     const ok = games.flags.map((f) => gameCounts(f, gameType, includeSpecial));
+    // 前半戦・後半戦は同じ試合でもチームごとに違うので、試合×ホーム/アウェイで判定する
+    const facts = range ? gameFacts(view.file) : null;
+    const inRange = (g: number, home: boolean) => !facts || matchesGameRange(facts[g * 2 + (home ? 0 : 1)]!, range!);
     const perTeam = new Map<string, number>();
     for (let g = 0; g < ok.length; g++) {
       if (!ok[g]) continue;
-      for (const t of [games.home[g]!, games.away[g]!]) {
-        const id = teams[t]![0];
+      for (const home of [true, false]) {
+        if (!inRange(g, home)) continue;
+        const id = teams[home ? games.home[g]! : games.away[g]!]![0];
         perTeam.set(id, (perTeam.get(id) ?? 0) + 1);
       }
     }
@@ -223,6 +232,7 @@ function playedAndTeamGames(
       if (!ok[g]) continue;
       const id = players[rows.player[i]!]![0];
       const home = (rows.flags[i]! & ROW_FLAG_HOME) !== 0;
+      if (!inRange(g, home)) continue;
       const team = teams[home ? games.home[g]! : games.away[g]!]![0];
       const e = perPlayer.get(id);
       if (e) {
@@ -282,7 +292,7 @@ export function queryThresholdCount(q: ThresholdCountQuery): { rows: ThresholdCo
     a.count += 1;
   });
   if (!scan) return null;
-  const eligible = q.sort !== "rate" ? null : q.career ? careerEligiblePlayers(q.views, q.gameType, q.includeSpecial) : ratioEligiblePlayers(q.views, q.gameType, q.includeSpecial);
+  const eligible = q.sort !== "rate" ? null : q.career ? careerEligiblePlayers(q.views, q.gameType, q.includeSpecial) : ratioEligiblePlayers(q.views, q.gameType, q.includeSpecial, undefined, q.conditions.range);
   const list = [...acc.values()]
     .filter((a) => a.count > 0 && (!eligible || eligible.has(a.playerId)))
     .map<Omit<ThresholdCountRow, "rank">>((a) => ({

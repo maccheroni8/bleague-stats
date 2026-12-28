@@ -15,6 +15,7 @@ import { formatDecimal, formatInteger, formatSigned } from "../lib/format";
 import { formatMinutesColon } from "../lib/minutesFormat";
 import { DEFAULT_GAME_RECORD_CONDITIONS, cleanGameConditionsForSeason, gameRecordConditionLabels, gameRecordConditionsParam } from "../lib/gameRecordConditions";
 import { gameRecordAdvancedAxes, gameRecordPrimaryAxes } from "../lib/gameRecordAxes";
+import { useGameRecordRange } from "../lib/useGameRecordRange";
 import { GAME_RECORD_TIE_EXPAND_MAX } from "../lib/gameRecordQuery";
 import {
   LINEUP_METRIC_LABELS,
@@ -168,6 +169,8 @@ export function PlayerLineupRanking({ season, teamColors }: { season: string; te
   const league = useLeague();
   // B.ONE の通算は旧B2＋B.ONE の季（DESIGN.md 506-14章）
   const allTime = range === "career";
+  // 対象期間（前半戦・後半戦・期間指定・バイウィークの区間）。シーズン単位の表だけ。集計には試合の条件と一緒に渡す
+  const gameRange = useGameRecordRange({ season, league, enabled: !allTime, gameType, conditions });
   // 現役の絞り込みは通算だけ（過去の選手が混ざる範囲）
   const activeOn = allTime && activeParam === "active";
   const seasonForTitle = allTime ? null : season;
@@ -199,7 +202,7 @@ export function PlayerLineupRanking({ season, teamColors }: { season: string; te
 
   // 行を作る計算は重い（通算の3人組は数秒）。下限だけを変えるときは作り直さず、作った行に当てはめる。
   // 通算は、「集計中」を先に表示するため、描画のあとに計算する（シーズンは軽いので、その場で計算する）
-  const ready = !!lineup.data && (!isRookieFilter(group) || !!rookies.file) && (!activeOn || !!active.ids) && (!allTime || !!current.names);
+  const ready = !!lineup.data && gameRange.ready && (!isRookieFilter(group) || !!rookies.file) && (!activeOn || !!active.ids) && (!allTime || !!current.names);
   const buildQuery = useMemo<LineupBuildQuery | null>(
     () =>
       ready && lineup.data
@@ -207,7 +210,7 @@ export function PlayerLineupRanking({ season, teamColors }: { season: string; te
             data: lineup.data,
             unit,
             gameType,
-            conditions,
+            conditions: gameRange.conditions,
             group,
             positions,
             rookies: rookies.file,
@@ -217,7 +220,7 @@ export function PlayerLineupRanking({ season, teamColors }: { season: string; te
           }
         : null,
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [ready, lineup.data, unit, gameType, conditions, group, positions, rookies.file, activeOn, active.ids, periodOption, allTime, current.names],
+    [ready, lineup.data, unit, gameType, gameRange.conditions, group, positions, rookies.file, activeOn, active.ids, periodOption, allTime, current.names],
   );
   const syncRows = useMemo(() => (buildQuery && !allTime ? buildLineupRows(buildQuery) : null), [buildQuery, allTime]);
   const [deferred, setDeferred] = useState<{ query: LineupBuildQuery; rows: LineupRow[] } | null>(null);
@@ -252,6 +255,7 @@ export function PlayerLineupRanking({ season, teamColors }: { season: string; te
     positionLabels,
     gameTypeLabels(gameType, seasonForTitle),
     periodOption.periods !== null && periodLabels(periodOption),
+    gameRange.labels,
     gameRecordConditionLabels(conditions, teamName, false),
     );
   const conditionLabels = conditionLabelsFor(group !== "all" ? classificationLabels(group) : []);
@@ -306,6 +310,7 @@ export function PlayerLineupRanking({ season, teamColors }: { season: string; te
         />
       ),
     },
+    ...gameRange.primaryAxes,
     ...gameRecordPrimaryAxes(axesInput),
     multiSelectAxis({
       id: "g.position",
@@ -318,6 +323,7 @@ export function PlayerLineupRanking({ season, teamColors }: { season: string; te
     }),
     // 前後半5分の特別な試合は出場区間を持たない（数え上げない。372章）ので、その扱いの軸は出さない
     ...gameRecordAdvancedAxes(axesInput).filter((a) => a.id !== "g.special"),
+    ...gameRange.dateAxes,
   ];
   const clearAll = () => {
     setGroup("all");
@@ -327,6 +333,7 @@ export function PlayerLineupRanking({ season, teamColors }: { season: string; te
     setPeriodValue("all");
     setSharePct(shareDefault);
     setConditions(DEFAULT_GAME_RECORD_CONDITIONS);
+    gameRange.clear();
   };
 
   const among = useMemo(() => (rows ?? []).flatMap((r) => r.players.map((p) => p.name)), [rows]);
@@ -411,7 +418,7 @@ export function PlayerLineupRanking({ season, teamColors }: { season: string; te
             className={`export-target-compact export-target-rankings-player export-target-teamcol${unit === "onoff" ? "" : " export-target-pairs"}${unit === "trio" ? " export-target-trio" : ""}`}
             baseDate={baseDateOf(allTime, season, gameType)}
           >
-            <ConditionTitle title={title} periodHead={periodTitleHead(periodOption)} periodHeadAfter={classTitle ? `${classTitle} ` : undefined} conditions={conditionLabels} exportTitle={exportTitle} exportConditions={exportConditionLabels} />
+            <ConditionTitle title={title} exportScopeExtra={gameRange.scopeExtra} periodHead={periodTitleHead(periodOption)} periodHeadAfter={classTitle ? `${classTitle} ` : undefined} conditions={conditionLabels} exportTitle={exportTitle} exportConditions={exportConditionLabels} />
             <PlayerNamePool names={among}>
               <RankedList
                 rows={rows}

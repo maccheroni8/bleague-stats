@@ -12,6 +12,7 @@ import { teamShortName } from "../../shared/teamNames";
 import { classificationAxis, rookieAxis, gameTypeAxis, simpleSelectAxis, statItemAxis, type FilterAxis } from "../lib/filterAxes";
 import { DEFAULT_GAME_RECORD_CONDITIONS, cleanGameConditionsForSeason, gameRecordConditionLabels, gameRecordConditionsParam } from "../lib/gameRecordConditions";
 import { gameRecordAdvancedAxes, gameRecordPrimaryAxes } from "../lib/gameRecordAxes";
+import { useGameRecordRange } from "../lib/useGameRecordRange";
 import { GAME_RECORD_TIE_EXPAND_MAX } from "../lib/gameRecordQuery";
 import {
   CLUTCH_MEASURES,
@@ -81,6 +82,8 @@ export function PlayerClutchRanking({ season, teamColors }: { season: string; te
   const [conditions, setConditions] = useUrlState(gameRecordConditionsParam, DEFAULT_GAME_RECORD_CONDITIONS);
   const [activeParam, setActive] = useUrlState(ACTIVE_PARAM, "all");
   const allTime = scope === "allTime";
+  // 対象期間（前半戦・後半戦・期間指定・バイウィークの区間）。シーズン単位の表だけ。集計には試合の条件と一緒に渡す
+  const range = useGameRecordRange({ season, league, enabled: !allTime, gameType, conditions });
   const isLast = useLastTeamCheck(allTime);
   // 現役の絞り込みは通算だけ（過去の選手が混ざる範囲）
   const activeOn = allTime && activeParam === "active";
@@ -96,10 +99,10 @@ export function PlayerClutchRanking({ season, teamColors }: { season: string; te
   const current = useCurrentPlayerNames(allTime);
   const result = useMemo(
     () =>
-      index.views && (!isRookieFilter(group) || rookies.file) && (!activeOn || active.ids) && (!allTime || current.names)
-        ? queryClutch({ views: index.views, gameType, conditions, group, rookies: rookies.file, activeIds: activeOn ? active.ids : null, currentNames: allTime ? current.names : null, measure, window })
+      index.views && range.ready && (!isRookieFilter(group) || rookies.file) && (!activeOn || active.ids) && (!allTime || current.names)
+        ? queryClutch({ views: index.views, gameType, conditions: range.conditions, group, rookies: rookies.file, activeIds: activeOn ? active.ids : null, currentNames: allTime ? current.names : null, measure, window })
         : null,
-    [index.views, gameType, conditions, group, rookies.file, activeOn, active.ids, allTime, current.names, measure, window],
+    [index.views, gameType, range.conditions, range.ready, group, rookies.file, activeOn, active.ids, allTime, current.names, measure, window],
   );
 
   // シーズンを変えたとき（とページを開いたとき）に、そのシーズンに無い対戦相手・地区・ルーキーを外す
@@ -121,6 +124,7 @@ export function PlayerClutchRanking({ season, teamColors }: { season: string; te
     activeOn && ACTIVE_LABEL,
     group !== "all" && classLabels,
     gameTypeLabels(gameType, seasonForTitle),
+    range.labels,
     gameRecordConditionLabels(conditions, teamName, true),
     );
   const conditionLabels = conditionLabelsFor(group !== "all" ? classificationLabels(group) : []);
@@ -150,9 +154,11 @@ export function PlayerClutchRanking({ season, teamColors }: { season: string; te
       defaultValue: "2",
       onChange: (v) => setWindow(v as typeof window),
     }),
+    ...range.primaryAxes,
     ...gameRecordPrimaryAxes(axesInput),
     // 前後半5分の特別な試合には第4Q・延長が無いので、その扱いの軸は出さない
     ...gameRecordAdvancedAxes(axesInput).filter((a) => a.id !== "g.special"),
+    ...range.dateAxes,
   ];
   const clearAll = () => {
     setGroup("all");
@@ -160,6 +166,7 @@ export function PlayerClutchRanking({ season, teamColors }: { season: string; te
     setGameType("regular");
     setWindow("2");
     setConditions(DEFAULT_GAME_RECORD_CONDITIONS);
+    range.clear();
   };
 
   return (
@@ -198,7 +205,7 @@ export function PlayerClutchRanking({ season, teamColors }: { season: string; te
             ranking={{ media: "写真", unit: "名", top: RANK_TOP_N }}
           />
           <ExportTarget ref={exportRef} className="export-target-compact export-target-rankings-player export-target-teamcol" baseDate={baseDateOf(allTime, season, gameType)}>
-            <ConditionTitle title={title} conditions={conditionLabels} exportTitle={exportTitle} exportConditions={exportConditionLabels} />
+            <ConditionTitle title={title} exportScopeExtra={range.scopeExtra} conditions={conditionLabels} exportTitle={exportTitle} exportConditions={exportConditionLabels} />
             <PlayerNamePool names={entries.map((e) => e.playerName)}>
               <RankedList
                 rows={entries}

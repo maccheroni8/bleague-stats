@@ -40,6 +40,7 @@ import {
   hasGameConditions,
 } from "../lib/gameRecordConditions";
 import { gameRecordAdvancedAxes, gameRecordPrimaryAxes } from "../lib/gameRecordAxes";
+import { useGameRecordRange } from "../lib/useGameRecordRange";
 import {
   GAME_RECORD_TIE_EXPAND_MAX,
   GAME_RECORD_TOP_N,
@@ -113,6 +114,8 @@ export function TeamGameRecordRanking({ season, teamColors }: { season: string; 
   const [conditions, setConditions] = useUrlState(gameRecordConditionsParam, DEFAULT_GAME_RECORD_CONDITIONS);
   const [periodParam, setPeriod] = useUrlState(GAME_RECORD_PERIOD_PARAM, "all");
   const allTime = scope === "allTime";
+  // 対象期間（前半戦・後半戦・期間指定・バイウィークの区間）。シーズン単位の表だけ。集計には試合の条件と一緒に渡す
+  const range = useGameRecordRange({ season, league, enabled: !allTime, gameType, conditions });
   // Q別・前後半（試合全体は null）。選ぶと、その区間の値でスタッツの条件・並びを決める（チームのピリオド別の索引。設計書265章）
   const period = gameRecordPeriodOf(periodParam);
 
@@ -170,7 +173,7 @@ export function TeamGameRecordRanking({ season, teamColors }: { season: string; 
   const critSummary = [...critParts.criterion, ...critParts.others].join(critTitle.joiner);
   const hasStatConditions = statConditionMatcher(statConditions, conditionItems) !== null;
   // 条件が無く、前後半5分の特別な試合も除かない間は、これまでどおり（歴代は上位20位のファイル、シーズンは全クラブの試合ログ）。条件・区間・得失点差のときだけ索引を読む
-  const useIndex = !!period || stat.indexOnly || minMade !== undefined || hasGameConditions(conditions) || hasStatConditions || !includeSpecial;
+  const useIndex = !!period || stat.indexOnly || minMade !== undefined || hasGameConditions(range.conditions) || hasStatConditions || !includeSpecial;
   const options = useGameRecordOptions(scope, season, league);
 
   // 歴代: 集計ファイルと名称の履歴。シーズン: そのシーズンの全クラブの試合ログ（使わない範囲・索引を使うときは読み込まない）
@@ -201,11 +204,11 @@ export function TeamGameRecordRanking({ season, teamColors }: { season: string; 
 
   const result = useMemo(
     () =>
-      index.views && (!period || periodIndex.files)
+      index.views && range.ready && (!period || periodIndex.files)
         ? queryTeamGameRecords({
             views: index.views,
             gameType,
-            conditions,
+            conditions: range.conditions,
             statConditions,
             stat,
             minMade,
@@ -214,7 +217,7 @@ export function TeamGameRecordRanking({ season, teamColors }: { season: string; 
             period: period && periodIndex.files ? { period, files: periodIndex.files } : undefined,
           })
         : null,
-    [index.views, periodIndex.files, period, gameType, conditions, statConditions, stat, minMade, madeMax, includeSpecial],
+    [index.views, periodIndex.files, period, gameType, range.conditions, range.ready, statConditions, stat, minMade, madeMax, includeSpecial],
   );
 
   const rows = useMemo<TeamGameRecordRow[]>(
@@ -246,6 +249,7 @@ export function TeamGameRecordRanking({ season, teamColors }: { season: string; 
   const conditionLabels = composeLabels(
     gameRecordPeriodLabel(periodParam),
     gameTypeLabels(gameType, seasonForTitle),
+    range.labels,
     gameRecordConditionLabels(conditions, teamName, includeSpecialDefault),
     critParts.criterion,
   );
@@ -272,6 +276,7 @@ export function TeamGameRecordRanking({ season, teamColors }: { season: string; 
     setGameType("regular");
     setPeriod("all");
     setConditions(DEFAULT_GAME_RECORD_CONDITIONS);
+    range.clear();
     setStatConditions(critInitial);
   };
   const axesInput = { conditions, onChange: setConditions, teams: options.teams, divisions: options.divisions, teamDivisions: options.teamDivisions, includeSpecial, includeSpecialDefault, league };
@@ -279,8 +284,10 @@ export function TeamGameRecordRanking({ season, teamColors }: { season: string; 
     gameTypeAxis(gameType, setGameType, seasonForTitle),
     periodAxis(periodParam, setPeriod, GAME_RECORD_PERIOD_OPTIONS, {}),
     modeAxis,
+    ...range.primaryAxes,
     ...gameRecordPrimaryAxes(axesInput),
     ...gameRecordAdvancedAxes(axesInput),
+    ...range.dateAxes,
   ];
 
   return (
@@ -327,7 +334,7 @@ export function TeamGameRecordRanking({ season, teamColors }: { season: string; 
             ranking={{ media: "ロゴ", unit: "件", top: TEAM_RECORD_TOP_N }}
           />
           <ExportTarget ref={exportRef} className="export-target-compact export-target-rankings-team" baseDate={baseDateOf(allTime, season, gameType)}>
-            <ConditionTitle title={title} periodHead={periodTitleHead(GAME_RECORD_PERIOD_OPTIONS.find((o) => o.value === periodParam))} conditions={conditionLabels} statConditions={critTitle} />
+            <ConditionTitle title={title} exportScopeExtra={range.scopeExtra} periodHead={periodTitleHead(GAME_RECORD_PERIOD_OPTIONS.find((o) => o.value === periodParam))} conditions={conditionLabels} statConditions={critTitle} />
             <RankedList
               rows={rows}
               def={{

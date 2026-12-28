@@ -10,6 +10,7 @@ import { buildExportFilename, composeLabels, gameTypeLabels } from "../lib/condi
 import { gameTypeAxis, type FilterAxis } from "../lib/filterAxes";
 import { DEFAULT_GAME_RECORD_CONDITIONS, cleanGameConditionsForSeason, gameRecordConditionLabels, gameRecordConditionsParam } from "../lib/gameRecordConditions";
 import { gameRecordAdvancedAxes, gameRecordPrimaryAxes } from "../lib/gameRecordAxes";
+import { useGameRecordRange } from "../lib/useGameRecordRange";
 import { GAME_RECORD_TIE_EXPAND_MAX } from "../lib/gameRecordQuery";
 import { PAIR_UNIT_LABELS, queryAssistPairs, type PairRow, type PairUnit } from "../lib/clutchQuery";
 import { useAssistPairData, useGameRecordOptions } from "../lib/useGameRecordData";
@@ -100,6 +101,8 @@ export function AssistPairRanking({ season, teamColors }: { season: string; team
   const [conditions, setConditions] = useUrlState(gameRecordConditionsParam, DEFAULT_GAME_RECORD_CONDITIONS);
   const [activeParam, setActive] = useUrlState(ACTIVE_PARAM, "all");
   const singleSeason = unit === "season";
+  // 対象期間（前半戦・後半戦・期間指定・バイウィークの区間）。シーズン単位の表だけ。集計には試合の条件と一緒に渡す
+  const range = useGameRecordRange({ season, league, enabled: singleSeason, gameType, conditions });
   // 現役の絞り込みは1試合（歴代）と通算だけ（過去の選手が混ざる範囲）
   const activeOn = !singleSeason && activeParam === "active";
   const seasonForTitle = singleSeason ? season : null;
@@ -110,8 +113,8 @@ export function AssistPairRanking({ season, teamColors }: { season: string; team
   // 1試合（歴代）・通算は、選手名を今の登録名にそろえる。シーズンは、そのシーズンの表記
   const current = useCurrentPlayerNames(!singleSeason);
   const result = useMemo(
-    () => (pairs.data && (!activeOn || active.ids) && (singleSeason || current.names) ? queryAssistPairs({ data: pairs.data, gameType, conditions, unit, activeIds: activeOn ? active.ids : null, currentNames: singleSeason ? null : current.names }) : null),
-    [pairs.data, gameType, conditions, unit, activeOn, active.ids, singleSeason, current.names],
+    () => (pairs.data && range.ready && (!activeOn || active.ids) && (singleSeason || current.names) ? queryAssistPairs({ data: pairs.data, gameType, conditions: range.conditions, unit, activeIds: activeOn ? active.ids : null, currentNames: singleSeason ? null : current.names }) : null),
+    [pairs.data, gameType, range.conditions, range.ready, unit, activeOn, active.ids, singleSeason, current.names],
   );
 
   // シーズンを変えたとき（とページを開いたとき）に、そのシーズンに無い対戦相手・地区を外す
@@ -125,7 +128,7 @@ export function AssistPairRanking({ season, teamColors }: { season: string; team
     const t = options.teams.find((o) => o.value === id);
     return t ? (narrow ? t.label : t.name) : id;
   };
-  const conditionLabels = composeLabels(activeOn && ACTIVE_LABEL, gameTypeLabels(gameType, seasonForTitle), gameRecordConditionLabels(conditions, teamName, true));
+  const conditionLabels = composeLabels(activeOn && ACTIVE_LABEL, gameTypeLabels(gameType, seasonForTitle), range.labels, gameRecordConditionLabels(conditions, teamName, true));
   const scopeText = unit === "season" ? `${season}シーズン` : unit === "career" ? "通算" : "歴代 1試合";
   const title = `${scopeText} アシストペアの得点`;
   const filename = buildExportFilename(["アシストペア", PAIR_UNIT_LABELS[unit], unit === "season" ? season : "", ...conditionLabels]);
@@ -137,13 +140,16 @@ export function AssistPairRanking({ season, teamColors }: { season: string; team
   const axes: FilterAxis[] = [
     ...(singleSeason ? [] : [activeAxis(activeParam, setActive)]),
     gameTypeAxis(gameType, setGameType, seasonForTitle),
+    ...range.primaryAxes,
     ...gameRecordPrimaryAxes(axesInput),
     ...gameRecordAdvancedAxes(axesInput).filter((a) => a.id !== "g.special"),
+    ...range.dateAxes,
   ];
   const clearAll = () => {
     setActive("all");
     setGameType("regular");
     setConditions(DEFAULT_GAME_RECORD_CONDITIONS);
+    range.clear();
   };
 
   return (
@@ -177,7 +183,7 @@ export function AssistPairRanking({ season, teamColors }: { season: string; team
             ranking={{ media: "写真", unit: "組", top: RANK_TOP_N }}
           />
           <ExportTarget ref={exportRef} className="export-target-compact export-target-rankings-player export-target-teamcol export-target-pairs" baseDate={baseDateOf(unit !== "season", season, gameType)}>
-            <ConditionTitle title={title} conditions={conditionLabels} />
+            <ConditionTitle title={title} exportScopeExtra={range.scopeExtra} conditions={conditionLabels} />
             <PlayerNamePool names={among}>
               <RankedList
                 rows={entries}

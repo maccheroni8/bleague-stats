@@ -6,6 +6,7 @@ import { foulColumnsSplit } from "../lib/ruleChange";
 import { GLOSSARY_ANCHORS } from "../lib/glossaryAnchors";
 import { GlossaryNote } from "../components/GlossaryNote";
 import { statConditionsBarExtra } from "../components/StatConditionsEditor";
+import { biweekScopeLabel, leagueBiweekPeriods } from "../lib/biweekSituation";
 import { choiceNumberParam, clearUrlParams, enumParam, situationalParam, statConditionsParam, stringParam, useUrlState } from "../lib/urlState";
 import { CLASSIFICATION_PARAM, DISPLAY_MODE_PARAM, GAME_TYPE_PARAM, PERSPECTIVE_PARAM, TEAM_SEASON_PERIOD_PARAM, VENUE_PARAM } from "../lib/urlFilterParams";
 import { classificationFilterLabel } from "../lib/classificationFilter";
@@ -560,7 +561,9 @@ function AllTeamsStatsTab({ season, league }: { season: string; league: League }
   const { data: leagueAverage } = useJsonData(() => fetchLeagueAverage(season, league).catch(() => null), [season, league]);
   // 結果だけの試合（ボックススコアが公式に無い試合・不戦勝）。この表は試合ログ（スタッツのある試合）から数えるので、順位表と勝敗が1試合違うことがある
   const { data: scheduleForNote } = useJsonData(() => fetchSchedule(season, league).catch(() => null), [season, league]);
-  const { divisionHistory, opponentRecords } = useLeagueSituationalContext(season, true, league);
+  const { summaries, divisionHistory, opponentRecords } = useLeagueSituationalContext(season, true, league);
+  // 対象期間で選べるバイウィークの区間（ランキングのシーズン成績と同じ区切り・呼び名）
+  const biweekPeriods = useMemo(() => leagueBiweekPeriods(summaries, scheduleForNote), [summaries, scheduleForNote]);
 
   // タブ・フィルタはURLのクエリに持つ（DESIGN.md 163章）。変えても履歴は増やさず、別のページから戻るとURLから元に戻る
   const [boxTab, setBoxTab] = useUrlState(TEAMS_BOX_TAB_PARAM, "traditional");
@@ -1185,6 +1188,7 @@ function AllTeamsStatsTab({ season, league }: { season: string; league: League }
               : "このタブはシーズン合計の値だけのため、区間は選べません。",
     }),
     ...situationalAxes(filter, setFilter, {
+      biweekPeriods,
       halves: opponentRecords?.halves,
       playoffOnly: gameType === "playoff",
       opponentWinRateSupported: !!opponentRecords,
@@ -1226,33 +1230,37 @@ function AllTeamsStatsTab({ season, league }: { season: string; league: League }
             displayModeLabels(displayMode),
             gameTypeLabels(gameType, season),
             classActive ? teamClassLabels(classFilter, teamPerspective) : [],
-            situationalFilterLabels(filter, { season, gameType: gameType }),
+            situationalFilterLabels(filter, { season, gameType: gameType, biweekPeriods }),
             periodTab ? periodLabels(periodOption) : [],
           )
         : boxTab === "timeToShot"
-          ? composeLabels(gameTypeLabels(gameType, season), situationalFilterLabels(filter, { season, gameType: gameType }), periodLabels(periodOption), "公式の記録の時刻から計算")
+          ? composeLabels(gameTypeLabels(gameType, season), situationalFilterLabels(filter, { season, gameType: gameType, biweekPeriods }), periodLabels(periodOption), "公式の記録の時刻から計算")
         : boxTab === "shooting"
           ? composeLabels(displayModeLabels(displayMode), SEASON_TOTAL_ONLY_LABELS)
           : boxTab === "streaks"
             ? composeLabels(gameTypeLabels("regular", season), "シーズン内の連続")
             : boxTab === "forcedTurnovers"
             ? scopedTov
-              ? composeLabels(displayModeLabels(displayMode), gameTypeLabels(gameType, season), TURNOVER_PERSPECTIVE_LABELS[teamPerspective], situationalFilterLabels(filter, { season, gameType: gameType }))
+              ? composeLabels(displayModeLabels(displayMode), gameTypeLabels(gameType, season), TURNOVER_PERSPECTIVE_LABELS[teamPerspective], situationalFilterLabels(filter, { season, gameType: gameType, biweekPeriods }))
               : composeLabels(displayModeLabels(displayMode), TURNOVER_PERSPECTIVE_LABELS[teamPerspective], SEASON_TOTAL_ONLY_LABELS)
             : boxTab === "foreignPlayers"
               ? foreignRows || foreignPeriod !== "all"
                 ? composeLabels(
                     displayModeLabels(displayMode),
                     gameTypeLabels(gameType, season),
-                    situationalFilterLabels(filter, { season, gameType: gameType }),
+                    situationalFilterLabels(filter, { season, gameType: gameType, biweekPeriods }),
                     periodLabels(periodOption),
                     on4Active ? ON4_ONLY_LABEL : [],
                     ocOpponent !== "all" && ocOpponentActive ? OC_OPPONENT_LABELS[ocOpponent] : [],
                     "在コート時間ベース",
                   )
                 : composeLabels(SEASON_TOTAL_ONLY_LABELS, "在コート時間ベース")
-              : composeLabels(gameTypeLabels(gameType, season), situationalFilterLabels(filter, { season, gameType: gameType }), periodLabels(periodOption)),
+              : composeLabels(gameTypeLabels(gameType, season), situationalFilterLabels(filter, { season, gameType: gameType, biweekPeriods }), periodLabels(periodOption)),
   };
+
+  // 保存画像の見出しの2行目に出すバイウィークの区間名（対象期間が効いているタブだけ＝条件の行に書いてあるとき）
+  const biweekLabel = biweekScopeLabel(filter.range, biweekPeriods);
+  const biweekScope = biweekLabel && statsTitle.conditions.includes(biweekLabel) ? biweekLabel : undefined;
 
   // スタッツの条件の書き方はランキングと同じ（同じ項目の下限と上限は「3PM 1.0〜1.49」。平均の項目は整数でも「1.0」）
   const statLabelOpts = { decimalRate: true, integerCounts: displayMode === "total", mergeByKey: true };
@@ -1418,6 +1426,7 @@ function AllTeamsStatsTab({ season, league }: { season: string; league: League }
       {!(boxTab === "foreignPlayers" && foreignRows) && (
         <ConditionTitle
           title={statsTitle.title}
+          exportScopeExtra={biweekScope}
           periodHead={periodHead}
           exportScope={`${season}シーズン`}
           conditions={savedConditions}
@@ -1518,7 +1527,7 @@ function AllTeamsStatsTab({ season, league }: { season: string; league: League }
           {foreignRows ? (
             <>
               <ExportTarget ref={exportRef} className={`export-target-oc${ocSavePart ? ` oc-save-${ocSavePart}` : ""}`} baseDate={{ kind: "season", season, gameType }}>
-                <ConditionTitle title={statsTitle.title} periodHead={periodHead} conditions={statsTitle.conditions} />
+                <ConditionTitle title={statsTitle.title} exportScopeExtra={biweekScope} periodHead={periodHead} conditions={statsTitle.conditions} />
                 <div className="oc-save-chart-part">
                   <ForeignPlayerCourtTimeChart
                     teams={foreignRows.map((r) => r.team)}

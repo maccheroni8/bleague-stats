@@ -48,6 +48,12 @@ export function biweekPeriodIndexOfRange(
   return periods.findIndex((p) => (p.start ?? "") === (range.start ?? "") && (p.end ?? "") === (range.end ?? ""));
 }
 
+/** 選んでいる対象期間がバイウィークの区間ならその呼び名（保存画像の見出しの1行目の下の行に載せる。DESIGN.md 525章） */
+export function biweekScopeLabel(range: { kind: string; start?: string; end?: string }, periods: readonly BiweekPeriod[] | null | undefined): string | undefined {
+  const i = biweekPeriodIndexOfRange(range, periods);
+  return i >= 0 ? periods![i]!.label : undefined;
+}
+
 export const BIWEEK_GROUP_KEY = "biweek";
 export const BIWEEK_GROUP_LABEL = "バイウィーク";
 

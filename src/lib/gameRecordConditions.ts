@@ -3,7 +3,7 @@
 // 集計のコードから読まれない場所（src/lib の保存キーの対象外）に置く。
 import type { Division } from "../../shared/types";
 import { DIVISION_LABELS } from "./divisionGroups";
-import { MARGIN_CONDITION_LABELS, type MarginCondition } from "./situational";
+import { MARGIN_CONDITION_LABELS, type MarginCondition, type SituationalRange } from "./situational";
 import { parseDivisionList, type UrlCodec } from "./urlState";
 
 /** 延長の条件: なし／あり（1本以上）／ちょうど1本／ちょうど2本／3本以上 */
@@ -33,6 +33,11 @@ export interface GameRecordConditions {
   oppDivisions?: Division[];
   /** 前後半5分の特別な試合を含めるか。未指定は、少ない方から並べるとき除き、多い方から並べるとき含める */
   includeSpecial?: boolean;
+  /**
+   * 対象期間（前半戦・後半戦、期間指定、バイウィークの区間）。シーズン単位の表だけで、集計に渡す直前に useGameRecordRange が添える
+   * （URL の読み書き・呼び名もそちら。下の gameRecordConditionsParam・gameRecordConditionLabels では扱わない）。「シーズン全体」のときは持たない
+   */
+  range?: SituationalRange;
 }
 
 export const DEFAULT_GAME_RECORD_CONDITIONS: GameRecordConditions = { opponents: [] };
@@ -48,7 +53,8 @@ export function hasGameConditions(c: GameRecordConditions): boolean {
     c.marginMax !== undefined ||
     !!c.margin ||
     !!c.ownDivisions?.length ||
-    !!c.oppDivisions?.length
+    !!c.oppDivisions?.length ||
+    !!c.range
   );
 }
 

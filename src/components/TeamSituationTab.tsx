@@ -35,7 +35,7 @@ import { aggregatePeriodScoring, type PeriodScoringRow } from "../lib/teamPeriod
 import { filterByGameType } from "../lib/playerSeasonBoxscore";
 import { SEASON_PERIOD_OPTIONS, seasonPeriodOption } from "../lib/seasonPeriod";
 import { filterGameLogs, buildBackToBackStatus, type SituationalFilter } from "../lib/situational";
-import { leagueBiweekPeriods } from "../lib/biweekSituation";
+import { biweekScopeLabel, leagueBiweekPeriods } from "../lib/biweekSituation";
 import {
   buildAdvancedColumns,
   buildMiscColumns,
@@ -283,6 +283,7 @@ export function TeamSituationTab({ season, league }: { season: string; league: L
     displayModeAxis(displayMode, setDisplayMode),
     periodAxis(period, setPeriod, SEASON_PERIOD_OPTIONS, { disabledReason: periodReason }),
     ...situationalAxes(filter, setFilter, {
+      biweekPeriods,
       halves: opponentRecords?.halves,
       playoffOnly: gameType === "playoff",
       opponentWinRateSupported: !!opponentRecords,
@@ -305,7 +306,7 @@ export function TeamSituationTab({ season, league }: { season: string; league: L
     categoryLabel,
     displayModeLabels(displayMode),
     gameTypeLabels(gameType, season),
-    situationalFilterLabels(filter, { season, gameType: gameType }),
+    situationalFilterLabels(filter, { season, gameType: gameType, biweekPeriods }),
     periodTab ? periodLabels(periodOption) : [],
     sortInfo.tab === boxTab && sortInfo.text ? sortInfo.text : [],
   );
@@ -329,7 +330,7 @@ export function TeamSituationTab({ season, league }: { season: string; league: L
         baseDate={{ kind: "season", season, gameType }}
         className="export-target-standings"
       >
-        <ConditionTitle title={title} periodHead={periodTab ? periodTitleHead(periodOption) : undefined} exportScope={`${season}シーズン`} conditions={conditions} />
+        <ConditionTitle title={title} exportScopeExtra={biweekScopeLabel(filter.range, biweekPeriods)} periodHead={periodTab ? periodTitleHead(periodOption) : undefined} exportScope={`${season}シーズン`} conditions={conditions} />
         {loading ? (
           <p className="loading">読み込み中...</p>
         ) : periodActive && !periodSource ? (

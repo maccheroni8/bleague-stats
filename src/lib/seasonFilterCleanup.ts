@@ -35,17 +35,17 @@ export interface SeasonScope {
 }
 
 /** シーズンの期間・月・地区構成・在籍クラブを読む（読み込み中は null） */
-export function useSeasonScope(season: string, league: League = "premier"): SeasonScope | null {
+export function useSeasonScope(season: string, league: League = "premier", enabled = true): SeasonScope | null {
   // 読み込み中は前のシーズンのデータが残るため、どのシーズンのデータかを添えて読み、今のシーズンと一致するときだけ使う
   const { data } = useJsonData(
     () =>
-      Promise.all([
+      !enabled ? Promise.resolve(null) : Promise.all([
         fetchGameSummaries(season, league).catch(() => []),
         fetchSchedule(season, league).catch(() => null),
         fetchDivisionHistory().catch(() => null),
         fetchTeams(season, league).catch(() => []),
       ]).then(([summaries, schedule, history, teams]) => ({ season, summaries, schedule, history, teams })),
-    [season, league],
+    [season, league, enabled],
   );
   return useMemo(() => {
     if (!data || data.season !== season) return null;
@@ -131,8 +131,10 @@ export function useSeasonFilterCleanup(opts: {
   gameType?: SeasonGameTypeFilter;
   setGameType?: Dispatch<SetStateAction<SeasonGameTypeFilter>>;
   league?: League;
+  /** false の間は読まず、確かめない（歴代・通算など、期間を選べないとき） */
+  enabled?: boolean;
 }): void {
-  const scope = useSeasonScope(opts.season, opts.league);
+  const scope = useSeasonScope(opts.season, opts.league, opts.enabled);
   const checkedSeasonRef = useRef<string | null>(null);
   const latest = useRef(opts);
   latest.current = opts;

@@ -12,6 +12,7 @@ import { currentSeason } from "../lib/season";
 import { seasonGameTypeLabels } from "../lib/postseasonLabels";
 import { DEFAULT_GAME_RECORD_CONDITIONS, cleanGameConditionsForSeason, gameRecordConditionLabels, gameRecordConditionsParam } from "../lib/gameRecordConditions";
 import { gameRecordAdvancedAxes, gameRecordPrimaryAxes } from "../lib/gameRecordAxes";
+import { useGameRecordRange } from "../lib/useGameRecordRange";
 import { rookieNote, ROOKIE_UNSUPPORTED_REASON, rookieSupportedSeason } from "../lib/rookieFilter";
 import { activeStatConditions } from "../lib/statConditions";
 import { TITLE_BREAK, thresholdFilenameText, thresholdTitleText } from "../lib/thresholdTitle";
@@ -95,6 +96,8 @@ export function PlayerThresholdRanking({ season, teamColors }: { season: string;
   // 達成試合数だけ、通算（全シーズン）かシーズン（選んでいるシーズン）かを選べる。ほかは全シーズン
   // B.ONE の全シーズンの表は旧B2＋B.ONE の季（DESIGN.md 506-14章）
   const allTime = unit !== "count" || scope === "allTime";
+  // 対象期間（前半戦・後半戦・期間指定・バイウィークの区間）。シーズン単位の表だけ。集計には試合の条件と一緒に渡す
+  const range = useGameRecordRange({ season, league, enabled: !allTime, gameType, conditions });
   // 現役の絞り込みは全シーズンの表だけ（過去の選手が混ざる範囲）
   const activeOn = allTime && activeParamValue === "active";
   const seasonForTitle = allTime ? null : season;
@@ -122,11 +125,11 @@ export function PlayerThresholdRanking({ season, teamColors }: { season: string;
   const condPlayers = useThresholdPlayers(ready && !!judge, { allTime, season, league, careers: usesCareer(playerConditions, playerItems) });
 
   const baseResult = useMemo(() => {
-    if (!ready || !index.views || (isRookieFilter(group) && !rookies.file) || ((activeOn || unit === "streak") && !active.ids) || (allTime && !current.names)) return null;
+    if (!ready || !index.views || !range.ready || (isRookieFilter(group) && !rookies.file) || ((activeOn || unit === "streak") && !active.ids) || (allTime && !current.names)) return null;
     const input = {
       views: index.views,
       gameType,
-      conditions,
+      conditions: range.conditions,
       group,
       positions,
       rookies: rookies.file,
@@ -146,7 +149,7 @@ export function PlayerThresholdRanking({ season, teamColors }: { season: string;
     }
     const r = queryThresholdCount({ ...input, sort, career: allTime });
     return r && { kind: "count" as const, ...r };
-  }, [ready, unit, index.views, gameType, conditions, group, positions, rookies.file, activeOn, active.ids, rosters.rosters, ongoingOnly, which, allTime, current.names, threshold, includeSpecial, sort]);
+  }, [ready, unit, index.views, gameType, range.conditions, range.ready, group, positions, rookies.file, activeOn, active.ids, rosters.rosters, ongoingOnly, which, allTime, current.names, threshold, includeSpecial, sort]);
 
   // 選手の条件は、集計が終わった行（1選手1行）を選手ごとに絞って順位を付け直す（試合は抜かないので、連続記録・達成率は変わらない）
   const result = useMemo(() => {
@@ -186,6 +189,7 @@ export function PlayerThresholdRanking({ season, teamColors }: { season: string;
     playerConditionLabels(playerConditions, playerItems),
     positionLabels,
     gameTypeLabels(gameType, seasonForTitle),
+    range.labels,
     gameRecordConditionLabels(conditions, teamName, false),
     );
   const conditionLabels = conditionLabelsFor(group !== "all" ? classificationLabels(group) : []);
@@ -237,6 +241,7 @@ export function PlayerThresholdRanking({ season, teamColors }: { season: string;
           onChange: (v) => setGameType(v as "regular" | "playoff"),
         })
       : gameTypeAxis(gameType, setGameType, seasonForTitle),
+    ...range.primaryAxes,
     ...gameRecordPrimaryAxes(axesInput),
     multiSelectAxis({
       id: "g.position",
@@ -248,6 +253,7 @@ export function PlayerThresholdRanking({ season, teamColors }: { season: string;
       allLabel: "全ポジション",
     }),
     ...gameRecordAdvancedAxes(axesInput),
+    ...range.dateAxes,
   ];
   const clearAll = () => {
     setGroup("all");
@@ -255,6 +261,7 @@ export function PlayerThresholdRanking({ season, teamColors }: { season: string;
     setGameType("regular");
     setPositions(EMPTY_POSITIONS);
     setConditions(DEFAULT_GAME_RECORD_CONDITIONS);
+    range.clear();
   };
 
   const rows = result?.rows;
@@ -410,7 +417,7 @@ export function PlayerThresholdRanking({ season, teamColors }: { season: string;
             ranking={{ media: "写真", unit: "名", top: 20 }}
           />
           <ExportTarget ref={exportRef} className={`export-target-compact export-target-rankings-player export-target-teamcol${result.kind === "age" ? " export-target-age" : ""}`} baseDate={baseDateOf(allTime, season, gameType)}>
-            <ConditionTitle title={title} conditions={conditionLabels} exportTitle={exportTitle} exportConditions={exportConditionLabels} />
+            <ConditionTitle title={title} exportScopeExtra={range.scopeExtra} conditions={conditionLabels} exportTitle={exportTitle} exportConditions={exportConditionLabels} />
             {result.kind === "age" ? (
               <>
                 <ThresholdAgeList rows={result.rows} which={which} teamColors={teamColors} sortProps={sortProps} />
@@ -442,7 +449,7 @@ export function PlayerThresholdRanking({ season, teamColors }: { season: string;
                 <ThresholdCountList rows={result.rows} sort={sort} allTime={allTime} teamColors={teamColors} sortProps={sortProps} />
                 <p className="rule-change-footnote export-only">
                   ※ 達成試合数＝しきい値を満たした試合の数、出場試合数＝条件に当てはまる試合のうち出場した試合の数、達成率＝達成試合数÷出場試合数です。
-                  {sort === "rate" ? `達成率の順は、${allTime ? careerRateBasis : "所属チームの試合数の85%以上に出場した選手だけです"}。` : ""}
+                  {sort === "rate" ? `達成率の順は、${allTime ? careerRateBasis : `${range.active ? "選んだ対象期間の" : ""}所属チームの試合数の85%以上に出場した選手だけです`}。` : ""}
                 </p>
                 <p className="rule-change-footnote export-hide">
                   ※ 達成試合数は、しきい値を満たした試合の数です。出場試合数は、試合の条件などに当てはまる試合のうち出場した試合の数、達成率は達成試合数÷出場試合数です。

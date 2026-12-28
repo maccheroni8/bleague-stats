@@ -62,9 +62,8 @@ import { statJa } from "../lib/statNames";
 import { teamShortName } from "../../shared/teamNames";
 import { TeamChip } from "../components/TeamChip";
 import type { SituationalFilter } from "../lib/situational";
-import { biweekPeriodIndexOfRange } from "../lib/biweekSituation";
+import { biweekPeriodIndexOfRange, biweekScopeLabel } from "../lib/biweekSituation";
 import { ACHIEVABLE_HIDDEN_REASONS, scopedRatioLabels } from "../lib/playerSituationScope";
-import type { BiweekPeriod } from "../lib/situational";
 import { SEASON_BOX_TABS } from "../lib/playerSeasonBoxscore";
 import { SHOT_TYPE_DISPLAY_ORDER, shotTypeLabel } from "../lib/shotTypeBreakdown";
 import {
@@ -194,12 +193,6 @@ function makeRankingTitle(
 }
 
 /** 歴代（シーズン成績を過去のシーズンも合わせて並べる。DESIGN.md 494章）の見出し。「歴代 得点ランキング（シーズン成績）」 */
-/** 選んでいる対象期間がバイウィークの区間ならその呼び名（保存画像の見出しの1行目の下の行に載せる。DESIGN.md 525章） */
-function biweekScopeLabel(range: SituationalFilter["range"], periods: readonly BiweekPeriod[] | undefined): string | undefined {
-  const i = biweekPeriodIndexOfRange(range, periods);
-  return i >= 0 ? periods![i]!.label : undefined;
-}
-
 function allTimeTitle(statLabel: string, classLabel?: string): string {
   return `歴代 ${classLabel ? `${classLabel} ` : ""}${statLabel}ランキング（シーズン成績）`;
 }

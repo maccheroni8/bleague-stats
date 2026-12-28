@@ -25,6 +25,7 @@ import {
   hasGameConditions,
 } from "../lib/gameRecordConditions";
 import { gameRecordAdvancedAxes, gameRecordPrimaryAxes } from "../lib/gameRecordAxes";
+import { useGameRecordRange } from "../lib/useGameRecordRange";
 import {
   GAME_RECORD_PERIOD_OPTIONS,
   GAME_RECORD_PERIOD_PARAM,
@@ -105,6 +106,8 @@ export function PlayerGameRecordRanking({ season, teamColors }: { season: string
   const [periodParam, setPeriod] = useUrlState(GAME_RECORD_PERIOD_PARAM, "all");
   const [role, setRole] = useUrlState(ROLE_PARAM, "both");
   const allTime = scope === "allTime";
+  // 対象期間（前半戦・後半戦・期間指定・バイウィークの区間）。シーズン単位の表だけ。集計には試合の条件と一緒に渡す
+  const range = useGameRecordRange({ season, league, enabled: !allTime, gameType, conditions });
   // Q別・前後半（試合全体は null）。選ぶと、その区間の値で条件・並びを決める（ピリオド別の索引。DESIGN.md 225章）
   const period = gameRecordPeriodOf(periodParam);
   // 現役の絞り込みは歴代だけ（過去の選手が混ざる範囲）
@@ -166,7 +169,7 @@ export function PlayerGameRecordRanking({ season, teamColors }: { season: string
     (!!period ||
       stat.indexOnly ||
       minMade !== undefined ||
-      hasGameConditions(conditions) ||
+      hasGameConditions(range.conditions) ||
       positions.length > 0 ||
       isRookieFilter(group) ||
       hasStatConditions ||
@@ -200,11 +203,11 @@ export function PlayerGameRecordRanking({ season, teamColors }: { season: string
 
   const result = useMemo(
     () =>
-      index.views && (!period || periodIndex.views) && (!isRookieFilter(group) || rookies.file) && (!activeOn || active.ids) && (!allTime || current.names)
+      index.views && range.ready && (!period || periodIndex.views) && (!isRookieFilter(group) || rookies.file) && (!activeOn || active.ids) && (!allTime || current.names)
         ? queryPlayerGameRecords({
             views: index.views,
             gameType,
-            conditions,
+            conditions: range.conditions,
             group,
             positions,
             statConditions,
@@ -219,7 +222,7 @@ export function PlayerGameRecordRanking({ season, teamColors }: { season: string
             period: period && periodIndex.views ? { period, views: periodIndex.views } : undefined,
           })
         : null,
-    [index.views, periodIndex.views, period, gameType, conditions, group, positions, statConditions, rookies.file, activeOn, active.ids, allTime, current.names, stat, minMade, madeMax, includeSpecial, role],
+    [index.views, periodIndex.views, period, gameType, range.conditions, range.ready, group, positions, statConditions, rookies.file, activeOn, active.ids, allTime, current.names, stat, minMade, madeMax, includeSpecial, role],
   );
 
   // 区間を選んだとき（とページを開いたとき）に、選べない「ワースト」を外す
@@ -259,6 +262,7 @@ export function PlayerGameRecordRanking({ season, teamColors }: { season: string
     positionLabels,
     gameTypeLabels(gameType, seasonForTitle),
     roleLabels(role, null),
+    range.labels,
     gameRecordConditionLabels(conditions, teamName, includeSpecialDefault),
     critParts.criterion,
     );
@@ -283,6 +287,7 @@ export function PlayerGameRecordRanking({ season, teamColors }: { season: string
     setRole("both");
     setPositions(EMPTY_POSITIONS);
     setConditions(DEFAULT_GAME_RECORD_CONDITIONS);
+    range.clear();
     setStatConditions(critInitial);
   };
   const axesInput = { conditions, onChange: setConditions, teams: options.teams, divisions: options.divisions, teamDivisions: options.teamDivisions, includeSpecial, includeSpecialDefault, league };
@@ -307,6 +312,7 @@ export function PlayerGameRecordRanking({ season, teamColors }: { season: string
       defaultValue: "record",
       onChange: (v) => setMode(v as PlayerRecordMode),
     }),
+    ...range.primaryAxes,
     ...gameRecordPrimaryAxes(axesInput),
     multiSelectAxis({
       id: "g.position",
@@ -318,6 +324,7 @@ export function PlayerGameRecordRanking({ season, teamColors }: { season: string
       allLabel: "全ポジション",
     }),
     ...gameRecordAdvancedAxes(axesInput),
+    ...range.dateAxes,
   ];
 
   return (
@@ -384,7 +391,7 @@ export function PlayerGameRecordRanking({ season, teamColors }: { season: string
             ranking={{ media: "写真", unit: "件", top: RANK_TOP_N }}
           />
           <ExportTarget ref={exportRef} className="export-target-compact export-target-rankings-player export-target-teamcol" baseDate={baseDateOf(allTime, season, gameType)}>
-            <ConditionTitle title={title} periodHead={periodTitleHead(GAME_RECORD_PERIOD_OPTIONS.find((o) => o.value === periodParam))} periodHeadAfter={classTitle ? `${classTitle} ` : undefined} conditions={conditionLabels} exportTitle={exportTitle} exportConditions={exportConditionLabels} statConditions={critTitle} />
+            <ConditionTitle title={title} exportScopeExtra={range.scopeExtra} periodHead={periodTitleHead(GAME_RECORD_PERIOD_OPTIONS.find((o) => o.value === periodParam))} periodHeadAfter={classTitle ? `${classTitle} ` : undefined} conditions={conditionLabels} exportTitle={exportTitle} exportConditions={exportConditionLabels} statConditions={critTitle} />
             <PlayerNamePool names={entries.map((e) => e.playerName)}>
               <RankedList
                 rows={entries}

@@ -26,7 +26,7 @@ import {
 } from "./gameIndex";
 import type { GameRecordConditions } from "./gameRecordConditions";
 import { isSubsetPeriod, PERIOD_ATOM_INDEXES, periodGameAt, type GameRecordPeriod, type IndexedPeriodGame, type PlayerPeriodView } from "./periodIndex";
-import { matchesMargin } from "./situational";
+import { matchesMargin, type SituationalRange } from "./situational";
 import { statConditionMatcher, type StatConditionItem, type StatConditionsState } from "./statConditions";
 import {
   formatTeamRecordValue,
@@ -53,6 +53,8 @@ export const GAME_RECORD_TIE_EXPAND_MAX = 100;
 // ---- 試合ごとの事実の表 ----
 
 export interface GameSideFacts {
+  scheduleKey: string;
+  date: string;
   playoff: boolean;
   short: boolean;
   win: boolean;
@@ -85,6 +87,8 @@ export function gameFacts(file: { games: IndexGames; teams: IndexTeam[] }): Game
       const lead = isHome ? games.homeMaxLead[g]! : games.awayMaxLead[g]!;
       const deficit = isHome ? games.awayMaxLead[g]! : games.homeMaxLead[g]!;
       out.push({
+        scheduleKey: games.key[g]!,
+        date: games.date[g]!,
         playoff: (games.flags[g]! & GAME_FLAG_PLAYOFF) !== 0,
         short: (games.flags[g]! & GAME_FLAG_SHORT) !== 0,
         win: teamScore > oppScore,
@@ -100,6 +104,23 @@ export function gameFacts(file: { games: IndexGames; teams: IndexTeam[] }): Game
   }
   factsCache.set(file, out);
   return out;
+}
+
+/**
+ * 対象期間に入る試合か（situational.ts の applySituationalRange と同じ決まり。前半戦・後半戦は、その側のチームにとっての何試合目かの対応表で引く）。
+ * 直近N試合は1試合だけでは決まらないので、ここでは使わない（選択肢にも出さない）
+ */
+export function matchesGameRange(f: Pick<GameSideFacts, "scheduleKey" | "date" | "isHome">, range: SituationalRange): boolean {
+  switch (range.kind) {
+    case "all":
+      return true;
+    case "dateRange":
+      return (!range.start || f.date >= range.start) && (!range.end || f.date <= range.end);
+    case "half":
+      return range.byGame?.get(`${f.scheduleKey}|${f.isHome}`) === range.half;
+    case "recent":
+      return false;
+  }
 }
 
 /** 試合区分と試合の条件（前後半5分の特別な試合の扱いを除く）に当てはまるか */
@@ -119,6 +140,7 @@ export function matchesGame(f: GameSideFacts, gameType: SeasonGameTypeFilter, c:
   if (c.margin && !matchesMargin(f, c.margin)) return false;
   if (c.ownDivisions?.length && !c.ownDivisions.includes(f.ownDivision as Division)) return false;
   if (c.oppDivisions?.length && !c.oppDivisions.includes(f.oppDivision as Division)) return false;
+  if (c.range && !matchesGameRange(f, c.range)) return false;
   return true;
 }
 

@@ -14,10 +14,12 @@ export function useHalfRange(
   urlFilter: SituationalFilter,
   setFilter: (next: SituationalFilter) => void,
   gameType: SeasonGameTypeFilter,
+  /** false の間は読まない（歴代・通算など、対象期間を選べないとき） */
+  enabled = true,
 ): { filter: SituationalFilter; halves: SeasonHalves | undefined; playoffOnly: boolean } {
-  const halves = useLeagueSituationalContext(season, true, league).opponentRecords?.halves;
+  const halves = useLeagueSituationalContext(season, enabled, league).opponentRecords?.halves;
   const playoffOnly = gameType === "playoff";
-  useDropUnavailableHalf(urlFilter, setFilter, halves, playoffOnly);
+  useDropUnavailableHalf(urlFilter, setFilter, halves, enabled && playoffOnly);
   const filter = useMemo<SituationalFilter>(
     () => (urlFilter.range.kind === "half" && halves ? { ...urlFilter, range: { ...urlFilter.range, byGame: halves.bySide } } : urlFilter),
     [urlFilter, halves],
