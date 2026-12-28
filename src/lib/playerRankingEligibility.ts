@@ -22,6 +22,12 @@ import { matchesGamesPlayedRatioRange } from "./gamesPlayedRatio";
 
 export { MIN_GAMES_PLAYED_RATIO_FOR_RANKING };
 
+/** 追加の基準の判定に使う合計（シーズン全体なら PlayerSummary、期間・場面を選んだときは選んだ試合の合計） */
+export interface ExtraRuleBasis {
+  gamesPlayed: number;
+  totals: { fgm: number; tpm: number; ftm: number };
+}
+
 export interface ExtraEligibilityRule {
   /** スライダーのラベル（例: "3P成功数"） */
   label: string;
@@ -31,9 +37,8 @@ export interface ExtraEligibilityRule {
   min: number;
   max: number;
   step: number;
-  /** シーズン合計値から1試合あたりの値を求める（85%出場ルールと同じくシーズン全体の値を
-   * 基準にする。シチュエーション別フィルタで絞り込んだ試合数には依存しない） */
-  perGameValue: (p: PlayerSummary) => number;
+  /** 合計から1試合あたりの値を求める。期間・場面を選ばないときはシーズン全体の値、選んだときは選んだ試合だけの値を渡す（meetsExtraRule） */
+  perGameValue: (p: ExtraRuleBasis) => number;
 }
 
 export const EXTRA_ELIGIBILITY_RULES: Partial<Record<string, ExtraEligibilityRule>> = {
@@ -76,6 +81,14 @@ export const EXTRA_ELIGIBILITY_RULES: Partial<Record<string, ExtraEligibilityRul
     perGameValue: (p) => safeDiv(p.totals.fgm - p.totals.tpm, p.gamesPlayed),
   },
 };
+
+/** 項目ごとの追加の基準（1試合平均の成功数の下限・上限）を、渡した合計で満たすか。基準の無い項目は常に満たす */
+export function meetsExtraRule(basis: ExtraRuleBasis, statKey: string, min: number, max?: number): boolean {
+  const rule = EXTRA_ELIGIBILITY_RULES[statKey];
+  if (!rule) return true;
+  const v = rule.perGameValue(basis);
+  return v >= min && (max === undefined || v <= max);
+}
 
 /**
  * 「達成可能」の掲載基準（ランキングの「85%以上達成可能」）: （今の出場試合数＋チームの残り試合数）÷ チームの全試合数 が minRatio 以上。
@@ -124,9 +137,7 @@ export function filterEligiblePlayers(
   const base = players.filter((p) =>
     matchesGamesPlayedRatioRange(p.gamesPlayed, teamGamesById.get(p.teamId), lo, hi, remainingByTeam ? remainingByTeam.get(p.teamId) ?? 0 : undefined),
   );
-  const rule = EXTRA_ELIGIBILITY_RULES[statKey];
-  if (!rule) return base;
-  return base.filter((p) => rule.perGameValue(p) >= extraThreshold && (extraMax === undefined || rule.perGameValue(p) <= extraMax));
+  return base.filter((p) => meetsExtraRule(p, statKey, extraThreshold, extraMax));
 }
 
 /**

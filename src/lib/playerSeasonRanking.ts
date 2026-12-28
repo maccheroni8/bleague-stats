@@ -41,7 +41,7 @@ import { isRookieFilter, matchesPositionFilter, type PlayerGroupFilter } from ".
 import { matchesGamesPlayedRatioRange } from "./gamesPlayedRatio";
 import { playerTenureScope } from "./playerSituationScope";
 import { needsClassificationRecompute, scopedPlayerMatches, scopeLogsByClassification, useClassScopedPlayers } from "./registrationScope";
-import { EXTRA_ELIGIBILITY_RULES, filterEligiblePlayers, filterShotPctMinAttempts } from "./playerRankingEligibility";
+import { filterEligiblePlayers, filterShotPctMinAttempts, meetsExtraRule, type ExtraRuleBasis } from "./playerRankingEligibility";
 import { rankDirectionProps } from "./rankDirection";
 import { formatDecimal } from "./format";
 import { hasRelatedStats, relatedStatsFor } from "./rankingRelatedStats";
@@ -614,6 +614,12 @@ export function usePlayerSeasonRanking(
     [overtimeActive, periodFiltersApply, periodSource, period, clutchRatio],
   );
 
+  // 項目ごとの追加の基準（FTM 1.0以上など）を、選んだ試合だけの1試合平均で判定するか。対象期間・場面・スタメン／ベンチを選んだときだけ
+  // （選ばないときはシーズン全体の値のまま。延長・クラッチタイムは出た試合数の基準だけで、追加の基準は使わない）
+  const extraScoped = periodFiltersApply && !overtimeActive && (filterActive || role !== "both");
+  const seasonExtraMin = extraScoped ? 0 : extraThreshold;
+  const seasonExtraMax = extraScoped ? undefined : params.extraMax;
+
   const eligible: PlayerSummary[] = useMemo(() => {
     const players = scopedPlayers;
     if (!players || !teams) return [];
@@ -629,10 +635,10 @@ export function usePlayerSeasonRanking(
       if (!overtimeIds) return [];
       return players.filter((p) => overtimeIds.has(p.playerId) && groupOk(p) && matchesPositionFilter(p, positionSet));
     }
-    // バイウィークの区間: 出場率はあとで区間の試合で判定する（ここではシーズン全体の出場率で落とさない。項目ごとの追加の基準はそのまま）
+    // バイウィークの区間: 出場率はあとで区間の試合で判定する（ここではシーズン全体の出場率で落とさない。項目ごとの追加の基準も、選んだ試合の値であとで判定する）
     const base = (biweekActive
-      ? filterEligiblePlayers(players, teams, 0, extraRuleKey(statKey), extraThreshold, undefined, 1, params.extraMax)
-      : filterEligiblePlayers(players, teams, gamesRatio, extraRuleKey(statKey), extraThreshold, remainingByTeam, gamesRatioMax ?? 1, params.extraMax)
+      ? filterEligiblePlayers(players, teams, 0, extraRuleKey(statKey), seasonExtraMin, undefined, 1, seasonExtraMax)
+      : filterEligiblePlayers(players, teams, gamesRatio, extraRuleKey(statKey), seasonExtraMin, remainingByTeam, gamesRatioMax ?? 1, seasonExtraMax)
     ).filter(
       (p) => groupOk(p) && matchesPositionFilter(p, positionSet),
     );
@@ -641,7 +647,7 @@ export function usePlayerSeasonRanking(
     return opts.skipEligibility ? withShots : filterShotPctMinAttempts(withShots, teams, statKey, params.shotMin, params.shotMax);
     // groupOk は group・rookieIds・classScope.changed から決まる
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scopedPlayers, teams, gamesRatio, gamesRatioMax, remainingByTeam, statKey, extraThreshold, params.extraMax, biweekActive, opts.skipEligibility, params.shotMin, params.shotMax, group, positions, rookieActive, rookieIds, category, registeredTarget, registeredPlayers, overtimeActive, periodFiltersApply, overtimeIds, classScope.changed]);
+  }, [scopedPlayers, teams, gamesRatio, gamesRatioMax, remainingByTeam, statKey, seasonExtraMin, seasonExtraMax, biweekActive, opts.skipEligibility, params.shotMin, params.shotMax, group, positions, rookieActive, rookieIds, category, registeredTarget, registeredPlayers, overtimeActive, periodFiltersApply, overtimeIds, classScope.changed]);
 
   // シーズンが変わったら取得済みキャッシュをリセットする
   useEffect(() => {
@@ -916,6 +922,27 @@ export function usePlayerSeasonRanking(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [biweekActive, gameLogsByPlayer, gameLogsByTeam, eligible, filter, gameType, filtersApply, opponentRecords, divisionHistory, season, league, playerOwnTeamOf, gamesRatio, gamesRatioMax, group, classScope.changed]);
 
+  // 期間・場面を選んだときの追加の基準: 表の値と同じ試合の合計で判定する。Q別・前後半を選んでいても、基準は1試合全体の成功数なので、その試合全体の合計を使う
+  const extraOk = useMemo<ReadonlySet<string> | null>(() => {
+    if (!extraScoped || !ctxByPlayer) return null;
+    const ok = new Set<string>();
+    for (const p of eligible) {
+      let totals: ExtraRuleBasis["totals"] & { gamesPlayed: number };
+      if (effPeriodActive) {
+        const situational = filterGameLogs(classLogs(gameLogsByPlayer!, p.playerId), { ...effFilter, includePlayoffs: true }, opponentRecords, divisionHistory, season, playerOwnTeamOf, league);
+        totals = sumPlayerGameLogs(roleScope(filterByGameType(situational, effGameType), p).kept);
+      } else {
+        const ctx = ctxByPlayer.get(p.playerId);
+        if (!ctx) continue;
+        totals = ctx.raw;
+      }
+      if (meetsExtraRule({ gamesPlayed: totals.gamesPlayed, totals }, extraRuleKey(statKey), extraThreshold, params.extraMax)) ok.add(p.playerId);
+    }
+    return ok;
+    // effFilter・effGameType は filter・gameType・filtersApply から決まる
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [extraScoped, ctxByPlayer, gameLogsByPlayer, eligible, effPeriodActive, statKey, extraThreshold, params.extraMax, filtersApply, filter, gameType, opponentRecords, divisionHistory, season, league, playerOwnTeamOf, group, classScope.changed, role, roleActive, starterKnown]);
+
   const rows: PlayerSummary[] = useMemo(() => {
     if (category === "profile") return eligible.filter((p) => profileItemHasValue(p, statKey));
     if (category === "career") return eligible.filter((p) => (careerBySeason?.[p.playerId]?.[statKey as keyof PlayerCareerCounts] ?? 0) > 0);
@@ -926,7 +953,8 @@ export function usePlayerSeasonRanking(
       (p) =>
         (ctxByPlayer.get(p.playerId)?.raw.gamesPlayed ?? 0) >= minGames &&
         (!roleActive || (roleShareOk?.has(p.playerId) ?? false)) &&
-        (!biweekActive || (biweekOk?.has(p.playerId) ?? false)),
+        (!biweekActive || (biweekOk?.has(p.playerId) ?? false)) &&
+        (!extraScoped || (extraOk?.has(p.playerId) ?? false)),
     );
     // FTR は FGA が 0 の選手（「-」）を並べない
     if (statKey === "ftr") return played.filter((p) => (ctxByPlayer.get(p.playerId)?.raw.fga ?? 0) > 0);
@@ -940,7 +968,7 @@ export function usePlayerSeasonRanking(
       });
     }
     return played;
-  }, [eligible, ctxByPlayer, category, statKey, careerBySeason, doublesByPlayer, overtimeActive, effPeriodActive, roleActive, roleShareOk, biweekActive, biweekOk]);
+  }, [eligible, ctxByPlayer, category, statKey, careerBySeason, doublesByPlayer, overtimeActive, effPeriodActive, roleActive, roleShareOk, biweekActive, biweekOk, extraScoped, extraOk]);
 
   const shootingColumns = useMemo(
     () => shotTypeEntityColumns(SHOT_TYPE_DISPLAY_ORDER, (p: PlayerSummary) => p.shotTypes, "perGame", (p) => p.gamesPlayed),

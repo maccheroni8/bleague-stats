@@ -4,7 +4,7 @@
 import { useEffect, useState } from "react";
 import { fetchGameSummaries, fetchPlayerGameLogs, fetchPlayers, fetchTeamGameLogs, fetchTeams } from "./data";
 import { zeroDenominator } from "./aiPlayerCommon";
-import { EXTRA_ELIGIBILITY_RULES, MIN_GAMES_PLAYED_RATIO_FOR_RANKING, filterEligiblePlayers } from "./playerRankingEligibility";
+import { EXTRA_ELIGIBILITY_RULES, MIN_GAMES_PLAYED_RATIO_FOR_RANKING, meetsExtraRule } from "./playerRankingEligibility";
 import { rankDirectionOf } from "./rankDirection";
 import { DEFAULT_STAT_CONDITIONS } from "./statConditions";
 import { ON_COURT_SHARE_STAT_KEYS, extraRuleKey, usePlayerSeasonRanking } from "./playerSeasonRanking";
@@ -186,7 +186,12 @@ export function sectionRankLabels(source: ReturnType<typeof useCompareSectionRan
       return true;
     };
     const rule = extraRuleKey(item.key);
-    const meetsExtra = (list: PlayerSummary[]) => filterEligiblePlayers(list, teams, 0, rule, EXTRA_ELIGIBILITY_RULES[rule]?.defaultValue ?? 0);
+    // 項目ごとの追加の基準も、区間の試合だけの1試合平均で判定する（ランキングと同じ）
+    const meetsExtra = (list: PlayerSummary[]) =>
+      list.filter((p) => {
+        const raw = ctxOf(p)?.raw;
+        return !!raw && meetsExtraRule({ gamesPlayed: raw.gamesPlayed, totals: raw }, rule, EXTRA_ELIGIBILITY_RULES[rule]?.defaultValue ?? 0);
+      });
     const pool = meetsExtra(rows).filter(keep);
     const listed = pool.some((p) => p.playerId === playerId);
     // 出場率だけが足りない選手は、基準を満たした人たちの中に入れたときの順位（追加の基準を満たさないときは付けない）
