@@ -14,11 +14,11 @@ for(const season of readdirSync('data').filter(s=>/^20\d\d-\d\d$/.test(s)).sort(
  const data:ScorerData={players,teams,playerLogs:new Map(players.map(p=>[p.playerId,read<PlayerGameLog[]>(`${dir}/player-games/${p.playerId}.json`)])),teamLogs:new Map(teams.map(t=>[t.teamId,read<TeamGameLog[]>(`${dir}/team-games/${t.teamId}.json`)])),divisions:null,registrations:existsSync(`${dir}/registrations.json`)?read(`${dir}/registrations.json`):null};
  const query:ScorerQuery={season,category,range:{kind:'all'},gameType:'regular',classification:'all',minRatio:85};
  const points=buildTopScorers(data,query);
- // 選手の試合ログだけから数え直した、出場率85%のときの各チーム上位3人（平均得点の並びの値）と一致すること
+ // 選手の試合ログだけから数え直した、出場率85%（両チームの出場の合計 ÷ 今のチームの全試合）のときの各チーム上位3人（平均得点の並びの値）と一致すること
  for(const t of teams){
   const tl=data.teamLogs.get(t.teamId)!.filter(g=>g.gameType==='regular'),home=new Map(tl.map(g=>[g.scheduleKey,g.isHome]));
   if(!tl.length)continue;
-  const own=players.flatMap(pl=>{const lg=data.playerLogs.get(pl.playerId)!.filter(g=>g.min>0&&g.gameType==='regular'&&home.get(g.scheduleKey)===g.isHome);return lg.length&&lg.length/tl.length*100>=85?[lg.reduce((a,g)=>a+g.pts,0)/lg.length]:[];}).sort((a,b)=>b-a).slice(0,3);
+  const own=players.flatMap(pl=>{const lg=data.playerLogs.get(pl.playerId)!.filter(g=>g.min>0&&g.gameType==='regular'&&home.get(g.scheduleKey)===g.isHome);const all=data.playerLogs.get(pl.playerId)!.filter(g=>g.min>0&&g.gameType==='regular').length,den=(data.teamLogs.get(pl.teamId)??[]).filter(g=>g.gameType==='regular').length;return lg.length&&all/den*100>=85?[lg.reduce((a,g)=>a+g.pts,0)/lg.length]:[];}).sort((a,b)=>b-a).slice(0,3);
   const got=points.filter(p=>p.teamId===t.teamId).map(p=>p.pts);
   assert.equal(got.length,own.length,`${season} ${t.teamName} 人数`);
   got.forEach((v,i)=>assert(Math.abs(v-own[i]!)<1e-9,`${season} ${t.teamName} 上位${i+1}の平均得点`));
@@ -55,7 +55,23 @@ for(const season of readdirSync('data').filter(s=>/^20\d\d-\d\d$/.test(s)).sort(
  }
  for(const range of [{kind:'recent',n:5},{kind:'recent',n:10},{kind:'dateRange',start:`${season.slice(0,4)}-10-01`,end:`${season.slice(0,4)}-10-31`}] as ScorerQuery['range'][]){
    const scoped=buildTopScorers(data,{...query,range,minRatio:60});
-   for(const p of scoped){assert(p.games/p.teamGames>=0.6);assert(p.games<=p.teamGames);}
+   // 直近N試合はチームごと（欠場も分母）、日付の範囲は選手ごとに1つ（両チームの出場の合計 ÷ 最後に所属したチームの範囲の全試合。上限なしで比べる）
+   for(const p of scoped){
+    if(range.kind!=='dateRange'){assert(p.games/p.teamGames>=0.6);assert(p.games<=p.teamGames);continue;}
+    const inRange=(g:{date:string;gameType:string})=>g.gameType==='regular'&&g.date>=range.start&&g.date<=range.end;
+    const lg=data.playerLogs.get(p.playerId)!.filter(g=>g.min>0&&inRange(g)).sort((a,b)=>a.date<b.date?-1:1),last=lg[lg.length-1]!;
+    const own=teams.find(t=>data.teamLogs.get(t.teamId)!.some(g=>g.scheduleKey===last.scheduleKey&&g.isHome===last.isHome))!;
+    const den=data.teamLogs.get(own.teamId)!.filter(inRange).length;
+    assert.equal(p.teamGames,den,`${season} ${p.name} 日付の範囲の分母`);assert(lg.length/den>=0.6,`${season} ${p.name} 日付の範囲の出場率`);
+   }
+ }
+ // 合算: 出場率は両チームの出場の合計 ÷ 今のチームの全試合（ポストシーズンの試合も入れる）。上位3人を試合ログから数え直して比べる
+ const bothPoints=buildTopScorers(data,{...query,gameType:'both'});
+ for(const t of teams){
+  const home=new Map(data.teamLogs.get(t.teamId)!.map(g=>[g.scheduleKey,g.isHome]));
+  const own=players.flatMap(pl=>{const all=data.playerLogs.get(pl.playerId)!.filter(g=>g.min>0),lg=all.filter(g=>home.get(g.scheduleKey)===g.isHome);return lg.length&&all.length/(data.teamLogs.get(pl.teamId)??[]).length*100>=85?[lg.reduce((a,g)=>a+g.pts,0)/lg.length]:[];}).sort((a,b)=>b-a).slice(0,3);
+  const got=bothPoints.filter(p=>p.teamId===t.teamId).map(p=>p.pts);
+  assert.equal(got.length,own.length,`${season} ${t.teamName} 合算の人数`);got.forEach((v,i)=>assert(Math.abs(v-own[i]!)<1e-9,`${season} ${t.teamName} 合算の上位${i+1}`));
  }
  const japanese=buildTopScorers(data,{...query,classification:'日本人'});
  for(const p of japanese){const original=points.find(o=>o.id===p.id);if(original&&p.games===original.games)assert.equal(p.values.ppp,original.values.ppp,'登録区分だけで同じ出場試合のPPPを変えない');}

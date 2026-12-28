@@ -221,6 +221,8 @@ for (const [season, category] of SETS) {
 
   // 2. 初めから入れる設定・古い URL が以前の図と同じ選手・同じ点
   const ratioPassed = (r: number) => points.filter(p => p.ratio >= r);
+  // 以前の USG%×PPP の計算は移籍した選手の出場率の数え方が今と違うので、出場率は今の図の値で絞って、値だけを比べる
+  const ratioNow = new Map(points.map(p => [p.playerId, p.ratio]));
   // 得点 × アシスト
   for (const [qs, mode, minPts, minAst, ratio] of [["", "perGame", 0, 0, 85], ["pam=tot&pmp=10&pma=3&pag=70", "total", 10, 3, 70], ["pmp=15", "perGame", 15, 0, 85]] as const) {
     const params = legacyPlayerScatterParams("pts-ast", new URLSearchParams(`figure=pts-ast&${qs}`))!;
@@ -234,7 +236,7 @@ for (const [season, category] of SETS) {
   for (const [qs, ratio, minPts] of [["", 85, 15], ["ugp=60&upts=10", 60, 10], ["upts=0", 85, 0]] as const) {
     const params = legacyPlayerScatterParams("usg-ppp", new URLSearchParams(`figure=usg-ppp&${qs}`))!;
     const old: UsgPppPoint[] = buildUsgPpp(data, { season, category, range: { kind: "all" }, gameType: "regular", classification: "all" })
-      .filter(p => p.ratio >= ratio && p.pts >= minPts && p.usg !== null && p.ppp !== null);
+      .filter(p => (ratioNow.get(p.playerId) ?? 0) >= ratio && p.pts >= minPts && p.usg !== null && p.ppp !== null);
     const now = newScatter(points, params, season, category);
     const oldIds: string[] = old.map(o => o.id), newIds: string[] = now.rows.map(r => r.id);
     const onlyNew: string[] = newIds.filter(i => !oldIds.includes(i)), onlyOld: string[] = oldIds.filter(i => !newIds.includes(i));
@@ -257,7 +259,7 @@ for (const [season, category] of SETS) {
   {
     const params = initialPresetParams("usg-ppp");
     const now = newScatter(points, params, season, category);
-    const old = buildUsgPpp(data, { season, category, range: { kind: "all" }, gameType: "regular", classification: "all" }).filter(p => p.ratio >= 85 && p.pts >= 15 && p.usg !== null && p.ppp !== null);
+    const old = buildUsgPpp(data, { season, category, range: { kind: "all" }, gameType: "regular", classification: "all" }).filter(p => (ratioNow.get(p.playerId) ?? 0) >= 85 && p.pts >= 15 && p.usg !== null && p.ppp !== null);
     assert.deepEqual(playerCountLines(now.rows.map(r => r.p.playerId), data.players, null, "all"), playerCountLines(old.map(o => o.playerId), data.players, null, "all"), `${label} 人数の行`);
   }
 

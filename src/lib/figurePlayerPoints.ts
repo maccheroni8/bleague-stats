@@ -3,7 +3,6 @@
 import type { Division, PlayerSummary, TeamSeasonRawTotals } from '../../shared/types';
 import { venueFilter, type FigureVenue } from './figureVenue';
 import { filterByGameType } from '../../shared/gameType';
-import { teamTotalsForTransferredPlayer } from '../../shared/transferredTeamTotals';
 import { teamTotalsForPlayedGames } from '../../shared/playedTeamTotals';
 import { filterGameLogs } from './situational';
 import {
@@ -18,14 +17,17 @@ import { buildPeriodFilteredRawTotals, type GamePeriodTotals } from './playerSea
 import { CLUTCH_RATIO_DEFAULT, OVERTIME_MIN_GAMES, clutchCandidates, seasonPeriodTotalsOf, type SeasonPeriodSource } from './seasonPeriod';
 import type { PeriodRangeValue } from './periodRange';
 import { extraRuleUsesSelectedGames, type ExtraRuleBasis } from './playerRankingEligibility';
-import { playerTenureScope, type PlayerSituationBase } from './playerSituationScope';
+import { isSeasonRatio, playerTenureScope, ratioScopeOf, type PlayerSituationBase } from './playerSituationScope';
 
 export interface PlayerFigurePoint {
   id: string; playerId: string; name: string; teamId: string; teamName: string; division?: Division;
   teamIds: string[];
   /** 表示中の範囲（期間・試合区分）で最後に出場した試合のチーム。1チームなら teamIds[0] */
   lastTeamId: string;
-  games: number; teamGames: number; ratio: number;
+  /** 値を計算した試合（出場した試合。区間を選んだときは区間の値がある試合）の数 */
+  games: number;
+  /** 出場率（%。上限100）＝ ratioGames ÷ teamGames。数える試合の範囲は playerSituationScope.ts の ratioScopeOf（直近N試合ではシーズン全体なので、games とは違う） */
+  ratioGames: number; teamGames: number; ratio: number;
   raw: PlayerSeasonRawTotals; team: TeamSeasonRawTotals;
   /** 選手マスタの行（プロフィール・キャリア・シューティング・ポジションの詳細フィルターに使う） */
   summary: PlayerSummary;
@@ -43,12 +45,12 @@ export interface PlayerFigurePoint {
 /**
  * 出場率の掲載基準（minRatio〜maxRatio は %）を満たすか。remaining を渡すと「85%以上達成可能」も条件にする（matchesGamesPlayedRatioRange）。残りは現在のチームの分
  */
-export function passesRatio(p: Pick<PlayerFigurePoint, 'ratio' | 'games' | 'teamGames' | 'teamId'> & { subset?: boolean }, minRatio: number, maxRatio: number, remaining?: ReadonlyMap<string, number>): boolean {
+export function passesRatio(p: Pick<PlayerFigurePoint, 'ratioGames' | 'teamGames' | 'teamId'> & { subset?: boolean }, minRatio: number, maxRatio: number, remaining?: ReadonlyMap<string, number>): boolean {
   // 延長・クラッチタイムは、出場率ではなく区間に出た試合の数で載せる（全選手スタッツ・ランキングと同じ）
   if (p.subset) return true;
-  return matchesGamesPlayedRatioRange(p.games, p.teamGames, minRatio, maxRatio, remaining ? remaining.get(p.teamId) ?? 0 : undefined);
+  return matchesGamesPlayedRatioRange(p.ratioGames, p.teamGames, minRatio, maxRatio, remaining ? remaining.get(p.teamId) ?? 0 : undefined);
 }
-export type PlayerFigureQuery = Omit<ScorerQuery, 'minRatio'> & { /** 区間（省略は試合全体）と、区間を選んだときの索引。区間を選んでいて索引が無いときは空にする */ period?: PeriodRangeValue; periodSource?: SeasonPeriodSource | null; /** 全試合／ホーム／アウェイ（省略は全試合）。出場率の分母のチームの試合数も同じ会場で数える */ venue?: FigureVenue; /** 出場率の分母を所属していた間のチームの試合で数える（場面・バイウィークの区間を選んだとき。DESIGN.md 533章）。situation は場面（全選手スタッツと同じ） */ tenure?: PlayerFigureTenure | null; /** 点に数えた試合の scheduleKey を添える */ withKeys?: boolean };
+export type PlayerFigureQuery = Omit<ScorerQuery, 'minRatio'> & { /** 区間（省略は試合全体）と、区間を選んだときの索引。区間を選んでいて索引が無いときは空にする */ period?: PeriodRangeValue; periodSource?: SeasonPeriodSource | null; /** 全試合／ホーム／アウェイ（省略は全試合）。出場率の分母のチームの試合数も同じ会場で数える */ venue?: FigureVenue; /** 場面・バイウィークの区間・前半戦と後半戦を選んだとき（出場率を選んだ試合の中で数える。DESIGN.md 533章）。situation は場面（全選手スタッツと同じ） */ tenure?: PlayerFigureTenure | null; /** 点に数えた試合の scheduleKey を添える */ withKeys?: boolean };
 /** 場面・バイウィークの区間を選んだときの出場率の数え方（DESIGN.md 522・533章） */
 export interface PlayerFigureTenure { situation?: { base: PlayerSituationBase; value: string } | null }
 
@@ -67,16 +69,22 @@ export function buildPlayerFigurePoints(data: ScorerData, q: PlayerFigureQuery):
   if (periodOn && !q.periodSource) return points;
   const subset = period === 'ot' || period === 'clutch';
   const extraScoped = extraRuleUsesSelectedGames({ filterActive: q.range.kind !== 'all' || (q.venue ?? 'all') !== 'all' || !!q.tenure?.situation, gameType: q.gameType });
+  // 出場率を数える試合の範囲（ランキングと共通）。選んだ試合の中で数えるとき（ポストシーズン・会場・日付・場面・区間）は、今のチームの、条件に当てはまる全試合が分母（上限100%）
+  const ratioScope = ratioScopeOf({ range: q.range, gameType: q.gameType, venue: (q.venue ?? 'all') !== 'all', biweek: !!q.tenure, situation: !!q.tenure?.situation });
+  const scopedRatio = !isSeasonRatio(ratioScope);
+  // シーズン全体（レギュラーシーズン）のチームの試合数
+  const seasonTeamGames = new Map([...data.teamLogs].map(([id, logs]) => [id, filterByGameType(logs, 'regular').length]));
   const clutchIds = period === 'clutch' && q.periodSource ? clutchCandidates(q.periodSource, OVERTIME_MIN_GAMES, CLUTCH_RATIO_DEFAULT) : null;
   for (const p of data.players) {
     if (!scopedPlayerMatches(p, group, changed)) continue;
     const allLogs = data.playerLogs.get(p.playerId) ?? [];
     const classLogs = scopeLogsByClassification(allLogs, p.playerId, group, changed);
-    // 場面・バイウィークの区間: 全選手スタッツの場面と同じく、今のチームの全試合のうち、条件と場面に当てはまる試合で出場率を数える（上限100%）
-    const tenure = q.tenure ? playerTenureScope({ allLogs: classLogs, scopedLogs: scope(classLogs), ownTeamOf, teamLogs: data.teamLogs, scopeTeam: list => scope(list), situation: q.tenure.situation }) : null;
+    // 本人の試合（場面を選んでいれば場面に当てはまる試合）と、選んだ試合の中で数えるときの出場率の分母
+    const tenure = q.tenure || scopedRatio ? playerTenureScope({ allLogs: classLogs, scopedLogs: scope(classLogs), ownTeamOf, teamLogs: data.teamLogs, scopeTeam: list => scope(list), situation: q.tenure?.situation }) : null;
     const logs = tenure ? tenure.logs : scope(classLogs);
     let raw = sumPlayerGameLogs(logs);
     if (!raw.gamesPlayed) continue;
+    const playedGames = raw.gamesPlayed;
     const extraTotals = extraScoped ? raw : sumPlayerGameLogs(filterByGameType(classLogs, 'regular'));
     const played = logs.filter(g => g.min > 0);
     let doubles = { ...countDoubleTripleDoubles(played), games: played.length };
@@ -90,24 +98,19 @@ export function buildPlayerFigurePoints(data: ScorerData, q: PlayerFigureQuery):
       doubles = { dd: 0, td: 0, p10: 0, games: 0 };
       if (subset && raw.gamesPlayed < OVERTIME_MIN_GAMES) continue;
     }
-    // 出場率の分母（所属期間）にだけ使う。USG%・PPP・DRtg の分母は本人が出場した試合の所属チームの合計（DESIGN.md 333章）
-    const transferred = teamTotalsForTransferredPlayer(classLogs, logs, ownTeamOf, scopedTeams);
+    // USG%・PPP・DRtg の分母は本人が出場した試合の所属チームの合計（DESIGN.md 333章）
     const team = periodTeam ?? teamTotalsForPlayedGames(logs, ownTeamOf, data.teamLogs);
     const teamIds = [...new Set(logs.filter(g => g.min > 0).map(ownTeamOf).filter((id): id is string => !!id))];
     const lastPlayed = logs.filter(g => g.min > 0).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0).map(ownTeamOf).filter((id): id is string => !!id).pop();
-    // 移籍選手の出場率も、分母の計算と同じ所属期間で数える。
-    let teamGames = scopedTeams.get(p.teamId)?.length ?? 0;
-    if (tenure) teamGames = tenure.teamGames;
-    else if (transferred) {
-      teamGames = 0;
-      for (const id of teamIds) {
-        const dates = classLogs.filter(g => ownTeamOf(g) === id).map(g => g.date).sort();
-        teamGames += (scopedTeams.get(id) ?? []).filter(g => g.date >= dates[0]! && g.date <= dates[dates.length - 1]!).length;
-      }
-    }
+    // シーズン全体: 出場は両チームの合計、分母は今のチームのレギュラーシーズンの全試合（ランキングと同じ。直近N試合を選んだときも同じ）
+    let ratioGames = playedGames, teamGames = seasonTeamGames.get(p.teamId) ?? 0;
+    if (tenure && scopedRatio) teamGames = tenure.teamGames;
+    else if (q.gameType !== 'both' || ratioScope === 'recent') ratioGames = sumPlayerGameLogs(filterByGameType(classLogs, 'regular')).gamesPlayed;
+    // 合算（ほかに条件なし）: レギュラーシーズンとポストシーズンの試合で、出場は両チームの合計、分母は今のチームの全試合（移籍した選手もランキングと同じ割り方）
+    else teamGames = scopedTeams.get(p.teamId)?.length ?? 0;
     points.push({ id: p.playerId, playerId: p.playerId, name: p.name, teamId: p.teamId, teamName: p.teamName,
       division: data.divisions?.[q.category]?.[q.season]?.[p.teamId], teamIds, lastTeamId: lastPlayed ?? teamIds[teamIds.length - 1] ?? p.teamId,
-      games: raw.gamesPlayed, teamGames, ratio: !teamGames ? 0 : tenure ? Math.min(100, 100 * raw.gamesPlayed / teamGames) : 100 * raw.gamesPlayed / teamGames, raw, team, summary: p, doubles, extraBasis: { gamesPlayed: extraTotals.gamesPlayed, totals: extraTotals },
+      games: raw.gamesPlayed, ratioGames, teamGames, ratio: !teamGames ? 0 : Math.min(100, 100 * ratioGames / teamGames), raw, team, summary: p, doubles, extraBasis: { gamesPlayed: extraTotals.gamesPlayed, totals: extraTotals },
       ...(subset ? { subset: true, rankOk: clutchIds ? clutchIds.has(p.playerId) : true } : {}),
       ...(q.withKeys ? { scheduleKeys: logs.map(g => g.scheduleKey) } : {}) });
   }

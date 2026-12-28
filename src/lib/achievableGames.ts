@@ -42,10 +42,10 @@ export function useRemainingGames(season: string, league: League, needed: boolea
 
 /**
  * 図解のように、期間・試合区分で出場率の分母が変わる場所で、残り試合数を使ってよいか。
- * 残り試合数はレギュラーシーズンの残りなので、全期間のレギュラーシーズン（またはレギュラー＋ポストシーズン）だけ。
- * 直近5・10試合や日付の範囲、ポストシーズンだけのときは、残りを足さない（チェックを入れても今の掲載基準と同じ結果）
+ * 残り試合数はレギュラーシーズンの残りなので、出場率をシーズン全体で数えるとき（全期間のレギュラーシーズン・レギュラー＋ポストシーズンと、
+ * 直近N試合〔ratioScopeOf〕）だけ。日付の範囲、ポストシーズンだけのときは足さない
  */
 export function remainingForScope(remainingByTeam: ReadonlyMap<string, number> | undefined, range: SituationalRange, gameType: SeasonGameTypeFilter): ReadonlyMap<string, number> | undefined {
   if (!remainingByTeam) return undefined;
-  return range.kind === "all" && gameType !== "playoff" ? remainingByTeam : undefined;
+  return range.kind === "recent" || (range.kind === "all" && gameType !== "playoff") ? remainingByTeam : undefined;
 }

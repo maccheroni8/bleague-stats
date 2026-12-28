@@ -9,8 +9,10 @@ import { buildBackToBackStatus, type BiweekPeriod, type SituationalRange } from 
 import { findSituationRow, playerSituationGroupDefs, situationText, situationValue } from "../lib/playerSituationGroups";
 import { useLeagueSituationalContext } from "../lib/teamRankingData";
 import { stringParam, useUrlState } from "../lib/urlState";
+import type { FigureVenue } from "../lib/figureVenue";
 import type { PlayerFigureTenure } from "../lib/figurePlayerPoints";
-import type { RatioScope } from "../lib/playerSituationScope";
+import { ratioScopeOf, type RatioScope } from "../lib/playerSituationScope";
+import type { SeasonGameTypeFilter } from "../../shared/gameType";
 
 const NO_SITUATION = "";
 const SITUATION_PARAM = stringParam("sit", NO_SITUATION, (v) => /^[\w]+:[\w]+$/.test(v));
@@ -39,8 +41,13 @@ export function useFigurePlayerSituation(opts: {
   disabledReason?: string;
   /** 対象期間（前半戦・後半戦は、出場率を今のチームのその区間の全試合で数える。561章） */
   range?: SituationalRange;
+  /** 試合区分・会場（ポストシーズンだけ・ホーム／アウェイだけは、選んだ試合の中で出場率を数える） */
+  gameType: SeasonGameTypeFilter;
+  venue?: FigureVenue;
+  /** 直近N試合をチームごとに選ぶ図（トップスコアラー）。欠場も直近N試合に入るので、出場率はその試合の中で数える（シーズン全体にしない） */
+  recentByTeam?: boolean;
 }): FigurePlayerSituation {
-  const { season, category, biweekPeriods, biweekSelected, disabledReason, range } = opts;
+  const { season, category, biweekPeriods, biweekSelected, disabledReason, range, gameType, venue, recentByTeam } = opts;
   const half = range?.kind === "half" ? range.half : null;
   const halfPending = range?.kind === "half" && !range.byGame;
   const [situation, setSituation] = useUrlState(SITUATION_PARAM, NO_SITUATION);
@@ -82,5 +89,8 @@ export function useFigurePlayerSituation(opts: {
     onChange: setSituation,
     disabledReason,
   });
-  return { axis, label, waiting, tenure, ratioScope: found ? "situation" : half === 1 ? "half1" : half === 2 ? "half2" : biweekSelected ? "biweek" : "season", clear: () => setSituation(NO_SITUATION) };
+  const ratioScope: RatioScope = range?.kind === "recent" && recentByTeam
+    ? found ? "situation" : "season"
+    : ratioScopeOf({ range: range ?? { kind: "all" }, gameType, venue: !!venue && venue !== "all", biweek: biweekSelected, situation: !!found });
+  return { axis, label, waiting, tenure, ratioScope, clear: () => setSituation(NO_SITUATION) };
 }

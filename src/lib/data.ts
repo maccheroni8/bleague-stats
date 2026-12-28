@@ -76,6 +76,7 @@ import { playerRecordPartPath, teamRecordPartPath, type PlayerRecordPartGroup, t
 import { replacementGameOf } from "./replacementGames";
 import { SEARCH_INDEX_FILE, type SearchIndexFile } from "./searchIndex";
 import { tovBallsPath, type TovBallsFile } from "./tovBallsFile";
+import { playerLogsPath, type PlayerLogsFile } from "./playerLogsFile";
 
 const dataBase = `${import.meta.env.BASE_URL}data`;
 
@@ -92,6 +93,11 @@ export function fetchSearchIndex(): Promise<SearchIndexFile> {
 /** ライブ／デッドのターンオーバーの数（公開用のビルドで作る。B.PREMIER の 2023-24 以降だけ）。読むのは src/lib/tovBalls.ts だけ */
 export function fetchTovBalls(season: string): Promise<TovBallsFile> {
   return fetchJson<TovBallsFile>(`${dataBase}/${tovBallsPath(season)}`);
+}
+
+/** 全選手の試合ログを1つにまとめたファイル（公開用のビルドで作る。DESIGN.md 582章）。読むのは src/lib/playerLogsBundle.ts だけ */
+export function fetchPlayerLogsFile(season: string, league: League): Promise<PlayerLogsFile> {
+  return fetchJson<PlayerLogsFile>(`${dataBase}/${playerLogsPath(season, league)}`);
 }
 
 /** 全シーズンをまたぐ導出データ・リーグごとの王者と個人賞の置き場所（B.PREMIER は data/ 直下、B.ONE は data/one/。DESIGN.md 506-14章） */
@@ -218,6 +224,12 @@ export async function fetchSeasonRegistrations(season: string, league: League = 
   }
 }
 
+/** 公式の選手IDが2つある選手の試合ログを、日付の順に1つにする（1つだけならそのまま） */
+export function mergePlayerLogs(lists: PlayerGameLog[][]): PlayerGameLog[] {
+  if (lists.length === 1) return lists[0]!;
+  return lists.flat().sort((a, b) => a.date.localeCompare(b.date) || Number(a.scheduleKey) - Number(b.scheduleKey));
+}
+
 export function fetchPlayerGameLogs(season: string, playerId: string, league: League = "premier"): Promise<PlayerGameLog[]> {
   const ids = sourcePlayerIds(playerId);
   if (ids.length === 1) return fetchJson<PlayerGameLog[]>(`${categoryBase(season, league)}/player-games/${playerId}.json`);
@@ -225,7 +237,7 @@ export function fetchPlayerGameLogs(season: string, playerId: string, league: Le
   return Promise.allSettled(ids.map((id) => fetchJson<PlayerGameLog[]>(`${categoryBase(season, league)}/player-games/${id}.json`))).then((results) => {
     const ok = results.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
     if (ok.length === 0) throw (results[0] as PromiseRejectedResult).reason;
-    return ok.flat().sort((a, b) => a.date.localeCompare(b.date) || Number(a.scheduleKey) - Number(b.scheduleKey));
+    return mergePlayerLogs(ok);
   });
 }
 

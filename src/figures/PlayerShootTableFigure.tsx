@@ -1,3 +1,4 @@
+import { isSeasonRatio } from "../lib/playerSituationScope";
 import { useHalfRange } from "../lib/useHalfRange";
 import { useMemo, useRef } from "react";
 import { type SeasonGameTypeFilter } from "../../shared/gameType";
@@ -69,7 +70,7 @@ export default function PlayerShootTableFigure({ season, category }: FigureProps
   const half = useHalfRange(season, category, urlFilter, setFilter, gameType);
   const filter = half.filter;
   const bw = useFigureBiweek(season, category, filter);
-  const ps = useFigurePlayerSituation({ season, category, biweekPeriods: bw.periods, range: filter.range, biweekSelected: !!bw.scopeExtra });
+  const ps = useFigurePlayerSituation({ season, category, biweekPeriods: bw.periods, range: filter.range, biweekSelected: !!bw.scopeExtra, gameType });
   const [period, setPeriod] = useUrlState(FIGURE_PERIOD_PARAM, "all");
   const pp = useFigurePlayerPeriod(season, category, period);
   const [classification, setClassification] = useUrlState(CLASSIFICATION_PARAM, "all");
@@ -87,7 +88,7 @@ export default function PlayerShootTableFigure({ season, category }: FigureProps
   // 掲載基準（出場率）を満たした全員。色の基準はこの全員の中での位置で、表示する人を絞っても変わらない
   const ach = useFigureAchievable(season, category, { range: filter.range, gameType });
   // 場面・バイウィークの区間を選んでいるときは「達成可能」を使わない（DESIGN.md 533章）
-  const achOn = ach.achievable && ps.ratioScope === "season", achRemaining = ps.ratioScope === "season" ? ach.remaining : undefined;
+  const achOn = ach.achievable && isSeasonRatio(ps.ratioScope), achRemaining = isSeasonRatio(ps.ratioScope) ? ach.remaining : undefined;
   const ratioPassed = useMemo(() => base.filter(p => passesRatio(p, minRatio, maxRatio, achRemaining)), [base, minRatio, maxRatio, achRemaining]);
   const pf = usePlayerFigureFilter({ season, category, teams, divisionOf, ratioPassed, rankBase: base, clubKey: "stcl", axisId: "shootClubs" });
   const hl = useHighlightClubs({ season, category, teams, divisionOf });

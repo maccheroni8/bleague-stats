@@ -1,3 +1,4 @@
+import { isSeasonRatio } from "../lib/playerSituationScope";
 import { useHalfRange } from "../lib/useHalfRange";
 import { usePlayerFigureFilter } from './usePlayerFigureFilter';
 import { onCourtShareSeasonUnsupported } from '../lib/onCourtShareSeason';
@@ -41,7 +42,7 @@ import { ExportTarget } from '../components/ExportTarget';
 import { FigureExportButton } from "./FigureExport";
 import { ConditionTitle } from '../components/ConditionTitle';
 import type { FigureProps } from './catalog';
-import { PlotCounts } from './PlotCounts';
+import { PlotHead } from './PlotCounts';
 import { playerCountLines } from '../lib/figurePlayerCounts';
 import './RatingsScatterFigure.css';
 import './ScoringScatterFigure.css';
@@ -62,7 +63,7 @@ export default function TopScorersFigure({season,category}:FigureProps){
  const [urlFilter,setFilter]=useUrlState(rangeCodec,DEFAULT),[gameType,setGameType]=useUrlState(gameCodec,'regular');
  const half=useHalfRange(season,category,urlFilter,setFilter,gameType),filter=half.filter;
  const bw = useFigureBiweek(season, category, filter);
- const ps = useFigurePlayerSituation({ season, category, biweekPeriods: bw.periods, range: filter.range, biweekSelected: !!bw.scopeExtra });
+ const ps = useFigurePlayerSituation({ season, category, biweekPeriods: bw.periods, range: filter.range, biweekSelected: !!bw.scopeExtra, gameType, recentByTeam: true });
  const [classification,setClassification]=useUrlState(clsCodec,'all'),[xParam,setX]=useUrlState(xCodec,'win');
  const [minRatio,setMinRatio]=useUrlState(ratioCodec,DEFAULT_RATIO);
  const [maxRatio, setMaxRatio] = useUrlState(ratioMaxCodec, 100);
@@ -78,8 +79,10 @@ export default function TopScorersFigure({season,category}:FigureProps){
  const figurePoints=useMemo(()=>request.data&&!ps.waiting?buildPlayerFigurePoints(request.data,{season,category,range:filter.range,gameType,classification,tenure:ps.tenure}):[],[request.data,season,category,filter,gameType,classification,ps.tenure,ps.waiting]);
  const ach=useFigureAchievable(season,category,{range:filter.range,gameType});
  // 場面・バイウィークの区間を選んでいるときは「達成可能」を使わない（出場率は今のチームの場面・区間の全試合で数える。DESIGN.md 533章）
- const achOn=ach.achievable&&ps.ratioScope==='season',achRemaining=ps.ratioScope==='season'?ach.remaining:undefined;
- const ratioPassed=useMemo(()=>figurePoints.filter(p=>passesRatio(p,minRatio,maxRatio,achRemaining)),[figurePoints,minRatio,maxRatio,achRemaining]);
+ // 直近N試合はチームごとに選び、欠場した試合も分母に入るので、出場率はその試合の中のまま（残り試合数は足さない）
+ const recent=filter.range.kind==='recent';
+ const achOn=ach.achievable&&isSeasonRatio(ps.ratioScope),achRemaining=isSeasonRatio(ps.ratioScope)&&!recent?ach.remaining:undefined;
+ const ratioPassed=useMemo(()=>recent?figurePoints:figurePoints.filter(p=>passesRatio(p,minRatio,maxRatio,achRemaining)),[recent,figurePoints,minRatio,maxRatio,achRemaining]);
  const pf=usePlayerFigureFilter({season,category,teams,divisionOf,ratioPassed,rankBase:figurePoints,clubKey:'scl',legacyDivisionKey:'dv',axisId:'scorerClubs'});
  // 絞っているときは、その選手の中から各チームの上位3人を選ぶ
  const allowed=useMemo(()=>pf.active?new Set(pf.eligible.map(p=>p.id)):undefined,[pf.active,pf.eligible]);
@@ -119,13 +122,11 @@ export default function TopScorersFigure({season,category}:FigureProps){
   <FigureExportButton targetRef={target} filename={`トップスコアラー_${SCORER_LABELS[axis]}_${[classTitle,...conditions].filter(Boolean).join('_')}`} baseDate={baseDate}/>
   <ExportTarget ref={target} className="ratings-export scorers-export" baseDate={baseDate}>
    <ConditionTitle title={`各チームのトップスコアラー3人：${SCORER_LABELS[axis]} × 平均得点`} classLabel={classTitle} exportScopeExtra={figureScopeExtras(bw, ps.label)} exportScope={`${season}シーズン`} conditions={conditions}/>
-   <div className="ratings-chart" onPointerDown={e=>{if(!(e.target as Element).closest('.ratings-point'))setHover(null);}}><div className="ratings-plot-wrap">
-    <span className="ratings-y-label">↑ 平均得点（PTS）</span>
+   <div className="ratings-chart" onPointerDown={e=>{if(!(e.target as Element).closest('.ratings-point'))setHover(null);}}><PlotHead yLabel="平均得点（PTS）" lines={countLines} photos={plotted.map(p=>({top:y(p.pts),emphasized:ph.has([p.teamId],p.playerId)}))}/><div className="ratings-plot-wrap">
     <div className="ratings-plot">
      {xDomain.ticks.map(t=><span key={`x${t}`} className={`ratings-grid-v scoring-grid ${major(t,xDomain.step)?'is-major':'is-minor'}`} style={{left:`${x(t)}%`}}/>)}
      {yDomain.ticks.map(t=><span key={`y${t}`} className={`ratings-grid-h scoring-grid ${major(t,yDomain.step)?'is-major':'is-minor'}`} style={{top:`${y(t)}%`}}/>)}
      {plotted.map(p=><ScorerPhoto key={p.id} point={p} season={season} teamId={p.teamId} label={`${playerLabel(p.name)}：平均得点 ${formatDecimal(p.pts)}、${SCORER_LABELS[axis]} ${valueText(p.values[axis],axis)}`} selected={ph.has([p.teamId],p.playerId)} expanded={hover===p.id} left={x(p.values[axis]!)} top={y(p.pts)} onSelect={()=>select(p)} onDismiss={()=>setHover(null)}/>)}
-     <PlotCounts lines={countLines}/>
      {tip&&<div className="ratings-tooltip scoring-tooltip" role="tooltip" style={{left:`clamp(0px, calc(${x(tip.values[axis]!)}% - 130px), calc(100% - 260px))`,top:`clamp(0px, calc(${y(tip.pts)}% + 24px), calc(100% - 120px))`}}><strong>{playerLabel(tip.name)}（{teamLabel(tip.teamId,tip.teamName)}）</strong><span>平均得点 {formatDecimal(tip.pts)}</span><span>{SCORER_LABELS[axis]} {valueText(tip.values[axis],axis)}</span><span>{tip.games}試合・{tip.wins}勝{tip.games-tip.wins}敗</span></div>}
     </div>
     {xDomain.ticks.filter(t=>major(t,xDomain.step)).map(t=><span className={`ratings-tick-x${Math.abs(t/(xDomain.step*4)-Math.round(t/(xDomain.step*4)))<1e-6?'':' scorer-tick-secondary'}`} key={t} style={{left:`${x(t)}%`}}>{axis==='ppp'||axis==='pps'?t.toFixed(1):t}</span>)}

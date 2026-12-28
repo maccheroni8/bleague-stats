@@ -92,6 +92,34 @@ for (const [season, category] of [["2026-27", "premier"], ["2026-27", "one"], ["
         assert.deepEqual(new Set(pts.filter(p => index.rankOf(key, p.id) !== null).map(p => p.id)), new Set(want), `${season} ${category} ${name} ${key} の順位が付く選手`);
       }
     }
+    // 出場率の数え方（ランキングと同じ）。直近N試合はほかに何を重ねてもシーズン全体（両チームのレギュラーシーズンの出場 ÷ 今のチームの全試合）、
+    // ポストシーズン・会場・日付は選んだ試合の中（両チームの出場 ÷ その中で最後に所属したチームの、条件に当てはまる全試合）。試合ログから数え直して比べる
+    const y = Number(season.slice(0, 4)), span = { kind: "dateRange" as const, start: `${y}-11-01`, end: `${y}-11-30` };
+    type AnyLog = { gameType: string; isHome: boolean; date: string };
+    const isRegular = (g: AnyLog) => g.gameType === "regular", inSpan = (g: AnyLog) => g.date >= span.start && g.date <= span.end;
+    const teamOf = new Map(teams.flatMap(t => data.teamLogs.get(t.teamId)!.map(g => [`${g.scheduleKey}|${g.isHome}`, t.teamId] as const)));
+    for (const [name, query, picked] of [
+      ["シーズン全体", {}, null],
+      ["合算", { gameType: "both" }, () => true],
+      ["直近5試合", { range: { kind: "recent", n: 5 } }, null],
+      ["直近10試合＋ホーム", { range: { kind: "recent", n: 10 }, venue: "home" }, null],
+      ["直近5試合＋ポストシーズン", { range: { kind: "recent", n: 5 }, gameType: "playoff" }, null],
+      ["直近5試合＋合算", { range: { kind: "recent", n: 5 }, gameType: "both" }, null],
+      ["ポストシーズン", { gameType: "playoff" }, (g: AnyLog) => !isRegular(g)],
+      ["ホーム", { venue: "home" }, (g: AnyLog) => isRegular(g) && g.isHome],
+      ["アウェイ", { venue: "away" }, (g: AnyLog) => isRegular(g) && !g.isHome],
+      ["日付", { range: span }, (g: AnyLog) => isRegular(g) && inSpan(g)],
+      ["ポストシーズン＋ホーム", { gameType: "playoff", venue: "home" }, (g: AnyLog) => !isRegular(g) && g.isHome],
+      ["合算＋ホーム", { gameType: "both", venue: "home" }, (g: AnyLog) => g.isHome],
+      ["日付＋アウェイ", { range: span, venue: "away" }, (g: AnyLog) => isRegular(g) && inSpan(g) && !g.isHome],
+    ] as const) {
+      for (const p of buildPlayerFigurePoints(data, { season, category, range: { kind: "all" }, gameType: "regular", classification: "all", ...query })) {
+        const played = data.playerLogs.get(p.playerId)!.filter(g => g.min > 0).filter(picked ?? isRegular).sort((a, b) => a.date < b.date ? -1 : 1);
+        const team = picked ? teamOf.get(`${played.at(-1)!.scheduleKey}|${played.at(-1)!.isHome}`)! : p.teamId;
+        assert.deepEqual([p.ratioGames, p.teamGames], [played.length, data.teamLogs.get(team)!.filter(picked ?? isRegular).length], `${season} ${category} ${name} ${p.name} の出場率（出場／チームの試合）`);
+      }
+      scenarios++;
+    }
     // URL の往復（key.rk.N）と、順位を出せない項目・0や小数の人数は使わない
     const q = new URLSearchParams(); statConditionsParam.write(q, { match: "all", conditions: [{ id: 1, key: "pts", op: "rank", value: "10" }, { id: 2, key: "3pm", op: "gte", value: "1" }] });
     assert.equal(q.get("sc"), "pts.rk.10,3pm.ge.1"); assert.deepEqual(statConditionsParam.read(q)!.conditions.map(c => c.op), ["rank", "gte"]);

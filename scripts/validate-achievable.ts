@@ -43,18 +43,19 @@ const read = <T,>(p: string): T => { const f = existsSync(p) ? p : `${p}.gz`; re
 
 // ---- 2. 図解・範囲の判定の書き方 ----
 {
-  const point = { ratio: (100 * 20) / 30, games: 20, teamGames: 30, teamId: "a" };
+  const point = { ratioGames: 20, teamGames: 30, teamId: "a" };
   const remaining = new Map([["a", 30]]);
   assert.equal(passesRatio(point, 85, 100), false); assert.equal(passesRatio(point, 85, 100, new Map([["a", 30]])), false, "20試合は届かない");
-  assert.equal(passesRatio({ ...point, games: 26, ratio: (100 * 26) / 30 }, 85, 100, remaining), true);
-  assert.equal(passesRatio({ ...point, games: 26, ratio: (100 * 26) / 30 }, 85, 100), true, "26/30 = 86.7% は今の基準でも通る");
-  assert.equal(passesRatio({ ...point, games: 25, ratio: (100 * 25) / 30 }, 85, 100), false); assert.equal(passesRatio({ ...point, games: 25, ratio: (100 * 25) / 30 }, 85, 100, remaining), true, "25/30 は今は届かないが達成可能");
+  assert.equal(passesRatio({ ...point, ratioGames: 26 }, 85, 100, remaining), true);
+  assert.equal(passesRatio({ ...point, ratioGames: 26 }, 85, 100), true, "26/30 = 86.7% は今の基準でも通る");
+  assert.equal(passesRatio({ ...point, ratioGames: 25 }, 85, 100), false); assert.equal(passesRatio({ ...point, ratioGames: 25 }, 85, 100, remaining), true, "25/30 は今は届かないが達成可能");
   assert.equal(passesRatio(point, 85, 100, new Map()), false, "残りが分からないチームは0として扱う（今の出場率と同じ）");
-  // 残りを使ってよい場面: 全期間のレギュラーシーズン（とレギュラー＋ポストシーズン）だけ
+  // 残りを使ってよい場面: 出場率をシーズン全体で数えるとき（全期間のレギュラーシーズン・合算と、直近N試合）だけ
   assert.equal(remainingForScope(remaining, { kind: "all" }, "regular"), remaining);
   assert.equal(remainingForScope(remaining, { kind: "all" }, "both"), remaining);
   assert.equal(remainingForScope(remaining, { kind: "all" }, "playoff"), undefined, "ポストシーズンだけのときは残りを足さない");
-  assert.equal(remainingForScope(remaining, { kind: "recent", n: 5 }, "regular"), undefined, "直近5試合のときは残りを足さない");
+  assert.equal(remainingForScope(remaining, { kind: "recent", n: 5 }, "regular"), remaining, "直近5試合はシーズン全体の出場率なので残りを足す");
+  assert.equal(remainingForScope(remaining, { kind: "dateRange", start: "2026-11-01", end: "2026-11-30" }, "regular"), undefined, "日付の範囲のときは残りを足さない");
   assert.equal(remainingForScope(undefined, { kind: "all" }, "regular"), undefined);
   // 範囲（476章）: 上限は「上限+1 未満」。0〜84% と 85%以上は隙間なくつながる
   assert.equal(matchesGamesPlayedRatioRange(25, 30, 85, 100), false); assert.equal(matchesGamesPlayedRatioRange(25, 30, 85, 100, 30), true);
@@ -109,10 +110,10 @@ for (const [season, category] of SETS) {
     // ランキングで同じ条件（達成可能）にしたときの対象
     const rankingIds = new Set(filterEligiblePlayers(players, teams, ratio, "pts", 0, remaining).map(p => p.playerId));
     const rankingNow = new Set(filterEligiblePlayers(players, teams, ratio, "pts", 0).map(p => p.playerId));
-    // 図解（シュート成功率・散布図・ベン図・トップスコアラーの掲載基準）: 1チームだけの選手で比べる（移籍した選手は分母が合算なのでランキングとは別）
-    const figureIds = new Set(points.filter(p => p.teamIds.length === 1 && passesRatio(p, ratio * 100, 100, scoped)).map(p => p.playerId));
-    const figureNow = new Set(points.filter(p => p.teamIds.length === 1 && passesRatio(p, ratio * 100, 100)).map(p => p.playerId));
-    const single = new Set(points.filter(p => p.teamIds.length === 1).map(p => p.playerId));
+    // 図解（シュート成功率・散布図・ベン図・トップスコアラーの掲載基準）: 移籍した選手も含めて全員（両チームの出場の合計 ÷ 今のチームの全試合で、ランキングと同じ）
+    const figureIds = new Set(points.filter(p => passesRatio(p, ratio * 100, 100, scoped)).map(p => p.playerId));
+    const figureNow = new Set(points.filter(p => passesRatio(p, ratio * 100, 100)).map(p => p.playerId));
+    const single = new Set(points.map(p => p.playerId));
     for (const id of single) {
       assert.equal(figureIds.has(id), rankingIds.has(id), `${label} ${ratio}: 図解の達成可能の対象とランキングが違う選手 ${id}`);
       assert.equal(figureNow.has(id), rankingNow.has(id), `${label} ${ratio}: 図解の今の出場率の対象とランキングが違う選手 ${id}`);

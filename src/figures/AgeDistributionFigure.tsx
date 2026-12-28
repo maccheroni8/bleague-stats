@@ -1,3 +1,4 @@
+import { isSeasonRatio } from "../lib/playerSituationScope";
 import { useHalfRange } from "../lib/useHalfRange";
 import { FilterBar } from "../components/FilterBar";
 import { useTeamLogoUrl } from "../lib/useTeamLogoUrl";
@@ -64,14 +65,16 @@ export default function AgeFigure({ season, category: league }: FigureProps) {
   // 退団した選手の扱い（初期値は在籍中のみ。URL は ros=all。DESIGN.md 547章）
   const [rosterMode, setRosterMode] = useUrlState(FIGURE_ROSTER_PARAM, "current");
   const bw = useFigureBiweek(season, league, filter);
-  const ps = useFigurePlayerSituation({ season, category: league, biweekPeriods: bw.periods, range: filter.range, biweekSelected: !!bw.scopeExtra });
+  const ps = useFigurePlayerSituation({ season, category: league, biweekPeriods: bw.periods, range: filter.range, biweekSelected: !!bw.scopeExtra,
+    // 対象期間・場面を選んでいないときの出場率は、試合区分によらずレギュラーシーズンの成績（全選手スタッツと同じ。296章）
+    gameType: filter.range.kind === "all" ? "regular" : gameType });
   // 対象期間・場面を選んだときは、その試合だけで出場時間を数え直す（出場率・平均出場時間の基準もその試合で。DESIGN.md 534章）
   const scoped = filter.range.kind !== "all" || !!ps.tenure;
   const scopedRequest = usePlayerFigureData(season, league, scoped);
   const ach = useFigureAchievable(season, league, scoped ? { range: filter.range, gameType } : undefined);
   // 場面・バイウィークの区間を選んでいるときは「達成可能」を使わない（ほかの図と同じ。533章）
-  const achOn = ach.achievable && ps.ratioScope === "season";
-  const achRemaining = ps.ratioScope === "season" ? ach.remaining : undefined;
+  const achOn = ach.achievable && isSeasonRatio(ps.ratioScope);
+  const achRemaining = isSeasonRatio(ps.ratioScope) ? ach.remaining : undefined;
   const request = useJsonData(async () => {
     const [index, history, race, colors, players, teams, roster, finalRosters] = await Promise.all([
       loadPlayerGameIndex(season, league), fetchStandingsHistory(season, league), fetchPlayoffRace(season, league), fetchTeamColors(), fetchPlayers(season, league), fetchTeams(season, league), fetchCurrentRoster(), fetchFinalRosters(),

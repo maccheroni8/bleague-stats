@@ -138,7 +138,7 @@ export function useCompareSectionRanking(opts: { season: string; league: League;
       statKey: "",
       gamesRatio: MIN_GAMES_PLAYED_RATIO_FOR_RANKING,
       achievable: false,
-      biweekRatio: true,
+      scopedRatio: true,
       extraThreshold: 0,
       group: "all",
       rookieIds: null,

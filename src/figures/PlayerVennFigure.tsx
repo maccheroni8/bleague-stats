@@ -1,3 +1,4 @@
+import { isSeasonRatio } from "../lib/playerSituationScope";
 import { useHalfRange } from "../lib/useHalfRange";
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { numberParam, situationalParam, statConditionsParam, useUrlState, type UrlCodec } from "../lib/urlState";
@@ -88,8 +89,8 @@ export default function PlayerVennFigure({ season, category }: FigureProps) {
   const half = useHalfRange(season, category, urlFilter, setFilter, gameType);
   const filter = half.filter;
   const bw = useFigureBiweek(season, category, filter);
-  const ps = useFigurePlayerSituation({ season, category, biweekPeriods: bw.periods, range: filter.range, biweekSelected: !!bw.scopeExtra });
   const [venue, setVenue] = useUrlState(venueCodec, 'all');
+  const ps = useFigurePlayerSituation({ season, category, biweekPeriods: bw.periods, range: filter.range, biweekSelected: !!bw.scopeExtra, gameType, venue });
   const [period, setPeriod] = useUrlState(FIGURE_PERIOD_PARAM, 'all');
   const pp = useFigurePlayerPeriod(season, category, period);
   const [classification, setClassification] = useUrlState(CLASSIFICATION_PARAM, 'all');
@@ -107,9 +108,9 @@ export default function PlayerVennFigure({ season, category }: FigureProps) {
   const hl = useHighlightClubs({ season, category, teams, divisionOf });
   const blocked = splitClassificationBlocked(figureClassGroup(classification), season);
   const base = useMemo(() => request.data && !blocked && !pp.waiting && !ps.waiting ? buildPlayerFigurePoints(request.data, { season, category, range: filter.range, gameType, classification, venue, period, periodSource: pp.source, tenure: ps.tenure }) : [], [request.data, blocked, season, category, filter, gameType, classification, venue, period, pp.source, pp.waiting, ps.tenure, ps.waiting]);
-  const ach = useFigureAchievable(season, category, { range: filter.range, gameType, venue });
+  const ach = useFigureAchievable(season, category, { range: filter.range, gameType });
   // 場面・バイウィークの区間を選んでいるときは「達成可能」を使わない（DESIGN.md 533章）
-  const achOn = ach.achievable && ps.ratioScope === 'season', achRemaining = ps.ratioScope === 'season' ? ach.remaining : undefined;
+  const achOn = ach.achievable && isSeasonRatio(ps.ratioScope), achRemaining = isSeasonRatio(ps.ratioScope) ? ach.remaining : undefined;
   const ratioPassed = useMemo(() => base.filter(p => passesRatio(p, minRatio, maxRatio, achRemaining)), [base, minRatio, maxRatio, achRemaining]);
   // 表示するクラブと詳細フィルター（スタッツの条件）。円の中の選手・人数・一覧・保存画像のすべてに効く
   const pf = usePlayerFigureFilter({ season, category, teams, divisionOf, ratioPassed, rankBase: base, clubKey: 'vcl', axisId: 'vennClubs' });

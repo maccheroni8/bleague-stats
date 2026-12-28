@@ -2,8 +2,9 @@ import { withPppColumn } from "./pppColumn";
 import { seasonBoxColumnsFor } from "./playerColumnsView";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CATEGORY_LABELS } from "./categoryLabels";
-import { fetchPlayerCareers, fetchPlayerGameLogs, fetchPlayers, fetchRegisteredPlayers, fetchTeams } from "./data";
+import { fetchPlayerCareers, fetchPlayers, fetchRegisteredPlayers, fetchTeams } from "./data";
 import { leagueCacheKey, type League } from "./league";
+import { loadPlayerLogs, loadPlayerLogsBundle, usesPlayerLogsBundle, type PlayerLogsReader } from "./playerLogsBundle";
 import type { PlayerCareerCounts } from "../../shared/types";
 import { useJsonData } from "./useJsonData";
 import { useRemainingGames } from "./achievableGames";
@@ -477,8 +478,11 @@ export interface PlayerRankingParams {
   gamesRatioMax?: number;
   /** 掲載基準の出場率を「達成可能」（今の出場試合数＋チームの残り試合数で、出場率に届く）で判定する */
   achievable: boolean;
-  /** 対象期間がバイウィークの区間のとき、掲載基準の出場率を「出場した試合 ÷ 今のチームの区間の全試合」で数える（設計書533章。シーズン全体の出場率では判定しない） */
-  biweekRatio?: boolean;
+  /**
+   * 掲載基準の出場率を、選んだ試合の中だけで数える（出場した試合 ÷ 今のチームの、選んだ条件に当てはまる全試合。シーズン全体の出場率では判定しない）。
+   * バイウィークの区間・前半戦と後半戦・ポストシーズン・会場・日付の期間指定のとき（playerSituationScope.ts の ratioScopeOf）
+   */
+  scopedRatio?: boolean;
   extraThreshold: number;
   /** 追加の基準の上限（詳細フィルタの基準の行の「以下」。省略は上限なし） */
   extraMax?: number;
@@ -550,8 +554,8 @@ export function usePlayerSeasonRanking(
   // 延長は、出場率などの掲載基準の代わりに「延長に出た試合が3試合以上」（256章の決定4）
   // クラッチタイムも延長と同じ（クラッチタイムに出た試合が3試合以上。設計書375章）
   const overtimeActive = period === "ot" || period === "clutch";
-  // バイウィークの区間の出場率（期間が効くカテゴリで、延長・クラッチタイム以外。設計書533章）
-  const biweekActive = !!params.biweekRatio && category !== "shooting" && category !== "profile" && category !== "career" && !overtimeActive;
+  // 選んだ試合の中の出場率（期間が効くカテゴリで、延長・クラッチタイム以外。設計書533章）
+  const scopedRatioActive = !!params.scopedRatio && category !== "shooting" && category !== "profile" && category !== "career" && !overtimeActive;
   const conditionKeys = activeStatConditionKeys(statConditions);
   const conditionNeedsLogs = conditionKeys.some((k) => PLAYER_CONDITION_KEYS_NEEDING_LOGS.has(k));
   const conditionNeedsCareers = conditionKeys.some((k) => k.startsWith(CAREER_CONDITION_KEY_PREFIX));
@@ -564,6 +568,9 @@ export function usePlayerSeasonRanking(
   const fetchedPlayerIdsRef = useRef<Set<string>>(new Set());
   // 読み込み中のまとまりの数と、いま対象のシーズン（古いシーズンの読み込みの結果を捨てるため）
   const inFlightLogsRef = useRef(0);
+  // 全選手の試合ログを1つにまとめたファイル（読み始めたら使い回す）
+  const logsBundleRef = useRef<Promise<PlayerLogsReader | null> | null>(null);
+  const playerCount = players?.length ?? 0;
   const seasonLogsRef = useRef(leagueCacheKey(season, league));
 
   // 「キャリア」カテゴリを開いたときだけ取得する
@@ -625,8 +632,8 @@ export function usePlayerSeasonRanking(
       if (!overtimeIds) return [];
       return players.filter((p) => overtimeIds.has(p.playerId) && groupOk(p) && matchesPositionFilter(p, positionSet));
     }
-    // バイウィークの区間: 出場率はあとで区間の試合で判定する（ここではシーズン全体の出場率で落とさない。項目ごとの追加の基準も、選んだ試合の値であとで判定する）
-    const base = (biweekActive
+    // 選んだ試合の中の出場率: あとで選んだ試合で判定する（ここではシーズン全体の出場率で落とさない。項目ごとの追加の基準も、選んだ試合の値であとで判定する）
+    const base = (scopedRatioActive
       ? filterEligiblePlayers(players, teams, 0, extraRuleKey(statKey), seasonExtraMin, undefined, 1, seasonExtraMax)
       : filterEligiblePlayers(players, teams, gamesRatio, extraRuleKey(statKey), seasonExtraMin, remainingByTeam, gamesRatioMax ?? 1, seasonExtraMax)
     ).filter(
@@ -637,12 +644,13 @@ export function usePlayerSeasonRanking(
     return opts.skipEligibility ? withShots : filterShotPctMinAttempts(withShots, teams, statKey, params.shotMin, params.shotMax);
     // groupOk は group・rookieIds・classScope.changed から決まる
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scopedPlayers, teams, gamesRatio, gamesRatioMax, remainingByTeam, statKey, seasonExtraMin, seasonExtraMax, biweekActive, opts.skipEligibility, params.shotMin, params.shotMax, group, positions, rookieActive, rookieIds, category, registeredTarget, registeredPlayers, overtimeActive, periodFiltersApply, overtimeIds, classScope.changed]);
+  }, [scopedPlayers, teams, gamesRatio, gamesRatioMax, remainingByTeam, statKey, seasonExtraMin, seasonExtraMax, scopedRatioActive, opts.skipEligibility, params.shotMin, params.shotMax, group, positions, rookieActive, rookieIds, category, registeredTarget, registeredPlayers, overtimeActive, periodFiltersApply, overtimeIds, classScope.changed]);
 
   // シーズンが変わったら取得済みキャッシュをリセットする
   useEffect(() => {
     seasonLogsRef.current = leagueCacheKey(season, league);
     fetchedPlayerIdsRef.current = new Set();
+    logsBundleRef.current = null;
     setGameLogsByPlayer(null);
   }, [season, league]);
 
@@ -688,15 +696,10 @@ export function usePlayerSeasonRanking(
     inFlightLogsRef.current += 1;
     setGameLogsLoading(true);
     for (const p of missing) fetchedPlayerIdsRef.current.add(p.playerId);
-    Promise.all(
-      missing.map(async (p): Promise<readonly [string, PlayerGameLog[]]> => {
-        try {
-          return [p.playerId, await fetchPlayerGameLogs(fetchSeason, p.playerId, fetchLeague)] as const;
-        } catch {
-          return [p.playerId, [] as PlayerGameLog[]] as const;
-        }
-      }),
-    )
+    // 多くの選手を読むときは、全選手を1つにまとめたファイルを1回だけ読む（読めなければ選手ごと。設計書582章）。一度読んだら、同じシーズンの残りの選手にも使う
+    if (!logsBundleRef.current && playerCount > 0 && usesPlayerLogsBundle(missing.length, playerCount)) logsBundleRef.current = loadPlayerLogsBundle(season, league);
+    (logsBundleRef.current ?? Promise.resolve(null))
+      .then((reader) => loadPlayerLogs(fetchSeason, fetchLeague, missing.map((p) => p.playerId), reader))
       .then((results) => {
         // 読み込み中に対象の選手が変わっても（シーズンを切り替えた直後は、選手一覧とチーム一覧が別々に読み込まれて対象が2回変わる）、
         // 読めた分は捨てない（取得済みとして記録しているので、捨てると二度と読まれず、その選手が順位から抜ける）。シーズンが変わったときだけ捨てる
@@ -711,7 +714,7 @@ export function usePlayerSeasonRanking(
         inFlightLogsRef.current -= 1;
         if (inFlightLogsRef.current === 0) setGameLogsLoading(false);
       });
-  }, [needsGameLogRecompute, eligible, season, league]);
+  }, [needsGameLogRecompute, eligible, season, league, playerCount]);
 
   // スタメン出場時／ベンチ出場時（設計書433章）。先発かどうかは本人の行の isStarter。ベンチの試合は、同じチームの先発が記録にある試合（チームの starterPoints が 0 より大きい）だけ判定できる
   const starterKnown = useMemo(() => {
@@ -890,9 +893,9 @@ export function usePlayerSeasonRanking(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [roleActive, gameLogsByPlayer, eligible, filter, gameType, opponentRecords, divisionHistory, season, league, playerOwnTeamOf, group, classScope.changed, role, rolePercent, starterKnown]);
 
-  // バイウィークの区間: 今のチームの区間の全試合（試合区分も同じ）で出場率を数え、掲載基準を満たす選手（全選手スタッツの場面と同じ数え方。設計書522・533章）
-  const biweekOk = useMemo<ReadonlySet<string> | null>(() => {
-    if (!biweekActive || !gameLogsByPlayer || !gameLogsByTeam) return null;
+  // 選んだ試合の中の出場率: 今のチームの、選んだ条件に当てはまる全試合（試合区分も同じ）で数え、掲載基準を満たす選手（全選手スタッツの場面と同じ数え方。設計書522・533章）
+  const scopedRatioOk = useMemo<ReadonlySet<string> | null>(() => {
+    if (!scopedRatioActive || !gameLogsByPlayer || !gameLogsByTeam) return null;
     const scopeOf = <T extends Parameters<typeof filterGameLogs>[0][number]>(list: T[], ownTeam: Parameters<typeof filterGameLogs>[5]) =>
       filterByGameType(filterGameLogs(list, { ...effFilter, includePlayoffs: true }, opponentRecords, divisionHistory, season, ownTeam, league), effGameType);
     const ok = new Set<string>();
@@ -910,7 +913,7 @@ export function usePlayerSeasonRanking(
     return ok;
     // effFilter・effGameType は filter・gameType・filtersApply から決まる
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [biweekActive, gameLogsByPlayer, gameLogsByTeam, eligible, filter, gameType, filtersApply, opponentRecords, divisionHistory, season, league, playerOwnTeamOf, gamesRatio, gamesRatioMax, group, classScope.changed]);
+  }, [scopedRatioActive, gameLogsByPlayer, gameLogsByTeam, eligible, filter, gameType, filtersApply, opponentRecords, divisionHistory, season, league, playerOwnTeamOf, gamesRatio, gamesRatioMax, group, classScope.changed]);
 
   // 期間・場面を選んだときの追加の基準: 表の値と同じ試合の合計で判定する。Q別・前後半を選んでいても、基準は1試合全体の成功数なので、その試合全体の合計を使う
   const extraOk = useMemo<ReadonlySet<string> | null>(() => {
@@ -943,7 +946,7 @@ export function usePlayerSeasonRanking(
       (p) =>
         (ctxByPlayer.get(p.playerId)?.raw.gamesPlayed ?? 0) >= minGames &&
         (!roleActive || (roleShareOk?.has(p.playerId) ?? false)) &&
-        (!biweekActive || (biweekOk?.has(p.playerId) ?? false)) &&
+        (!scopedRatioActive || (scopedRatioOk?.has(p.playerId) ?? false)) &&
         (!extraScoped || (extraOk?.has(p.playerId) ?? false)),
     );
     // FTR は FGA が 0 の選手（「-」）を並べない
@@ -958,7 +961,7 @@ export function usePlayerSeasonRanking(
       });
     }
     return played;
-  }, [eligible, ctxByPlayer, category, statKey, careerBySeason, doublesByPlayer, overtimeActive, effPeriodActive, roleActive, roleShareOk, biweekActive, biweekOk, extraScoped, extraOk]);
+  }, [eligible, ctxByPlayer, category, statKey, careerBySeason, doublesByPlayer, overtimeActive, effPeriodActive, roleActive, roleShareOk, scopedRatioActive, scopedRatioOk, extraScoped, extraOk]);
 
   const shootingColumns = useMemo(
     () => shotTypeEntityColumns(SHOT_TYPE_DISPLAY_ORDER, (p: PlayerSummary) => p.shotTypes, "perGame", (p) => p.gamesPlayed),

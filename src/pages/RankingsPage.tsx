@@ -63,7 +63,7 @@ import { teamShortName } from "../../shared/teamNames";
 import { TeamChip } from "../components/TeamChip";
 import type { SituationalFilter } from "../lib/situational";
 import { biweekPeriodIndexOfRange, biweekScopeLabel } from "../lib/biweekSituation";
-import { ACHIEVABLE_HIDDEN_REASONS, scopedRatioLabels } from "../lib/playerSituationScope";
+import { ACHIEVABLE_HIDDEN_REASONS, isSeasonRatio, ratioScopeOf, scopedRatioLabels, type RatioScope } from "../lib/playerSituationScope";
 import { SEASON_BOX_TABS } from "../lib/playerSeasonBoxscore";
 import { SHOT_TYPE_DISPLAY_ORDER, shotTypeLabel } from "../lib/shotTypeBreakdown";
 import {
@@ -1015,20 +1015,15 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
   // 区間を選んだときは、そのシーズンのピリオド別の索引から組み立てる（DESIGN.md 256章。以前は対象選手全員分の試合の生データを読んでいた）
   const [urlPeriod, setPeriod] = useUrlState(PLAYER_SEASON_PERIOD_PARAM, "all");
   const period = allTime ? "all" : urlPeriod;
-  // バイウィークの区間を選んだときは、掲載基準の出場率を「出場した試合 ÷ 今のチームの区間の全試合」で数え、「達成可能」は使わない（設計書533章）。
-  // 期間指定（日付）のとき・期間が効かないカテゴリ（Shooting・Profile・Career）・延長とクラッチタイム（試合数の基準）は今までどおり
-  // 前半戦・後半戦も同じ数え方（561章）
-  const halfRange = filter.range.kind === "half" ? filter.range.half : null;
-  const biweekRatio =
-    !allTime &&
-    (halfRange !== null || biweekPeriodIndexOfRange(filter.range, biweekPeriods) >= 0) &&
-    category !== "shooting" &&
-    category !== "profile" &&
-    category !== "career" &&
-    period !== "ot" &&
-    period !== "clutch";
-  const achievable = achievableRaw && !biweekRatio;
-  const ratioScope = !biweekRatio ? "season" : halfRange === 1 ? "half1" : halfRange === 2 ? "half2" : "biweek";
+  // 掲載基準の出場率をどの試合で数えるか（図解〔選手〕と共通の ratioScopeOf）。バイウィークの区間・前半戦と後半戦・ポストシーズン・会場・日付の期間指定は、
+  // 選んだ試合の中だけで数え（出場した試合 ÷ 今のチームの、選んだ条件に当てはまる全試合）、「達成可能」は使わない。
+  // 期間が効かないカテゴリ（Shooting・Profile・Career）・延長とクラッチタイム（試合数の基準）は対象外
+  const ratioScope: RatioScope =
+    allTime || category === "shooting" || category === "profile" || category === "career" || period === "ot" || period === "clutch"
+      ? "season"
+      : ratioScopeOf({ range: filter.range, gameType, venue: !!filter.homeAway, biweek: biweekPeriodIndexOfRange(filter.range, biweekPeriods) >= 0 });
+  const scopedRatio = !isSeasonRatio(ratioScope);
+  const achievable = achievableRaw && !scopedRatio;
   // スタッツの条件（DESIGN.md 162章）。ブラウザバックで戻っても保持する。歴代では、試合ログから判定する項目の条件は使わない（選べなくする）
   const [urlAllConditions, setStatConditions] = useUrlState(critCodec, critInitial);
   const allConditions = useMemo(
@@ -1052,7 +1047,7 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
     gamesRatio,
     gamesRatioMax,
     achievable,
-    biweekRatio,
+    scopedRatio,
     extraThreshold,
     extraMax: extraRule ? crit.max : undefined,
     ...(shotMinApplies ? { shotMin: crit.min, shotMax: crit.max } : {}),
@@ -1338,10 +1333,10 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
             setGamesRatioMax(b / 100);
           }}
         />
-        {achievableSupported && !allTime && !biweekRatio && (
+        {achievableSupported && !allTime && !scopedRatio && (
           <AchievableCheckbox checked={achievable} onChange={setAchievable} />
         )}
-        {achievableSupported && !allTime && biweekRatio && <p className="filter-bar-note ratio-scope-note">{ACHIEVABLE_HIDDEN_REASONS[ratioScope as Exclude<typeof ratioScope, "season">]}</p>}
+        {achievableSupported && !allTime && scopedRatio && <p className="filter-bar-note ratio-scope-note">{ACHIEVABLE_HIDDEN_REASONS[ratioScope as Exclude<RatioScope, "season" | "recent">]}</p>}
       </>
     ),
   };

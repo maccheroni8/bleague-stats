@@ -8,6 +8,8 @@ import { gunzipSync, gzipSync } from "node:zlib";
 import type { Plugin } from "vite";
 import { buildSearchIndex } from "./scripts/lib/searchIndexBuild.ts";
 import { buildTovBalls, tovBallSeasons } from "./scripts/lib/tovBallsBuild.ts";
+import { buildPlayerLogs, playerLogsTargets } from "./scripts/lib/playerLogsBuild.ts";
+import { playerLogsPath } from "./src/lib/playerLogsFile.ts";
 import { tovBallsPath } from "./src/lib/tovBallsFile.ts";
 import { playerRecordPartPath, teamRecordPartPath, TEAM_RECORD_PART_TABLES, type PlayerRecordPartGroup } from "./src/lib/leagueRecordParts";
 
@@ -171,6 +173,49 @@ function tovBalls(): Plugin {
   };
 }
 
+/**
+ * 全選手の試合ログを1つにまとめたファイル（data/parts/player-logs/{season}.json.gz。B.ONE は data/one/parts/…）を作る（DESIGN.md 582章）。
+ * 元は同じビルドに入る data/{season}/player-games/。公開用のビルドは毎回すべてのシーズンを dist/data/ に書き、確認用サーバーは求められるたびに作って返す（覚えておかない＝データを作り直しても古いまま返さない）。
+ * data/ には書かない（保存キー・仕分けに関係しない）
+ */
+function playerLogs(): Plugin {
+  let outDir = "dist";
+  const dataDir = join(projectRoot, "data");
+  return {
+    name: "player-logs",
+    configResolved(config) {
+      outDir = config.build.outDir.startsWith("/") ? config.build.outDir : join(projectRoot, config.build.outDir);
+    },
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const path = req.url?.split("?")[0] ?? "";
+        if (!path.includes("/parts/player-logs/")) return next();
+        try {
+          const target = playerLogsTargets(dataDir).find((t) => path.endsWith(`/data/${playerLogsPath(t.season, t.league)}.gz`));
+          if (!target) return next();
+          res.setHeader("Content-Type", "application/gzip");
+          res.end(gzipSync(JSON.stringify(buildPlayerLogs(dataDir, target.season, target.league))));
+        } catch (e) {
+          next(e);
+        }
+      });
+    },
+    closeBundle() {
+      const started = Date.now();
+      let total = 0;
+      const targets = playerLogsTargets(dataDir);
+      for (const { season, league } of targets) {
+        const bytes = gzipSync(JSON.stringify(buildPlayerLogs(dataDir, season, league)));
+        const file = join(outDir, "data", `${playerLogsPath(season, league)}.gz`);
+        mkdirSync(dirname(file), { recursive: true });
+        writeFileSync(file, bytes);
+        total += bytes.length;
+      }
+      console.log(`[player-logs] ${targets.length} 個（シーズン×リーグ）・${Math.round(total / 1024)}KB（${((Date.now() - started) / 1000).toFixed(2)}秒）`);
+    },
+  };
+}
+
 const BUILD_COMMIT = buildCommit();
 const BUILD_TIME = new Date().toISOString();
 
@@ -185,6 +230,7 @@ export default defineConfig({
     leagueRecordParts(),
     searchIndex(),
     tovBalls(),
+    playerLogs(),
     {
       name: "build-info-meta",
       transformIndexHtml: () => [

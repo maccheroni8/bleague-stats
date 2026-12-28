@@ -1,4 +1,18 @@
-/* グラフの枠の外（上）の右端。縦軸の名前（.ratings-y-label。top:-28px）と同じ行 */
-.plot-counts { position:absolute; top:-28px; right:0; z-index:3; font-size:12px; line-height:1.35; white-space:nowrap; text-align:right; pointer-events:none; color:var(--muted); }
-@media (max-width:560px) { .plot-counts { font-size:10px; } }
+/* グラフの枠の外（上）の行。縦軸の名前（左）と人数（右端）。1行に入るときは枠の28px上（ほかの散布図の縦軸の名前と同じ高さ）、
+   入らないときは人数を上の段に分け、増えた段の分だけグラフを下げる */
+.ratings-plot-wrap.plot-head { display:flex; flex-wrap:wrap-reverse; align-items:flex-end; align-content:flex-start; justify-content:space-between; column-gap:8px; min-height:28px; margin-top:-28px; margin-bottom:0; pointer-events:none; }
+.plot-head .ratings-y-label { position:static; height:28px; }
+/* 1px ずらすのは、グラフの枠線の内側にそろえるため */
+.plot-counts { position:relative; top:1px; right:1px; margin-left:auto; font-size:12px; line-height:1.35; text-align:right; color:var(--muted); }
+.plot-counts span { white-space:nowrap; }
+/* グラフの上端に来た選手の写真が縦軸の名前・人数に乗らないよう、写真が上にはみ出す分だけ間を空ける（いちばん下の段）。
+   写真の半径（--photo-r）から、上端からの距離（--top。この行の幅＝グラフの高さに対する%）と、もともと文字の下にある空き（9px）を引く。はみ出さなければ0 */
+.plot-head-room { flex:0 0 100%; height:0; padding-top:max(var(--room-min, 0px), calc(var(--photo-r) - var(--top) - 9px), calc(var(--photo-r-emph) - var(--top-emph) - 9px)); }
+.scorers-export { --photo-r:18px; --photo-r-emph:27px; }
+.scorers-export.scorers-size-m { --photo-r:27px; --photo-r-emph:37px; }
+@media (max-width:560px) {
+  .plot-counts { font-size:10px; }
+  .scorers-export { --room-min:12px; --photo-r:14px; --photo-r-emph:21px; }
+  .scorers-export.scorers-size-m { --photo-r:21px; --photo-r-emph:29px; }
+}
 .export-rendering .plot-counts { font-size:13px; }

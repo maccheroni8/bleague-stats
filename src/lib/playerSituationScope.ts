@@ -1,6 +1,8 @@
 // 選手の「場面」と、場面・区間を選んだときの出場率の分母（今のチームの全試合）の数え方（DESIGN.md 522・533章）。画面だけの部品（保存キーの対象外）。
 // 全選手スタッツのシチュエーション（522章）・図解（選手）のシチュエーションとバイウィーク・ランキング（個人）のバイウィークで共通。
 import type { PlayerGameLog, TeamGameLog } from "../../shared/types";
+import type { SeasonGameTypeFilter } from "../../shared/gameType";
+import type { SituationalRange } from "./situational";
 import { findSituationRow, playedMonths, playerSituationGroupDefs, recentPlayedKeys, type PlayerSituationContext } from "./playerSituationGroups";
 
 /** 場面の一覧を作るのに要る材料のうち、選手ごとに決まらないもの */
@@ -68,17 +70,48 @@ export function playerTenureScope(opts: {
   return { logs, teamGames };
 }
 
-/** 出場率の数え方の範囲（season＝今までどおり、situation＝場面の試合、biweek＝バイウィークの区間の試合） */
-export type RatioScope = "season" | "situation" | "biweek" | "half1" | "half2";
+/**
+ * 出場率の数え方の範囲。season＝シーズン全体、recent＝直近N試合を選んだとき（数え方は season と同じシーズン全体）、
+ * selected＝ポストシーズン・会場・日付の期間指定で選んだ試合、situation＝場面の試合、biweek＝バイウィークの区間の試合、half1・half2＝前半戦・後半戦の試合
+ */
+export type RatioScope = "season" | "recent" | "selected" | "situation" | "biweek" | "half1" | "half2";
+
+/**
+ * 選んでいる条件から、出場率をどの試合で数えるかを決める（ランキング〔個人〕と図解〔選手〕で共通の1か所）。
+ * - 直近N試合は、ほかに何を重ねてもシーズン全体（欠場した試合が「直近N試合」に入らず、出場率の意味がなくなるため）
+ * - ポストシーズンだけ・ホーム／アウェイ・日付の期間指定は、重ねた条件を全部当てはめた試合の中（playerTenureScope）
+ * - どれも選んでいないとき（合算・勝敗や月などの条件だけを含む）はシーズン全体
+ */
+export function ratioScopeOf(s: {
+  range: SituationalRange;
+  gameType: SeasonGameTypeFilter;
+  /** ホームだけ・アウェイだけを選んでいる */
+  venue?: boolean;
+  /** 日付の期間指定が、バイウィークの区間とちょうど同じ */
+  biweek?: boolean;
+  /** 図解のシチュエーションを選んでいる */
+  situation?: boolean;
+}): RatioScope {
+  if (s.range.kind === "recent") return "recent";
+  if (s.situation) return "situation";
+  if (s.range.kind === "half") return s.range.half === 1 ? "half1" : "half2";
+  if (s.biweek) return "biweek";
+  if (s.gameType === "playoff" || s.venue || (s.range.kind === "dateRange" && (s.range.start || s.range.end))) return "selected";
+  return "season";
+}
+
+/** 出場率をシーズン全体で数える範囲か（「達成可能」を使えるのはこのときだけ） */
+export const isSeasonRatio = (scope: RatioScope | undefined): boolean => !scope || scope === "season" || scope === "recent";
 
 /** 場面・バイウィークの区間を選んだときの掲載基準の書き方（全選手スタッツの「場面の試合の出場率60%以上」と同じ形） */
 export function scopedRatioLabels(scope: RatioScope | undefined, labels: string[]): string[] {
-  const prefix = scope === "situation" ? "場面の試合の" : scope === "biweek" ? "区間の試合の" : scope === "half1" ? "前半戦の試合の" : scope === "half2" ? "後半戦の試合の" : "";
+  const prefix = scope === "situation" ? "場面の試合の" : scope === "biweek" ? "区間の試合の" : scope === "half1" ? "前半戦の試合の" : scope === "half2" ? "後半戦の試合の" : scope === "selected" ? "選んだ試合の" : scope === "recent" ? "シーズン全体の" : "";
   return prefix ? labels.map((l) => (l.startsWith("出場率") ? `${prefix}${l}` : l)) : labels;
 }
 
 /** 「達成可能」を出さない理由（掲載基準の小窓に出す） */
-export const ACHIEVABLE_HIDDEN_REASONS: Record<Exclude<RatioScope, "season">, string> = {
+export const ACHIEVABLE_HIDDEN_REASONS: Record<Exclude<RatioScope, "season" | "recent">, string> = {
+  selected: "ポストシーズン・会場・期間指定を選んでいるときは「達成可能」を使えません（残り試合数はシーズン全体の数のため）。出場率は、出場した試合 ÷ 今のチームの、選んだ条件に当てはまる全試合です。",
   situation: "シチュエーションを選んでいるときは「達成可能」を使えません（これからの試合がその場面に当てはまるか分からないため）。出場率は、出場した試合 ÷ 今のチームのその場面の全試合です。",
   half1: "前半戦を選んでいるときは「達成可能」を使えません（残り試合数はシーズン全体の数のため）。出場率は、出場した試合 ÷ 今のチームの前半戦の全試合です。",
   half2: "後半戦を選んでいるときは「達成可能」を使えません（残り試合数はシーズン全体の数のため）。出場率は、出場した試合 ÷ 今のチームの後半戦の全試合です。",

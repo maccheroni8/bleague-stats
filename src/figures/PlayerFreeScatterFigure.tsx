@@ -1,3 +1,4 @@
+import { isSeasonRatio } from "../lib/playerSituationScope";
 import { useHalfRange } from "../lib/useHalfRange";
 import { useMemo, useRef, useState } from 'react';
 import { teamShortName } from '../../shared/teamNames';
@@ -113,15 +114,15 @@ export default function PlayerFreeScatterFigure({ season, category }: FigureProp
   const xItem = resolvePlayerFreeItem(blocked(xId) ? undefined : xId, season, DEFAULT_PLAYER_FREE_X), yItem = resolvePlayerFreeItem(blocked(yId) ? undefined : yId, season, DEFAULT_PLAYER_FREE_Y);
   const seasonTotals = isPlayerFreeSeasonTotal(xItem) || isPlayerFreeSeasonTotal(yItem);
   // シーズン通算の項目（Shooting・PER）では、期間と同じく場面も効かない
-  const ps = useFigurePlayerSituation({ season, category, biweekPeriods: bw.periods, range: filter.range, biweekSelected: !seasonTotals && !!bw.scopeExtra, disabledReason: seasonTotals ? 'Shooting・PER はシーズン通算の値のため、シチュエーションは選べません。' : undefined });
+  const ps = useFigurePlayerSituation({ season, category, biweekPeriods: bw.periods, range: seasonTotals ? { kind: 'all' } : filter.range, biweekSelected: !seasonTotals && !!bw.scopeExtra, gameType: seasonTotals ? 'regular' : gameType, venue: seasonTotals ? 'all' : venue, disabledReason: seasonTotals ? 'Shooting・PER はシーズン通算の値のため、シチュエーションは選べません。' : undefined });
   const m = mode as 'perGame' | 'total';
   const base = useMemo(() => request.data && !pp.waiting && !ps.waiting ? buildPlayerFigurePoints(request.data, { season, category, range: seasonTotals ? { kind: 'all' } : filter.range, gameType: seasonTotals ? 'regular' : gameType, classification, venue: seasonTotals ? 'all' : venue, period, periodSource: pp.source, tenure: ps.tenure }) : [],
     [request.data, season, category, filter, gameType, classification, seasonTotals, venue, period, pp.source, pp.waiting, ps.tenure, ps.waiting]);
   const teams = request.data?.teams ?? [];
   const divisionOf = (id: string) => request.data?.divisions?.[category]?.[season]?.[id];
-  const ach = useFigureAchievable(season, category, { range: filter.range, gameType: seasonTotals ? 'regular' : gameType, venue: seasonTotals ? 'all' : venue });
+  const ach = useFigureAchievable(season, category, { range: seasonTotals ? { kind: 'all' } : filter.range, gameType: seasonTotals ? 'regular' : gameType });
   // 場面・バイウィークの区間を選んでいるときは「達成可能」を使わない（DESIGN.md 533章）
-  const achOn = ach.achievable && ps.ratioScope === 'season', achRemaining = ps.ratioScope === 'season' ? ach.remaining : undefined;
+  const achOn = ach.achievable && isSeasonRatio(ps.ratioScope), achRemaining = isSeasonRatio(ps.ratioScope) ? ach.remaining : undefined;
   const ratioPassed = useMemo(() => base.filter(p => passesRatio(p, minRatio, maxRatio, achRemaining)), [base, minRatio, maxRatio, achRemaining]);
   const pf = usePlayerFigureFilter({ season, category, teams, divisionOf, ratioPassed, rankBase: base, clubKey: 'pcl', legacyDivisionKey: 'dv', axisId: 'pfreeClubs' });
   const eligible = pf.eligible;
@@ -199,7 +200,7 @@ export default function PlayerFreeScatterFigure({ season, category }: FigureProp
         <AxisScatter points={plotted} overlapOrdered={overlapRules.length > 0} xDomain={xDomain} yDomain={yDomain} xLabel={xName} yLabel={yName}
           xTick={v => freeTickText(v, xKind, xDomain)} yTick={v => freeTickText(v, yKind, yDomain)}
           xReversed={invX} yReversed={invY} avgX={avgX} avgY={avgY} avgXText={avgX === null ? '' : avgText(avgX, xKind)} avgYText={avgY === null ? '' : avgText(avgY, yKind)}
-          countLines={countLines} onDismiss={() => setHover(null)}
+          countLines={countLines} isEmphasized={i => ph.has(i.p.teamIds, i.p.playerId)} onDismiss={() => setHover(null)}
           renderMarker={(i, left, top) => <ScorerPhoto key={i.id} point={{ playerId: i.p.playerId, name: i.p.name, division: i.p.division }} season={season} teamId={i.p.lastTeamId}
             label={`${playerLabel(i.p.name)}：${yBase} ${yCol.text(i.p)}、${xBase} ${xCol.text(i.p)}`}
             selected={ph.has(i.p.teamIds, i.p.playerId)} expanded={i.id === hover} left={left} top={top} onSelect={() => pick(i.p)} onDismiss={() => setHover(null)} />}
