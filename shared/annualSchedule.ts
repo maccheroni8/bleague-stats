@@ -49,6 +49,9 @@ export interface AnnualCalendarSeason {
   /** 公式発表のFINALS最終戦予定日（対戦カードが未定でも保持）。 */
   finalsEnd?: string;
   finalsSource?: string;
+  /** B.ONE の公式発表のFINALS最終戦予定日と出典（B.ONE の表の終端。finalsEnd は B.PREMIER） */
+  oneFinalsEnd?: string;
+  oneFinalsSource?: string;
   events: CalendarEvent[];
   games: CalendarGame[];
   /** 日程・結果に変更があった時点。毎日の取得だけでは書き換えない。 */

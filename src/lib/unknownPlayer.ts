@@ -2,11 +2,13 @@
 // 2020-21の5858（三河 #22）・2025-26のB.ONE 505621（神戸 #1）で見つかっている。生データは直さず、試合を読み込んだ画面側で、
 // 仮の名前（「#22（氏名不明）」。背番号が無ければ「氏名不明」）と仮のIDを付けて、表を崩さず、チーム合計と合う形で出す。
 // 誰か分かった行は、手で補う一覧（shared/boxscoreNameFills.ts）で、その選手の名前・IDにする（5858の三河 #22 → セドリック・シモンズ）。
+// 画面の表示だけを補うものは screenNameFills.ts（505621の神戸 #1 → ラウル・アルキンズ）。
 // 仮のIDの選手は、選手詳細へのリンクにも、写真にもしない。集計（scripts/aggregate.ts）は選手IDが空の行を数えない（個人スタッツには入らない）。
 // ただし手で補う一覧に当たる行は、集計の入口（readAllGames）でも同じ選手にするので、個人スタッツに入る（DESIGN.md 256章）。
 
 import type { BoxscoreRow, StoredGame } from "../../shared/types";
 import { boxscoreNameFill } from "../../shared/boxscoreNameFills";
+import { screenNameFill } from "./screenNameFills";
 
 /** 仮のIDの先頭。選手マスタ・集計のIDとは重ならない */
 export const UNKNOWN_PLAYER_ID_PREFIX = "unknown-";
@@ -59,13 +61,20 @@ export function fillUnnamedPlayers(game: StoredGame): StoredGame {
         idByTeamNo.set(key, id);
       }
       row.PlayerID = id;
-      // 手で補う一覧（shared/boxscoreNameFills.ts）に当たる行は、仮の名前ではなく、その選手の名前
-      const fill = boxscoreNameFill(game.season, String(game.scheduleKey), row.TeamID, row.PlayerNo);
+      // 手で補う一覧（shared/boxscoreNameFills.ts・screenNameFills.ts）に当たる行は、仮の名前ではなく、その選手の名前
+      const fillKey = [game.season, String(game.scheduleKey), row.TeamID, row.PlayerNo] as const;
+      const fill = boxscoreNameFill(...fillKey) ?? screenNameFill(...fillKey);
       row.PlayerNameJ = fill?.name ?? unknownPlayerName(row.PlayerNo);
       if (!(row.PlayerNameE ?? "").trim()) row.PlayerNameE = row.PlayerNameJ;
     }
   }
   if (idByTeamNo.size === 0) return game;
+  // 画面専用の一覧の選手は、出場交代の記録の名前も補う（ショットチャートの吹き出しはこの名前を出す）
+  for (const play of raw.PlayByPlays ?? []) {
+    if (!play.TeamID || (play.PlayerNameJ1 ?? "").trim() || !(play.PlayerNo1 ?? "").trim()) continue;
+    const fill = screenNameFill(game.season, String(game.scheduleKey), play.TeamID, play.PlayerNo1);
+    if (fill) play.PlayerNameJ1 = fill.name;
+  }
   for (const play of raw.PlayByPlays ?? []) {
     if (play.PlayerID1 || !play.TeamID) continue;
     const id = idByTeamNo.get(`${play.TeamID}|${(play.PlayerNo1 ?? "").trim()}`);
