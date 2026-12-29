@@ -519,7 +519,7 @@ export interface PlayerRankingParams {
 export function usePlayerSeasonRanking(
   season: string,
   params: PlayerRankingParams,
-  opts: { enabled?: boolean; skipConditionItems?: boolean; league?: League; skipEligibility?: boolean } = {},
+  opts: { enabled?: boolean; skipConditionItems?: boolean; league?: League; skipEligibility?: boolean; /** この選手だけを集計する（前季にもう一方のリーグだけでプレーした選手。呼び出し側で使い回す集合を渡す） */ onlyPlayerIds?: ReadonlySet<string> } = {},
 ) {
   const enabled = opts.enabled ?? true;
   const league: League = opts.league ?? "premier";
@@ -545,7 +545,11 @@ export function usePlayerSeasonRanking(
   const playersLoading = playersFetching || (enabled && !players && !playersError);
   // 登録区分を選んだときは、シーズンの途中で区分が変わった選手を、その区分で出場した試合だけの値にする（DESIGN.md 298章）
   const classScope = useClassScopedPlayers(season, league, players, group, enabled);
-  const scopedPlayers = classScope.players;
+  const { onlyPlayerIds } = opts;
+  const scopedPlayers = useMemo(
+    () => (onlyPlayerIds && classScope.players ? classScope.players.filter((p) => onlyPlayerIds.has(p.playerId)) : classScope.players),
+    [classScope.players, onlyPlayerIds],
+  );
   const groupOk = (p: PlayerSummary) => ((!rookieActive || (rookieIds !== null && rookieIds.has(p.playerId))) && scopedPlayerMatches(p, group, classScope.changed));
   /** 試合ログ（途中で区分が変わった選手は、選んだ区分の試合だけ） */
   const classLogs = (map: Map<string, PlayerGameLog[]>, id: string) => scopeLogsByClassification(map.get(id) ?? [], id, group, classScope.changed);
@@ -1151,6 +1155,8 @@ export function usePlayerSeasonRanking(
     divisionHistory,
     opponentRecords,
     waiting,
+    /** 読み終えて、集計する選手が1人もいないと分かった（試合ログを読む相手がいないので waiting は終わらない） */
+    nobody: !!scopedPlayers && !!teams && !classScope.loading && (!effPeriodActive || !!periodSource) && eligible.length === 0,
     overtimeActive: overtimeActive && effPeriodActive,
     periodFailed: effPeriodActive && periodFailedSeasons.length > 0,
     retryPeriodSource,

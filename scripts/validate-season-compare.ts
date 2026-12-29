@@ -6,7 +6,9 @@
 // 使い方: npm run validate:season-compare（src/ のコードを使うため esbuild でまとめて実行する）。1つでも食い違いがあれば終了コード1
 
 import { rankDirectionProps } from "../src/lib/rankDirection";
+import { COMBINED_INTL_GROUP } from "../src/lib/classificationFilter";
 import { ONE_DATA_SEASONS } from "../src/lib/league";
+import { isWrongPersonPrev, otherLeagueNote, otherLeagueOf, otherLeaguePrevBlocked } from "../src/lib/otherLeaguePrev";
 import { buildCompare, compareUnsupportedReason, displayedDiff, diffTone, oneCompareReason, previousSeason, rankPositions } from "../src/lib/seasonCompare";
 
 let failures = 0;
@@ -87,6 +89,27 @@ eq("比較 前季の値", ["a", "c", "e"].map((k) => full.entries.get(k)!.prevTe
 const accepted = buildCompare<Row, Row>({ currentRows: [{ id: "a", v: 22 }, { id: "c", v: 17 }], currentKey: (r) => r.id, currentDef: def, prevRows: prevAll, prevKey: (r) => r.id, prevDef: def, accept: (r) => r.id !== "c" });
 eq("比較 外した組も行は残り、前後は「-」", accepted.rows.map((r) => r.id), ["a", "c"]);
 eq("比較 外した組は「-」", accepted.entries.get("c")!.diffText, "-");
+// 前季にもう一方のリーグ（B1 と B2 の間）にいた行（DESIGN.md 584章）
+const moved = (colored: boolean) =>
+  buildCompare<Row, Row>({ currentRows: [{ id: "a", v: 22 }, { id: "z", v: 30 }, { id: "y", v: 1 }], currentKey: (r) => r.id, currentDef: def, prevRows: prevAll, prevKey: (r) => r.id, prevDef: def, other: { rows: [{ id: "z", v: 25 }], def, colored } });
+const movedGray = moved(false);
+eq("別リーグの前季 値・差・印・灰色", ["prevText", "diffText", "other", "tone"].map((k) => movedGray.entries.get("z")![k as "prevText"]), ["25.0", "+5.0", true, "flat"] as unknown);
+eq("別リーグの前季 観客動員は色を付ける", moved(true).entries.get("z")!.tone, "good");
+eq("別リーグの前季 今のリーグにいた行は変わらない", movedGray.entries.get("a"), full.entries.get("a"));
+eq("別リーグの前季 どちらにもいない行は「-」", [movedGray.entries.get("y")!.prevText, movedGray.entries.get("y")!.other], ["-", false]);
+eq("別リーグの前季 並びは今季のまま", movedGray.rows.map((r) => r.id), ["a", "z", "y"]);
+eq("別リーグ", [otherLeagueOf("premier"), otherLeagueOf("one")], ["one", "premier"]);
+eq("注記 チームは名前を並べる", otherLeagueNote(["神戸", "信州"], "premier", "2025-26", true), "※ 神戸・信州の前季はB2のデータです（参考値）。");
+eq("注記 観客動員は参考値と書かない", otherLeagueNote(["越谷"], "one", "2025-26", false), "※ 越谷の前季はB1のデータです。");
+eq("注記 選手は名前を並べない", otherLeagueNote(null, "premier", "2025-26", true), "※ 前季はB2のデータです（参考値）。");
+eq("別の選手のIDが付いた記録は外す（2021-22 のB2）", [isWrongPersonPrev("5100000049", "premier", "2021-22"), isWrongPersonPrev("5100000049", "premier", "2025-26"), isWrongPersonPrev("5100000050", "premier", "2021-22")], [true, false, false]);
+const blockBase = { league: "premier" as const, prevSeason: "2025-26", category: "traditional", statKey: "pts", classFilter: "all", filter: { range: { kind: "all" as const } }, situation: "" };
+const blocked = (over: Partial<Parameters<typeof otherLeaguePrevBlocked>[0]>) => otherLeaguePrevBlocked({ ...blockBase, ...over });
+eq("出せる: 得点・日本人・まとめの区分・ホーム・勝ちの場面", [blocked({}), blocked({ classFilter: "日本人" }), blocked({ classFilter: COMBINED_INTL_GROUP }), blocked({ filter: { range: { kind: "all" }, homeAway: "home" } as never }), blocked({ situation: "result:win" })], [false, false, false, false, false]);
+eq("出せない: シュートの種類・Forced TOV・LIVE／DEAD", [blocked({ category: "shooting" }), blocked({ category: "forcedTurnovers" }), ...["livetov", "livetovpct", "deadtov", "deadtovpct"].map((statKey) => blocked({ statKey }))], [true, true, true, true, true, true]);
+eq("出せない: 前季がB2の分けた区分と項目", [blocked({ classFilter: "外国籍" }), blocked({ classFilter: "帰化,アジア特別枠" }), blocked({ statKey: "foreignPts3" }), blocked({ statKey: "pctnaturalizedAsia3" })], [true, true, true, true]);
+eq("出せる: 前季がB1の分けた項目", blocked({ league: "one", statKey: "foreignPts3" }), false);
+eq("出せない: 地区・外国籍などの人数の場面", ["division:east", "foreignPlayedCount:own3", "intlPlayedCount:own4", "opponentForeignPlayerCount:opp2", "intlPlayedCompare:more"].map((situation) => blocked({ situation })), [true, true, true, true, true]);
 const unreadable = buildCompare<Row, Row>({ currentRows: [{ id: "a", v: 22 }], currentKey: (r) => r.id, currentDef: { format: () => "-" }, prevRows: prevAll, prevKey: (r) => r.id, prevDef: def });
 eq("比較 値が読めない行も残り、差は「-」", [unreadable.rows.length, unreadable.entries.get("a")!.diffText], [1, "-"]);
 

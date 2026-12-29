@@ -18,6 +18,7 @@ import { noGamesRanking, teamRecordText, yahooRecordByTeam } from "../lib/teamRa
 import type { AllTeamsRow } from "../lib/teamStatsColumns";
 import { useCompareCleanup, useFoulConditionCleanup, useFoulStatKeyCleanup, useRookieFilterCleanup, useSeasonFilterCleanup } from "../lib/seasonFilterCleanup";
 import { CompareNotes, compareAxis, compareView } from "../components/SeasonCompareParts";
+import { isWrongPersonPrev, otherLeagueNote, otherLeagueOf, otherLeaguePrevBlocked } from "../lib/otherLeaguePrev";
 import { COMPARE_LABEL, COMPARE_PARAM, compareUnsupportedReason, oneCompareReason, previousSeason } from "../lib/seasonCompare";
 import { postseasonLabel } from "../lib/postseasonLabels";
 import { isPastSeason } from "../lib/season";
@@ -470,6 +471,21 @@ function TeamRankingSection({ season, league, teamColors, allTime = false }: { s
     { category, statKey, displayMode, gameType, perspective, filter, turnoverDirection, period, statConditions: DEFAULT_STAT_CONDITIONS, classFilter, situation: situationParam },
     { enabled: compareActive, skipConditionItems: true, league, foulIndex },
   );
+  // 前季にもう一方のリーグ（B1 と B2 の間）にいたチーム（DESIGN.md 584章）。そのリーグの前季を同じ条件で集計し、参考値として出す。
+  // 前季の今のリーグに無いチームがあるときだけ読む
+  const otherBlocked =
+    !compareActive || otherLeaguePrevBlocked({ league, prevSeason: prevSeason!, category, statKey, classFilter, filter, situation: situationValue });
+  const movedTeamIds = useMemo(() => {
+    if (otherBlocked || !teams || !prevRanking.teams) return new Set<string>();
+    const stayed = new Set(prevRanking.teams.map((t) => t.teamId));
+    return new Set(teams.filter((t) => !stayed.has(t.teamId)).map((t) => t.teamId));
+  }, [otherBlocked, teams, prevRanking.teams]);
+  const otherActive = movedTeamIds.size > 0;
+  const otherRanking = useTeamSeasonRanking(
+    prevSeason ?? season,
+    { category, statKey, displayMode, gameType, perspective, filter, turnoverDirection, period, statConditions: DEFAULT_STAT_CONDITIONS, classFilter, situation: situationParam },
+    { enabled: otherActive, skipConditionItems: true, league: otherLeagueOf(league), foulIndex, onlyTeamIds: movedTeamIds },
+  );
   // ファウルの列は、2026-27以降のシーズンではTF1・TF2・FLAG・DISR、それ以前ではUFOUL・TF。そのシーズンに無い項目・条件は外す（DESIGN.md 16-8章）
   useFoulConditionCleanup(season, statConditions, setStatConditions);
   useFoulStatKeyCleanup(season, statKey, () => setStatKey(defaultTeamStat));
@@ -501,7 +517,11 @@ function TeamRankingSection({ season, league, teamColors, allTime = false }: { s
   // 前シーズン比較の行と列。前季が読み込めるまでは「読み込み中」、前季の読み込みに失敗したときはエラーを出す
   const prevPending =
     compareActive &&
-    (prevRanking.teamsLoading || !prevRanking.teams || (isBoxscore && (prevRanking.gameLogsLoading || !prevRanking.gameLogsByTeam)));
+    (prevRanking.teamsLoading ||
+      !prevRanking.teams ||
+      (isBoxscore && (prevRanking.gameLogsLoading || !prevRanking.gameLogsByTeam)) ||
+      (otherActive &&
+        (otherRanking.teamsLoading || !otherRanking.teams || otherRanking.gameLogsLoading || !otherRanking.gameLogsByTeam || otherRanking.rawGamesLoading || otherRanking.classLoading)));
   const comparable = compareActive && !!prevSeason && !prevPending;
   const boxCompare =
     comparable && isBoxscore && teamDef && prevRanking.teamDef
@@ -516,6 +536,15 @@ function TeamRankingSection({ season, league, teamColors, allTime = false }: { s
           prevDef: prevRanking.teamDef,
           // 条件に当てはまる試合が、今季か前季で0のチーム（例: ポストシーズンに出ていない）は、値が0になるだけなので比べない
           accept: (r, prev) => r.gamesPlayed > 0 && prev.gamesPlayed > 0,
+          other:
+            otherActive && otherRanking.teamDef
+              ? {
+                  rows: otherRanking.boxRows.filter((r) => !isPaint2Key(teamDef.key) || paintRankable(paintOf(r.totals), teamDef.key, perspective)),
+                  def: otherRanking.teamDef,
+                  colored: false,
+                  note: (shown) => otherLeagueNote(shown.map((r) => teamShortName(r.team.teamId, r.team.teamName)), league, prevSeason, true),
+                }
+              : null,
         })
       : null;
   const shootingCompare =
@@ -541,7 +570,7 @@ function TeamRankingSection({ season, league, teamColors, allTime = false }: { s
         })
       : null;
   const compareNotes = (empty: boolean) => (
-    <CompareNotes season={season} prevSeason={prevSeason ?? ""} mode={displayMode === "total" ? "total" : "perGame"} narrowed={conditionActive} kind="team" empty={empty} league={league} />
+    <CompareNotes season={season} prevSeason={prevSeason ?? ""} mode={displayMode === "total" ? "total" : "perGame"} narrowed={conditionActive} kind="team" empty={empty} league={league} withOther={!otherBlocked} />
   );
 
   // 場面の名前と、「◯試合以上」で絞っているときの書き方（条件の行・保存画像・ファイル名）
@@ -777,8 +806,8 @@ function TeamRankingSection({ season, league, teamColors, allTime = false }: { s
           filename={buildExportFilename(["チームランキング", "歴代シーズン成績", teamAllTimeInfo.stat, ...teamAllTimeInfo.conditions])}
           notes={displayMode === "total" && !(category === "shooting" || category === "forcedTurnovers") ? <p className="rule-change-footnote">※ {isTovBallKey(statKey) ? `${TOV_BALLS_SEASON_REASON}。` : ""}{ALLTIME_TOTAL_NOTE}</p> : category === "shooting" || category === "forcedTurnovers" ? <p className="rule-change-footnote">※ {CATEGORY_LABELS[category]}は、記録のある2023-24シーズン以降だけです。{displayMode === "total" ? ALLTIME_TOTAL_NOTE : ""}</p> : isTovBallKey(statKey) ? <p className="rule-change-footnote">※ {TOV_BALLS_SEASON_REASON}。</p> : null}
         />
-      ) : compareActive && prevRanking.teamsError ? (
-        <p className="error-message">前のシーズンのデータを読み込めませんでした。{prevRanking.teamsError}</p>
+      ) : compareActive && (prevRanking.teamsError || (otherActive && otherRanking.teamsError)) ? (
+        <p className="error-message">前のシーズンのデータを読み込めませんでした。{prevRanking.teamsError ?? otherRanking.teamsError}</p>
       ) : ((conditionActive || category === "shooting" || category === "forcedTurnovers") && (gameLogsLoading || !gameLogsByTeam)) || prevPending ? (
         <p className="loading">読み込み中...</p>
       ) : category === "shooting" ? (
@@ -1114,6 +1143,40 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
     },
     { enabled: compareActive, skipConditionItems: true, skipEligibility: true, league },
   );
+  // 前季にもう一方のリーグ（B1 と B2 の間）だけでプレーした選手（DESIGN.md 584章）。両方でプレーした選手は、選んでいるリーグの値だけを出す（混ぜない）。
+  // 同じ選手かどうかは選手IDで決める
+  const otherBlocked =
+    !compareActive || otherLeaguePrevBlocked({ league, prevSeason: prevSeason!, category, statKey, classFilter: selectedClassification, filter, situation: situationValue });
+  const movedPlayerIds = useMemo(() => {
+    if (otherBlocked || !players || !prevRanking.players) return new Set<string>();
+    const played = new Set(prevRanking.players.filter((p) => p.gamesPlayed > 0).map((p) => p.playerId));
+    return new Set(players.filter((p) => !played.has(p.playerId) && !isWrongPersonPrev(p.playerId, league, prevSeason!)).map((p) => p.playerId));
+  }, [otherBlocked, players, prevRanking.players, league, prevSeason]);
+  const otherActive = movedPlayerIds.size > 0;
+  const otherRanking = usePlayerSeasonRanking(
+    prevSeason ?? season,
+    {
+      category,
+      statKey,
+      gamesRatio: 0,
+      gamesRatioMax: 1,
+      achievable: false,
+      extraThreshold: 0,
+      group: classPartOf(selectedClassification),
+      rookieIds: null,
+      positions,
+      filter,
+      gameType,
+      displayMode,
+      period,
+      statConditions: DEFAULT_STAT_CONDITIONS,
+      role,
+      rolePercent: 0,
+      clutchRatio: 0,
+      situation: situationParam,
+    },
+    { enabled: otherActive, skipConditionItems: true, skipEligibility: true, league: otherLeagueOf(league), onlyPlayerIds: movedPlayerIds },
+  );
   // ファウルの列は、2026-27以降のシーズンではTF1・TF2・FLAG・DISR、それ以前ではUFOUL・TF。そのシーズンに無い項目・条件は外す（DESIGN.md 16-8章）
   useFoulConditionCleanup(season, allConditions, setStatConditions);
   useFoulStatKeyCleanup(season, statKey, () => setStatKey(defaultPlayerStat));
@@ -1150,7 +1213,7 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
   const teamLabel = useTeamLabel();
   // その選手の試合数（名前の下の行・写真なしの保存画像の名前の横に入れる。「6試合」）。前季と比べているときは、すぐ隣に
   // 「継続」（前季の最後のチームと今季の今のチームが同じ）か「移籍」（違う）を添える。シーズン途中の移籍は、どちらも最後に所属したチームで比べる
-  const prevTeamByPlayer = useMemo(() => new Map(prevRanking.rows.map((r) => [r.playerId, r.teamId])), [prevRanking.rows]);
+  const prevTeamByPlayer = useMemo(() => new Map([...prevRanking.rows, ...(otherActive ? otherRanking.rows : [])].map((r) => [r.playerId, r.teamId])), [prevRanking.rows, otherActive, otherRanking.rows]);
   const moveText = (p: PlayerSummary) => {
     const prevTeam = compareActive ? prevTeamByPlayer.get(p.playerId) : undefined;
     return prevTeam === undefined ? undefined : prevTeam === p.teamId ? "継続" : "移籍";
@@ -1189,7 +1252,7 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
   const critParts = mergedStatConditionParts(allConditions, critItems, critOpts);
   const critTitle = mergedStatConditionsTitle(allConditions, critItems, critOpts);
   const critSummary = [...critParts.criterion, ...critParts.others].join(critTitle.joiner);
-  const waitingForGameLogs = (rookieActive && rookies.loading) || waiting || (compareActive && prevRanking.waiting && !prevRanking.playersError);
+  const waitingForGameLogs = (rookieActive && rookies.loading) || waiting || (compareActive && prevRanking.waiting && !prevRanking.playersError) || (otherActive && otherRanking.waiting && !otherRanking.nobody && !otherRanking.playersError);
   const comparison =
     compareActive && prevSeason && !waitingForGameLogs && !ddtdPeriodOff
       ? compareView({
@@ -1199,6 +1262,7 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
           prevRows: prevRanking.rows,
           prevKey: (p) => p.playerId,
           prevDef: prevRanking.rankDef,
+          other: otherActive ? { rows: otherRanking.rows, def: otherRanking.rankDef, colored: false, note: () => otherLeagueNote(null, league, prevSeason, true) } : null,
         })
       : null;
 
@@ -1499,10 +1563,10 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
         <p className="empty-message">{SPLIT_CLASSIFICATION_UNAVAILABLE_REASON}</p>
       ) : rookieActive && rookies.error ? (
         <p className="error-message">ルーキーの一覧を読み込めませんでした。{rookies.error}</p>
-      ) : compareActive && prevRanking.playersError ? (
-        <p className="error-message">前のシーズンのデータを読み込めませんでした。{prevRanking.playersError}</p>
-      ) : periodFailed || (compareActive && prevRanking.periodFailed) ? (
-        <PeriodIndexFailure onRetry={() => (retryPeriodSource(), prevRanking.retryPeriodSource())} />
+      ) : compareActive && (prevRanking.playersError || (otherActive && otherRanking.playersError)) ? (
+        <p className="error-message">前のシーズンのデータを読み込めませんでした。{prevRanking.playersError ?? otherRanking.playersError}</p>
+      ) : periodFailed || (compareActive && prevRanking.periodFailed) || (otherActive && otherRanking.periodFailed) ? (
+        <PeriodIndexFailure onRetry={() => (retryPeriodSource(), prevRanking.retryPeriodSource(), otherRanking.retryPeriodSource())} />
       ) : waitingForGameLogs ? (
         <p className="loading">読み込み中...</p>
       ) : ddtdPeriodOff ? (
@@ -1595,7 +1659,7 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
             {effPeriodActive && period !== "clutch" && gameType !== "playoff" && hasManualBoxscoreSeason(compareActive && prevSeason ? [season, prevSeason] : [season]) && (
               <p className="rule-change-footnote">※ {MANUAL_BOXSCORE_PERIOD_NOTE}</p>
             )}
-            {comparison && <CompareNotes season={season} prevSeason={prevSeason!} mode={hasRelatedStats(category, selectedItem.key) ? "perGame" : rankMode} narrowed={rookieActive || conditionActive} kind="player" empty={comparison.rows.length === 0} league={league} />}
+            {comparison && <CompareNotes season={season} prevSeason={prevSeason!} mode={hasRelatedStats(category, selectedItem.key) ? "perGame" : rankMode} narrowed={rookieActive || conditionActive} kind="player" empty={comparison.rows.length === 0} league={league} withOther={!otherBlocked} />}
           </ExportTarget>
         </>
       )}

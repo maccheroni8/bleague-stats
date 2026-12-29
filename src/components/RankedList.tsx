@@ -41,6 +41,10 @@ export interface RankCompare<T> {
   diffText: (row: T) => string;
   tone: (row: T) => "good" | "bad" | "flat" | "none";
   rankPool: T[];
+  /** 前季の値がもう一方のリーグの値か（「※」を付ける。差で並べるときは順位を付けず、末尾にまとめる。DESIGN.md 584章） */
+  other?: (row: T) => boolean;
+  /** 「※」の付いた行が表に出ているときの、表の下の注記（渡すのは表に出ているその行だけ） */
+  otherNote?: (rows: T[]) => string;
 }
 
 export interface RankedListProps<T> {
@@ -227,12 +231,15 @@ export function RankedList<T>({
   }, [bySortDiff, sortDir]);
 
   const factor = sortDir === "asc" ? 1 : -1;
+  const isOther = (row: T): boolean => compare?.other?.(row) ?? false;
+  const diffGroup = (row: T): 0 | 1 | 2 => (compare && Number.isNaN(compare.diff(row)) ? 2 : isOther(row) ? 1 : 0);
   const sortedValues = bySortDiff
     ? [...rows].sort((a, b) => {
-        // 前季に記録がない行（差が NaN）は、並べ方によらず最後
-        const na = Number.isNaN(compare.diff(a));
-        const nb = Number.isNaN(compare.diff(b));
-        if (na || nb) return na === nb ? 0 : na ? 1 : -1;
+        // 並べ方によらず、もう一方のリーグの前季と比べた行（参考）は後ろ、前季に記録がない行（差が NaN）は最後
+        const ga = diffGroup(a);
+        const gb = diffGroup(b);
+        if (ga !== gb) return ga - gb;
+        if (ga === 2) return 0;
         return (compare.diff(a) - compare.diff(b)) * factor;
       })
     : [...rows].sort((a, b) => (def.value(a) - def.value(b)) * factor);
@@ -241,7 +248,7 @@ export function RankedList<T>({
   // 同じかどうかは画面に表示している値（def.format。小数は丸めた後）で判定する。limit の境目で同じ順位が続く分は、
   // 「同じ順位のほか◯人を表示」で広げる。差で並べているときは、差の表示値で判定する
   // 順位を付けない行は、ほかの行と同じ順位にまとめない（行ごとに別の文字列にする）
-  const ranks = sorted.map((row) => (unranked?.(row) || (bySortDiff && Number.isNaN(compare.diff(row))) ? `\0${rowKey(row)}` : bySortDiff ? compare.diffText(row) : (tieKey ?? def.format)(row)));
+  const ranks = sorted.map((row) => (unranked?.(row) || (bySortDiff && diffGroup(row) !== 0) ? `\0${rowKey(row)}` : bySortDiff ? compare.diffText(row) : (tieKey ?? def.format)(row)));
   const rankAt = (i: number): number => {
     let j = i;
     while (j > 0 && ranks[j - 1] === ranks[i]) j -= 1;
@@ -294,7 +301,12 @@ export function RankedList<T>({
       setSortDir("desc");
     }
   };
-  return (
+  // もう一方のリーグの前季の注記は、表に出ている行だけを書く。上位10名だけの保存画像では、その中の行だけの文に替える
+  const otherRows = limited.filter(isOther);
+  const otherNote = compare?.otherNote && otherRows.length > 0 ? compare.otherNote(otherRows) : null;
+  const otherRows10 = limited.slice(0, cut10.shown).filter(isOther);
+  const otherNote10 = compare?.otherNote && otherRows10.length > 0 ? compare.otherNote(otherRows10) : null;
+  const table = (
     <div className="table-scroll">
       <table
         className={`sortable-table rankings-table${compact ? " rankings-table-compact" : ""}${compare ? " rankings-table-compare" : ""}${exportKeepSub ? " rank-keep-sub" : ""}${teamCol ? " rankings-table-teamcol" : ""}${bySortDiff ? " rank-sort-diff" : ""}`}
@@ -373,7 +385,7 @@ export function RankedList<T>({
                   className={`align-right rank-cell${accent ? " row-accent-cell" : ""}`}
                   style={accent ? ({ "--team-color": accent } as CSSProperties) : undefined}
                 >
-                  {unranked?.(row) ? (unrankedLabel?.(row) ?? "参考") : rankOf(i)}
+                  {unranked?.(row) ? (unrankedLabel?.(row) ?? "参考") : bySortDiff && isOther(row) ? "参考" : rankOf(i)}
                 </td>
                 <td className={`align-left${externalLinkTo?.(row) ? " has-external-link" : ""}`}>
                   {(() => {
@@ -469,7 +481,10 @@ export function RankedList<T>({
                 <td className="align-right rank-value">{renderValue ? renderValue(row) : def.format(row)}</td>
                 {compare && (
                   <>
-                    <td className="align-right rank-prev">{compare.prevCell(row)}</td>
+                    <td className={`align-right rank-prev${isOther(row) && /.{8}|.{5}%/.test(String(compare.prevCell(row))) ? " rank-prev-long" : ""}`}>
+                      {isOther(row) && <span className="rank-prev-mark">※</span>}
+                      {compare.prevCell(row)}
+                    </td>
                     <td className={`align-right rank-diff rank-diff-${compare.tone(row)}`}>{compare.diffText(row)}</td>
                   </>
                 )}
@@ -511,5 +526,12 @@ export function RankedList<T>({
       )}
     </div>
   );
+  if (otherNote === null) return table;
+  return (
+    <>
+      {table}
+      <p className={`rule-change-footnote${otherNote10 !== otherNote ? " rank-other-note-all" : ""}`}>{otherNote}</p>
+      {otherNote10 !== null && otherNote10 !== otherNote && <p className="rule-change-footnote rank-other-note-top10">{otherNote10}</p>}
+    </>
+  );
 }
-

@@ -12,6 +12,8 @@ import { isWeekdayGame } from "../lib/japaneseHolidays";
 import { leagueTeamDisplayName } from "../lib/leagueTeamNames";
 import { enumParam, stringParam, useUrlState } from "../lib/urlState";
 import { GAME_TYPE_PARAM } from "../lib/urlFilterParams";
+import { teamShortName } from "../../shared/teamNames";
+import { otherLeagueNote, otherLeagueOf } from "../lib/otherLeaguePrev";
 import { COMPARE_LABEL, COMPARE_PARAM, compareUnsupportedReason, oneCompareReason, previousSeason } from "../lib/seasonCompare";
 import { useCompareCleanup } from "../lib/seasonFilterCleanup";
 import { useJsonData } from "../lib/useJsonData";
@@ -104,6 +106,18 @@ export function TeamAttendanceRanking({ season, teamColors }: { season: string; 
     [compareActive, prevSeason, league],
     { discardStale: true },
   );
+  // 前季にもう一方のリーグ（B1 と B2 の間）にいたクラブ（DESIGN.md 584章）。いるときだけ、そのリーグの前季の試合の一覧も読む
+  const movedTeamIds = useMemo(() => {
+    if (!compareActive || !games || !prev.data) return new Set<string>();
+    const stayed = new Set(prev.data.flatMap((g) => [g.homeTeamId, g.awayTeamId]));
+    return new Set(games.map((g) => g.homeTeamId).filter((id) => !stayed.has(id)));
+  }, [compareActive, games, prev.data]);
+  const otherActive = movedTeamIds.size > 0 && prevSeason !== null;
+  const other = useJsonData(
+    () => (otherActive ? fetchGameSummaries(prevSeason, otherLeagueOf(league)).then((list) => list.map((g): AttendanceGame => ({ ...g, season: prevSeason }))) : Promise.resolve(null)),
+    [otherActive, prevSeason, league],
+    { discardStale: true },
+  );
   const def: RankableStat<AttendanceRow> = {
     key: item.key,
     label: item.label,
@@ -120,7 +134,11 @@ export function TeamAttendanceRanking({ season, teamColors }: { season: string; 
     () => (compareActive && games && prev.data ? sameCountPreviousRows(games, prev.data, { ...baseFilter, venue }) : null),
     [compareActive, games, prev.data, gameType, day, venue], // eslint-disable-line react-hooks/exhaustive-deps
   );
-  const prevGames = useMemo(() => new Map(prevRows?.map((r) => [r.teamId, r.games])), [prevRows]);
+  const otherRows = useMemo(
+    () => (otherActive && games && other.data ? sameCountPreviousRows(games, other.data.filter((g) => movedTeamIds.has(g.homeTeamId)), { ...baseFilter, venue }) : []),
+    [otherActive, games, other.data, movedTeamIds, gameType, day, venue], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const prevGames = useMemo(() => new Map([...(prevRows ?? []), ...otherRows].map((r) => [r.teamId, r.games])), [prevRows, otherRows]);
   /** 前季の試合数のほうが少なく、ある分だけで比べたクラブの前季の試合数 */
   const fewerPrevGames = (r: AttendanceRow) => {
     const n = prevGames.get(r.teamId);
@@ -135,6 +153,8 @@ export function TeamAttendanceRanking({ season, teamColors }: { season: string; 
           prevRows,
           prevKey: (r) => r.teamId,
           prevDef: def,
+          // 観客動員は、同じホーム試合数の時点どうしの比較なので、差の色はほかのクラブと同じ
+          other: otherActive ? { rows: otherRows, def, colored: true, note: (shown) => otherLeagueNote(shown.map((r) => teamShortName(r.teamId, r.teamName)), league, prevSeason, false) } : null,
         })
       : null;
 
@@ -197,9 +217,9 @@ export function TeamAttendanceRanking({ season, teamColors }: { season: string; 
         }}
       />
       <FilterBar simple wide stateKey="rankings:team:attendance:stat" axes={[statItemAxis([...ITEMS], item.key, setStatKey)]} />
-      {compareActive && prev.error ? (
-        <p className="error-message">前のシーズンのデータを読み込めませんでした。{prev.error}</p>
-      ) : loading || (compareActive && !prev.data) ? (
+      {compareActive && (prev.error || (otherActive && other.error)) ? (
+        <p className="error-message">前のシーズンのデータを読み込めませんでした。{prev.error ?? other.error}</p>
+      ) : loading || (compareActive && !prev.data) || (otherActive && !other.data) ? (
         <p className="loading">読み込み中...</p>
       ) : !games ? (
         <p className="empty-message">データがありません</p>
@@ -234,7 +254,7 @@ export function TeamAttendanceRanking({ season, teamColors }: { season: string; 
               compact
             />
             <p className="rule-change-footnote">※ ホーム開催の試合の来場者数です。0人（無観客）と、来場者数の記録が無い試合は、平均・合計に入れていません。{comparison && "表の数字の単位は「人」です。"}</p>
-            {comparison && <CompareNotes season={season} prevSeason={prevSeason!} mode={item.key === "total" ? "total" : "perGame"} narrowed={false} kind="team" empty={comparison.rows.length === 0} league={league} basis={`前季の値は、今季と同じホーム試合数の時点（同じ条件の試合を、開幕から同じ数だけ）で求めています。${gameType === "both" ? "レギュラーシーズンとポストシーズンは、別々に数をそろえています。" : ""}${rows.some((r) => fewerPrevGames(r) !== null) ? "前季の試合数のほうが少ないチームは、ある分だけで比べ、名前の下に前季の試合数を書いています。" : ""}`} />}
+            {comparison && <CompareNotes season={season} prevSeason={prevSeason!} mode={item.key === "total" ? "total" : "perGame"} narrowed={false} kind="team" empty={comparison.rows.length === 0} league={league} basis={`前季の値は、今季と同じホーム試合数の時点（同じ条件の試合を、開幕から同じ数だけ）。${gameType === "both" ? "レギュラーシーズンとポストシーズンは、別々に数をそろえています。" : ""}${rows.some((r) => fewerPrevGames(r) !== null) ? "前季の試合数のほうが少ないチームは、ある分だけで比べ、名前の下に前季の試合数を書いています。" : ""}`} />}
             {limitedSeasonIncluded && (
               <p className="rule-change-footnote">
                 ※ {ATTENDANCE_LIMITED_SEASONS[0]}〜{ATTENDANCE_LIMITED_SEASONS[ATTENDANCE_LIMITED_SEASONS.length - 1]}は入場制限があったシーズンのため、来場者数が少なくなっています。中止の試合もあり、合計は試合数がそろっていません。

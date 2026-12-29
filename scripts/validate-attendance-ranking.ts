@@ -81,5 +81,27 @@ for (const league of ["", "one"]) {
   }
 }
 
+// 6. 前季にもう一方のリーグ（B1 と B2 の間）にいたクラブ（584章）: 同じクラブが両方のリーグに同時にいないこと・前季の値が数え直しと一致すること
+const allSeasons = readdirSync(DATA_DIR).filter((n) => /^\d{4}-\d{2}$/.test(n)).sort();
+const listOf = async (s: string, league: string) => ((await readJson<GameSummary[]>(path.join(DATA_DIR, s, league, "games-summary.json"))) ?? []).map((g) => ({ ...g, season: s }));
+let movedTeams = 0, movedWrong = 0, both = 0;
+for (let i = 1; i < allSeasons.length; i += 1) {
+  const [p, q, a, b] = await Promise.all([listOf(allSeasons[i - 1]!, ""), listOf(allSeasons[i - 1]!, "one"), listOf(allSeasons[i]!, ""), listOf(allSeasons[i]!, "one")]);
+  const ids = (l: GameSummary[]) => new Set(l.filter((g) => g.gameType === "regular").map((g) => g.homeTeamId));
+  both += [...ids(p)].filter((t) => ids(q).has(t)).length;
+  for (const [list, same, other] of [[a, p, q], [b, q, p]] as const) {
+    const moved = [...ids(list)].filter((t) => !ids(same).has(t) && ids(other).has(t));
+    const got = new Map(sameCountPreviousRows(list, other.filter((g) => moved.includes(g.homeTeamId)), base).map((r) => [r.teamId, r]));
+    for (const t of moved) {
+      const picked = counted(other, t, "regular", base).slice(0, counted(list, t, "regular", base).length);
+      movedTeams += 1;
+      if ((got.get(t)?.games ?? 0) !== picked.length || (got.get(t)?.total ?? 0) !== picked.reduce((x, y) => x + y, 0)) movedWrong += 1;
+    }
+    if (got.size > moved.length) movedWrong += 1;
+  }
+}
+check(both === 0, "同じシーズンに両方のリーグでホーム試合をしたクラブは無い");
+check(movedTeams >= 20 && movedWrong === 0, `リーグが変わったクラブの前季が数え直しと一致（${movedTeams}クラブ）`);
+
 console.log(failed === 0 ? "\nすべて ok" : `\n${failed} 件 NG`);
 process.exit(failed === 0 ? 0 : 1);

@@ -206,16 +206,20 @@ export function useTeamSeasonRanking(
     foulIndex?: boolean;
     /** LIVETOV・DEADTOV の列をまとめて使う画面（比較）で true。ランキングは選んだ項目（statKey）から自動で決まる。使わない画面ではファイルを読まない */
     tovBalls?: boolean;
+    /** このチームだけを集計する（前シーズン比較で、前季にもう一方のリーグにいたチームだけの試合ログを読むため）。呼び出し側で使い回す集合を渡す */
+    onlyTeamIds?: ReadonlySet<string>;
   } = {},
 ) {
   const enabled = opts.enabled ?? true;
   const league: League = opts.league ?? "premier";
   const { category, statKey, displayMode, gameType, perspective, filter, turnoverDirection, period, statConditions } = params;
   const classFilter = params.classFilter ?? "all";
-  const { data: teams, loading: teamsLoading, error: teamsError } = useJsonData(
+  const { data: allTeams, loading: teamsLoading, error: teamsError } = useJsonData(
     () => (enabled ? fetchTeams(season, league) : Promise.resolve(null)),
     [season, enabled, league],
   );
+  const { onlyTeamIds } = opts;
+  const teams = useMemo(() => (onlyTeamIds && allTeams ? allTeams.filter((t) => onlyTeamIds.has(t.teamId)) : allTeams), [allTeams, onlyTeamIds]);
   // ペイント内外の内訳は、プレーバイプレーの公式の区分で数えるため全シーズンで出る（2026-09-26。DESIGN.md 155章）
   const paintSupported = true;
 

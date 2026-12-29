@@ -227,6 +227,8 @@ export interface CompareEntry<P> {
   diff: number;
   diffText: string;
   tone: "good" | "bad" | "flat" | "none";
+  /** 前季の値が、もう一方のリーグの値か（表で「※」を付ける。DESIGN.md 584章） */
+  other: boolean;
 }
 
 /**
@@ -242,20 +244,35 @@ export function buildCompare<T, P>(opts: {
   prevDef: { format: (row: P) => string };
   /** 比べない組（例: どちらかのシーズンで、その条件の試合が0のチーム）を外す */
   accept?: (row: T, prev: P) => boolean;
+  /**
+   * 前季にもう一方のリーグだけにいた行の、そのリーグの前季（どちらのリーグにもいた行は入れない＝値を混ぜない）。
+   * colored が false なら、参考値として差を灰色にする
+   */
+  other?: { rows: readonly P[]; def: { format: (row: P) => string }; colored: boolean } | null;
 }): { rows: T[]; entries: Map<string, CompareEntry<P>> } {
-  const { currentRows, currentKey, currentDef, prevRows, prevKey, prevDef, accept } = opts;
+  const { currentRows, currentKey, currentDef, prevRows, prevKey, prevDef, accept, other } = opts;
   const prevByKey = new Map(prevRows.map((r) => [prevKey(r), r]));
+  const otherByKey = new Map((other?.rows ?? []).map((r) => [prevKey(r), r]));
   const rows: T[] = [];
   const entries = new Map<string, CompareEntry<P>>();
   for (const row of currentRows) {
     const key = currentKey(row);
     rows.push(row);
-    const prev = prevByKey.get(key);
-    const d = prev && (!accept || accept(row, prev)) ? displayedDiff(currentDef.format(row), prevDef.format(prev)) : null;
+    const fromOther = otherByKey.get(key);
+    const prev = fromOther ?? prevByKey.get(key);
+    const format = fromOther && other ? other.def.format : prevDef.format;
+    const d = prev && (!accept || accept(row, prev)) ? displayedDiff(currentDef.format(row), format(prev)) : null;
     if (prev && d) {
-      entries.set(key, { prev, prevText: prevDef.format(prev), diff: d.diff, diffText: d.text, tone: diffTone(d.diff, currentDef.higherIsBetter) });
+      entries.set(key, {
+        prev,
+        prevText: format(prev),
+        diff: d.diff,
+        diffText: d.text,
+        tone: fromOther && !other?.colored ? "flat" : diffTone(d.diff, currentDef.higherIsBetter),
+        other: !!fromOther,
+      });
     } else {
-      entries.set(key, { prev: null, prevText: "-", diff: Number.NaN, diffText: "-", tone: "none" });
+      entries.set(key, { prev: null, prevText: "-", diff: Number.NaN, diffText: "-", tone: "none", other: false });
     }
   }
   return { rows, entries };

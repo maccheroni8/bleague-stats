@@ -532,7 +532,12 @@ console.log("9. ランキング（B.ONE のシーズン成績・1試合記録）
   const hookCalls = text.match(/use(Player|Team)SeasonRanking\(/g)?.length ?? 0;
   // 条件をまとめた変数（teamParams など。歴代と同じ条件を渡すため。494章）を渡す形も数える
   const hookWithLeague = text.match(/(?:\}|Params), \{ league(?:, foulIndex)? \}\);|league(?:, foulIndex)? \},\n  \);/g)?.length ?? 0;
-  check(hookCalls === 4 && hookWithLeague >= 4, `集計フックの呼び出し ${hookCalls}か所のうち、リーグを渡しているのは ${hookWithLeague}か所`);
+  // 前シーズン比較の、もう一方のリーグの前季（584章）。チームと個人の2か所で、必ず otherLeagueOf(league) を渡す
+  const hookWithOtherLeague = text.match(/\{ enabled: otherActive,[^{}]*league: otherLeagueOf\(league\)[^{}]*\},\n  \);/g)?.length ?? 0;
+  check(
+    hookCalls === 6 && hookWithLeague === 4 && hookWithOtherLeague === 2,
+    `集計フックの呼び出し ${hookCalls}か所のうち、リーグを渡しているのは ${hookWithLeague}か所、もう一方のリーグを渡しているのは ${hookWithOtherLeague}か所`,
+  );
   // 歴代シーズン最高（494章）の季ごとの集計にもリーグが渡っている
   const allTimeText = sources.get("src/components/AllTimeSeasonRanking.tsx")?.getFullText() ?? "";
   const allTimeCalls = allTimeText.match(/use(Player|Team)SeasonRanking\(/g)?.length ?? 0;

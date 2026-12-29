@@ -3255,8 +3255,14 @@ table.rankings-table-compact {
   display: none;
 }
 
+.rank-other-note-top10,
+.export-rendering.export-top10 .rank-other-note-all,
 .export-rendering.export-top10 .rank-row-beyond10 {
   display: none;
+}
+
+.export-rendering.export-top10 .rank-other-note-top10 {
+  display: block;
 }
 
 .export-ties-top10 {
@@ -3358,6 +3364,19 @@ table.rankings-table-compact.rankings-table-compare td.rank-diff {
 .rankings-table-compare td.rank-prev {
   color: var(--muted);
   font-weight: 600;
+}
+
+/* 「※」の付いた桁の多い値（1,666:47・28.85% など）は、スマホ幅で差の数字に付くので字を小さくする（DESIGN.md 584章） */
+@media (max-width: 560px) {
+  .rankings-table.rankings-table-compare td.rank-prev.rank-prev-long {
+    font-size: 11px;
+  }
+}
+
+/* 前季の値がもう一方のリーグ（B1・B2）の値の印（DESIGN.md 584章） */
+.rank-prev-mark {
+  font-size: 0.75em;
+  font-weight: 500;
 }
 
 .rankings-table-compare td.rank-diff {
