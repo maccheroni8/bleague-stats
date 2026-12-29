@@ -10580,6 +10580,18 @@ table.sortable-table.lineup-search-table thead th:first-child {
 .export-wide.export-target-attendance-total table.rankings-table-compact td.rank-value {
   white-space: nowrap;
 }
+/* 観客動員の前シーズン比較（平均は5桁、合計は6桁の値が3列）: 値の列を数字の長さに合わせ、スマホ幅でも保存画像でも隣や右端にかからないようにする */
+@media (max-width: 560px) {
+  .export-target-attendance-compare table.rankings-table-compact.rankings-table-compare :is(th.rank-cur-head, th.rank-prev-head) {
+    width: 62px;
+  }
+  .export-target-attendance-compare table.rankings-table-compact.rankings-table-compare th.rank-diff-head {
+    width: 70px;
+  }
+}
+.export-wide.export-target-attendance-compare table.rankings-table-compact.rankings-table-compare :is(th.rank-cur-head, th.rank-prev-head, th.rank-diff-head) {
+  width: calc(var(--export-rank-value) * 4.6 + 28px);
+}
 .export-wide.export-target-rankings-team.export-target-attendance-total {
   --export-rank-width: 600px;
 }

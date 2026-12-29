@@ -3,7 +3,7 @@ import { teamChipColor } from "../lib/teamChipColors";
 import { teamColorOf } from "../lib/teamSeasonColors";
 import { useMemo, useRef } from "react";
 import type { GameSummary, TeamColors } from "../../shared/types";
-import { ATTENDANCE_LIMITED_SEASONS, attendanceRows, attendanceVenueOptions, type AttendanceDay, type AttendanceFilter, type AttendanceGame, type AttendanceRow } from "../lib/attendanceRanking";
+import { ATTENDANCE_LIMITED_SEASONS, attendanceRows, attendanceVenueOptions, sameCountPreviousRows, type AttendanceDay, type AttendanceFilter, type AttendanceGame, type AttendanceRow } from "../lib/attendanceRanking";
 import { baseDateOf } from "../lib/dataBaseDate";
 import { buildExportFilename, composeLabels, gameTypeLabels } from "../lib/conditionLabels";
 import { fetchGameSummaries, fetchLeagueSeasons } from "../lib/data";
@@ -12,12 +12,15 @@ import { isWeekdayGame } from "../lib/japaneseHolidays";
 import { leagueTeamDisplayName } from "../lib/leagueTeamNames";
 import { enumParam, stringParam, useUrlState } from "../lib/urlState";
 import { GAME_TYPE_PARAM } from "../lib/urlFilterParams";
+import { COMPARE_LABEL, COMPARE_PARAM, compareUnsupportedReason, oneCompareReason, previousSeason } from "../lib/seasonCompare";
+import { useCompareCleanup } from "../lib/seasonFilterCleanup";
 import { useJsonData } from "../lib/useJsonData";
 import { ConditionTitle } from "./ConditionTitle";
 import { ExportImageButton } from "./ExportImageButton";
 import { ExportTarget } from "./ExportTarget";
 import { FilterBar } from "./FilterBar";
-import { RankedList } from "./RankedList";
+import { RankedList, type RankableStat } from "./RankedList";
+import { CompareNotes, compareAxis, compareView } from "./SeasonCompareParts";
 import { ResponsiveTeamName } from "./ResponsiveTeamName";
 import { TeamLogo } from "./TeamLogo";
 
@@ -40,6 +43,11 @@ const DAY_LABELS: Record<AttendanceDay, string> = { all: "すべて", wkday: "�
 
 function formatPeople(n: number): string {
   return `${Math.round(n).toLocaleString()}人`;
+}
+
+/** 前シーズン比較の「差」。来場者数は桁が多いので、区切りを付ける（「+1,234」。単位は注記に書く） */
+function formatPeopleDiff(n: number): string {
+  return Number.isNaN(n) ? "-" : `${n > 0 ? "+" : n < 0 ? "-" : ""}${Math.round(Math.abs(n)).toLocaleString()}`;
 }
 
 /** 範囲のシーズンの試合の一覧（シーズン内の各試合に season を付ける）。読めないシーズンは飛ばす */
@@ -82,8 +90,57 @@ export function TeamAttendanceRanking({ season, teamColors }: { season: string; 
     [games, gameType, day, venue, allTime], // eslint-disable-line react-hooks/exhaustive-deps
   );
 
+  // 前シーズン比較（ほかのチームランキングと同じ操作・同じ見せ方。DESIGN.md 218章。比べ方だけは「同じホーム試合数の時点」）。前季には、同じ試合区分・曜日・会場を当てはめる。前季の試合の一覧は、選んだときだけ読む
+  const [compareParam, setCompareParam] = useUrlState(COMPARE_PARAM, "off");
+  const prevSeason = previousSeason(season);
+  const compareReason = allTime
+    ? "歴代は全シーズンを合わせた値のため、前シーズン比較は選べません。"
+    : oneCompareReason(league, prevSeason, false) ??
+      compareUnsupportedReason({ season, categoryKind: "boxscore", statKey: item.key, subject: "team", fromGameLogs: false, filter: { range: { kind: "all" } }, gameType, period: "all", prevDivisions: null, league });
+  const compareActive = compareParam === "on" && !compareReason && prevSeason !== null;
+  useCompareCleanup(season, compareParam, () => setCompareParam("off"));
+  const prev = useJsonData(
+    () => (compareActive ? fetchGameSummaries(prevSeason, league).then((list) => list.map((g): AttendanceGame => ({ ...g, season: prevSeason }))) : Promise.resolve(null)),
+    [compareActive, prevSeason, league],
+    { discardStale: true },
+  );
+  const def: RankableStat<AttendanceRow> = {
+    key: item.key,
+    label: item.label,
+    value: (r) => (item.key === "total" ? r.total : r.average),
+    // 比較のときは値の列が3つになるので「人」を付けない（スマホ幅で隣の列と重なるため。単位は注記に書く）
+    format: (r) => {
+      const text = formatPeople(item.key === "total" ? r.total : r.average);
+      return compareActive ? text.replace("人", "") : text;
+    },
+    higherIsBetter: true,
+  };
+  // 前季は、今季と同じホーム試合数の時点の値（シーズン途中に、日程の偏りで差の向きが変わらないように）
+  const prevRows = useMemo(
+    () => (compareActive && games && prev.data ? sameCountPreviousRows(games, prev.data, { ...baseFilter, venue }) : null),
+    [compareActive, games, prev.data, gameType, day, venue], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const prevGames = useMemo(() => new Map(prevRows?.map((r) => [r.teamId, r.games])), [prevRows]);
+  /** 前季の試合数のほうが少なく、ある分だけで比べたクラブの前季の試合数 */
+  const fewerPrevGames = (r: AttendanceRow) => {
+    const n = prevGames.get(r.teamId);
+    return n !== undefined && n < r.games ? n : null;
+  };
+  const comparison =
+    compareActive && prevRows
+      ? compareView({
+          currentRows: rows,
+          currentKey: (r) => r.teamId,
+          currentDef: def,
+          prevRows,
+          prevKey: (r) => r.teamId,
+          prevDef: def,
+        })
+      : null;
+
   const seasonForTitle = allTime ? null : season;
   const conditions = composeLabels(
+    compareActive && `${COMPARE_LABEL}（同じホーム試合数の時点）`,
     gameTypeLabels(gameType, seasonForTitle),
     day !== "all" && DAY_LABELS[day],
     venue && venue,
@@ -120,9 +177,10 @@ export function TeamAttendanceRanking({ season, teamColors }: { season: string; 
       defaultValue: "",
       onChange: setVenue,
     }),
+    compareAxis(compareParam, setCompareParam, compareReason),
   ];
 
-  const limitedSeasonIncluded = allTime || ATTENDANCE_LIMITED_SEASONS.includes(season);
+  const limitedSeasonIncluded = allTime || ATTENDANCE_LIMITED_SEASONS.includes(season) || (compareActive && ATTENDANCE_LIMITED_SEASONS.includes(prevSeason));
   const rowKey = (r: AttendanceRow) => r.teamId;
 
   return (
@@ -135,10 +193,13 @@ export function TeamAttendanceRanking({ season, teamColors }: { season: string; 
           setGameType("regular");
           setDay("all");
           setVenue("");
+          setCompareParam("off");
         }}
       />
       <FilterBar simple wide stateKey="rankings:team:attendance:stat" axes={[statItemAxis([...ITEMS], item.key, setStatKey)]} />
-      {loading ? (
+      {compareActive && prev.error ? (
+        <p className="error-message">前のシーズンのデータを読み込めませんでした。{prev.error}</p>
+      ) : loading || (compareActive && !prev.data) ? (
         <p className="loading">読み込み中...</p>
       ) : !games ? (
         <p className="empty-message">データがありません</p>
@@ -152,21 +213,16 @@ export function TeamAttendanceRanking({ season, teamColors }: { season: string; 
             baseDate={baseDateOf(allTime, season, gameType)}
             ranking={{ media: "ロゴ", unit: "チーム", top: null }}
           />
-          <ExportTarget ref={exportRef} className={`export-target-compact export-target-rankings-team${item.key === "total" ? " export-target-attendance-total" : ""}`} baseDate={baseDateOf(allTime, season, gameType)}>
+          <ExportTarget ref={exportRef} className={`export-target-compact export-target-rankings-team${item.key === "total" ? " export-target-attendance-total" : ""}${comparison ? " export-target-compare export-target-attendance-compare" : ""}`} baseDate={baseDateOf(allTime, season, gameType)}>
             <ConditionTitle title={title} conditions={conditions} />
             <RankedList
-              rows={rows}
-              def={{
-                key: item.key,
-                label: item.label,
-                value: (r) => (item.key === "total" ? r.total : r.average),
-                format: (r) => formatPeople(item.key === "total" ? r.total : r.average),
-                higherIsBetter: true,
-              }}
+              rows={comparison ? comparison.rows : rows}
+              def={def}
+              compare={comparison ? { ...comparison.compare, diffText: (r) => formatPeopleDiff(comparison.compare.diff(r)) } : undefined}
               tieKey={(r) => String(Math.round(item.key === "total" ? r.total : r.average))}
               rowKey={rowKey}
               name={(r) => <ResponsiveTeamName teamId={r.teamId} name={r.teamName} />}
-              subLabel={(r) => `ホーム${r.games}試合・${item.key === "total" ? `平均 ${formatPeople(r.average)}` : `合計 ${formatPeople(r.total)}`}`}
+              subLabel={(r) => `ホーム${r.games}試合・${item.key === "total" ? `平均 ${formatPeople(r.average)}` : `合計 ${formatPeople(r.total)}`}${fewerPrevGames(r) !== null ? `・前季は${fewerPrevGames(r)}試合` : ""}`}
               linkTo={(r) => `/teams/${r.teamId}${allTime ? "" : `?season=${season}`}`}
               teamColor={(r) => teamColorOf(teamColors, r.teamId, allTime ? undefined : season)?.primary}
               chipColor={(r) => teamChipColor(r.teamId, teamColors, allTime ? undefined : season)}
@@ -177,7 +233,8 @@ export function TeamAttendanceRanking({ season, teamColors }: { season: string; 
               exportKeepSub
               compact
             />
-            <p className="rule-change-footnote">※ ホーム開催の試合の来場者数です。0人（無観客）と、来場者数の記録が無い試合は、平均・合計に入れていません。</p>
+            <p className="rule-change-footnote">※ ホーム開催の試合の来場者数です。0人（無観客）と、来場者数の記録が無い試合は、平均・合計に入れていません。{comparison && "表の数字の単位は「人」です。"}</p>
+            {comparison && <CompareNotes season={season} prevSeason={prevSeason!} mode={item.key === "total" ? "total" : "perGame"} narrowed={false} kind="team" empty={comparison.rows.length === 0} league={league} basis={`前季の値は、今季と同じホーム試合数の時点（同じ条件の試合を、開幕から同じ数だけ）で求めています。${gameType === "both" ? "レギュラーシーズンとポストシーズンは、別々に数をそろえています。" : ""}${rows.some((r) => fewerPrevGames(r) !== null) ? "前季の試合数のほうが少ないチームは、ある分だけで比べ、名前の下に前季の試合数を書いています。" : ""}`} />}
             {limitedSeasonIncluded && (
               <p className="rule-change-footnote">
                 ※ {ATTENDANCE_LIMITED_SEASONS[0]}〜{ATTENDANCE_LIMITED_SEASONS[ATTENDANCE_LIMITED_SEASONS.length - 1]}は入場制限があったシーズンのため、来場者数が少なくなっています。中止の試合もあり、合計は試合数がそろっていません。

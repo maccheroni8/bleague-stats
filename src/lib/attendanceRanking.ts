@@ -89,3 +89,29 @@ export function attendanceRows(
     average: e.total / e.games,
   }));
 }
+
+/**
+ * 前シーズン比較の前季の値を「同じホーム試合数の時点」で求める（観客動員だけの比べ方。ほかのチームランキングは前季の全試合）。
+ * 両シーズンを同じ条件（試合区分・曜日・会場）で絞り、今季に数えた試合数と同じだけ、前季の試合を日付の早い順に取る。
+ * レギュラーシーズンとポストシーズンは別々に数えて取り、混ぜない。前季のほうが少ないクラブは、ある分だけで求める（games で分かる）
+ */
+export function sameCountPreviousRows(
+  current: readonly AttendanceGame[],
+  previous: readonly AttendanceGame[],
+  filter: AttendanceFilter,
+): AttendanceRow[] {
+  const inVenue = (g: AttendanceGame) => !filter.venue || g.venue === filter.venue;
+  const keyOf = (g: AttendanceGame) => `${g.homeTeamId}|${g.gameType}`;
+  const left = new Map<string, number>();
+  for (const g of attendanceGamesBeforeVenue(current, filter)) if (inVenue(g)) left.set(keyOf(g), (left.get(keyOf(g)) ?? 0) + 1);
+  const taken = attendanceGamesBeforeVenue(previous, filter)
+    .filter(inVenue)
+    .sort((a, b) => a.date.localeCompare(b.date) || String(a.scheduleKey).localeCompare(String(b.scheduleKey)))
+    .filter((g) => {
+      const n = left.get(keyOf(g)) ?? 0;
+      if (n <= 0) return false;
+      left.set(keyOf(g), n - 1);
+      return true;
+    });
+  return attendanceRows(taken, filter, (_, name) => name);
+}

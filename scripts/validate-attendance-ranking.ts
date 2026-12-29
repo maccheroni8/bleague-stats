@@ -4,7 +4,7 @@ import path from "node:path";
 import { readdirSync } from "node:fs";
 import { DATA_DIR, readJson } from "./lib/storage.ts";
 import type { GameSummary } from "../shared/types.ts";
-import { attendanceRows, attendanceVenueOptions, type AttendanceFilter, type AttendanceGame } from "../src/lib/attendanceRanking.ts";
+import { attendanceRows, attendanceVenueOptions, sameCountPreviousRows, type AttendanceFilter, type AttendanceGame } from "../src/lib/attendanceRanking.ts";
 import { isWeekdayGame } from "../src/lib/japaneseHolidays.ts";
 
 let failed = 0;
@@ -48,6 +48,38 @@ const zero = games.filter((g) => g.season === "2019-20" && g.attendance === 0).l
 const g1920 = games.filter((g) => g.season === "2019-20");
 const total1920 = attendanceRows(g1920, base, name).reduce((a, r) => a + r.games, 0);
 check(zero > 0 && total1920 === g1920.filter((g) => g.gameType === "regular" && g.gameEndedFlg && (g.attendance ?? 0) > 0).length, `2019-20: 0人の試合（${zero}試合）は平均・合計に入らない`);
+
+// 5. 前シーズン比較の前季（同じホーム試合数の時点）: 部品を使わず、クラブ・試合区分ごとに日付順の先頭から同じ数だけ取って数え直す
+const counted = (list: GameSummary[], teamId: string, type: string, f: AttendanceFilter) =>
+  list
+    .filter((g) => g.homeTeamId === teamId && g.gameType === type && g.gameEndedFlg && (g.attendance ?? 0) > 0)
+    .filter((g) => (f.day === "all" || (f.day === "wkday") === isWeekdayGame(g.date)) && (!f.venue || g.venue === f.venue))
+    .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
+    .map((g) => g.attendance!);
+for (const league of ["", "one"]) {
+  for (const [prevSeason, season] of [["2018-19", "2019-20"], ["2019-20", "2020-21"], ["2024-25", "2025-26"], ["2025-26", "2026-27"]] as const) {
+    const [prevList, list] = await Promise.all([prevSeason, season].map(async (s) => ((await readJson<GameSummary[]>(path.join(DATA_DIR, s, league, "games-summary.json"))) ?? []).map((g) => ({ ...g, season: s }))));
+    let compared = 0, wrong = 0, fewer = 0;
+    for (const gameType of ["regular", "playoff", "both"] as const) {
+      for (const day of ["all", "wkday", "wkend"] as const) {
+        for (const venue of ["", ...attendanceVenueOptions(list!, { ...base, gameType, day }).map((v) => v.venue)]) {
+          const f = { ...base, gameType, day, venue };
+          const got = new Map(sameCountPreviousRows(list!, prevList!, f).map((r) => [r.teamId, r]));
+          for (const row of attendanceRows(list!, f, name)) {
+            const picked = (gameType === "both" ? ["regular", "playoff"] : [gameType]).flatMap((t) => counted(prevList!, row.teamId, t, f).slice(0, counted(list!, row.teamId, t, f).length));
+            const g = got.get(row.teamId);
+            got.delete(row.teamId);
+            compared += 1;
+            if (picked.length < row.games) fewer += 1;
+            if ((g?.games ?? 0) !== picked.length || (g?.total ?? 0) !== picked.reduce((a, b) => a + b, 0)) wrong += 1;
+          }
+          wrong += got.size;
+        }
+      }
+    }
+    check(compared > 0 && wrong === 0, `${season}${league ? "（B.ONE・旧B2）" : ""}: 前季の同じホーム試合数の時点が数え直しと一致（${compared}行。前季のほうが少ない行 ${fewer}）`);
+  }
+}
 
 console.log(failed === 0 ? "\nすべて ok" : `\n${failed} 件 NG`);
 process.exit(failed === 0 ? 0 : 1);
