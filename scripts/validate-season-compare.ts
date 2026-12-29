@@ -8,7 +8,7 @@
 import { rankDirectionProps } from "../src/lib/rankDirection";
 import { COMBINED_INTL_GROUP } from "../src/lib/classificationFilter";
 import { ONE_DATA_SEASONS } from "../src/lib/league";
-import { isWrongPersonPrev, otherLeagueNote, otherLeagueOf, otherLeaguePrevBlocked } from "../src/lib/otherLeaguePrev";
+import { otherLeagueNote, otherLeagueOf, otherLeaguePrevBlocked } from "../src/lib/otherLeaguePrev";
 import { buildCompare, compareUnsupportedReason, displayedDiff, diffTone, oneCompareReason, previousSeason, rankPositions } from "../src/lib/seasonCompare";
 
 let failures = 0;
@@ -102,7 +102,6 @@ eq("別リーグ", [otherLeagueOf("premier"), otherLeagueOf("one")], ["one", "pr
 eq("注記 チームは名前を並べる", otherLeagueNote(["神戸", "信州"], "premier", "2025-26", true), "※ 神戸・信州の前季はB2のデータです（参考値）。");
 eq("注記 観客動員は参考値と書かない", otherLeagueNote(["越谷"], "one", "2025-26", false), "※ 越谷の前季はB1のデータです。");
 eq("注記 選手は名前を並べない", otherLeagueNote(null, "premier", "2025-26", true), "※ 前季はB2のデータです（参考値）。");
-eq("別の選手のIDが付いた記録は外す（2021-22 のB2）", [isWrongPersonPrev("5100000049", "premier", "2021-22"), isWrongPersonPrev("5100000049", "premier", "2025-26"), isWrongPersonPrev("5100000050", "premier", "2021-22")], [true, false, false]);
 const blockBase = { league: "premier" as const, prevSeason: "2025-26", category: "traditional", statKey: "pts", classFilter: "all", filter: { range: { kind: "all" as const } }, situation: "" };
 const blocked = (over: Partial<Parameters<typeof otherLeaguePrevBlocked>[0]>) => otherLeaguePrevBlocked({ ...blockBase, ...over });
 eq("出せる: 得点・日本人・まとめの区分・ホーム・勝ちの場面", [blocked({}), blocked({ classFilter: "日本人" }), blocked({ classFilter: COMBINED_INTL_GROUP }), blocked({ filter: { range: { kind: "all" }, homeAway: "home" } as never }), blocked({ situation: "result:win" })], [false, false, false, false, false]);

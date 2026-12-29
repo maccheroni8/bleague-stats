@@ -18,7 +18,7 @@ import { noGamesRanking, teamRecordText, yahooRecordByTeam } from "../lib/teamRa
 import type { AllTeamsRow } from "../lib/teamStatsColumns";
 import { useCompareCleanup, useFoulConditionCleanup, useFoulStatKeyCleanup, useRookieFilterCleanup, useSeasonFilterCleanup } from "../lib/seasonFilterCleanup";
 import { CompareNotes, compareAxis, compareView } from "../components/SeasonCompareParts";
-import { isWrongPersonPrev, otherLeagueNote, otherLeagueOf, otherLeaguePrevBlocked } from "../lib/otherLeaguePrev";
+import { otherLeagueNote, otherLeagueOf, otherLeaguePrevBlocked } from "../lib/otherLeaguePrev";
 import { COMPARE_LABEL, COMPARE_PARAM, compareUnsupportedReason, oneCompareReason, previousSeason } from "../lib/seasonCompare";
 import { postseasonLabel } from "../lib/postseasonLabels";
 import { isPastSeason } from "../lib/season";
@@ -1150,7 +1150,7 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
   const movedPlayerIds = useMemo(() => {
     if (otherBlocked || !players || !prevRanking.players) return new Set<string>();
     const played = new Set(prevRanking.players.filter((p) => p.gamesPlayed > 0).map((p) => p.playerId));
-    return new Set(players.filter((p) => !played.has(p.playerId) && !isWrongPersonPrev(p.playerId, league, prevSeason!)).map((p) => p.playerId));
+    return new Set(players.filter((p) => !played.has(p.playerId)).map((p) => p.playerId));
   }, [otherBlocked, players, prevRanking.players, league, prevSeason]);
   const otherActive = movedPlayerIds.size > 0;
   const otherRanking = usePlayerSeasonRanking(

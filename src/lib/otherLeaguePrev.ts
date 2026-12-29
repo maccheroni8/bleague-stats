@@ -8,17 +8,6 @@ import { isTovBallKey } from "./tovBalls";
 
 export const otherLeagueOf = (league: League): League => (league === "one" ? "premier" : "one");
 
-/**
- * 公式の記録で、別の選手の選手IDが付いている季（別人の成績を前季として出さないために外す）。
- * 2021-22 の B2 の開幕から8試合は、神戸のシャキール・ハインズ（正しくは 5100000050）に渡邉 飛勇の ID が付いている
- */
-const WRONG_PERSON: readonly { season: string; league: League; playerId: string }[] = [{ season: "2021-22", league: "one", playerId: "5100000049" }];
-
-/** もう一方のリーグの前季の記録が、ID は同じでも別の選手のものか */
-export function isWrongPersonPrev(playerId: string, league: League, prevSeason: string): boolean {
-  return WRONG_PERSON.some((w) => w.season === prevSeason && w.league === otherLeagueOf(league) && w.playerId === playerId);
-}
-
 /** B2 は外国籍・帰化・アジア特別枠を分けて確かめていない（oneCompareReason と同じ理由）ので、分けた得点の項目は出さない */
 const SPLIT_CLASS_POINT_KEYS: ReadonlySet<string> = new Set(["foreignPts3", "naturalizedAsiaPts3", "pctforeign3", "pctnaturalizedAsia3"]);
 

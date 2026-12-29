@@ -7,7 +7,9 @@
 // 対象はボックススコア（HomeBoxscores/AwayBoxscores）のPlayerIDと、PlayByPlaysの
 // PlayerID1/PlayerID2。選手名（PlayerNameJ等）は元データのまま（誤っているのはIDだけの想定）。
 
+import { MERGED_PLAYER_IDS } from "../../shared/mergedPlayerIds.ts";
 import type { GeniusContext } from "../../shared/types.ts";
+import { seasonFromYear } from "./storage.ts";
 
 interface PlayerIdCorrection {
   scheduleKey: string;
@@ -33,11 +35,46 @@ export const PLAYER_ID_CORRECTIONS: PlayerIdCorrection[] = [
   { scheduleKey: "1305", wrongPlayerId: "15822", correctPlayerId: "8844", note: "2017-05-14 島根、ジョシュ・デービス（15822 は齋藤 瑠偉）" },
   { scheduleKey: "1305", wrongPlayerId: "15846", correctPlayerId: "9498", note: "2017-05-14 広島、アジーズ・エンダイ（15846 は松尾 啓輔）" },
   { scheduleKey: "1305", wrongPlayerId: "15851", correctPlayerId: "8534", note: "2017-05-14 広島、朝山 正悟（15851 は奥野 功知）" },
+  // 2026-12-29確認: 旧B2 2021-22 の西宮の開幕8試合で、#24 シャキール・ハインズ選手（5100000050）の記録が、
+  // 渡邉 飛勇選手（5100000049。この季は琉球で出場0試合）のIDで記録されていた（選手名は正しい）。
+  // 公式の試合ページは8試合とも 5100000050、公式の個人成績も 2021-22 B2 が55試合・845点で、この8試合を含む（DESIGN.md 586章）
+  { scheduleKey: "8086", wrongPlayerId: "5100000049", correctPlayerId: "5100000050", note: "2021-10-02 西宮、シャキール・ハインズ（5100000049 は渡邉 飛勇）" },
+  { scheduleKey: "8087", wrongPlayerId: "5100000049", correctPlayerId: "5100000050", note: "2021-10-03 西宮、シャキール・ハインズ（5100000049 は渡邉 飛勇）" },
+  { scheduleKey: "8094", wrongPlayerId: "5100000049", correctPlayerId: "5100000050", note: "2021-10-09 西宮、シャキール・ハインズ（5100000049 は渡邉 飛勇）" },
+  { scheduleKey: "8095", wrongPlayerId: "5100000049", correctPlayerId: "5100000050", note: "2021-10-10 西宮、シャキール・ハインズ（5100000049 は渡邉 飛勇）" },
+  { scheduleKey: "8118", wrongPlayerId: "5100000049", correctPlayerId: "5100000050", note: "2021-10-15 西宮、シャキール・ハインズ（5100000049 は渡邉 飛勇）" },
+  { scheduleKey: "8119", wrongPlayerId: "5100000049", correctPlayerId: "5100000050", note: "2021-10-16 西宮、シャキール・ハインズ（5100000049 は渡邉 飛勇）" },
+  { scheduleKey: "8128", wrongPlayerId: "5100000049", correctPlayerId: "5100000050", note: "2021-10-23 西宮、シャキール・ハインズ（5100000049 は渡邉 飛勇）" },
+  { scheduleKey: "8129", wrongPlayerId: "5100000049", correctPlayerId: "5100000050", note: "2021-10-24 西宮、シャキール・ハインズ（5100000049 は渡邉 飛勇）" },
 ];
+
+const bareName = (name: string | null | undefined): string => (name ?? "").replace(/\s/g, "");
+
+/**
+ * 同じ人に公式の選手IDが2つある選手（shared/mergedPlayerIds.ts）の、この試合での訂正。
+ * シーズン・チーム・古いID・選手名がすべて合うときだけ返す。今のIDの行が同じ試合にもうあるときは、
+ * 1人が二重に数えられてしまうので、保存せずに止める
+ */
+function mergedCorrections(scheduleKey: string, context: GeniusContext): PlayerIdCorrection[] {
+  const { Game } = context;
+  const season = seasonFromYear(Game.Year);
+  const all = [...context.HomeBoxscores, ...context.AwayBoxscores];
+  return MERGED_PLAYER_IDS.filter((m) => m.season === season).flatMap((m) => {
+    const rows = [
+      ...(String(Game.HomeTeamID) === m.teamId ? context.HomeBoxscores : []),
+      ...(String(Game.AwayTeamID) === m.teamId ? context.AwayBoxscores : []),
+    ].filter((b) => String(b.PlayerID) === m.oldId);
+    if (rows.length === 0 || rows.some((b) => bareName(b.PlayerNameJ) !== bareName(m.name))) return [];
+    if (all.some((b) => String(b.PlayerID) === m.newId)) {
+      throw new Error(`試合${scheduleKey}: ${m.name}の行が、古いID（${m.oldId}）と今のID（${m.newId}）の両方にあります`);
+    }
+    return [{ scheduleKey, wrongPlayerId: m.oldId, correctPlayerId: m.newId, note: m.note }];
+  });
+}
 
 /** 該当試合の生データの選手IDを訂正する（該当しなければそのまま返す） */
 export function applyPlayerIdCorrections(scheduleKey: string, context: GeniusContext): GeniusContext {
-  const corrections = PLAYER_ID_CORRECTIONS.filter((c) => c.scheduleKey === scheduleKey);
+  const corrections = [...PLAYER_ID_CORRECTIONS.filter((c) => c.scheduleKey === scheduleKey), ...mergedCorrections(scheduleKey, context)];
   if (corrections.length === 0) return context;
 
   const fix = <T extends string | number | null>(id: T): T => {

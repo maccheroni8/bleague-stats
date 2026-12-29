@@ -2404,8 +2404,8 @@
     {
      "teamId": "700",
      "teamName": "大阪エヴェッサ",
-     "firstObserved": null,
-     "lastObserved": null
+     "firstObserved": "2021-10-02",
+     "lastObserved": "2022-03-26"
     }
    ],
    "intervals": [
@@ -5384,38 +5384,6 @@
      "teamName": "大阪エヴェッサ",
      "firstObserved": "2021-10-02",
      "lastObserved": "2022-05-08"
-    }
-   ],
-   "intervals": [
-    {
-     "from": "2021-07-01",
-     "toExclusive": "2022-07-01",
-     "classification": "日本人",
-     "confidence": "推定",
-     "evidenceType": "今の情報からの仮置き",
-     "teamIds": [
-      "700"
-     ],
-     "boundary": "未確認（年度境界）",
-     "sources": [
-      {
-       "kind": "今の情報からの仮置き",
-       "url": null,
-       "summary": "data/players-master.json.gz の現在区分。時系列の確定根拠ではない。"
-      }
-     ]
-    }
-   ],
-   "userReviewed": false
-  },
-  "5100000064": {
-   "name": "青木 龍史",
-   "teams": [
-    {
-     "teamId": "700",
-     "teamName": "大阪エヴェッサ",
-     "firstObserved": "2021-10-02",
-     "lastObserved": "2022-03-26"
     }
    ],
    "intervals": [

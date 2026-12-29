@@ -58,6 +58,7 @@ import {
 } from "./lib/mediaAssets.ts";
 import { isMainModule } from "./lib/isMain.ts";
 import { addClubHistory, parseClubHistory } from "./lib/clubHistory.ts";
+import { mergedPlayerId } from "../shared/mergedPlayerIds.ts";
 import type { Category, ClubHistoryEntry, CurrentRosterFile, PlayerAwardEntry, PlayerMasterEntry } from "../shared/types.ts";
 
 const MIN_REQUEST_INTERVAL_MS = 2500;
@@ -107,6 +108,9 @@ export function parseRosterList(html: string): RosterListItem[] {
     const href = $(el).attr("href") ?? "";
     const idMatch = /PlayerID=(\d+)/.exec(href);
     if (!idMatch) return;
+    // 1人にまとめた選手は、公式の一覧に古いIDで載っても今のIDの選手として扱う（両方載っていたら1行だけ。shared/mergedPlayerIds.ts）
+    const playerId = mergedPlayerId(idMatch[1]!);
+    if (items.some((i) => i.playerId === playerId)) return;
     const name = $(el).find(".playerInfo-player-name").text().trim();
     const positionText = $(el).find(".playerInfo-player-position").text().replace(/\s+/g, " ").trim();
     // 例: "ポジション：PF #5" → "PF" / "ポジション：SG/SF #21" → "SG/SF"
@@ -114,7 +118,7 @@ export function parseRosterList(html: string): RosterListItem[] {
     const photoSrc = $(el).find("img[data-src*='/files/user/roster/']").attr("data-src") ?? "";
     const photoMatch = /\/v=(\d*)\/files\/user\/roster\/(\d+\/[0-9-]+)\//.exec(photoSrc);
     items.push({
-      playerId: idMatch[1]!,
+      playerId,
       name,
       position: positionMatch?.[1],
       photo: photoMatch ? { path: photoMatch[2]!, version: photoMatch[1]! } : undefined,

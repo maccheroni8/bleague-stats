@@ -13,6 +13,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
 import { isSeasonPhotoIndex, pickSeasonPhotoTeam, seasonPhotoFileName, type SeasonPhotoIndex, type SeasonPhotoSources } from "../shared/seasonPhotos.ts";
+import { MERGED_PLAYER_IDS } from "../shared/mergedPlayerIds.ts";
 import { currentSeason } from "./lib/season.ts";
 import { clubPhotoLabels, matchClubPlayer, parseClubRosterPage } from "./lib/clubRosterPage.ts";
 
@@ -65,7 +66,9 @@ for (const season of seasons) {
       if (pageTs < `${y}0701000000` || pageTs > `${y + 1}0630235959`) fail(`${season}: 一覧ページの保存日時がシーズンの範囲の外 ${f} ${pageTs}`);
     } else {
       const m = /\/files\/user\/roster\/(\d+)\/(\d{4}-\d{2})\/(\d+)_0[123]\.(?:png|jpg)(?:\?.*)?$/.exec(s.url);
-      if (!m || m[1] !== s.teamId || m[2] !== season || m[3] !== s.playerId) fail(`${season}: 出典のURLのフォルダが台帳と違う ${f} ${s.url}`);
+      // 2つあった選手IDを1つにまとめた選手（586-2章）は、まとめる前のシーズン・チームの写真だけ、公式の住所が古いIDのまま
+      const merged = MERGED_PLAYER_IDS.some((x) => x.newId === s.playerId && x.oldId === m?.[3] && x.season === season && x.teamId === s.teamId);
+      if (!m || m[1] !== s.teamId || m[2] !== season || (m[3] !== s.playerId && !merged)) fail(`${season}: 出典のURLのフォルダが台帳と違う ${f} ${s.url}`);
     }
     if (s.origin === "official" && !s.url.startsWith("https://bleague.bl.kuroco-img.app/")) fail(`${season}: 公式の出典のURLが違う ${f}`);
     if (s.origin === "wayback" && !/^\d{14}$/.test(s.snapshot ?? "")) fail(`${season}: Wayback の保存日時が無い ${f}`);

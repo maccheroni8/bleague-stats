@@ -4,6 +4,10 @@
 // ・players.json の行・試合ログ（player-games/{ID}.json）・試合の生データの選手IDを、新しいIDとして出す
 // ・古いIDの選手ページを開いたら、新しいIDのページへ移す（App.tsx）
 // ・足し方: 下の PLAYER_ID_ALIASES に1行足す（oldId・newId・name・note）
+// ・元データの側で1つにまとめた選手（德川 慎之介・クリス・オトゥーレ・青木 龍史）は shared/mergedPlayerIds.ts。
+//   古いIDのファイルはもう無いので、ここでは古いIDのURLの読み替えだけに使う（sourcePlayerIds には入れない）
+
+import { mergedPlayerId } from "../../shared/mergedPlayerIds.ts";
 
 export interface PlayerIdAlias {
   oldId: string;
@@ -25,7 +29,7 @@ const OLD_TO_NEW = new Map(PLAYER_ID_ALIASES.map((a) => [a.oldId, a.newId]));
 
 /** 古いIDなら新しいIDに読み替える（それ以外はそのまま） */
 export function canonicalPlayerId(id: string): string {
-  return OLD_TO_NEW.get(id) ?? id;
+  return OLD_TO_NEW.get(id) ?? mergedPlayerId(id);
 }
 
 /** その選手のデータが入っているIDすべて（新しいID・それに読み替える古いID） */
