@@ -116,6 +116,7 @@ import { useTeamLabel } from "../lib/teamLabel";
 import { usePlayerLabel } from "../lib/playerLabel";
 import { CRITERION_KEY, DEFAULT_STAT_CONDITIONS, mergedStatConditionParts, mergedStatConditionsTitle } from "../lib/statConditions";
 import { statConditionsBarExtra } from "../components/StatConditionsEditor";
+import { RANK_SITUATION_PARAM, rankSituationAxis, situationCompareReason } from "../lib/rankingSituation";
 import { clearUrlParams, deleteUrlParams, enumParam, numberParam, situationalParam, statConditionsParam, stringParam, useUrlState, type UrlCodec } from "../lib/urlState";
 import { opponentDivisionChoices, seasonDivisions } from "../lib/divisionGroups";
 import { CLASSIFICATION_PARAM, DISPLAY_MODE_PARAM, GAME_TYPE_PARAM, PAIR_UNIT_PARAM, PERSPECTIVE_PARAM, PLAYER_SEASON_PERIOD_PARAM, POSITION_PARAM, RECORDS_SCOPE_PARAM, PLAYER_GROUP_PARAM, TEAM_SEASON_PERIOD_PARAM } from "../lib/urlFilterParams";
@@ -296,6 +297,9 @@ const GAMES_RATIO_MAX_PARAM: UrlCodec<number> = {
     if (Math.round(v * 100) < 100) p.set("eligmax", String(Math.round(v * 100)));
   },
 };
+/** チームのランキングで、場面の試合が◯試合以上のチームだけを並べる（最初は0＝絞らない） */
+const TEAM_MIN_GAMES_PARAM = numberParam("sitmin", 0, { min: 0, max: 60 });
+const SITUATION_SEASON_ONLY_REASON = "このカテゴリはシーズン全体の値しか無いため、シチュエーションは選べません。";
 /** 掲載基準の出場率（下限）は、URLでは%の整数（elig=70）、中では割合（0.7） */
 const GAMES_RATIO_ELIG_PARAM: UrlCodec<number> = {
   keys: ["elig"],
@@ -308,6 +312,23 @@ const GAMES_RATIO_ELIG_PARAM: UrlCodec<number> = {
   },
 };
 
+
+/** 場面を選んだときだけ出す「試合数」の絞り込み（◯試合以上） */
+function teamMinGamesAxis(value: number, onChange: (v: number) => void): FilterAxis {
+  const text = value > 0 ? `${value}試合以上` : "絞らない";
+  return {
+    kind: "popover",
+    id: "situationMinGames",
+    label: "試合数",
+    tier: "primary",
+    value: String(value),
+    defaultValue: "0",
+    onChange: () => onChange(0),
+    summary: text,
+    chipValue: text,
+    content: <EligibilitySlider label="選んだ条件の試合数" value={value} min={0} max={60} step={1} format={(v) => `${v}試合`} onChange={onChange} />,
+  };
+}
 
 /**
  * ランキングページのチーム版。チーム詳細ページ「チームスタッツ」タブ・「チーム」ページ
@@ -371,10 +392,17 @@ function TeamRankingSection({ season, league, teamColors, allTime = false }: { s
   // 歴代では登録区分を選べない（11シーズン分の選手の区間の索引を読むので重い。PCの手元で約3秒・11MB。DESIGN.md 494章）
   const classFilter = allTime ? "all" : urlClassFilter;
 
+  // シチュエーション（全チームスタッツのシチュエーション別と同じ場面）。歴代では使わない
+  const [urlSituation, setSituation] = useUrlState(RANK_SITUATION_PARAM, "");
+  const situationValue = allTime ? "" : urlSituation;
+  const [urlMinGames, setMinGames] = useUrlState(TEAM_MIN_GAMES_PARAM, 0);
+  const situationParam = useMemo(() => (allTime ? undefined : { value: situationValue, biweekPeriods }), [allTime, situationValue, biweekPeriods]);
+  const minGames = situationValue !== "" && category !== "shooting" ? urlMinGames : 0;
+
   // 集計に渡す条件。歴代は、同じ条件を各シーズンに渡す（DESIGN.md 494章）
   const teamParams = useMemo(
-    () => ({ category, statKey, displayMode, gameType, perspective, filter, turnoverDirection, period, statConditions, classFilter }),
-    [category, statKey, displayMode, gameType, perspective, filter, turnoverDirection, period, statConditions, classFilter],
+    () => ({ category, statKey, displayMode, gameType, perspective, filter, turnoverDirection, period, statConditions, classFilter, situation: situationParam, minGames }),
+    [category, statKey, displayMode, gameType, perspective, filter, turnoverDirection, period, statConditions, classFilter, situationParam, minGames],
   );
   // 集計（行・値の定義・スタッツの条件の項目）は src/lib/teamSeasonRanking.ts。前シーズン比較の前季でも同じ処理を使う（DESIGN.md 218章）
   const {
@@ -386,6 +414,7 @@ function TeamRankingSection({ season, league, teamColors, allTime = false }: { s
     divisionHistory,
     opponentRecords,
     periodOption,
+    situation,
     foulSplit,
     rawGamesLoading,
     rawGamesFailedCount,
@@ -422,7 +451,7 @@ function TeamRankingSection({ season, league, teamColors, allTime = false }: { s
   const [compareParam, setCompareParam] = useUrlState(COMPARE_PARAM, "off");
   const prevSeason = previousSeason(season);
   // B.ONE の前季が旧B2（2025-26 以前）のときは、旧B2 を前季にして比べる。B.PREMIER（旧B1）から移ったチームは前季が「-」
-  const compareReason = allTime ? ALLTIME_HEAVY_REASON : oneCompareReason(league, prevSeason, includesSplitClassification(classFilter)) ?? compareUnsupportedReason({
+  const compareReason = allTime ? ALLTIME_HEAVY_REASON : oneCompareReason(league, prevSeason, includesSplitClassification(classFilter)) ?? (situation.active ? situationCompareReason(situationValue, season, prevSeason && divisionHistory ? seasonDivisions(divisionHistory, prevSeason, league) : null) : null) ?? compareUnsupportedReason({
     season,
     categoryKind: isBoxscoreCategory(category) ? "boxscore" : "seasonTotal",
     statKey,
@@ -438,7 +467,7 @@ function TeamRankingSection({ season, league, teamColors, allTime = false }: { s
   useCompareCleanup(season, compareParam, () => setCompareParam("off"));
   const prevRanking = useTeamSeasonRanking(
     prevSeason ?? season,
-    { category, statKey, displayMode, gameType, perspective, filter, turnoverDirection, period, statConditions: DEFAULT_STAT_CONDITIONS, classFilter },
+    { category, statKey, displayMode, gameType, perspective, filter, turnoverDirection, period, statConditions: DEFAULT_STAT_CONDITIONS, classFilter, situation: situationParam },
     { enabled: compareActive, skipConditionItems: true, league, foulIndex },
   );
   // ファウルの列は、2026-27以降のシーズンではTF1・TF2・FLAG・DISR、それ以前ではUFOUL・TF。そのシーズンに無い項目・条件は外す（DESIGN.md 16-8章）
@@ -452,6 +481,11 @@ function TeamRankingSection({ season, league, teamColors, allTime = false }: { s
     if (!classActive) return;
     if (isClassUnavailableRankingStat(statKey, period)) setStatKey(defaultTeamStat);
   }, [classActive, statKey, period, defaultTeamStat, setStatKey]);
+
+  // 選んだ場面がこのシーズンに無い（まだ試合の無い月など）ときは、ほかの条件と同じく外す
+  useEffect(() => {
+    if (situation.missing) setSituation("");
+  }, [situation.missing, setSituation]);
 
   const selectCategory = (next: TeamRankingCategory) => {
     setCategory(next);
@@ -510,6 +544,8 @@ function TeamRankingSection({ season, league, teamColors, allTime = false }: { s
     <CompareNotes season={season} prevSeason={prevSeason ?? ""} mode={displayMode === "total" ? "total" : "perGame"} narrowed={conditionActive} kind="team" empty={empty} league={league} />
   );
 
+  // 場面の名前と、「◯試合以上」で絞っているときの書き方（条件の行・保存画像・ファイル名）
+  const situationLabels = situation.active && situation.label ? [situation.label, ...(minGames > 0 ? [`${minGames}試合以上`] : [])] : [];
   // 表・画像出力に出すタイトル。カテゴリごとに実際に効いている軸だけを並べる
   // （シューティング・強制ターンオーバーはシーズン通算値のみで、シチュエーション別フィルタ・
   // レギュラー/プレーオフ・自チーム/opp・Q別/前後半は対象外。その旨をラベルで明示する）
@@ -526,6 +562,7 @@ function TeamRankingSection({ season, league, teamColors, allTime = false }: { s
       gameTypeLabels(gameType, season),
       perspectiveLabels(perspective),
       classActive ? teamClassLabels(classFilter, perspective) : [],
+      situationLabels,
       situationalFilterLabels(filter, { season, gameType, biweekPeriods }),
       periodLabels(periodOption),
     ),
@@ -551,7 +588,7 @@ function TeamRankingSection({ season, league, teamColors, allTime = false }: { s
       // 差（+/-）は視点の「+/-」だけで書く（「差」と「+/-」を2回出さない。意味は画面の下の注記に書く）
       turnoverDirection === "diff" ? [] : TURNOVER_DIRECTION_LABELS[turnoverDirection],
       perspectiveLabels(perspective),
-      ...(forcedTurnoverScoped ? [gameTypeLabels(gameType, season), situationalFilterLabels(filter, { season, gameType, biweekPeriods })] : [SEASON_TOTAL_ONLY_LABELS]),
+      ...(forcedTurnoverScoped ? [gameTypeLabels(gameType, season), situationLabels, situationalFilterLabels(filter, { season, gameType, biweekPeriods })] : [SEASON_TOTAL_ONLY_LABELS]),
     ),
   );
 
@@ -624,6 +661,13 @@ function TeamRankingSection({ season, league, teamColors, allTime = false }: { s
     }),
     displayModeAxis(displayMode, setDisplayMode, { disabledReason: teamDisplayDisabledReason }),
     periodAxis(period, setPeriod, SEASON_PERIOD_OPTIONS, { disabledReason: allTime ? ALLTIME_HEAVY_REASON : teamFilterDisabledReason }),
+    // 複数のシーズンをまたぐ表（歴代）には出さない
+    ...(allTime
+      ? []
+      : [
+          rankSituationAxis(situation, situationValue, setSituation, isTeamShooting ? SITUATION_SEASON_ONLY_REASON : teamScopedReason),
+          ...(situation.active && situation.label ? [teamMinGamesAxis(minGames, setMinGames)] : []),
+        ]),
     ...situationalAxes(filter, setFilter, {
       opponentWinRateSupported: !!opponentRecords,
       opponentLatestWinRateSupported: !!opponentRecords?.latestWinRates,
@@ -643,6 +687,8 @@ function TeamRankingSection({ season, league, teamColors, allTime = false }: { s
     setDisplayMode("perGame");
     setPeriod("all");
     setClassFilter("all");
+    setSituation("");
+    setMinGames(0);
     setFilter({ range: { kind: "all" } });
     setCompareParam("off");
     setStatConditions({ ...statConditions, conditions: [] });
@@ -818,6 +864,8 @@ function TeamRankingSection({ season, league, teamColors, allTime = false }: { s
         </div>
       ) : gameLogsLoading || !gameLogsByTeam || !teamDef || rawGamesLoading || !periodDataReady ? (
         <p className="loading">読み込み中...</p>
+      ) : situation.active && boxRows.every((r) => r.gamesPlayed === 0) ? (
+        <p className="empty-message">「{situation.label}」に当てはまる試合がまだないか、試合数などの条件に合うチームがありません。</p>
       ) : (
         <>
           <ExportImageButton targetRef={exportRef} filename={teamBoxscoreTitle.filename} baseDate={{ kind: "season", season, gameType }} ranking={TEAM_EXPORT_CHOICES} />
@@ -929,10 +977,14 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
   // 掲載基準の出場率をどの試合で数えるか（図解〔選手〕と共通の ratioScopeOf）。バイウィークの区間・前半戦と後半戦・ポストシーズン・会場・日付の期間指定は、
   // 選んだ試合の中だけで数え（出場した試合 ÷ 今のチームの、選んだ条件に当てはまる全試合）、「達成可能」は使わない。
   // 期間が効かないカテゴリ（Shooting・Profile・Career）・延長（試合数の基準）は対象外。クラッチタイムは、クラッチタイム出場率と一緒にかける
+  // シチュエーション（全選手スタッツと同じ場面）。歴代では使わない。場面を選んでいるときの出場率は、その場面のチームの全試合で数える
+  const [urlPlayerSituation, setSituation] = useUrlState(RANK_SITUATION_PARAM, "");
+  const situationValue = allTime ? "" : urlPlayerSituation;
+  const situationParam = useMemo(() => (allTime ? undefined : { value: situationValue, biweekPeriods }), [allTime, situationValue, biweekPeriods]);
   const ratioScope: RatioScope =
     allTime || category === "shooting" || category === "profile" || category === "career" || period === "ot"
       ? "season"
-      : ratioScopeOf({ range: filter.range, gameType, venue: !!filter.homeAway, biweek: biweekPeriodIndexOfRange(filter.range, biweekPeriods) >= 0 });
+      : ratioScopeOf({ range: filter.range, gameType, venue: !!filter.homeAway, biweek: biweekPeriodIndexOfRange(filter.range, biweekPeriods) >= 0, situation: situationValue !== "" });
   const scopedRatio = !isSeasonRatio(ratioScope);
   const achievable = achievableRaw && !scopedRatio;
   // スタッツの条件（DESIGN.md 162章）。ブラウザバックで戻っても保持する。歴代では、試合ログから判定する項目の条件は使わない（選べなくする）
@@ -972,6 +1024,7 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
     role,
     rolePercent,
     clutchRatio,
+    situation: situationParam,
   };
   // 集計（掲載基準・試合ログの読み込み・行・値の定義・スタッツの条件の項目）は src/lib/playerSeasonRanking.ts。前シーズン比較の前季でも同じ処理を使う（DESIGN.md 218章）
   const {
@@ -996,6 +1049,7 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
     roleActive,
     gameTypeActive,
     periodOption,
+    situation,
     needsGameLogRecompute,
     conditionItems,
     conditionActive,
@@ -1021,7 +1075,7 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
     includesSplitClassification(selectedClassification) && prevSeason !== null && !splitClassificationSeason(prevSeason)
       ? `前のシーズン（${prevSeason}）は外国籍・帰化・アジア特別枠を分けて記録していないため、前シーズンと比べられません。`
       : null;
-  const compareReason = allTime ? ALLTIME_HEAVY_REASON : oneCompareReason(league, prevSeason, includesSplitClassification(selectedClassification)) ?? splitCompareReason ?? compareUnsupportedReason({
+  const compareReason = allTime ? ALLTIME_HEAVY_REASON : oneCompareReason(league, prevSeason, includesSplitClassification(selectedClassification)) ?? splitCompareReason ?? (situation.active ? situationCompareReason(situationValue, season, prevSeason && divisionHistory ? seasonDivisions(divisionHistory, prevSeason, league) : null) : null) ?? compareUnsupportedReason({
     season,
     categoryKind: category === "profile" || category === "career" ? "registered" : category === "shooting" ? "seasonTotal" : "boxscore",
     statKey,
@@ -1056,6 +1110,7 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
       role,
       rolePercent: 0,
       clutchRatio: 0,
+      situation: situationParam,
     },
     { enabled: compareActive, skipConditionItems: true, skipEligibility: true, league },
   );
@@ -1065,6 +1120,11 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
   // シーズンで意味が変わるフィルタ（地区・月・期間指定・ポストシーズン）は、そのシーズンに無ければ外す（DESIGN.md 164・165章）
   useSeasonFilterCleanup({ season, filter, setFilter, gameType, setGameType, league });
   useDropUnavailableHalf(filter, setFilter, opponentRecords?.halves, gameType === "playoff");
+
+  // 選んだ場面がこのシーズンに無い（まだ試合の無い月など）ときは、ほかの条件と同じく外す
+  useEffect(() => {
+    if (situation.missing) setSituation("");
+  }, [situation.missing, setSituation]);
 
   const selectCategory = (next: PlayerRankCategory) => {
     setCategory(next);
@@ -1165,7 +1225,7 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
         ? []
         : category === "career"
           ? ["Bリーグ（2016-17）以降の累計"]
-        : composeLabels(gameTypeLabels(gameType, season), situationalFilterLabels(filter, { season, gameType, biweekPeriods }), periodLabels(periodOption), roleLabels(role, rolePercent));
+        : composeLabels(gameTypeLabels(gameType, season), situation.active && situation.label ? [situation.label] : [], situationalFilterLabels(filter, { season, gameType, biweekPeriods }), periodLabels(periodOption), roleLabels(role, rolePercent));
   // 掲載基準の書き方。クラッチタイムは、普通の出場率とクラッチタイム出場率の両方
   const eligibilityTexts = [
     ...scopedRatioLabels(ratioScope, eligibilityLabels({ gamesRatio, gamesRatioMax, achievable })),
@@ -1285,6 +1345,8 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
           : `「${statJa(selectedItem.label)}」は割合・率（または試合数）の項目のため、平均/合計の切り替えの対象外です。`,
     }),
     periodAxis(period, setPeriod, SEASON_PERIOD_OPTIONS, { disabledReason: allTime ? ALLTIME_HEAVY_REASON : playerFilterDisabledReason }),
+    // 複数のシーズンをまたぐ表（歴代）には出さない
+    ...(allTime ? [] : [rankSituationAxis(situation, situationValue, setSituation, playerFilterDisabledReason ? SITUATION_SEASON_ONLY_REASON : undefined)]),
     roleAxis({
       role,
       onChange: setRole,
@@ -1313,6 +1375,7 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
     setPeriod("all");
     setRole("both");
     setRolePercent(DEFAULT_ROLE_SHARE_PERCENT);
+    setSituation("");
     setFilter({ range: { kind: "all" } });
     setCompareParam("off");
     eligibilityAxis.onChange("");
@@ -1448,6 +1511,9 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
         <p className="empty-message">{PER_CONDITION_OFF_MESSAGE}</p>
       ) : ON_COURT_SHARE_STAT_KEYS.has(selectedItem.key) && onCourtShareSeasonUnsupported(season) ? (
         <p className="empty-message">{ON_COURT_SHARE_LEGACY_REASON(statJa(selectedItem.label))}</p>
+      ) : situation.active && targetCount === 0 ? (
+        // まだ試合がない場面（シーズン途中の「年明け後」など）で、空の表だけが出ないようにする
+        <p className="empty-message">「{situation.label}」に当てはまる試合がまだないか、掲載基準などの条件に合う選手がいません。</p>
       ) : (
         <>
           <ExportImageButton
@@ -1503,11 +1569,12 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
               teamCol={{
                 abbr: (p) => teamShortName(clubOf(p).teamId, clubOf(p).teamName),
                 // PC幅・保存画像は名前の下の行を出さない（名前を大きくするため。ポジション・試合数は出さない）。前シーズン比較のときだけ「継続」「移籍」を添える
-                subWide: (p) => moveText(p),
+                // 場面を選んでいるときは、その場面の試合数も添える
+                subWide: (p) => (situation.active ? gamesText(p) : moveText(p)),
               }}
               nameLineFirst
               onDiffSort={setDiffSortDir}
-              exportKeepSub={!!comparison}
+              exportKeepSub={!!comparison || situation.active}
               limit={PLAYER_RANK_TOP_N}
               compact
             />

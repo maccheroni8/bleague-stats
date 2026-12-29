@@ -10,7 +10,9 @@ import { foulColumnsSplit } from "./ruleChange";
 import { BOXSCORE_TABS, type BoxscoreTabKey } from "../components/BoxscoreTable";
 import type { Column } from "../components/SortableTable";
 import type { RankableStat } from "../components/RankedList";
-import { filterGameLogs, type SituationalFilter } from "./situational";
+import { buildBackToBackStatus, filterGameLogs, type SituationalFilter } from "./situational";
+import { rankSituationState, teamSituationKeys, type RankSituation } from "./rankingSituation";
+import { buildTeamSituationGroupDefs } from "./teamSituationGroups";
 import {
   filterByGameType,
   type SeasonDisplayMode,
@@ -182,6 +184,10 @@ export interface TeamRankingParams {
   statConditions: StatConditionsState;
   /** 登録区分（cls。"all"＝全選手）。Traditional〜Scoring の4カテゴリだけで効く。全チームスタッツと同じ集計（teamClassSplit.ts） */
   classFilter?: string;
+  /** シチュエーション（全チームスタッツのシチュエーション別と同じ場面・同じ判定）。渡さなければ使わない */
+  situation?: RankSituation;
+  /** 選んだ条件に当てはまる試合が、この数以上のチームだけを並べる（0・省略は絞らない） */
+  minGames?: number;
 }
 
 /**
@@ -214,7 +220,36 @@ export function useTeamSeasonRanking(
   const paintSupported = true;
 
   const { gameLogsByTeam, loading: gameLogsLoading } = useAllTeamGameLogs(season, enabled ? teams : null, league);
-  const { divisionHistory, opponentRecords } = useLeagueSituationalContext(season, enabled, league);
+  const { summaries, divisionHistory, opponentRecords } = useLeagueSituationalContext(season, enabled, league);
+  // シチュエーション。場面の一覧は、どこかのチームに試合がある月・日程にある連戦の番号まで（全チームスタッツのシチュエーション別と同じ）
+  const minGames = params.minGames ?? 0;
+  const situationParam = params.situation;
+  const situationValue = situationParam?.value ?? "";
+  // Shooting はシーズン通算の値しか無いので、場面を使わない
+  const situationActive = situationValue !== "" && category !== "shooting";
+  const backToBack = useMemo(() => (situationParam && summaries ? buildBackToBackStatus(summaries) : undefined), [situationParam, summaries]);
+  const situationReady = !!summaries && !!divisionHistory && !!opponentRecords?.latestWinRates && !!gameLogsByTeam;
+  const situation = useMemo(
+    () =>
+      rankSituationState(
+        situationParam
+          ? buildTeamSituationGroupDefs({
+              scopedLogs: [...(gameLogsByTeam?.values() ?? [])].flatMap((list) => filterByGameType(list, gameType)),
+              teamId: "",
+              backToBack,
+              opponentRecords,
+              divisionHistory,
+              season,
+              league,
+              biweekPeriods: situationParam.biweekPeriods,
+            })
+          : [],
+        situationValue,
+        situationActive,
+        situationReady,
+      ),
+    [situationParam, gameLogsByTeam, gameType, backToBack, opponentRecords, divisionHistory, season, league, situationValue, situationActive, situationReady],
+  );
 
   // 区間（試合全体・1Q〜4Q・前半・後半・延長）。区間の値はチームのピリオド別の索引から出す（DESIGN.md 256章の段階2。以前は試合の生データを読んでいた）
   const periodOption = seasonPeriodOption(period);
@@ -254,11 +289,17 @@ export function useTeamSeasonRanking(
     for (const team of teams) {
       const logs = gameLogsByTeam.get(team.teamId) ?? [];
       const situational = filterGameLogs(logs, { ...filter, includePlayoffs: true }, opponentRecords, divisionHistory, season, () => team.teamId, league);
-      map.set(team.teamId, filterByGameType(situational, gameType));
+      const scoped = filterByGameType(situational, gameType);
+      if (!situationActive || !situationParam) {
+        map.set(team.teamId, scoped);
+        continue;
+      }
+      const keys = teamSituationKeys(filterByGameType(logs, gameType), team.teamId, situationValue, { season, league, divisionHistory, opponentRecords, backToBack, biweekPeriods: situationParam.biweekPeriods });
+      map.set(team.teamId, scoped.filter((g) => keys.has(g.scheduleKey)));
     }
     return map;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [teams, gameLogsByTeam, filter, gameType, opponentRecords, divisionHistory, season, league]);
+  }, [teams, gameLogsByTeam, filter, gameType, opponentRecords, divisionHistory, season, league, situationActive, situationParam, situationValue, backToBack]);
 
   const periodDataReady = (!periodActive || classActive || !!periodSource) && !foulIndexPending && !ballsLoading;
 
@@ -432,13 +473,13 @@ export function useTeamSeasonRanking(
       if (scopedTov) {
         return (teams ?? []).flatMap((t): TeamSummary[] => {
           const r = scopedTov.teams.get(t.teamId);
-          return r && passes(t.teamId) && (!secondHalfIds || secondHalfIds.has(t.teamId)) ? [{ ...t, gamesPlayed: r.games, forcedTurnovers: r.forced, turnoversCommitted: r.committed }] : [];
+          return r && r.games >= minGames && passes(t.teamId) && (!secondHalfIds || secondHalfIds.has(t.teamId)) ? [{ ...t, gamesPlayed: r.games, forcedTurnovers: r.forced, turnoversCommitted: r.committed }] : [];
         });
       }
       return (teams ?? []).filter((t) => !!t.forcedTurnovers && !!t.turnoversCommitted && passes(t.teamId));
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [teams, passingTeamIds, scopedTov, secondHalfIds],
+    [teams, passingTeamIds, scopedTov, secondHalfIds, minGames],
   );
   const selectedTurnoverItem = FORCED_TURNOVER_ITEMS.find((i) => i.key === statKey) ?? FORCED_TURNOVER_ITEMS[0]!;
   // 視点は共通の切り替え（own＝奪った分、opp＝記録した分〔相手に強制された〕、diff＝奪った−記録した）。opp は良し悪しが逆、+/- は多いほど良い。
@@ -469,7 +510,8 @@ export function useTeamSeasonRanking(
   };
 
   // 表に出す行（スタッツの条件に通ったチーム）
-  const boxRows = passingTeamIds ? rowsInOwnDivision.filter((r) => passes(r.team.teamId)) : rowsInOwnDivision;
+  const passedRows = passingTeamIds ? rowsInOwnDivision.filter((r) => passes(r.team.teamId)) : rowsInOwnDivision;
+  const boxRows = minGames > 0 ? passedRows.filter((r) => r.gamesPlayed >= minGames) : passedRows;
 
   return {
     teams,
@@ -477,10 +519,12 @@ export function useTeamSeasonRanking(
     teamsError,
     gameLogsByTeam,
     // 前半戦・後半戦は、何試合目かの一覧が届くまで読み込み中として扱う
-    gameLogsLoading: gameLogsLoading || (filter.range.kind === "half" && !opponentRecords?.halves),
+    gameLogsLoading: gameLogsLoading || (filter.range.kind === "half" && !opponentRecords?.halves) || (situationActive && !situationReady),
     divisionHistory,
     opponentRecords,
     periodOption,
+    /** シチュエーションの選択欄の一覧と、選んでいる場面 */
+    situation,
     foulSplit,
     paintSupported,
     // 区間の索引の読み込み（名前は以前の生データの読み込みのまま。読めなかったときは1件の失敗として出す）

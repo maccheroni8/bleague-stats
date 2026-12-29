@@ -11,7 +11,9 @@ import { useRemainingGames } from "./achievableGames";
 import { PLAYER_STAT_DEFS } from "./statDefs";
 import { foulColumnsSplit } from "./ruleChange";
 import type { Column } from "../components/SortableTable";
-import { filterGameLogs, isDefaultFilter, type SituationalFilter } from "./situational";
+import { buildBackToBackStatus, filterGameLogs, isDefaultFilter, type SituationalFilter } from "./situational";
+import { rankSituationState, type RankSituation } from "./rankingSituation";
+import { playerSituationGroupDefs } from "./playerSituationGroups";
 import { SEASON_ADVANCED_COLUMNS_WITH_FTR } from "./ftrColumn";
 import {
   SEASON_BOX_TABS,
@@ -505,6 +507,8 @@ export interface PlayerRankingParams {
   rolePercent?: number;
   /** クラッチタイムのとき、チームのクラッチタイムになった試合の何%以上に出た選手を載せるか（%。省略は50。最低3試合は別に残る）。設計書479章 */
   clutchRatio?: number;
+  /** シチュエーション（全選手スタッツと同じ場面・同じ判定）。渡さなければ使わない */
+  situation?: RankSituation;
 }
 
 /**
@@ -546,7 +550,10 @@ export function usePlayerSeasonRanking(
   /** 試合ログ（途中で区分が変わった選手は、選んだ区分の試合だけ） */
   const classLogs = (map: Map<string, PlayerGameLog[]>, id: string) => scopeLogsByClassification(map.get(id) ?? [], id, group, classScope.changed);
 
-  const filterActive = !isDefaultFilter(filter);
+  const situationValue = params.situation?.value ?? "";
+  // 場面は、試合の条件が効くカテゴリだけ（Shooting・Profile・Career では使わない）
+  const situationActive = situationValue !== "" && category !== "shooting" && category !== "profile" && category !== "career";
+  const filterActive = !isDefaultFilter(filter) || situationActive;
   const gameTypeActive = gameType !== "regular";
   // 区間は SEASON_PERIOD_OPTIONS（1Q〜4Q・前半・後半・延長）。値はピリオド別の索引から組み立てる（DESIGN.md 256章）
   const periodOption = seasonPeriodOption(period);
@@ -560,7 +567,33 @@ export function usePlayerSeasonRanking(
   const conditionNeedsLogs = conditionKeys.some((k) => PLAYER_CONDITION_KEYS_NEEDING_LOGS.has(k));
   const conditionNeedsCareers = conditionKeys.some((k) => k.startsWith(CAREER_CONDITION_KEY_PREFIX));
 
-  const { divisionHistory, opponentRecords, playerOwnTeamOf } = useLeagueSituationalContext(season, enabled, league);
+  const { summaries, divisionHistory, opponentRecords, playerOwnTeamOf } = useLeagueSituationalContext(season, enabled, league);
+  // 場面の材料（連戦は試合の概要から）と、選択欄の一覧。月はリーグの終わった試合がある月（直近N試合・連戦の所属チームは選手ごとに決め直す）
+  const situationParam = params.situation;
+  const backToBack = useMemo(() => (situationParam && summaries ? buildBackToBackStatus(summaries) : undefined), [situationParam, summaries]);
+  const situationReady = !!summaries && !!divisionHistory && !!opponentRecords?.latestWinRates && !!playerOwnTeamOf;
+  const situation = useMemo(
+    () =>
+      rankSituationState(
+        situationParam
+          ? playerSituationGroupDefs({
+              season,
+              league,
+              divisionHistory,
+              opponentRecords,
+              backToBack,
+              monthsWithData: new Set((summaries ?? []).filter((g) => g.gameEndedFlg).map((g) => Number(g.date.slice(5, 7)))),
+              recentKeys: new Map(),
+              ownTeamOf: () => undefined,
+              biweekPeriods: situationParam.biweekPeriods,
+            })
+          : [],
+        situationValue,
+        situationActive,
+        situationReady,
+      ),
+    [situationParam, season, league, divisionHistory, opponentRecords, backToBack, summaries, situationValue, situationActive, situationReady],
+  );
 
   const [gameLogsState, setGameLogsByPlayer] = useState<{ season: string; league: League; map: Map<string, PlayerGameLog[]> } | null>(null);
   const gameLogsByPlayer = gameLogsState?.season === season && gameLogsState.league === league ? gameLogsState.map : null;
@@ -745,6 +778,35 @@ export function usePlayerSeasonRanking(
   }, [gameLogsByTeam, filtersApply, filter, gameType, opponentRecords, divisionHistory, season, league]);
   const teamTotalsByTeamId = teamScopes?.totals ?? null;
 
+  /** 対象期間・試合区分などで絞った試合ログ（選手・チーム共通） */
+  const scopeLogs = <T extends Parameters<typeof filterGameLogs>[0][number]>(list: T[], ownTeam: Parameters<typeof filterGameLogs>[5]) =>
+    filterByGameType(filterGameLogs(list, { ...effFilter, includePlayoffs: true }, opponentRecords, divisionHistory, season, ownTeam, league), effGameType);
+  // 場面を選んでいるとき: 選手ごとの、場面に当てはまる試合と、出場率の分母（今のチームのその場面の全試合）。全選手スタッツと同じ部品で数える
+  const situationScopes = useMemo(() => {
+    if (!situationActive || !situationParam || !situationReady || !gameLogsByPlayer || !gameLogsByTeam) return null;
+    const map = new Map<string, { logs: PlayerGameLog[]; teamGames: number }>();
+    for (const p of eligible) {
+      const logs = classLogs(gameLogsByPlayer, p.playerId);
+      map.set(
+        p.playerId,
+        playerTenureScope({
+          allLogs: logs,
+          scopedLogs: scopeLogs(logs, playerOwnTeamOf),
+          ownTeamOf: (g) => playerOwnTeamOf?.(g),
+          teamLogs: gameLogsByTeam,
+          scopeTeam: (list, t) => scopeLogs(list, () => t),
+          situation: { base: { season, league, divisionHistory, opponentRecords, backToBack, biweekPeriods: situationParam.biweekPeriods }, value: situationValue },
+        }),
+      );
+    }
+    return map;
+    // effFilter・effGameType は filter・gameType・filtersApply から決まる
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [situationActive, situationParam, situationReady, situationValue, gameLogsByPlayer, gameLogsByTeam, eligible, filter, gameType, filtersApply, opponentRecords, divisionHistory, season, league, playerOwnTeamOf, backToBack, group, classScope.changed]);
+  /** 選んだ条件（対象期間・試合区分・場面など）に当てはまる、この選手の試合ログ */
+  const scopedLogsOf = (p: PlayerSummary): PlayerGameLog[] =>
+    situationActive ? (situationScopes?.get(p.playerId)?.logs ?? []) : scopeLogs(classLogs(gameLogsByPlayer ?? new Map(), p.playerId), playerOwnTeamOf);
+
   // Q別・前後半は、ピリオド別の索引が読めてから集計する（読めないシーズンは表を出さない）
   const periodDataReady = !effPeriodActive || !!periodSource;
 
@@ -752,15 +814,14 @@ export function usePlayerSeasonRanking(
   const ctxByPlayer = useMemo<Map<string, SeasonBoxscoreCtx> | null>(() => {
     if (teamLogsNeeded && !teamTotalsByTeamId) return null;
     if (needsGameLogRecompute && !gameLogsByPlayer) return null;
+    if (situationActive && !situationScopes) return null;
     if (effPeriodActive && !periodDataReady) return null;
     const map = new Map<string, SeasonBoxscoreCtx>();
     for (const p of eligible) {
       if (effPeriodActive) {
         // Q別・前後半: 試合単位でピリオド別の索引から組み立てる（team総計もこの選手が出場した試合の
         // 期間限定値。個人詳細ページのQ別・前後半と同じ設計。DESIGN.md 256章）
-        const logs = classLogs(gameLogsByPlayer!, p.playerId);
-        const situational = filterGameLogs(logs, { ...effFilter, includePlayoffs: true }, opponentRecords, divisionHistory, season, playerOwnTeamOf, league);
-        const scoped = roleScope(filterByGameType(situational, effGameType), p).kept;
+        const scoped = roleScope(scopedLogsOf(p), p).kept;
         const contributions: GamePeriodTotals[] = [];
         for (const log of scoped) {
           const c = seasonPeriodTotalsOf(periodSource!, p.playerId, log.scheduleKey, log.isHome, period);
@@ -772,9 +833,7 @@ export function usePlayerSeasonRanking(
       }
       let team = teamTotalsByTeamId?.get(p.teamId) ?? EMPTY_TEAM_TOTALS;
       if (needsGameLogRecompute) {
-        const logs = classLogs(gameLogsByPlayer!, p.playerId);
-        const situational = filterGameLogs(logs, { ...effFilter, includePlayoffs: true }, opponentRecords, divisionHistory, season, playerOwnTeamOf, league);
-        const scoped = roleScope(filterByGameType(situational, effGameType), p).kept;
+        const scoped = roleScope(scopedLogsOf(p), p).kept;
         // USG%・PPP・DRtg の分母: 本人が出場した試合の、その試合の所属チームの合計（条件の有無・移籍によらない。DESIGN.md 333章）
         if (gameLogsByTeam) team = teamTotalsForPlayedGames(scoped, playerOwnTeamOf ?? (() => p.teamId), gameLogsByTeam);
         map.set(p.playerId, buildSeasonBoxscoreCtx(sumPlayerGameLogs(scoped), team, "perGame", seasonStartYear));
@@ -809,6 +868,8 @@ export function usePlayerSeasonRanking(
     role,
     roleActive,
     starterKnown,
+    situationActive,
+    situationScopes,
   ]);
 
   // 試合の条件（地区・勝敗・会場など）で絞っているときは、行に出すクラブを「条件に当てはまる試合で所属していたクラブ。複数あれば、その中の最新のクラブ」にする
@@ -818,9 +879,7 @@ export function usePlayerSeasonRanking(
     const teamNameById = new Map(teams.map((t) => [t.teamId, t.teamName]));
     const map = new Map<string, { teamId: string; teamName: string }>();
     for (const p of eligible) {
-      const logs = classLogs(gameLogsByPlayer, p.playerId);
-      const situational = filterGameLogs(logs, { ...effFilter, includePlayoffs: true }, opponentRecords, divisionHistory, season, playerOwnTeamOf, league);
-      const scoped = roleScope(filterByGameType(situational, effGameType), p).kept;
+      const scoped = roleScope(scopedLogsOf(p), p).kept;
       let latest: PlayerGameLog | null = null;
       for (const g of scoped) {
         if (!latest || g.date > latest.date || (g.date === latest.date && Number(g.scheduleKey) > Number(latest.scheduleKey))) latest = g;
@@ -831,7 +890,7 @@ export function usePlayerSeasonRanking(
     }
     return map;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filtersApply, filterActive, gameLogsByPlayer, teams, playerOwnTeamOf, eligible, filter, gameType, opponentRecords, divisionHistory, season, league, group, classScope.changed, role, roleActive, starterKnown]);
+  }, [filtersApply, filterActive, gameLogsByPlayer, teams, playerOwnTeamOf, eligible, filter, gameType, opponentRecords, divisionHistory, season, league, group, classScope.changed, role, roleActive, starterKnown, situationActive, situationScopes]);
   const clubOf = (p: PlayerSummary): { teamId: string; teamName: string } => conditionedClubByPlayer?.get(p.playerId) ?? { teamId: p.teamId, teamName: p.teamName };
 
   // DD2・TD3 の回数と出場試合数（DESIGN.md 179章）。試合ログを読んでいるとき（シチュエーション別・レギュラー/ポストシーズン等）は
@@ -841,9 +900,7 @@ export function usePlayerSeasonRanking(
     const map = new Map<string, DoubleCounts>();
     for (const p of eligible) {
       if (needsGameLogRecompute && gameLogsByPlayer) {
-        const logs = classLogs(gameLogsByPlayer, p.playerId);
-        const situational = filterGameLogs(logs, { ...effFilter, includePlayoffs: true }, opponentRecords, divisionHistory, season, playerOwnTeamOf, league);
-        const played = roleScope(filterByGameType(situational, effGameType), p).kept.filter((g) => g.min > 0);
+        const played = roleScope(scopedLogsOf(p), p).kept.filter((g) => g.min > 0);
         const { dd, td, p10 } = countDoubleTripleDoubles(played);
         map.set(p.playerId, { dd, td, p10, games: played.length });
       } else {
@@ -853,7 +910,7 @@ export function usePlayerSeasonRanking(
     return map;
     // effFilter・effGameType は filter・gameType・filtersApply から決まる
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [eligible, needsGameLogRecompute, gameLogsByPlayer, filtersApply, filter, gameType, opponentRecords, divisionHistory, season, league, playerOwnTeamOf, group, classScope.changed, role, roleActive, starterKnown]);
+  }, [eligible, needsGameLogRecompute, gameLogsByPlayer, filtersApply, filter, gameType, opponentRecords, divisionHistory, season, league, playerOwnTeamOf, group, classScope.changed, role, roleActive, starterKnown, situationActive, situationScopes]);
 
   // 平均/合計（DESIGN.md 179章）。割合の項目・Profile・Career では切り替えを無効にし、平均として扱う。
   // ctxByPlayer は1試合平均の値なので、合計のときはシーズン合計の値の ctx を作り直す
@@ -870,7 +927,9 @@ export function usePlayerSeasonRanking(
   const ctxFor = (p: PlayerSummary, mode: PlayerRankMode) => (mode === "total" ? totalCtxByPlayer : ctxByPlayer)?.get(p.playerId) ?? null;
   // 「平均」でも「合計」でも、その選手の試合数（平均なら値を割った試合数）をランキングが添える。割合の項目・Profile・Career、
   // DD2・TD3（値に「27/60」と試合数が入っている）は添えない。EFF・シューティングはシーズンの出場試合数
+  // 場面を選んでいるときは、割合の項目でもその場面の試合数を添える（PC は今までどおりプレーバイプレーのある試合だけ）
   const gamesDividedBy = (p: PlayerSummary): number | undefined => {
+    if (situationActive && !(modeApplies && statKey === "pc")) return ctxByPlayer?.get(p.playerId)?.raw.gamesPlayed;
     if (!modeApplies) return undefined;
     if (statKey === "dd2" || statKey === "td3" || statKey === "pts10") return undefined;
     if (category === "shooting" || (statKey === "eff" && !effFromGames)) return p.gamesPlayed;
@@ -887,35 +946,34 @@ export function usePlayerSeasonRanking(
     if (!roleActive || !gameLogsByPlayer) return null;
     const ok = new Set<string>();
     for (const p of eligible) {
-      const logs = classLogs(gameLogsByPlayer, p.playerId);
-      const situational = filterGameLogs(logs, { ...effFilter, includePlayoffs: true }, opponentRecords, divisionHistory, season, playerOwnTeamOf, league);
-      if (meetsRoleShare(roleScope(filterByGameType(situational, effGameType), p), rolePercent)) ok.add(p.playerId);
+      if (meetsRoleShare(roleScope(scopedLogsOf(p), p), rolePercent)) ok.add(p.playerId);
     }
     return ok;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [roleActive, gameLogsByPlayer, eligible, filter, gameType, opponentRecords, divisionHistory, season, league, playerOwnTeamOf, group, classScope.changed, role, rolePercent, starterKnown]);
+  }, [roleActive, gameLogsByPlayer, eligible, filter, gameType, opponentRecords, divisionHistory, season, league, playerOwnTeamOf, group, classScope.changed, role, rolePercent, starterKnown, situationActive, situationScopes]);
 
   // 選んだ試合の中の出場率: 今のチームの、選んだ条件に当てはまる全試合（試合区分も同じ）で数え、掲載基準を満たす選手（全選手スタッツの場面と同じ数え方。設計書522・533章）
   const scopedRatioOk = useMemo<ReadonlySet<string> | null>(() => {
     if (!scopedRatioActive || !gameLogsByPlayer || !gameLogsByTeam) return null;
-    const scopeOf = <T extends Parameters<typeof filterGameLogs>[0][number]>(list: T[], ownTeam: Parameters<typeof filterGameLogs>[5]) =>
-      filterByGameType(filterGameLogs(list, { ...effFilter, includePlayoffs: true }, opponentRecords, divisionHistory, season, ownTeam, league), effGameType);
     const ok = new Set<string>();
     for (const p of eligible) {
       const logs = classLogs(gameLogsByPlayer, p.playerId);
-      const tenure = playerTenureScope({
-        allLogs: logs,
-        scopedLogs: scopeOf(logs, playerOwnTeamOf),
-        ownTeamOf: (g) => playerOwnTeamOf?.(g),
-        teamLogs: gameLogsByTeam,
-        scopeTeam: (list, t) => scopeOf(list, () => t),
-      });
+      const tenure = situationActive
+        ? situationScopes?.get(p.playerId)
+        : playerTenureScope({
+            allLogs: logs,
+            scopedLogs: scopeLogs(logs, playerOwnTeamOf),
+            ownTeamOf: (g) => playerOwnTeamOf?.(g),
+            teamLogs: gameLogsByTeam,
+            scopeTeam: (list, t) => scopeLogs(list, () => t),
+          });
+      if (!tenure) continue;
       if (matchesGamesPlayedRatioRange(sumPlayerGameLogs(tenure.logs).gamesPlayed, tenure.teamGames, gamesRatio * 100, (gamesRatioMax ?? 1) * 100)) ok.add(p.playerId);
     }
     return ok;
     // effFilter・effGameType は filter・gameType・filtersApply から決まる
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scopedRatioActive, gameLogsByPlayer, gameLogsByTeam, eligible, filter, gameType, filtersApply, opponentRecords, divisionHistory, season, league, playerOwnTeamOf, gamesRatio, gamesRatioMax, group, classScope.changed]);
+  }, [scopedRatioActive, gameLogsByPlayer, gameLogsByTeam, eligible, filter, gameType, filtersApply, opponentRecords, divisionHistory, season, league, playerOwnTeamOf, gamesRatio, gamesRatioMax, group, classScope.changed, situationActive, situationScopes]);
 
   // 期間・場面を選んだときの追加の基準: 表の値と同じ試合の合計で判定する。Q別・前後半を選んでいても、基準は1試合全体の成功数なので、その試合全体の合計を使う
   const extraOk = useMemo<ReadonlySet<string> | null>(() => {
@@ -924,8 +982,7 @@ export function usePlayerSeasonRanking(
     for (const p of eligible) {
       let totals: ExtraRuleBasis["totals"] & { gamesPlayed: number };
       if (effPeriodActive) {
-        const situational = filterGameLogs(classLogs(gameLogsByPlayer!, p.playerId), { ...effFilter, includePlayoffs: true }, opponentRecords, divisionHistory, season, playerOwnTeamOf, league);
-        totals = sumPlayerGameLogs(roleScope(filterByGameType(situational, effGameType), p).kept);
+        totals = sumPlayerGameLogs(roleScope(scopedLogsOf(p), p).kept);
       } else {
         const ctx = ctxByPlayer.get(p.playerId);
         if (!ctx) continue;
@@ -936,7 +993,7 @@ export function usePlayerSeasonRanking(
     return ok;
     // effFilter・effGameType は filter・gameType・filtersApply から決まる
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [extraScoped, ctxByPlayer, gameLogsByPlayer, eligible, effPeriodActive, statKey, extraThreshold, params.extraMax, filtersApply, filter, gameType, opponentRecords, divisionHistory, season, league, playerOwnTeamOf, group, classScope.changed, role, roleActive, starterKnown]);
+  }, [extraScoped, ctxByPlayer, gameLogsByPlayer, eligible, effPeriodActive, statKey, extraThreshold, params.extraMax, filtersApply, filter, gameType, opponentRecords, divisionHistory, season, league, playerOwnTeamOf, group, classScope.changed, role, roleActive, starterKnown, situationActive, situationScopes]);
 
   const rows: PlayerSummary[] = useMemo(() => {
     if (category === "profile") return eligible.filter((p) => profileItemHasValue(p, statKey));
@@ -1045,6 +1102,7 @@ export function usePlayerSeasonRanking(
     // 前半戦・後半戦は、何試合目かの一覧が届くまで待つ
     (filter.range.kind === "half" && !opponentRecords?.halves) ||
     !raceReady ||
+    (situationActive && !situationReady) ||
     (needsGameLogRecompute && (gameLogsLoading || !gameLogsByPlayer)) ||
     (teamLogsNeeded && !teamTotalsByTeamId) ||
     !ctxByPlayer ||
@@ -1081,6 +1139,8 @@ export function usePlayerSeasonRanking(
     roleActive,
     gameTypeActive,
     periodOption,
+    /** シチュエーションの選択欄の一覧と、選んでいる場面 */
+    situation,
     needsGameLogRecompute,
     conditionItems,
     conditionActive,
