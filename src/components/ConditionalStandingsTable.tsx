@@ -69,7 +69,7 @@ import {
   type CountMode,
   type Lead,
 } from "../lib/situationalRecords";
-import { buildOpponentSeasonWinRates, computeOpponentStrengthByTeam, type OpponentStrength } from "../lib/opponentStrength";
+import { buildOpponentSeasonWinRates, computeOpponentStrengthByTeam, matchesOpponentSeasonWinRate, type OpponentStrength } from "../lib/opponentStrength";
 import { resultOnlySummaries } from "../lib/resultOnlyGames";
 import type { ResultOnlyGameEntry } from "../../shared/resultOnlyGames";
 
@@ -102,14 +102,26 @@ interface UpcomingOwnGame {
 }
 
 /**
+ * 残り試合数の対象になる、これからの試合。期間指定のときは期間の中の未消化の試合。
+ * 直近N試合・前半戦・後半戦は対象が決まらないので null（残り試合数は「-」）
+ */
+export function upcomingGamesInRange(upcomingGames: UpcomingGameEntry[], range: SituationalFilter["range"]): UpcomingGameEntry[] | null {
+  if (range.kind === "all") return upcomingGames;
+  if (range.kind === "dateRange") {
+    return upcomingGames.filter((g) => (!range.start || g.date >= range.start) && (!range.end || g.date <= range.end));
+  }
+  return null;
+}
+
+/**
  * 選択中の条件について「残り対戦試合数」が算出できる場合のみ数値を返す（できない条件はnull）。
  * schedule.jsonのupcomingGames（チーム名のみ）をteamIdByNameで名寄せして判定する
  * （StandingsPageの星取り表タブと同じ手法）。日付・会場・地区・月別・年明け前後のように
- * 未来の試合でも決まっている情報に基づく条件のみ対応し、対戦相手の勝率・連戦・バイウィーク・
- * 直近N試合・シーズンの時期・点差決着のように結果や他の試合の進行に依存する条件は
+ * 未来の試合でも決まっている情報に基づく条件と、相手の最新勝率の条件（今の勝率で数える参考値。設計書587章）に対応する。
+ * 相手の試合時点の勝率・連戦・直近N試合・シーズンの時期・点差決着のように、結果や他の試合の進行に依存する条件は
  * 「表示できない」として扱う
  */
-function computeRemainingCount(
+export function computeRemainingCount(
   teamName: string,
   condition: ConditionalCondition,
   upcomingGames: UpcomingGameEntry[],
@@ -117,6 +129,7 @@ function computeRemainingCount(
   divisionHistory: DivisionHistoryFile | null | undefined,
   season: string,
   league: League,
+  opponentLatestWinRates: ReadonlyMap<string, number>,
 ): number | null {
   const myGames: UpcomingOwnGame[] = upcomingGames
     .filter((g) => g.homeTeamName === teamName || g.awayTeamName === teamName)
@@ -153,6 +166,11 @@ function computeRemainingCount(
       }).length;
     case "biweekPeriod":
       return myGames.filter((g) => matchesBiweekPeriod(g, condition.period)).length;
+    case "opponentLatestWinRate":
+      // 勝敗の列と同じ判定（相手の今の最新勝率）。勝率を出せない相手（まだ試合をしていない・名寄せできない）の試合は数えない
+      return myGames.filter((g) =>
+        matchesOpponentSeasonWinRate(teamIdByName.get(g.opponentTeamName) ?? "", condition.tier, opponentLatestWinRates),
+      ).length;
     default:
       return null;
   }
@@ -348,6 +366,8 @@ export function ConditionalStandingsTable({
     setRangeFilter(DEFAULT_RANGE);
   };
 
+  const upcomingInRange = useMemo(() => upcomingGamesInRange(upcomingGames, range), [upcomingGames, range]);
+
   const rows: ConditionalRow[] = useMemo(() => {
     if (!gameLogsByTeam) return [];
     // 後半戦を選んでいるときは、後半戦に届いていないチームを表に出さない（561章）
@@ -376,14 +396,9 @@ export function ConditionalStandingsTable({
       const losses = filtered.length - wins;
       const pts = filtered.reduce((s, g) => s + g.teamScore, 0);
       const oppPts = filtered.reduce((s, g) => s + g.opponentScore, 0);
-      // 残り試合数は、期間指定のときは期間の中の未消化の試合。直近N試合は期間が決まらないので「-」
-      const upcomingInRange =
-        range.kind === "all"
-          ? upcomingGames
-          : range.kind === "dateRange"
-            ? upcomingGames.filter((g) => (!range.start || g.date >= range.start) && (!range.end || g.date <= range.end))
-            : null;
-      const remaining = upcomingInRange ? computeRemainingCount(team.teamName, condition, upcomingInRange, teamIdByName, divisionHistory, season, league) : null;
+      const remaining = upcomingInRange
+        ? computeRemainingCount(team.teamName, condition, upcomingInRange, teamIdByName, divisionHistory, season, league, opponentLatestWinRates)
+        : null;
       return {
         team,
         gamesPlayed: filtered.length,
@@ -427,13 +442,19 @@ export function ConditionalStandingsTable({
     opponentRecords,
     divisionHistory,
     backToBackStatus,
-    upcomingGames,
+    upcomingInRange,
     teamIdByName,
     selectedTeamIds,
     league,
     opponentLatestWinRates,
     range,
   ]);
+
+  // 相手の最新勝率の条件の残り試合数は、今の勝率で数えた参考値。表に出ているクラブに残り試合が1つも無いとき（終わったシーズンなど）は注記を出さない
+  const showRemainingNote =
+    condition.kind === "opponentLatestWinRate" &&
+    !!upcomingInRange &&
+    rows.some((r) => upcomingInRange.some((g) => g.homeTeamName === r.team.teamName || g.awayTeamName === r.team.teamName));
 
   // 「相手の勝率」の条件: 相手の消化試合数が下限に満たない時点の試合は数えない。対象の試合の数を表の上に出す
   // （クラブごとの試合を延べで数える。選んだクラブだけが対象）
@@ -643,6 +664,12 @@ export function ConditionalStandingsTable({
               onSortChange={(s) => setSortText(sortOrderLabel(s.label, s.dir === "desc"))}
             />
           </div>
+        )}
+        {showRemainingNote && (
+          // 保存画像で「残り試合数」の列を外したときは、注記も画像に載せない
+          <p className={`standings-tab-note${saveHiddenCols.includes("remaining") ? " export-hide" : ""}`}>
+            ※ 残り試合数は、対戦相手の今の勝率で数えた参考値です。
+          </p>
         )}
         {/* 天皇杯・オールスター・EASL の区切りをまたぐ区間は前後の区間と重なる（設計書523章） */}
         {condition.kind === "biweekPeriod" && biweekPeriods.some((p) => p.spansBreak) && (

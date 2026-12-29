@@ -10,11 +10,15 @@
 //     - 個人の試合ログの4つの人数は、同じ試合の所属チームの試合ログと同じ値
 //     - 出場人数は、試合の生データ（出場時間が0秒より長い選手・試合の日の登録区分）から数え直した値と同じ。区分の分からない選手の数を出す
 //     - 感度: 人数を1つ壊すと食い違いとして検出される
+//  5. 相手の最新勝率の条件の残り試合数（設計書587章）: 開催予定のある全シーズン・両リーグの全チームで、
+//     対5割未満＋対5割以上＝条件なしの残り試合数（勝率を出せない相手の試合があれば、その数だけ少ない）。
+//     3つの区分は、試合結果（games-summary と結果だけの試合）から数え直した相手の勝敗で判定した数と一致する。期間指定でも同じ
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { gunzipSync } from "node:zlib";
 import type { DivisionHistoryFile, StoredGame, TeamGameLog, TeamSummary } from "../shared/types";
-import { applyConditionalCondition, type ConditionalCondition } from "../src/components/ConditionalStandingsTable";
+import { applyConditionalCondition, computeRemainingCount, upcomingGamesInRange, type ConditionalCondition } from "../src/components/ConditionalStandingsTable";
+import { pendingUpcomingGames } from "../src/lib/pendingUpcoming";
 import { buildSituationalRecordGroups } from "../src/pages/TeamDetailPage";
 import { buildOpponentSeasonWinRates } from "../src/lib/opponentStrength";
 import { FOREIGN_MEASURES, FOREIGN_MEASURE_MAX, foreignMeasureValue, foreignSituationalGroups, FOREIGN_COMPARE_GROUP_KEY, type ForeignMeasure } from "../src/lib/situationalRecords";
@@ -287,11 +291,78 @@ for (const [league, base] of [["premier", ""], ["one", "/one"]] as [League, stri
     }
   }
 }
+// 5. 相手の最新勝率の条件の残り試合数
+const remainingSummary: string[] = [];
+for (const [league, base] of [["premier", ""], ["one", "/one"]] as [League, string][]) {
+  for (const season of readdirSync(DATA).filter((d) => /^\d{4}-\d{2}$/.test(d))) {
+    const dir = `${DATA}/${season}${base}`;
+    const schedule = rj(`${dir}/schedule.json`);
+    const summaries = rj(`${dir}/games-summary.json`);
+    const teams = rj(`${dir}/teams.json`) as TeamSummary[] | null;
+    if (!schedule?.upcomingGames || !summaries || !teams) continue;
+    const upcoming = pendingUpcomingGames(schedule.upcomingGames, summaries);
+    if (upcoming.length === 0) continue;
+    const teamIdByName = new Map(teams.map((t) => [t.teamName, t.teamId]));
+    const rates = buildOpponentSeasonWinRates(teams);
+    // 試合結果から数え直した勝敗
+    const results = new Map<string, { homeTeamId: string; awayTeamId: string; homeScore: number; awayScore: number }>();
+    for (const g of summaries) if (g.gameType === "regular" && g.gameEndedFlg) results.set(g.scheduleKey, g);
+    for (const g of schedule.resultOnlyGames ?? []) if (g.gameType === "regular" && !results.has(g.scheduleKey)) results.set(g.scheduleKey, g);
+    const record = new Map<string, [number, number]>();
+    for (const g of results.values()) {
+      const [w, l] = g.homeScore > g.awayScore ? [g.homeTeamId, g.awayTeamId] : [g.awayTeamId, g.homeTeamId];
+      for (const [id, i] of [[w, 0], [l, 1]] as const) {
+        const r = record.get(id) ?? [0, 0];
+        r[i] += 1;
+        record.set(id, r);
+      }
+    }
+    const dates = upcoming.map((g: { date: string }) => g.date).sort();
+    const ranges = [
+      { kind: "all" as const },
+      { kind: "dateRange" as const, start: dates[0], end: dates[Math.floor(dates.length / 2)] },
+    ];
+    let unrated = 0;
+    let total = 0;
+    for (const range of ranges) {
+      const inRange = upcomingGamesInRange(upcoming, range)!;
+      for (const team of teams) {
+        const count = (condition: ConditionalCondition) =>
+          computeRemainingCount(team.teamName, condition, inRange, teamIdByName, history, season, league, rates)!;
+        const opponents = inRange
+          .filter((g) => g.homeTeamName === team.teamName || g.awayTeamName === team.teamName)
+          .map((g) => teamIdByName.get(g.homeTeamName === team.teamName ? g.awayTeamName : g.homeTeamName));
+        const opponentRates = opponents.map((id) => {
+          const r = id ? record.get(id) : undefined;
+          return r ? r[0] / (r[0] + r[1]) : undefined;
+        });
+        const noRate = opponentRates.filter((r) => r === undefined).length;
+        const under = count({ kind: "opponentLatestWinRate", tier: "under50" });
+        const over = count({ kind: "opponentLatestWinRate", tier: "atLeast50" });
+        const all = count({ kind: "all" });
+        const label = `${league} ${season} ${team.teamId} 残り試合数（${range.kind}）`;
+        check(`${label} 未満＋以上＝条件なし`, under + over === all - noRate, `${under}+${over} ≠ ${all}-${noRate}`);
+        for (const [tier, got, want] of [
+          ["under50", under, opponentRates.filter((r) => r !== undefined && r < 0.5).length],
+          ["atLeast50", over, opponentRates.filter((r) => r !== undefined && r >= 0.5).length],
+          ["atLeast60", count({ kind: "opponentLatestWinRate", tier: "atLeast60" }), opponentRates.filter((r) => r !== undefined && r >= 0.6).length],
+        ] as const) check(`${label} ${tier} が数え直しと一致`, got === want, `${got} ≠ ${want}`);
+        if (range.kind === "all") {
+          unrated += noRate;
+          total += all;
+        }
+      }
+    }
+    remainingSummary.push(`残り試合数 ${league} ${season}: 延べ ${total} 試合（うち相手の勝率を出せない ${unrated}）`);
+  }
+}
+
 console.log(`\nok ${ok} 件（対象期間の勝敗の照合 ${periodChecked} 件）`);
 console.log(`個人の試合ログ ${playerLogsCompared} 件を所属チームの試合ログと照合（生データの無い試合 ${noRawGames} は数え直しなし）`);
 console.log(`出場したが区分が分からず数えなかった選手: のべ ${unknownPlayed.players} 人・${unknownPlayed.games.size} 試合${unknownPlayed.games.size > 0 ? `（${[...unknownPlayed.games].slice(0, 10).join("、")}）` : ""}`);
 for (const [k, v] of [...compareExcluded.entries()].filter(([, v]) => v > 0)) console.log(`  人数の比べで除いた試合: ${k} ${v} 試合（延べ）`);
 for (const [k, v] of overMax) console.log(`  上限を超える人数の試合（チームの延べ）: ${k} ${v} 試合`);
+for (const line of remainingSummary) console.log(`  ${line}`);
 for (const [k, v] of [...compared.entries()].sort()) console.log(`  ${k}: 延べ ${v} 試合`);
 if (failures > 0) {
   console.error(`\n${failures} 件の食い違い`);
