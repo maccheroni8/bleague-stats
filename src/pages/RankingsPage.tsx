@@ -118,7 +118,7 @@ import { statConditionsBarExtra } from "../components/StatConditionsEditor";
 import { clearUrlParams, deleteUrlParams, enumParam, numberParam, situationalParam, statConditionsParam, stringParam, useUrlState, type UrlCodec } from "../lib/urlState";
 import { opponentDivisionChoices, seasonDivisions } from "../lib/divisionGroups";
 import { CLASSIFICATION_PARAM, DISPLAY_MODE_PARAM, GAME_TYPE_PARAM, PAIR_UNIT_PARAM, PERSPECTIVE_PARAM, PLAYER_SEASON_PERIOD_PARAM, POSITION_PARAM, RECORDS_SCOPE_PARAM, PLAYER_GROUP_PARAM, TEAM_SEASON_PERIOD_PARAM } from "../lib/urlFilterParams";
-import { CLUTCH_RATIO_DEFAULT, CLUTCH_RATIO_STEP, clutchRatioLabel, OVERTIME_ELIGIBILITY_LABEL, OVERTIME_ELIGIBILITY_REASON, OVERTIME_GAMES_NOTE, SEASON_PERIOD_OPTIONS, subsetEligibilityLabel, subsetEligibilityReason, shortGamesPeriodNote, MANUAL_BOXSCORE_PERIOD_NOTE, hasManualBoxscoreSeason, hasShortGameSeason } from "../lib/seasonPeriod";
+import { CLUTCH_RATIO_DEFAULT, CLUTCH_RATIO_STEP, clutchRatioLabel, OVERTIME_ELIGIBILITY_LABEL, OVERTIME_ELIGIBILITY_REASON, OVERTIME_GAMES_NOTE, OVERTIME_MIN_GAMES, SEASON_PERIOD_OPTIONS, subsetEligibilityLabel, subsetEligibilityReason, shortGamesPeriodNote, MANUAL_BOXSCORE_PERIOD_NOTE, hasManualBoxscoreSeason, hasShortGameSeason } from "../lib/seasonPeriod";
 import { OVERTIME_MIN_TEAM_GAMES_FOR_RANKING } from "../lib/teamPeriodTotals";
 import { PeriodIndexFailure } from "../components/PeriodIndexFailure";
 import { PAIR_UNITS, PAIR_UNIT_LABELS } from "../lib/clutchQuery";
@@ -1017,9 +1017,9 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
   const period = allTime ? "all" : urlPeriod;
   // 掲載基準の出場率をどの試合で数えるか（図解〔選手〕と共通の ratioScopeOf）。バイウィークの区間・前半戦と後半戦・ポストシーズン・会場・日付の期間指定は、
   // 選んだ試合の中だけで数え（出場した試合 ÷ 今のチームの、選んだ条件に当てはまる全試合）、「達成可能」は使わない。
-  // 期間が効かないカテゴリ（Shooting・Profile・Career）・延長とクラッチタイム（試合数の基準）は対象外
+  // 期間が効かないカテゴリ（Shooting・Profile・Career）・延長（試合数の基準）は対象外。クラッチタイムは、クラッチタイム出場率と一緒にかける
   const ratioScope: RatioScope =
-    allTime || category === "shooting" || category === "profile" || category === "career" || period === "ot" || period === "clutch"
+    allTime || category === "shooting" || category === "profile" || category === "career" || period === "ot"
       ? "season"
       : ratioScopeOf({ range: filter.range, gameType, venue: !!filter.homeAway, biweek: biweekPeriodIndexOfRange(filter.range, biweekPeriods) >= 0 });
   const scopedRatio = !isSeasonRatio(ratioScope);
@@ -1255,6 +1255,11 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
         : category === "career"
           ? ["Bリーグ（2016-17）以降の累計"]
         : composeLabels(gameTypeLabels(gameType, season), situationalFilterLabels(filter, { season, gameType, biweekPeriods }), periodLabels(periodOption), roleLabels(role, rolePercent));
+  // 掲載基準の書き方。クラッチタイムは、普通の出場率とクラッチタイム出場率の両方
+  const eligibilityTexts = [
+    ...scopedRatioLabels(ratioScope, eligibilityLabels({ gamesRatio, gamesRatioMax, achievable })),
+    ...(period === "clutch" && !registeredTarget ? [clutchRatioLabel(clutchRatio)] : []),
+  ];
   // 条件の行: 画面は今までどおり（「登録区分: 日本人」を書く）。保存画像はタイトルの頭に区分名を付け、差で並べているときは「差の大きい順」を足す（DESIGN.md 472章）
   const playerConditions = (forExport: boolean) =>
     composeLabels(
@@ -1272,7 +1277,7 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
         // 切り替えの対象外の項目（割合・Profile・Career）では書かない
         modeApplies ? displayModeLabels(rankMode) : [],
         playerScopeLabels,
-        registeredTarget ? "登録選手" : overtimeActive ? (period === "clutch" ? clutchRatioLabel(clutchRatio) : (subsetEligibilityLabel(period) ?? OVERTIME_ELIGIBILITY_LABEL)) : [...scopedRatioLabels(ratioScope, eligibilityLabels({ gamesRatio, gamesRatioMax, achievable })), ...critParts.criterion],
+        registeredTarget ? "登録選手" : overtimeActive ? (period === "clutch" ? eligibilityTexts : (subsetEligibilityLabel(period) ?? OVERTIME_ELIGIBILITY_LABEL)) : [...eligibilityTexts, ...critParts.criterion],
       );
   const playerStatJa = statJa(selectedItem.label);
   // Q別・前後半は、条件の行に periodLabels を入れる場合（下の else）だけ、見出しの頭に移す
@@ -1298,8 +1303,12 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
           ? "このカテゴリは試合種別・シチュエーション別フィルタ・Q別/前後半の対象外です（登録区分・ポジションのみ適用されます）。"
         : undefined;
   const clutchEligibility = period === "clutch" && !registeredTarget;
-  // クラッチタイムの掲載基準は、ボタンの幅（狭い）に収まる「50%以上」と書く（条件の行・保存画像には全文「クラッチタイム出場率50%以上」）
-  const eligibilitySummary = clutchEligibility ? clutchRatioLabel(clutchRatio) : scopedRatioLabels(ratioScope, eligibilityLabels({ gamesRatio, gamesRatioMax, achievable })).join(LABEL_SEPARATOR);
+  const eligibilitySummary = eligibilityTexts.join(LABEL_SEPARATOR);
+  // 選択欄のボタンの文字。スマホ幅でも切れないよう、長くなる組み合わせだけ短く書く（全部の書き方は、下の「対象◯名」の行と条件の行に出る）
+  const eligibilityButton =
+    clutchEligibility && eligibilityTexts.length > 1
+      ? eligibilityTexts.map((t) => t.replace(/^.*出場率/, "")).join(LABEL_SEPARATOR)
+      : eligibilitySummary.replace("場面の試合の出場率", "場面の");
   const eligibilityAxis: FilterAxis = {
     kind: "popover",
     id: "eligibility",
@@ -1310,19 +1319,17 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
       : overtimeActive && !clutchEligibility
         ? (subsetEligibilityReason(period) ?? OVERTIME_ELIGIBILITY_REASON)
         : undefined,
-    value: clutchEligibility ? `clutch-${clutchRatio}` : `${Math.round(gamesRatio * 100)}-${Math.round(gamesRatioMax * 100)}|${achievable ? "ach" : ""}`,
-    defaultValue: clutchEligibility ? `clutch-${CLUTCH_RATIO_DEFAULT}` : `${Math.round(MIN_GAMES_PLAYED_RATIO_FOR_RANKING * 100)}-100|`,
+    value: `${Math.round(gamesRatio * 100)}-${Math.round(gamesRatioMax * 100)}|${achievable ? "ach" : ""}${clutchEligibility ? `|clutch-${clutchRatio}` : ""}`,
+    defaultValue: `${Math.round(MIN_GAMES_PLAYED_RATIO_FOR_RANKING * 100)}-100|${clutchEligibility ? `|clutch-${CLUTCH_RATIO_DEFAULT}` : ""}`,
     onChange: () => {
       setClutchRatio(CLUTCH_RATIO_DEFAULT);
       setGamesRatio(MIN_GAMES_PLAYED_RATIO_FOR_RANKING);
       setGamesRatioMax(1);
       setAchievable(false);
     },
-    summary: clutchEligibility ? `${clutchRatio}%以上` : eligibilitySummary,
+    summary: eligibilityButton,
     chipValue: eligibilitySummary,
-    content: clutchEligibility ? (
-      <EligibilitySlider label="クラッチタイム出場率" value={clutchRatio} min={0} max={100} step={CLUTCH_RATIO_STEP} format={(v) => `${v}%`} onChange={setClutchRatio} />
-    ) : (
+    content: (
       <>
         <GamesPlayedRatioSlider
           label="出場率"
@@ -1337,6 +1344,9 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
           <AchievableCheckbox checked={achievable} onChange={setAchievable} />
         )}
         {achievableSupported && !allTime && scopedRatio && <p className="filter-bar-note ratio-scope-note">{ACHIEVABLE_HIDDEN_REASONS[ratioScope as Exclude<RatioScope, "season" | "recent">]}</p>}
+        {clutchEligibility && (
+          <EligibilitySlider label="クラッチタイム出場率" value={clutchRatio} min={0} max={100} step={CLUTCH_RATIO_STEP} format={(v) => `${v}%`} onChange={setClutchRatio} />
+        )}
       </>
     ),
   };
@@ -1504,6 +1514,7 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
           <p className="page-subtitle">
             {/* 試合ログを読み終えるまでは人数が決まらないので、途中の数を出さない */}
             {waitingForGameLogs ? "" : `対象${targetCount}名中、`}上位{PLAYER_RANK_TOP_N}名を表示
+            {clutchEligibility && `（掲載基準: ${eligibilitySummary}・クラッチタイムに出た試合が${OVERTIME_MIN_GAMES}試合以上）`}
             {comparison && `（今季の掲載基準を満たす選手。前季に記録がない選手は「-」）`}
             {conditionActive && "（スタッツの条件で絞り込んだ中での順位）"}
           </p>

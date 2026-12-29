@@ -311,7 +311,6 @@ export const CLUTCH_RATIO_STEP = 10;
 export function clutchRatioLabel(percent: number): string {
   return `クラッチタイム出場率${percent}%以上`;
 }
-export const CLUTCH_RATIO_REASON = `クラッチタイムは、チームのクラッチタイムになった試合のうち一定の割合以上に出場した選手が対象です（最低${OVERTIME_MIN_GAMES}試合。出場率などの掲載基準は使いません）。`;
 
 /** 1人のクラッチタイム出場の数: played＝クラッチタイムに1秒以上出た試合、teamGames＝所属していた期間（チームごとの最初〜最後の出場試合の間）のチームのクラッチタイムになった試合 */
 export interface ClutchAppearance {

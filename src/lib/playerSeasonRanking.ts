@@ -552,10 +552,10 @@ export function usePlayerSeasonRanking(
   const periodOption = seasonPeriodOption(period);
   const periodActive = periodOption.periods !== null;
   // 延長は、出場率などの掲載基準の代わりに「延長に出た試合が3試合以上」（256章の決定4）
-  // クラッチタイムも延長と同じ（クラッチタイムに出た試合が3試合以上。設計書375章）
+  // クラッチタイムは、クラッチタイム出場率（最低3試合）に加えて、普通の個人ランキングと同じ出場率も一緒にかける（どちらも画面で変えられる）
   const overtimeActive = period === "ot" || period === "clutch";
-  // 選んだ試合の中の出場率（期間が効くカテゴリで、延長・クラッチタイム以外。設計書533章）
-  const scopedRatioActive = !!params.scopedRatio && category !== "shooting" && category !== "profile" && category !== "career" && !overtimeActive;
+  // 選んだ試合の中の出場率（期間が効くカテゴリで、延長以外。設計書533章）
+  const scopedRatioActive = !!params.scopedRatio && category !== "shooting" && category !== "profile" && category !== "career" && period !== "ot";
   const conditionKeys = activeStatConditionKeys(statConditions);
   const conditionNeedsLogs = conditionKeys.some((k) => PLAYER_CONDITION_KEYS_NEEDING_LOGS.has(k));
   const conditionNeedsCareers = conditionKeys.some((k) => k.startsWith(CAREER_CONDITION_KEY_PREFIX));
@@ -630,7 +630,9 @@ export function usePlayerSeasonRanking(
     // 延長: 延長に出た試合が基準以上の選手（シーズン全体）を先に選び、条件で絞ったあとの試合数でもう一度確かめる（rows）
     if (overtimeActive && periodFiltersApply) {
       if (!overtimeIds) return [];
-      return players.filter((p) => overtimeIds.has(p.playerId) && groupOk(p) && matchesPositionFilter(p, positionSet));
+      // クラッチタイムは、普通の出場率もかける（選んだ試合の中で数えるときは、あとで scopedRatioOk で判定する）。FTM などの追加の基準は使わない
+      const pool = period === "clutch" && !scopedRatioActive ? filterEligiblePlayers(players, teams, gamesRatio, "", 0, remainingByTeam, gamesRatioMax ?? 1) : players;
+      return pool.filter((p) => overtimeIds.has(p.playerId) && groupOk(p) && matchesPositionFilter(p, positionSet));
     }
     // 選んだ試合の中の出場率: あとで選んだ試合で判定する（ここではシーズン全体の出場率で落とさない。項目ごとの追加の基準も、選んだ試合の値であとで判定する）
     const base = (scopedRatioActive
@@ -644,7 +646,7 @@ export function usePlayerSeasonRanking(
     return opts.skipEligibility ? withShots : filterShotPctMinAttempts(withShots, teams, statKey, params.shotMin, params.shotMax);
     // groupOk は group・rookieIds・classScope.changed から決まる
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scopedPlayers, teams, gamesRatio, gamesRatioMax, remainingByTeam, statKey, seasonExtraMin, seasonExtraMax, scopedRatioActive, opts.skipEligibility, params.shotMin, params.shotMax, group, positions, rookieActive, rookieIds, category, registeredTarget, registeredPlayers, overtimeActive, periodFiltersApply, overtimeIds, classScope.changed]);
+  }, [scopedPlayers, teams, gamesRatio, gamesRatioMax, remainingByTeam, statKey, seasonExtraMin, seasonExtraMax, scopedRatioActive, opts.skipEligibility, params.shotMin, params.shotMax, group, positions, rookieActive, rookieIds, category, registeredTarget, registeredPlayers, overtimeActive, period, periodFiltersApply, overtimeIds, classScope.changed]);
 
   // シーズンが変わったら取得済みキャッシュをリセットする
   useEffect(() => {
