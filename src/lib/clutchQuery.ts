@@ -4,6 +4,8 @@
 //
 // 勝負所: 第4Qと各延長の残り5分・2分・1分以内の得点（shared/gameFlow.ts）。窓ごと・種類ごとに FG と FT を分けた列が索引にある。
 // 同じ値の中の並びは、選手ID（ペアは アシストした選手ID → 得点した選手ID）→ 日付（1試合）の順で固定する（Mapの挿入順に依存しない）。
+import type { AssistCountsFile } from "./assistCountsFile";
+import { formatDecimal } from "./format";
 import { PLAYER_INDEX_CLUTCH_COLUMNS, ROW_FLAG_HOME, type PlayerGameIndexFile } from "../../shared/gameIndex";
 import { assistPairPoints, ASSIST_PAIRS_VERSION, type AssistPairsFile } from "../../shared/assistPairs";
 import type { RookieEligibilityFile } from "../../shared/types";
@@ -22,11 +24,11 @@ function compareText(a: string, b: string): number {
 }
 
 /** 並べた行に順位をつけ（同じ値は同じ順位、次はその分飛ばす）、topN位までを返す（N位と同じ値はすべて含む） */
-function rankRows<T extends { value: number }>(sorted: T[], topN: number): (T & { rank: number })[] {
+function rankRows<T extends { value: number }>(sorted: T[], topN: number, tieKey: (r: T) => string | number = (r) => r.value): (T & { rank: number })[] {
   const out: (T & { rank: number })[] = [];
   let rank = 0;
   for (let i = 0; i < sorted.length; i++) {
-    if (i === 0 || sorted[i]!.value !== sorted[i - 1]!.value) rank = i + 1;
+    if (i === 0 || tieKey(sorted[i]!) !== tieKey(sorted[i - 1]!)) rank = i + 1;
     if (rank > topN) break;
     out.push({ ...sorted[i]!, rank });
   }
@@ -174,16 +176,21 @@ export function isSupportedAssistPairs(file: { version?: unknown; rows?: unknown
 export interface PairSeasonData {
   pairs: AssistPairsFile;
   index: PlayerGameIndexView;
+  /** アシスト数のファイル（項目がアシスト数のときだけ） */
+  counts?: AssistCountsFile;
 }
 
 export interface PairRow {
   rank: number;
   /** アシストを受けて得た得点（2P×2＋3P×3＋FT） */
   value: number;
-  /** 2P・3P・FT の成功数 */
+  /** 2P・3P・FT の成功数（項目がアシスト数のときは 0） */
   n2: number;
   n3: number;
   nf: number;
+  /** 項目がアシスト数のとき: アシスト数と、そのうちフリースローにつながった数 */
+  ast?: number;
+  astFt?: number;
   assisterId: string;
   assisterName: string;
   scorerId: string;
@@ -202,7 +209,18 @@ export interface PairRow {
   games?: number;
   firstSeason?: string;
   lastSeason?: string;
+  /** 平均のときだけ: 同じ試合・同じチームで2人とも出場した試合の数（選んだ条件の中。プレーバイプレーの無い試合は除く）と、チームの試合の数（最後に一緒だったチーム） */
+  together?: number;
+  teamGames?: number;
 }
+
+/** 項目: 得点（アシストを受けて得た得点）／アシスト数（1回のアシスト＝1回） */
+export type PairMeasure = "points" | "assists";
+export const PAIR_MEASURE_LABELS: Record<PairMeasure, string> = { points: "得点", assists: "アシスト数" };
+
+/** 平均の掲載基準の初期値。シーズン＝2人がともに出場した試合が、チームの試合の85%以上（ほかの個人ランキングの出場率と同じ数字）。通算＝100試合以上（ポストシーズンは20試合。達成記録の達成率と同じ） */
+export const PAIR_MIN_RATIO = 85;
+export const PAIR_CAREER_MIN_GAMES: Record<SeasonGameTypeFilter, number> = { regular: 100, both: 100, playoff: 20 };
 
 export interface PairQuery {
   data: readonly PairSeasonData[];
@@ -214,7 +232,65 @@ export interface PairQuery {
   /** 指定時、選手名を今の登録名にする（1試合（歴代）・通算。DESIGN.md 222-5）。無い選手は、その試合（通算は最後の試合）のシーズンの名前 */
   currentNames?: ReadonlyMap<string, string> | null;
   topN?: number;
+  /** 省略は得点。アシスト数は PairSeasonData の counts が要る */
+  measure?: PairMeasure;
+  /** 平均（合計 ÷ 2人がともに出場した試合数）で並べる。1試合の表では使わない。minRatio＝チームの試合に対する割合（%）、minGames＝試合数の下限 */
+  perGame?: { minRatio: number; minGames: number } | null;
 }
+
+/** 平均の分母。条件に当てはまる試合ごとに、出場した選手をチーム別に引けるようにし、2人の試合の重なりを数える */
+function buildTogether(data: readonly PairSeasonData[], gameType: SeasonGameTypeFilter, conditions: GameRecordConditions) {
+  // 試合×チーム（ホーム/アウェイ）に通し番号を付け、選手ごとに出場した番号を昇順に持つ
+  const sidesOf = new Map<string, number[]>();
+  const teamGames = new Map<string, number>();
+  let offset = 0;
+  for (const { pairs, index } of data) {
+    const file = index.file;
+    const facts = gameFacts(file);
+    // プレーバイプレーの無い試合はアシストの相手が分からないので、割る試合数にも入れない
+    const recorded = new Set(pairs.rows.game.map((g) => pairs.keys[g]!));
+    const ok = new Uint8Array(file.games.key.length * 2);
+    file.games.key.forEach((key, g) => {
+      if (!recorded.has(key)) return;
+      for (const side of [0, 1]) {
+        if (!matchesGame(facts[g * 2 + side]!, gameType, conditions)) continue;
+        ok[g * 2 + side] = 1;
+        const team = file.teams[(side === 0 ? file.games.home : file.games.away)[g]!]![0];
+        teamGames.set(team, (teamGames.get(team) ?? 0) + 1);
+      }
+    });
+    for (let i = 0; i < file.rows.player.length; i++) {
+      const at = file.rows.game[i]! * 2 + ((file.rows.flags[i]! & ROW_FLAG_HOME) !== 0 ? 0 : 1);
+      if (!ok[at]) continue;
+      const id = file.players[file.rows.player[i]!]![0];
+      const list = sidesOf.get(id);
+      if (list) list.push(offset + at);
+      else sidesOf.set(id, [offset + at]);
+    }
+    offset += ok.length;
+  }
+  for (const list of sidesOf.values()) list.sort((a, b) => a - b);
+  const together = (p: string, q: string): number => {
+    const a = sidesOf.get(p) ?? [];
+    const b = sidesOf.get(q) ?? [];
+    let i = 0;
+    let j = 0;
+    let n = 0;
+    while (i < a.length && j < b.length) {
+      if (a[i] === b[j]) {
+        n++;
+        i++;
+        j++;
+      } else if (a[i]! < b[j]!) i++;
+      else j++;
+    }
+    return n;
+  };
+  return { together, teamGames };
+}
+
+/** 平均の表示（小数第2位。順位が同じかどうかも、この表示で決める） */
+export const formatPairAverage = (v: number): string => formatDecimal(v, 2);
 
 const rowLookupCache = new WeakMap<PlayerGameIndexFile, Map<number, number>>();
 
@@ -230,6 +306,8 @@ function rowLookup(file: PlayerGameIndexFile): Map<number, number> {
 }
 
 interface PairAcc {
+  ast: number;
+  astFt: number;
   n2: number;
   n3: number;
   nf: number;
@@ -249,18 +327,20 @@ interface PairAcc {
 export function queryAssistPairs(q: PairQuery): { rows: PairRow[]; pairs: number } {
   const singles: Omit<PairRow, "rank">[] = [];
   const acc = new Map<string, PairAcc>();
-  for (const { pairs, index } of q.data) {
+  const assists = q.measure === "assists";
+  for (const { pairs, index, counts } of q.data) {
+    const src: { keys: string[]; players: string[]; rows: { game: number[]; assister: number[]; scorer: number[] } } = assists ? counts! : pairs;
     const file = index.file;
     const facts = gameFacts(file);
     const lookup = rowLookup(file);
     const width = file.players.length;
     const dictIndex = new Map(file.players.map((p, i) => [p[0], i]));
     const gameIndexByKey = new Map(file.games.key.map((k, i) => [k, i]));
-    const r = pairs.rows;
+    const r = src.rows;
     for (let k = 0; k < r.game.length; k++) {
-      const g = gameIndexByKey.get(pairs.keys[r.game[k]!]!);
-      const scorerId = pairs.players[r.scorer[k]!]!;
-      const assisterId = pairs.players[r.assister[k]!]!;
+      const g = gameIndexByKey.get(src.keys[r.game[k]!]!);
+      const scorerId = src.players[r.scorer[k]!]!;
+      const assisterId = src.players[r.assister[k]!]!;
       if (q.activeIds && (!q.activeIds.has(scorerId) || !q.activeIds.has(assisterId))) continue;
       const si = dictIndex.get(scorerId);
       const ai = dictIndex.get(assisterId);
@@ -269,9 +349,11 @@ export function queryAssistPairs(q: PairQuery): { rows: PairRow[]; pairs: number
       if (row === undefined) continue;
       const home = (file.rows.flags[row]! & ROW_FLAG_HOME) !== 0;
       if (!matchesGame(facts[g * 2 + (home ? 0 : 1)]!, q.gameType, q.conditions)) continue;
-      const n2 = r.n2[k]!;
-      const n3 = r.n3[k]!;
-      const nf = r.nf[k]!;
+      const n2 = assists ? 0 : pairs.rows.n2[k]!;
+      const n3 = assists ? 0 : pairs.rows.n3[k]!;
+      const nf = assists ? 0 : pairs.rows.nf[k]!;
+      const ast = assists ? counts!.rows.n[k]! : 0;
+      const astFt = assists ? counts!.rows.ft[k]! : 0;
       const team = file.teams[home ? file.games.home[g]! : file.games.away[g]!]!;
       const opp = file.teams[home ? file.games.away[g]! : file.games.home[g]!]!;
       const date = file.games.date[g]!;
@@ -280,7 +362,8 @@ export function queryAssistPairs(q: PairQuery): { rows: PairRow[]; pairs: number
       const scorerName = q.currentNames?.get(scorerId) ?? file.players[si]![1];
       if (q.unit === "game") {
         singles.push({
-          value: assistPairPoints({ n2, n3, nf }),
+          value: assists ? ast : assistPairPoints({ n2, n3, nf }),
+          ...(assists ? { ast, astFt } : {}),
           n2,
           n3,
           nf,
@@ -302,9 +385,11 @@ export function queryAssistPairs(q: PairQuery): { rows: PairRow[]; pairs: number
       const id = `${assisterId}>${scorerId}`;
       let a = acc.get(id);
       if (!a) {
-        a = { n2: 0, n3: 0, nf: 0, games: 0, assisterId, assisterName, scorerId, scorerName, teamId: team[0], teamName: team[1], lastDate: date, lastKey: key, firstSeason: file.season, lastSeason: file.season };
+        a = { ast: 0, astFt: 0, n2: 0, n3: 0, nf: 0, games: 0, assisterId, assisterName, scorerId, scorerName, teamId: team[0], teamName: team[1], lastDate: date, lastKey: key, firstSeason: file.season, lastSeason: file.season };
         acc.set(id, a);
       }
+      a.ast += ast;
+      a.astFt += astFt;
       a.n2 += n2;
       a.n3 += n3;
       a.nf += nf;
@@ -332,9 +417,20 @@ export function queryAssistPairs(q: PairQuery): { rows: PairRow[]; pairs: number
     );
     return { rows: rankRows(singles, q.topN ?? CLUTCH_TOP_N), pairs: singles.length };
   }
+  const basis = q.perGame ? buildTogether(q.data, q.gameType, q.conditions) : null;
+  const totalOf = (a: PairAcc) => (assists ? a.ast : assistPairPoints(a));
   const sorted = [...acc.values()]
-    .map<Omit<PairRow, "rank">>((a) => ({
-      value: assistPairPoints(a),
+    .flatMap((a) => {
+      if (!basis) return [{ a, avg: {} as { together?: number; teamGames?: number } }];
+      const together = basis.together(a.assisterId, a.scorerId);
+      const teamGames = basis.teamGames.get(a.teamId) ?? 0;
+      if (together === 0 || together < q.perGame!.minGames || 100 * together < q.perGame!.minRatio * teamGames) return [];
+      return [{ a, avg: { together, teamGames } }];
+    })
+    .map<Omit<PairRow, "rank">>(({ a, avg }) => ({
+      ...avg,
+      value: avg.together ? totalOf(a) / avg.together : totalOf(a),
+      ...(assists ? { ast: a.ast, astFt: a.astFt } : {}),
       n2: a.n2,
       n3: a.n3,
       nf: a.nf,
@@ -349,5 +445,5 @@ export function queryAssistPairs(q: PairQuery): { rows: PairRow[]; pairs: number
       lastSeason: a.lastSeason,
     }))
     .sort((a, b) => b.value - a.value || compareText(a.assisterId, b.assisterId) || compareText(a.scorerId, b.scorerId));
-  return { rows: rankRows(sorted, q.topN ?? CLUTCH_TOP_N), pairs: sorted.length };
+  return { rows: rankRows(sorted, q.topN ?? CLUTCH_TOP_N, basis ? (r) => formatPairAverage(r.value) : undefined), pairs: sorted.length };
 }

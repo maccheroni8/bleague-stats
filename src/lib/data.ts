@@ -12,6 +12,7 @@
 // gzip圧縮されたバイト列のまま届く。`Content-Encoding`レスポンスヘッダの有無で判定し、
 // 両方の環境に対応する
 
+import { assistCountsPath, type AssistCountsFile } from "./assistCountsFile";
 import { withPostseasonAwards } from "./postseasonAwards";
 import { leagueSeasonList } from "./league";
 import type { PlayerTtsFile } from "../../shared/playerTts";
@@ -93,6 +94,11 @@ export function fetchSearchIndex(): Promise<SearchIndexFile> {
 /** ライブ／デッドのターンオーバーの数（公開用のビルドで作る。B.PREMIER の 2023-24 以降だけ）。読むのは src/lib/tovBalls.ts だけ */
 export function fetchTovBalls(season: string): Promise<TovBallsFile> {
   return fetchJson<TovBallsFile>(`${dataBase}/${tovBallsPath(season)}`);
+}
+
+/** アシストペアの「アシスト数」（公開用のビルドで作る）。読むのは src/lib/useAssistCounts.ts だけ */
+export function fetchAssistCounts(season: string, league: League): Promise<AssistCountsFile> {
+  return fetchJson<AssistCountsFile>(`${dataBase}/${assistCountsPath(season, league)}`);
 }
 
 /** 全選手の試合ログを1つにまとめたファイル（公開用のビルドで作る。DESIGN.md 582章）。読むのは src/lib/playerLogsBundle.ts だけ */

@@ -9,6 +9,8 @@ import type { Plugin } from "vite";
 import { buildSearchIndex } from "./scripts/lib/searchIndexBuild.ts";
 import { buildTovBalls, tovBallSeasons } from "./scripts/lib/tovBallsBuild.ts";
 import { buildPlayerLogs, playerLogsTargets } from "./scripts/lib/playerLogsBuild.ts";
+import { buildAssistCounts } from "./scripts/lib/assistCountsBuild.ts";
+import { assistCountsPath } from "./src/lib/assistCountsFile.ts";
 import { playerLogsPath } from "./src/lib/playerLogsFile.ts";
 import { tovBallsPath } from "./src/lib/tovBallsFile.ts";
 import { playerRecordPartPath, teamRecordPartPath, TEAM_RECORD_PART_TABLES, type PlayerRecordPartGroup } from "./src/lib/leagueRecordParts";
@@ -216,6 +218,47 @@ function playerLogs(): Plugin {
   };
 }
 
+/**
+ * アシストペアの「アシスト数」（data/parts/assist-counts/{season}.json.gz。B.ONE は data/one/parts/…）を作る。元は試合の生データで、
+ * 公開用のビルドは毎回すべてのシーズンを dist/data/ に書き、確認用サーバーは求められたときに作って返す。data/ には書かない（保存キー・仕分けに関係しない）
+ */
+function assistCounts(): Plugin {
+  let outDir = "dist";
+  const dataDir = join(projectRoot, "data");
+  const make = async (season: string, league: "premier" | "one") => gzipSync(JSON.stringify(await buildAssistCounts(season, league)));
+  return {
+    name: "assist-counts",
+    configResolved(config) {
+      outDir = config.build.outDir.startsWith("/") ? config.build.outDir : join(projectRoot, config.build.outDir);
+    },
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const path = req.url?.split("?")[0] ?? "";
+        if (!path.includes("/parts/assist-counts/")) return next();
+        const target = playerLogsTargets(dataDir).find((t) => path.endsWith(`/data/${assistCountsPath(t.season, t.league)}.gz`));
+        if (!target) return next();
+        make(target.season, target.league).then((bytes) => {
+          res.setHeader("Content-Type", "application/gzip");
+          res.end(bytes);
+        }, next);
+      });
+    },
+    async closeBundle() {
+      const started = Date.now();
+      let total = 0;
+      const targets = playerLogsTargets(dataDir);
+      for (const { season, league } of targets) {
+        const bytes = await make(season, league);
+        const file = join(outDir, "data", `${assistCountsPath(season, league)}.gz`);
+        mkdirSync(dirname(file), { recursive: true });
+        writeFileSync(file, bytes);
+        total += bytes.length;
+      }
+      console.log(`[assist-counts] ${targets.length} 個（シーズン×リーグ）・${Math.round(total / 1024)}KB（${((Date.now() - started) / 1000).toFixed(2)}秒）`);
+    },
+  };
+}
+
 const BUILD_COMMIT = buildCommit();
 const BUILD_TIME = new Date().toISOString();
 
@@ -231,6 +274,7 @@ export default defineConfig({
     searchIndex(),
     tovBalls(),
     playerLogs(),
+    assistCounts(),
     {
       name: "build-info-meta",
       transformIndexHtml: () => [
