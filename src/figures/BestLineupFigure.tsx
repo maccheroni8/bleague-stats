@@ -1,5 +1,6 @@
 // 図解（チーム）「歴代ベストラインナップ」（figure=best-lineup。DESIGN.md 370章）。B.PREMIER（旧B1）・B.ONE（旧B2）それぞれの 2016-17〜今季の、1シーズン×1クラブ×同じ組み合わせ（2〜5人）を
 // NetRtg・ORtg・DRtg・出場時間の順に並べる。材料は人数ごとの導出データ（data/best-lineups-{人数}.json。選んだ人数の分だけ読む）。計算は src/lib/bestLineups.ts。
+import { sortByTeamOrder } from "../lib/teamOrder";
 import { useMemo, useRef, type CSSProperties } from 'react';
 import { fetchBestLineups } from '../lib/data';
 import { useJsonData } from '../lib/useJsonData';
@@ -107,7 +108,7 @@ export default function BestLineupFigure({ season, category }: FigureProps) {
   const clubs = useMemo(() => {
     const byId = new Map<string, { teamId: string; teamName: string; season: string }>();
     for (const g of groupsInRange) { const c = byId.get(g.teamId); if (!c || g.season > c.season) byId.set(g.teamId, { teamId: g.teamId, teamName: g.teamName, season: g.season }); }
-    return [...byId.values()].sort((a, b) => a.teamId.localeCompare(b.teamId, undefined, { numeric: true }));
+    return sortByTeamOrder([...byId.values()], c => c.teamId, rangeSeason);
   }, [groupsInRange]);
   // 読み込む前は URL のチームをそのまま使う。読み込んだあと、対象期間に組の無いチームは全チームに戻す
   const teamId = teamParam !== null && (!request.data || clubs.some(c => c.teamId === teamParam)) ? teamParam : null;
@@ -122,7 +123,7 @@ export default function BestLineupFigure({ season, category }: FigureProps) {
     profileValue: (g, kind) => lineupProfile(g.players.map(p => p.id), sortProfiles.data?.get(g.season))[kind].value,
   }), [groups, gameType, oc, minPoss, minGames, combine, sort, sortProfiles.data]);
   const shown = useMemo(() => topBestLineups(ranked, top), [ranked, top]);
-  const hl = useHighlightClubs({ season, category, teams: clubs, divisionOf: () => undefined, allTime: true });
+  const hl = useHighlightClubs({ season, category, teams: clubs, divisionOf: () => undefined, allTime: true, orderSeason: rangeSeason });
   // チームを選んでいるときは、強調するクラブは使わない（1チームだけの並びなので）
   const hlIds = teamId === null ? hl.ids : [];
   const outside = useMemo(() => highlightedBest(ranked, shown, hlIds), [ranked, shown, hlIds.join(',')]);

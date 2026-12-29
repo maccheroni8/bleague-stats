@@ -1,3 +1,4 @@
+import { sortByTeamOrder } from "../lib/teamOrder";
 import { COMBINED_LABEL, type PlayerTeamOption, type PlayerTeamSelection } from "../lib/playerTeamSelect";
 
 /**
@@ -35,7 +36,7 @@ export function PlayerTeamSelector({
       <span className="player-team-select-label">表示するチーム</span>
       <div className="player-team-buttons">
         {button("all", "すべて", value.kind === "all", () => onChange({ kind: "all" }))}
-        {options.map((o) => button(o.teamId, o.label, pickedId === o.teamId, () => pick(o)))}
+        {sortByTeamOrder(options, (o) => o.teamId, season).map((o) => button(o.teamId, o.label, pickedId === o.teamId, () => pick(o)))}
         {button("combined", COMBINED_LABEL, value.kind === "combined", () => onChange({ kind: "combined", season }))}
       </div>
       {others.length > 0 && (
@@ -49,7 +50,7 @@ export function PlayerTeamSelector({
             }}
           >
             <option value="">選択なし</option>
-            {others.map((o) => (
+            {sortByTeamOrder(others, (o) => o.teamId, null).map((o) => (
               <option key={o.teamId} value={o.teamId}>
                 {o.label}
               </option>

@@ -1,3 +1,4 @@
+import { sortByTeamOrder } from "../lib/teamOrder";
 import { PageTitleRow } from "../components/HeaderActions";
 import { halfNotReachedText } from "../lib/seasonHalves";
 import { useOpenLegacyHalfLink } from "../lib/legacyHalfLink";
@@ -636,7 +637,7 @@ function TeamCompareView({
             entityLabel="チーム"
             seasonOptions={seasonOptions}
             entityOptions={
-              lists[i] ? [{ value: LEAGUE_TEAM_ID, label: LEAGUE_TEAM_NAME }, ...lists[i]!.map((t) => ({ value: t.teamId, label: teamLabel(t.teamId, t.teamName) }))] : []
+              lists[i] ? [{ value: LEAGUE_TEAM_ID, label: LEAGUE_TEAM_NAME }, ...sortByTeamOrder(lists[i]!, (t) => t.teamId, slots[i]!.season).map((t) => ({ value: t.teamId, label: teamLabel(t.teamId, t.teamName) }))] : []
             }
             entityLoaded={lists[i] !== null && lists[i] !== undefined}
             entityValid={valid[i]!}

@@ -1,3 +1,4 @@
+import { sortByTeamOrder } from "../lib/teamOrder";
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { buildAiExport, type AiExportInput } from '../lib/aiExport';
 import { loadAiExport } from '../lib/aiExportLoad';
@@ -67,7 +68,7 @@ export default function AiExportDialog({ season, teamId, league, close }: { seas
     {input && <label className="ai-export-opponent">比較する相手
       <select value={opponentId} onChange={e => { setOpponentId(e.target.value); setNotice(''); }}>
         <option value="">選択なし（比較の章を出さない）</option>
-        {input.current.teams.filter(t => t.teamId !== teamId).map(t => <option key={t.teamId} value={t.teamId}>{teamLabel(t.teamId, teamNameInSeason(input.history, t.teamId, season, t.teamName))}</option>)}
+        {sortByTeamOrder(input.current.teams, t => t.teamId, season).filter(t => t.teamId !== teamId).map(t => <option key={t.teamId} value={t.teamId}>{teamLabel(t.teamId, teamNameInSeason(input.history, t.teamId, season, t.teamName))}</option>)}
       </select>
     </label>}
     <div className="ai-export-actions">

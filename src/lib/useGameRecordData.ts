@@ -1,5 +1,6 @@
 // ランキングの1試合記録（条件付き）が読むデータ（DESIGN.md 220章）。索引は条件を付けたときだけ読む（enabled）。
 // 同じシーズンの索引はページを開いている間メモリに持つ（gameIndexLoad.ts）ので、条件を外して付け直しても読み直さない。
+import { sortByTeamOrder } from "./teamOrder";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { teamShortName } from "../../shared/teamNames";
 import type { Division, DivisionHistoryFile, RookieEligibilityFile } from "../../shared/types";
@@ -175,7 +176,7 @@ export function useGameRecordOptions(scope: RecordsScope, season: string, league
     if (scope === "season") {
       const options = (teams ?? []).map((t) => ({ value: t.teamId, label: teamShortName(t.teamId, t.teamName), name: t.teamName }));
       return {
-        teams: options.sort((a, b) => a.label.localeCompare(b.label, "ja")),
+        teams: sortByTeamOrder(options, (o) => o.value, season),
         divisions: seasonDivisions(history, season, league),
         teamDivisions: { ...(history?.[league]?.[season] ?? {}) },
         ready: !!teams && history !== null,
@@ -194,7 +195,7 @@ export function useGameRecordOptions(scope: RecordsScope, season: string, league
     }
     const options = [...ids].map((id) => ({ value: id, label: teamShortName(id, leagueTeamDisplayName(id)), name: leagueTeamDisplayName(id) }));
     return {
-      teams: options.sort((a, b) => a.label.localeCompare(b.label, "ja")),
+      teams: sortByTeamOrder(options, (o) => o.value, null),
       divisions: DIVISION_ORDER.filter((d) => divisions.has(d)),
       teamDivisions: latest,
       ready: history !== null,

@@ -1,3 +1,4 @@
+import { sortByTeamOrder } from "../lib/teamOrder";
 import { teamNameSortValue } from "../lib/teamLabel";
 import { useMemo, useRef, useState } from "react";
 import { useTeamLogoUrl } from "../lib/useTeamLogoUrl";
@@ -83,10 +84,13 @@ export default function DivisionMatchupsFigure({ season, category }: FigureProps
   const selectedClubs = clubIds.length > 0 ? clubIds : division.length > 0 ? allTeams.filter(t => division.includes(t.division)).map(t => t.teamId) : [];
   const limited = selectedClubs.length > 0;
   const listTeams = allTeams.filter(t => !limited || selectedClubs.includes(t.teamId));
-  const clubOptionList = allTeams.map(t => ({ value: t.teamId, label: teamShortName(t.teamId, t.teamName) }));
+  // クラブを選ぶ欄の並び。図の中の並び（地区順位の順）は allTeams のまま
+  const clubOrder = sortByTeamOrder(allTeams, t => t.teamId, season);
+  const clubOptionList = clubOrder.map(t => ({ value: t.teamId, label: teamShortName(t.teamId, t.teamName) }));
   const clubGroups = divisionPresets(allTeams.map(t => t.teamId), id => teamById.get(id)?.division, category).map(p => ({ label: p.label, values: p.teamIds }));
   const clubSummary = summarizeClubSelection(selectedClubs, clubOptionList, clubGroups);
   const clubAxis = teamMultiAxis({
+    season,
     options: allTeams.map(t => ({ teamId: t.teamId, teamName: t.teamName })),
     selected: limited ? new Set(selectedClubs) : null,
     onChange: next => { setClub(next ? [...next].join(",") : "all"); setDivision(NO_DIVISIONS); setExportScope("all"); },

@@ -1,3 +1,4 @@
+import { sortByTeamOrder } from "../lib/teamOrder";
 import { useHalfRange } from "../lib/useHalfRange";
 import { teamNameSortValue } from "../lib/teamLabel";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -276,10 +277,12 @@ export function ConditionalStandingsTable({
   const teamIdByName = useMemo(() => new Map(teams.map((t) => [t.teamName, t.teamId])), [teams]);
   const teamOptions = useMemo(
     () =>
-      teams
-        .map((t) => ({ teamId: t.teamId, teamName: t.teamName }))
-        .sort((a, b) => teamShortName(a.teamId, a.teamName).localeCompare(teamShortName(b.teamId, b.teamName), "ja")),
-    [teams],
+      sortByTeamOrder(
+        teams.map((t) => ({ teamId: t.teamId, teamName: t.teamName })),
+        (t) => t.teamId,
+        season,
+      ),
+    [teams, season],
   );
 
   // 「●人」「●点」の数（条件を切り替えても、打った数を覚えておく）
@@ -329,6 +332,7 @@ export function ConditionalStandingsTable({
       onChange: (key) => setCondition(conditionByKey.get(key) ?? { kind: "all" }),
     }),
     teamMultiAxis({
+      season,
       options: teamOptions,
       selected: selectedTeamIds,
       onChange: setSelectedTeamIds,

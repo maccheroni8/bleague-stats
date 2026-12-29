@@ -1,3 +1,4 @@
+import { sortByTeamOrder } from "../lib/teamOrder";
 import { teamNameSortValue } from "../lib/teamLabel";
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { GLOSSARY_ANCHORS } from "../lib/glossaryAnchors";
@@ -1114,9 +1115,11 @@ export function StandingsPage({ season }: { season: string }) {
       ? buildH2hRemainingGames(pendingUpcoming, h2hTeamIdByName)
       : undefined;
   const h2hTeamOptions: { teamId: string; teamName: string }[] = headToHead
-    ? [...headToHead]
-        .map((r: HeadToHeadTeamRow) => ({ teamId: r.teamId, teamName: r.teamName }))
-        .sort((a, b) => teamShortName(a.teamId, a.teamName).localeCompare(teamShortName(b.teamId, b.teamName), "ja"))
+    ? sortByTeamOrder(
+        headToHead.map((r: HeadToHeadTeamRow) => ({ teamId: r.teamId, teamName: r.teamName })),
+        (t) => t.teamId,
+        season,
+      )
     : [];
   const filteredHeadToHead =
     headToHead && h2hSelectedTeamIds ? headToHead.filter((r) => h2hSelectedTeamIds.has(r.teamId)) : headToHead;
@@ -1616,6 +1619,7 @@ export function StandingsPage({ season }: { season: string }) {
             <FilterBar
               axes={[
                 teamMultiAxis({
+                  season,
                   options: h2hTeamOptions,
                   selected: h2hSelectedTeamIds,
                   onChange: setH2hSelectedTeamIds,

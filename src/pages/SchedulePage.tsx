@@ -1,3 +1,4 @@
+import { sortByTeamOrder } from "../lib/teamOrder";
 import { teamNameSortValue } from "../lib/teamLabel";
 import { PageTitleRow } from "../components/HeaderActions";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -449,10 +450,12 @@ export function SchedulePage({ season }: { season: string }) {
 
   const teamOptions = useMemo(
     () =>
-      (teams ?? [])
-        .map((t) => ({ teamId: t.teamId, teamName: t.teamName }))
-        .sort((a, b) => teamShortName(a.teamId, a.teamName).localeCompare(teamShortName(b.teamId, b.teamName), "ja")),
-    [teams],
+      sortByTeamOrder(
+        (teams ?? []).map((t) => ({ teamId: t.teamId, teamName: t.teamName })),
+        (t) => t.teamId,
+        season,
+      ),
+    [teams, season],
   );
 
   const filteredRows = useMemo(() => {
@@ -629,6 +632,7 @@ export function SchedulePage({ season }: { season: string }) {
         ]
       : []),
     teamMultiAxis({
+      season,
       options: teamOptions,
       selected: selectedTeamIds,
       onChange: setSelectedTeamIds,

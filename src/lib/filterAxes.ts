@@ -9,6 +9,7 @@
 //   playerSeasonBoxscore.tsのSEASON_*_LABELS等）と同じ表記を使い、ConditionTitleとずれないようにする
 // - 軸はtier（primary=常時表示 / advanced=「詳細フィルタ」に折りたたむ）を持つ
 
+import { sortByTeamOrder } from "./teamOrder";
 import { halfLabel, type SeasonHalves } from "./seasonHalves";
 import { opponentStrengthChoices, type OpponentSeasonTier } from "./opponentStrength";
 import type { ReactNode } from "react";
@@ -237,6 +238,8 @@ export function teamMultiAxis(input: {
   id?: string;
   label?: string;
   options: { teamId: string; teamName: string }[];
+  /** 選択肢の並びに使うシーズン（複数のシーズンをまとめた欄は null。teamOrder.ts） */
+  season: string | null;
   selected: Set<string> | null;
   onChange: (next: Set<string> | null) => void;
   presets?: { label: string; teamIds: string[]; title?: string }[];
@@ -252,7 +255,7 @@ export function teamMultiAxis(input: {
     id: input.id ?? "teams",
     label: input.label ?? "対象クラブ",
     tier: input.tier,
-    options: input.options.map((t) => ({ value: t.teamId, label: teamShortName(t.teamId, t.teamName) })),
+    options: sortByTeamOrder(input.options, (t) => t.teamId, input.season).map((t) => ({ value: t.teamId, label: teamShortName(t.teamId, t.teamName) })),
     selected: input.selected ? [...input.selected] : [],
     onChangeSelected: (values) => input.onChange(values.length === 0 ? null : new Set(values)),
     allLabel: "全クラブ",

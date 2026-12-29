@@ -1,3 +1,4 @@
+import { sortByTeamOrder } from "../lib/teamOrder";
 import { useMemo } from 'react';
 import { divisionListParam, listParam, statConditionsParam, useUrlState } from '../lib/urlState';
 import { POSITION_PARAM } from '../lib/urlFilterParams';
@@ -63,13 +64,14 @@ export function usePlayerFigureFilter({ season, category, teams, divisionOf, rat
   }, [clubParam.join('|'), legacy.join('|'), legacyDivisionKey, teams]);
   const setClubs = (ids: string[]) => { setClubParam(ids); if (legacyDivisionKey && legacy.length) setLegacy(NO_DIVISIONS); };
   const clubAxis: FilterAxis = teamMultiAxis({
+    season,
     id: axisId, label: label ?? '表示するクラブ', options: teams, selected: clubs.length ? new Set(clubs) : null,
     onChange: v => setClubs(v ? [...v] : []), divisionOf, league: category, presets,
   });
   const rankIndex = useMemo(() => buildPlayerRankIndex(rankBase, season, category, careerOf), [rankBase, season, category, careerOf]);
   const { items: conditionItems, eligible, active } = useMemo(() => filterPlayerFigurePoints(ratioPassed, clubs, statConditions, season, { positions, league: category, careerOf, rankIndex }), [ratioPassed, clubs, statConditions, season, positions, rankIndex, category, careerOf]);
   const groups = divisionPresets(teams.map(t => t.teamId), divisionOf, category).map(g => ({ label: g.label, values: g.teamIds }));
-  const clubLabels = clubs.length ? clubSelectionLabels('表示クラブ', clubs, teams.map(t => ({ value: t.teamId, label: teamShortName(t.teamId, t.teamName) })), groups) : [];
+  const clubLabels = clubs.length ? clubSelectionLabels('表示クラブ', clubs, sortByTeamOrder(teams, t => t.teamId, season).map(t => ({ value: t.teamId, label: teamShortName(t.teamId, t.teamName) })), groups) : [];
   const positionOptions = useMemo(() => positionFilterOptions(ratioPassed.map(p => p.summary), positions), [ratioPassed, positions]);
   const positionAxis: FilterAxis = multiSelectAxis({ id: 'position', label: 'ポジション', options: positionOptions, selected: positions, onChangeSelected: setPositions, allLabel: '全ポジション', maxShown: Infinity });
   const positionLabels = positions.length ? multiSelectLabels('ポジション', selectedPositionLabels(positionOptions, positions), '全ポジション', Infinity) : [];

@@ -1,3 +1,4 @@
+import { sortByTeamOrder } from "../lib/teamOrder";
 import { teamNameSortValue } from "../lib/teamLabel";
 import { ScoringGroupRow } from "./ScoringGroupRow";
 import { groupStartClass } from "../lib/scoringGroups";
@@ -162,7 +163,7 @@ export function TeamHeadToHead({
       byId.set(t.teamId, { teamId: t.teamId, name: t.teamName, played: byId.get(t.teamId)?.played ?? false });
     }
     byId.delete(teamId);
-    return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name, "ja"));
+    return sortByTeamOrder([...byId.values()], (o) => o.teamId, null);
   }, [seasonLogs, currentTeams, teamId]);
 
   // 選んでいる相手。URLに無いときは、次に対戦する相手（無ければ最後に対戦した相手、それも無ければ先頭）
@@ -173,7 +174,8 @@ export function TeamHeadToHead({
     const last = [...(seasonLogs ?? [])]
       .sort((a, b) => b.season.localeCompare(a.season))
       .flatMap((s) => [...s.logs].sort((x, y) => y.date.localeCompare(x.date)))[0];
-    return last?.opponentTeamId ?? options[0]?.teamId ?? "";
+    // 対戦が1つも無いときに開く相手は、欄の並びに関係なく名称の順の先頭
+    return last?.opponentTeamId ?? [...options].sort((a, b) => a.name.localeCompare(b.name, "ja"))[0]?.teamId ?? "";
   }, [opponentParam, options, nextOpponentName, seasonLogs]);
   const opponent = options.find((o) => o.teamId === opponentId);
 

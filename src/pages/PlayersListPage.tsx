@@ -1,3 +1,4 @@
+import { sortByTeamOrder } from "../lib/teamOrder";
 import { SEASON_ADVANCED_COLUMNS_WITH_FTR } from "../lib/ftrColumn";
 import { useDropUnavailableHalf } from "../lib/useDropUnavailableHalf";
 import { buildSeasonHalves } from "../lib/seasonHalves";
@@ -1357,9 +1358,7 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
   if (playersError) return <p className="error-message">{playersError}</p>;
   if (!players || players.length === 0) return <p className="empty-message">データがありません</p>;
 
-  const clubOptions = (teams ?? [])
-    .slice()
-    .sort((a, b) => teamShortName(a.teamId, a.teamName).localeCompare(teamShortName(b.teamId, b.teamName), "ja"))
+  const clubOptions = sortByTeamOrder(teams ?? [], (t) => t.teamId, season)
     .map((t) => ({ value: t.teamId, label: teamShortName(t.teamId, t.teamName) }));
   const clubPresets = divisionPresets(
     (teams ?? []).map((t) => t.teamId),
