@@ -37,7 +37,7 @@ B.LEAGUE（B.PREMIER優先）の個人用スタッツサイト。設計と各機
   上位20位のファイル（個人の2つ）を作る元は索引（行を戻す部分は `shared/gameIndexRead.ts`。保存キーの対象）、2016-17のPTSOFFTOはタグの表記違い（「ポイントフロムターンオーバ」）を数えて算出できる、
   ランキングの新しい種類「勝負所」「アシストペア」（`src/lib/clutchQuery.ts`）と被アシスト率（%PTS ASTED。1試合は20点以上・通算は1,000点以上）。検証は `npm run validate:game-flow`・`validate:clutch-query`
 - 222章: 段階5の確認後の修正。前季比較の差は MIN を時間（+3:15）、％を「+1.7%」で出す。「決勝点」は **「決勝弾」**（勝ち越し弾・同点弾とそろえた）。個人ランキングの **「現役」**（今季のB.PREMIERの名簿の選手。298章で B.PREMIER か B.ONE の名簿の選手に広げた。`act=1`、`src/lib/activePlayers.ts`。通算記録・歴代の1試合記録・勝負所の通算・アシストペアの1試合と通算だけ。
-  通算記録は `league-player-career-top.json` の `byActive`）。アシストペアの初期表示はシーズン。検証は `npm run validate:active-filter`。選手名の表記: 単一のシーズンの表はそのシーズンの表記、複数のシーズンをまたぐ表は選手マスタの今の登録名、空白は半角1つにそろえる（`shared/playerName.ts`、`src/lib/currentPlayerNames.ts`。`validate:player-names`）
+  通算記録は `league-player-career-top.json` の `byActive`）。アシストペアの初期表示はシーズン。検証は `npm run validate:active-filter`。選手名の表記: 単一のシーズンの表はそのシーズンの表記（途中で変わった選手は591章）、複数のシーズンをまたぐ表は選手マスタの今の登録名、空白は半角1つにそろえる（`shared/playerName.ts`、`src/lib/currentPlayerNames.ts`。`validate:player-names`）
 - 223章: ランキング > 個人 > **「達成記録」**（`k=thr`。**索引だけ・画面だけの変更でキー不変**。`src/lib/thresholdQuery.ts`・`thresholdParams.ts`、`PlayerThresholdRanking.tsx`）。「項目がしきい値以上（以下）の試合」を共通の条件にして、達成試合数（`tu=count`。通算・シーズン、達成率の並びの掲載基準は通算＝出場100試合以上〈ポストシーズンは20試合以上〉・シーズン＝所属チームの試合数の85%）・
   連続記録（`tu=streak`。条件に当てはまる試合だけを順に見て続いた試合数。レギュラーとポストシーズンは別。B.PREMIERの名簿外のシーズンをはさむと途切れる〔`player-careers.json` の seasons〕。1選手1行・継続中・`cur=1`）・達成時の年齢（`tu=age`。最年少＝初めて達成、最年長＝最後に達成）。
   しきい値は1試合記録のスタッツの条件（`sc`・`sm`）の流用に「2桁の部門数」（ダブルダブル2・トリプルダブル3）を足したもの。前後半5分の特別試合は既定で数えない（`sp=1`）。シュート単位の連続（FT・3Pの連続成功）は、段階3（在コート基準）の作り直しと同じpushにまとめる（保存キー対象の変更が要るのは段階3だけ。224-7章）。検証は `npm run validate:threshold-query`。**表の見出しを押して降順・昇順を切り替えられる**（`RankedList` の `sortReversed`・URL `tr=1`＝項目の既定の向きから反転。集計は上位20位で切らず全員を返す。選択欄は「並べる項目」）。**画面だけの変更でキー不変**
@@ -310,6 +310,7 @@ B.LEAGUE（B.PREMIER優先）の個人用スタッツサイト。設計と各機
 - 588章: **反則ポイントの出場停止を毎日の自動更新で取り込む**（416章の「手で更新」を変えた。前回の続きから確かめ、はっきり読めてその日の試合に結び付く発表だけを足す。失敗しても試合データの更新は止めない。自動で足す条件は588-3章、要確認の片付け方は588-4章、**自動化の戻し方は588-7章**）。要確認は Issue（題名・発表日・リンク・理由だけ）。台帳の誤り2件（2025-26 鹿児島の飴谷・2020-21 熊本のオルトン）も直した。検証は `npm run validate:penalty-auto`。**台帳の直しで保存キーが変わった**（自動の取り込みでは過去シーズンのキーは変わらない）
 - 589章: チーム詳細の**日程結果・シチュエーション別成績の Advanced に FTR・OR%**（TOV% の右。列は `teamGameTableColumnsFor`・相手のDRは `withOpponentDreb`。比較の表は別の定義を持つので `teamBoxscoreColumnsFor` には足さない）。**画面だけの変更でキー不変**
 - 590章: 保存画像の中では `.sticky-header-scroll-bar`・`-clone` を `visibility: hidden`（棒が見出し行の上に描かれて上半分が欠けていた。`display: none` は画像の幅が変わるので使わない）。**画面だけの変更でキー不変**
+- 591章: **シーズンの選手名は、2026-27 以降は「そのシーズンで最後の試合の名前」**（途中で登録名の表記が変わった選手。同じ日は試合IDの大きいほう。決めるのは `shared/playerName.ts` の `nextSeasonName` の1か所。シーズンのショットチャートの印は `withSeasonShotNames`）。**2025-26 以前は公開済みの名前のまま**（表記が2つある31件の一覧は591-3章）。試合詳細はその試合の表記のまま。検証は `npm run validate:season-player-names`。**保存キーが変わる**
 - 206章: 集計結果（導出データ）はコミットせず、デプロイのときに元データから作る（データの仕分け、`npm run build:data`、キャッシュ）
 - 155章: ペイント内外（Mid-range）は公式の区分（インサイドペイント／アウトサイドペイント）で数える
 - 529章: **サイト上部の検索（選手・チーム）**。一覧 `data/search-index.json.gz` は公開用のビルドと確認用サーバーで `vite.config.ts` が作る（`scripts/lib/searchIndexBuild.ts`。抜き出すだけ・`data/` にコミットしない）。検証は `npm run validate:site-search`。**キー不変**

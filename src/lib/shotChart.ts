@@ -21,6 +21,7 @@
 // 一貫して表示される（DESIGN.md 11章参照。以前の実装ではXのみ反転しておりこの点が誤っていた）。
 
 import type { BoxscoreRow, PlayByPlayEvent } from "../../shared/types";
+import { LATEST_SEASON_NAME_FIRST_SEASON } from "../../shared/playerName";
 
 const MADE_ACTION_CODES = new Set([1, 3, 4]);
 const MISSED_ACTION_CODES = new Set([2, 5, 6]);
@@ -91,6 +92,18 @@ export function buildShotEvents(events: PlayByPlayEvent[]): ShotEvent[] {
     });
   }
   return shots;
+}
+
+/**
+ * シーズンのショットチャート（チーム詳細・個人詳細）の印の選手名を、そのシーズンの選手名にそろえる（DESIGN.md 591章）。
+ * プレーの記録の名前は試合ごとの表記なので、2026-27 以降は途中で表記が変わった選手の名前が混ざる。2025-26 以前は試合の表記のまま。試合詳細では使わない
+ */
+export function withSeasonShotNames(shots: ShotEvent[], season: string, nameOf: (playerId: string) => string | undefined): ShotEvent[] {
+  if (season < LATEST_SEASON_NAME_FIRST_SEASON) return shots;
+  return shots.map((s) => {
+    const name = nameOf(s.playerId);
+    return name && name !== s.playerName ? { ...s, playerName: name } : s;
+  });
 }
 
 /** ショットチャートの選手セレクタ用の最小限の選手情報（PlayerID/PlayerNameJのみ参照する）。

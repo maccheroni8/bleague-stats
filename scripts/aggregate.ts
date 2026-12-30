@@ -121,7 +121,7 @@ import { toResultOnlyScore, type ResultOnlyGameEntry, type ResultOnlyScore, type
 import { isMainModule } from "./lib/isMain.ts";
 import { regulationPeriodScores } from "../shared/periodPoints.ts";
 import { buildPeriodAveragesFile } from "./lib/periodAverages.ts";
-import { normalizePlayerName } from "../shared/playerName.ts";
+import { nextSeasonName, normalizePlayerName, type SeasonNameSource } from "../shared/playerName.ts";
 
 const SEASON_DIR_PATTERN = /^\d{4}-\d{2}$/;
 
@@ -675,7 +675,8 @@ function toOliverBoxFromTotals(totals: StatTotals): OliverBoxStats {
 
 interface PlayerAccumulator {
   playerId: string;
-  name: string;
+  /** シーズンの選手名と、その元にした試合（2026-27 以降は最後に出た試合。DESIGN.md 591章） */
+  nameSource: SeasonNameSource;
   teamId: string;
   teamName: string;
   totals: StatTotals;
@@ -1120,7 +1121,7 @@ export async function aggregateSeason(season: string, category: Category = "prem
         : { position: seasonPositions ? seasonPositions[p.playerId] : master?.position, heightCm: measureOrUndefined(master?.heightCm), weightKg: measureOrUndefined(master?.weightKg), fallback: undefined };
       return {
         playerId: p.playerId,
-        name: p.name,
+        name: p.nameSource.name,
         teamId: p.teamId,
         teamName: p.teamName,
         position: profile.position,
@@ -1653,7 +1654,7 @@ function processPlayers(
     if (!acc) {
       acc = {
         playerId: row.PlayerID,
-        name: normalizePlayerName(row.PlayerNameJ),
+        nameSource: nextSeasonName(game.season, undefined, game, row.PlayerNameJ),
         teamId: row.TeamID ?? "",
         teamName: row.TeamNameJ,
         totals: { ...emptyTotals(), points10Games: 0 },
@@ -1661,6 +1662,8 @@ function processPlayers(
         teamOfGame: new Map(),
       };
       players.set(row.PlayerID, acc);
+    } else {
+      acc.nameSource = nextSeasonName(game.season, acc.nameSource, game, row.PlayerNameJ);
     }
     // 直近の試合のチーム所属で上書き（移籍対応。DESIGN.mdでは選手マスタでの厳密な履歴管理は未対応）
     acc.teamId = row.TeamID ?? acc.teamId;

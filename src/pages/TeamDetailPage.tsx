@@ -230,7 +230,7 @@ import { formatMinutesColon } from "../lib/minutesFormat";
 import type { BoxscoreCounts } from "../lib/boxscoreAggregate";
 import type { AssistPair } from "../../shared/assistedScoring";
 import { ShotChartPanel } from "../components/ShotChart";
-import { buildShotEvents, type ShotEvent } from "../lib/shotChart";
+import { buildShotEvents, withSeasonShotNames, type ShotEvent } from "../lib/shotChart";
 import {
   buildShotTypeBreakdown,
   formatShotTypeAttempted,
@@ -6330,7 +6330,7 @@ export function TeamDetailPage({ season }: { season: string }) {
                   teamName={team.teamName}
                   shortName={teamShortName(team.teamId, team.teamName)}
                   players={teamShotChartPlayerOptions}
-                  shots={teamShotEvents}
+                  shots={withSeasonShotNames(teamShotEvents, season, (id) => (players ?? []).find((p) => p.playerId === id)?.name)}
                   color={accentColor ?? "var(--accent)"}
                   accentColor={accentColor}
                 />

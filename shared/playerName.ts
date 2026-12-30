@@ -16,3 +16,30 @@ export function currentPlayerNames(master: readonly { playerId: string; name: st
   }
   return names;
 }
+
+/**
+ * シーズンの選手名を「そのシーズンで最後に出た試合の名前」にする最初のシーズン（DESIGN.md 591章）。
+ * 2025-26 以前は、試合のファイルを名前の順（文字の順）に読んで最初に出た試合の名前のまま（公開している名前を変えない）
+ */
+export const LATEST_SEASON_NAME_FIRST_SEASON = "2026-27";
+
+/** 名前の元にした試合 */
+export interface SeasonNameSource {
+  name: string;
+  date: string;
+  scheduleKey: string;
+}
+
+/**
+ * シーズンの選手名を1試合ぶん進める。集計が選手ごとに、読んだ試合の順に呼ぶ（出場しなかった試合も、名前が載っていれば数える）。
+ * 2026-27 以降は、いちばん新しい試合（日付、同じ日なら試合IDの大きいほう）の名前。読む順番によらず同じ結果になる。
+ * 2025-26 以前は、最初に渡された試合の名前のまま。名前が空の行は使わない（それしか無い選手は空のまま）
+ */
+export function nextSeasonName(season: string, current: SeasonNameSource | undefined, game: { date: string; scheduleKey: string }, rawName: string | null | undefined): SeasonNameSource {
+  const next: SeasonNameSource = { name: normalizePlayerName(rawName ?? ""), date: game.date, scheduleKey: String(game.scheduleKey) };
+  if (!current) return next;
+  if (season < LATEST_SEASON_NAME_FIRST_SEASON || !next.name) return current;
+  if (!current.name) return next;
+  const order = next.date.localeCompare(current.date) || Number(next.scheduleKey) - Number(current.scheduleKey);
+  return order > 0 ? next : current;
+}

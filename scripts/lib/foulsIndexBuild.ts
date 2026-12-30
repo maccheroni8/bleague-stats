@@ -2,7 +2,7 @@
 import type { StoredGame } from "../../shared/types.ts";
 import type { PlayerGameIndexFile, TeamGameIndexFile } from "../../shared/gameIndex.ts";
 import { DISQUALIFYING_FOUL_CODE, PLAYER_TECHNICAL_FOUL_CODES, UNSPORTSMANLIKE_FOUL_CODES } from "../../shared/foulCodes.ts";
-import { normalizePlayerName } from "../../shared/playerName.ts";
+import { LATEST_SEASON_NAME_FIRST_SEASON, nextSeasonName, normalizePlayerName, type SeasonNameSource } from "../../shared/playerName.ts";
 import { FOULS_INDEX_VERSION, PLAYER_FOUL_COLUMNS, TEAM_FOUL_COLUMNS, type FoulsIndexFile, type PlayerFoulColumn, type TeamFoulColumn } from "../../shared/foulsIndex.ts";
 
 const COACH_TECHNICAL = 20;
@@ -29,6 +29,16 @@ export function buildFoulsIndex(season: string, teamIndex: TeamGameIndexFile, pl
   const teamNumber = new Map(teamIndex.teams.map(([id], i) => [id, i]));
   const gameNumber = new Map(teamIndex.games.key.map((k, i) => [k, i]));
   const indexNames = new Map((playerIndex?.players ?? []).map(([id, name]) => [id, name]));
+  // 索引に居ない選手（出場0分でファウルだけ付いた選手）の名前。2026-27 以降は players.json と同じ「最後に出た試合の名前」（DESIGN.md 591章）
+  const latestNames = new Map<string, SeasonNameSource>();
+  if (season >= LATEST_SEASON_NAME_FIRST_SEASON) {
+    for (const game of games) {
+      if (!gameNumber.has(String(game.scheduleKey))) continue;
+      for (const b of [...(game.raw.HomeBoxscores ?? []), ...(game.raw.AwayBoxscores ?? [])]) {
+        if (b.PlayerID) latestNames.set(String(b.PlayerID), nextSeasonName(season, latestNames.get(String(b.PlayerID)), game, b.PlayerNameJ));
+      }
+    }
+  }
   const players: [string, string][] = [];
   const playerNumber = new Map<string, number>();
   // 選手×試合の数（キー: 試合の番号・選手ID・チームの番号）
@@ -64,7 +74,7 @@ export function buildFoulsIndex(season: string, teamIndex: TeamGameIndexFile, pl
         playerRows.set(key, row);
         if (!playerNumber.has(playerId)) {
           playerNumber.set(playerId, players.length);
-          players.push([playerId, indexNames.get(playerId) ?? normalizePlayerName(boxNames.get(playerId) ?? playerId)]);
+          players.push([playerId, (indexNames.get(playerId) ?? latestNames.get(playerId)?.name) || normalizePlayerName(boxNames.get(playerId) ?? playerId)]);
         }
       }
       for (const c of cols.player) row.counts[c] += 1;

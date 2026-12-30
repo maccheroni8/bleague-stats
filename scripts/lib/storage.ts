@@ -115,7 +115,8 @@ export async function readCancelledScheduleKeys(season: string, category: Catego
 export async function readAllGames(season: string, category: Category = "premier"): Promise<StoredGame[]> {
   const dir = gamesDir(season, category);
   if (!existsSync(dir)) return [];
-  const files = (await readdir(dir)).filter((f) => f.endsWith(".json.gz"));
+  // 読む順はファイル名の順（文字の順）に固定する。2025-26 以前のシーズンの選手名は、この順で最初に出た試合の名前（DESIGN.md 591章）
+  const files = (await readdir(dir)).filter((f) => f.endsWith(".json.gz")).sort();
   const games: StoredGame[] = [];
   // 中止の試合（公式の日程に「試合中止」のカードがある試合）の空の枠は、集計・検証の対象にしない（DESIGN.md 411章）。
   // 本物の生データがある試合は、日程が中止でも外さない

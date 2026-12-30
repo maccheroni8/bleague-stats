@@ -125,7 +125,7 @@ import { onCourtShareSeasonUnsupported } from "../lib/onCourtShareSeason";
 import { computeGameOnOffSplit, mergeOnOffSplits, onOffSplitFromLogs, type OnOffBucket, type OnOffSplit } from "../lib/onCourtSplit";
 import { buildShotTypeBreakdown, shotTypeEntityColumns, sortShotTypeKeys } from "../lib/shotTypeBreakdown";
 import { ShotChartPanel } from "../components/ShotChart";
-import { buildShotEvents, type ShotEvent } from "../lib/shotChart";
+import { buildShotEvents, withSeasonShotNames, type ShotEvent } from "../lib/shotChart";
 import { periodInRange, type PeriodRangeValue } from "../lib/periodRange";
 import { addAssistDistribution, assistSharePct, countAssistDistribution, emptyAssistDistribution } from "../lib/assistDistribution";
 import { gameWithClutchView } from "../../shared/clutchGame";
@@ -3777,7 +3777,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
                 <ShotChartPanel
                   teamName={playerTitle}
                   players={[]}
-                  shots={filteredSeasonShotEvents}
+                  shots={withSeasonShotNames(filteredSeasonShotEvents, season, () => player.name)}
                   color={shotChartColor ?? "var(--accent)"}
                   accentColor={shotChartColor}
                   teams={shotChartTeams}
