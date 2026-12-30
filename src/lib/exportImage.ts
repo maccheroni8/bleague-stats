@@ -11,8 +11,7 @@ import {
   EXPORT_PHASE_LABELS,
   EXPORT_TIMEOUT_MS,
   fitExportScale,
-  IOS_CANVAS_MAX_AREA,
-  IOS_CANVAS_MAX_SIDE,
+  canvasLimitsFor,
   runWithinDeadline,
   type ExportDeadline,
   type ExportOptions,
@@ -65,11 +64,9 @@ export function isIOSDevice(): boolean {
 }
 
 export function detectExportEnvironment(): ExportEnvironment {
-  const ios = isIOSDevice();
   return {
     forceWide: window.matchMedia(NARROW_QUERY).matches,
-    maxArea: ios ? IOS_CANVAS_MAX_AREA : null,
-    maxSide: ios ? IOS_CANVAS_MAX_SIDE : null,
+    ...canvasLimitsFor(navigator.userAgent, isIOSDevice()),
   };
 }
 
@@ -405,7 +402,7 @@ export interface PreparedExportImage {
   info: ExportRenderInfo;
 }
 
-/** 解像度を下げて描いたか（iPhone・iPad で canvas の上限に収めたとき） */
+/** 解像度を下げて描いたか（canvas の上限に収めたとき） */
 export function exportScaleReduced(info: ExportRenderInfo): boolean {
   return info.scale < info.requestedScale;
 }

@@ -115,10 +115,25 @@ export function tieCutoff(
 
 /**
  * iPhone・iPad（WebKit）の canvas の面積の上限（4096×4096。これを超えると描画が空になる）と、1辺の上限。
- * 超えそうなときは、倍率を自動で下げる（DESIGN.md 241章）。PC・Android の Chrome の上限は十分に大きいので、倍率はそのまま
+ * 超えそうなときは、倍率を自動で下げる（DESIGN.md 241章）。パソコン・Android の上限は下の DESKTOP_…（列の多い表は超えることがある）
  */
 export const IOS_CANVAS_MAX_AREA = 16_777_216;
 export const IOS_CANVAS_MAX_SIDE = 16_384;
+
+/**
+ * パソコン・Android の canvas の上限（DESIGN.md 592章）。面積はどのブラウザも 16384×16384。1辺は Chrome 系（Chrome・Edge など）が 65,535、
+ * それ以外（Safari・Firefox）は 32,767。超える大きさの canvas は描けず、画像ファイルにできない
+ */
+export const DESKTOP_CANVAS_MAX_AREA = 268_435_456;
+export const CHROMIUM_CANVAS_MAX_SIDE = 65_535;
+export const OTHER_CANVAS_MAX_SIDE = 32_767;
+
+/** 端末・ブラウザごとの canvas の上限。ios は iPhone・iPad（どのブラウザも WebKit） */
+export function canvasLimitsFor(userAgent: string, ios: boolean): { maxArea: number; maxSide: number } {
+  if (ios) return { maxArea: IOS_CANVAS_MAX_AREA, maxSide: IOS_CANVAS_MAX_SIDE };
+  const chromium = /(Chrome|Chromium)\//.test(userAgent);
+  return { maxArea: DESKTOP_CANVAS_MAX_AREA, maxSide: chromium ? CHROMIUM_CANVAS_MAX_SIDE : OTHER_CANVAS_MAX_SIDE };
+}
 
 /**
  * 幅 w・高さ h（CSSのpx）の画像を、canvas の上限の中に収める倍率。requested のまま収まるなら requested。

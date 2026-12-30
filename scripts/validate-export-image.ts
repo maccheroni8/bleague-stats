@@ -22,6 +22,7 @@ import {
   exportFilenameWithOptions,
   ExportImageError,
   fitExportScale,
+  canvasLimitsFor,
   formatBaseDate,
   IOS_CANVAS_MAX_AREA,
   IOS_CANVAS_MAX_SIDE,
@@ -127,6 +128,19 @@ eq("画面幅の条件と混ざるときも null", matchesAtViewportWidth("(min-
 // --- 6. canvas の上限に収める倍率（241章。iPhone・iPad だけ。上限が null のときは今までどおり） ---
 const IOS = { maxArea: IOS_CANVAS_MAX_AREA, maxSide: IOS_CANVAS_MAX_SIDE };
 eq("iOS の上限（4096×4096）", IOS_CANVAS_MAX_AREA, 4096 * 4096);
+// パソコンの上限（DESIGN.md 592章）
+const CHROME_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36";
+const SAFARI_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15";
+const CHROME = canvasLimitsFor(CHROME_UA, false);
+const SAFARI = canvasLimitsFor(SAFARI_UA, false);
+eq("Chrome の上限", [CHROME.maxArea, CHROME.maxSide], [268_435_456, 65_535]);
+eq("Safari の上限", [SAFARI.maxArea, SAFARI.maxSide], [268_435_456, 32_767]);
+eq("iPhone の上限は今までどおり", canvasLimitsFor(SAFARI_UA, true), IOS);
+eq("Chrome: 上限に収まる画像の倍率はそのまま（4068×2751）", fitExportScale(4068, 2751, 3, CHROME), 3);
+for (const [name, limits] of [["Chrome", CHROME], ["Safari", SAFARI]] as const) {
+  const s = fitExportScale(11233, 2710, 3, limits);
+  eq(`${name}: 上限を超える画像は面積も1辺も収まる`, [s < 3, 11233 * s * 2710 * s <= limits.maxArea, 11233 * s <= limits.maxSide], [true, true, true]);
+}
 eq("上限が無ければ倍率はそのまま", fitExportScale(984, 3356, 3, { maxArea: null, maxSide: null }), 3);
 eq("上限に収まるなら倍率はそのまま（個人ランキング 744×1725）", fitExportScale(744, 1725, 3, IOS), 3);
 eq("3人組 984×3356 は 2.25 倍", fitExportScale(984, 3356, 3, IOS), 2.25);
