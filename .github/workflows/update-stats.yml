@@ -55,6 +55,7 @@ concurrency:
 permissions:
   contents: write
   actions: read # 予備の定時実行が、直近の深夜実行（実行一覧）を確認するため
+  issues: write # 懲罰の発表の「要確認」を Issue で知らせるため（DESIGN.md 588章）
 
 jobs:
   update:
@@ -365,6 +366,48 @@ jobs:
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
 
+      # 反則ポイントの出場停止（懲罰の発表。DESIGN.md 588章）。深夜のディープrecheckで1日1回、前回の続きから新しい発表を確かめて台帳に足す。
+      # 試合データのコミット・pushが終わったあとに置き、別のコミットにする（ここで何が失敗しても、試合データの更新と公開は止まらない）。
+      # 途中で失敗したらコミットしない＝台帳は前のままで、次の回が同じところから確かめ直す。末尾の「Fail if foul penalties ...」で通知する
+      - name: Update foul penalties
+        id: foul_penalties
+        if: ${{ steps.proceed.outputs.run == 'true' && steps.mode.outputs.nightly == 'true' }}
+        timeout-minutes: 10
+        continue-on-error: true
+        run: |
+          SEASON=$(node --experimental-strip-types scripts/print-current-season.ts)
+          node --experimental-strip-types scripts/fetch-penalty-releases.ts --auto
+          node --experimental-strip-types scripts/build-foul-penalties.ts --season "$SEASON"
+
+      - name: Commit foul penalties if changed
+        id: foul_commit
+        if: ${{ steps.foul_penalties.outcome == 'success' }}
+        timeout-minutes: 5
+        continue-on-error: true
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add docs/foul-points data/
+          node --experimental-strip-types scripts/build-data.ts check-staged
+          if git diff --staged --quiet; then
+            echo "懲罰の新しい発表はありません"
+          else
+            git commit -m "chore: 懲罰の発表を反則ポイントの台帳に反映 ($(date -u +%Y-%m-%dT%H:%M:%SZ))"
+            git pull --rebase origin main
+            git push
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # 読み切れなかった発表（要確認）を Issue で知らせる。無くなったら自動で閉じる
+      - name: Notify foul penalties to review
+        id: foul_notify
+        if: ${{ steps.foul_commit.outcome == 'success' }}
+        timeout-minutes: 5
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node --experimental-strip-types scripts/notify-foul-review.ts
+
       # deploy.yml（workflow_runトリガー）が「データに変更があった実行か」を判定するための
       # シグナルをartifactとして残す（頻繁チェックの即終了ケースを含め、commitステップが
       # 走らなかった場合はfalse扱いにする）。workflow_run経由ではjob outputを直接参照できない
@@ -375,6 +418,7 @@ jobs:
           mkdir -p /tmp/deploy-signal
           CHANGED="${{ steps.commit.outputs.changed }}"
           if [ -z "$CHANGED" ]; then CHANGED="false"; fi
+          if [ "${{ steps.foul_commit.outputs.changed }}" = "true" ]; then CHANGED="true"; fi
           echo "$CHANGED" > /tmp/deploy-signal/deploy-changed.txt
           echo "deploy-changed: $CHANGED"
 
@@ -391,6 +435,12 @@ jobs:
         if: ${{ always() && steps.emperors_cup.outcome == 'failure' }}
         run: |
           echo "::error::天皇杯の日程・結果の取得に失敗しました。取れなかったページは前回の内容を保持し、リーグ戦の更新・コミットは続けています。"
+          exit 1
+
+      - name: Fail if foul penalties update failed
+        if: ${{ always() && (steps.foul_penalties.outcome == 'failure' || steps.foul_commit.outcome == 'failure' || steps.foul_notify.outcome == 'failure') }}
+        run: |
+          echo "::error title=Foul penalties update failed::懲罰の発表（反則ポイントの出場停止）の取り込みか、要確認の知らせに失敗しました。試合データの更新は終わっています。取り込みの失敗なら台帳は前のままで、次の深夜の更新が同じところから確かめ直します。Update foul penalties などのログを確認してください"
           exit 1
 
       - name: Fail if annual calendar update failed

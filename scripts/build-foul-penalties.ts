@@ -5,6 +5,7 @@
 //
 // 使い方:
 //   node --experimental-strip-types scripts/build-foul-penalties.ts            # 書き出す
+//   node --experimental-strip-types scripts/build-foul-penalties.ts --season 2026-27  # そのシーズンだけ（自動の更新。過去シーズンのファイルには触らない）
 //   node --experimental-strip-types scripts/build-foul-penalties.ts --check    # 書き出さず、今のファイルと台帳が合っているかだけ見る（合わなければ終了コード1）
 
 import { existsSync } from "node:fs";
@@ -41,7 +42,7 @@ async function seasonTeams(season: string, category: Category): Promise<Map<stri
 // B2 は B.ONE の置き場所（data/{season}/one/。今は 2025-26 の B2 の記録がある）
 const LEAGUE_CATEGORY: Record<string, Category> = { B1: "premier", "B.PREMIER": "premier", B2: "one", "B.ONE": "one" };
 
-export async function buildFoulPenaltyTables(): Promise<{ files: Map<string, FoulPenaltiesFile>; unresolved: string[] }> {
+export async function buildFoulPenaltyTables(onlySeason: string | null = null): Promise<{ files: Map<string, FoulPenaltiesFile>; unresolved: string[] }> {
   const ledger = await readLedger();
   const history = ((await readJson<{ teamId: string; names: { name: string }[] }[]>(path.join(DATA_DIR, "team-history.json"))) ?? []);
   const historyNames = new Map<string, string>();
@@ -54,7 +55,7 @@ export async function buildFoulPenaltyTables(): Promise<{ files: Map<string, Fou
   };
   const files = new Map<string, FoulPenaltiesFile>();
   const unresolved: string[] = [];
-  const usable = ledger.rows.filter((r) => (r.status === "自動読み取り" || r.status === "手で確認") && r.season && r.club && r.incidentDate && r.suspensionGames !== null && r.competition);
+  const usable = ledger.rows.filter((r) => (r.status === "自動読み取り" || r.status === "手で確認") && r.season && r.club && r.incidentDate && r.suspensionGames !== null && r.competition && (!onlySeason || r.season === onlySeason));
   for (const r of usable) {
     const season = r.season!;
     const categories: Category[] = r.league ? (LEAGUE_CATEGORY[r.league] ? [LEAGUE_CATEGORY[r.league]!] : []) : ["premier", "one"];
@@ -97,8 +98,13 @@ function toPenaltyRow(r: LedgerRow, teamId: string): FoulPenaltyRow {
 
 async function main() {
   const check = process.argv.includes("--check");
-  const { files, unresolved } = await buildFoulPenaltyTables();
-  const seasons = (await readdir(DATA_DIR)).filter((s) => /^\d{4}-\d{2}$/.test(s)).sort();
+  const seasonArg = process.argv.indexOf("--season");
+  const only = seasonArg >= 0 ? process.argv[seasonArg + 1] ?? "" : null;
+  if (only !== null && !/^\d{4}-\d{2}$/.test(only)) throw new Error("--season は 2026-27 の形で指定してください");
+  const { files, unresolved } = await buildFoulPenaltyTables(only);
+  // クラブに結び付かない行を黙って落とさない（自動の更新では失敗にして、台帳ごと前のままに戻す）
+  if (only && unresolved.length > 0) throw new Error(`クラブに結び付かない行があります: ${unresolved.join("、")}`);
+  const seasons = (await readdir(DATA_DIR)).filter((s) => /^\d{4}-\d{2}$/.test(s) && (!only || s === only)).sort();
   let changed = 0;
   for (const season of seasons) {
     for (const category of ["premier", "one"] as Category[]) {

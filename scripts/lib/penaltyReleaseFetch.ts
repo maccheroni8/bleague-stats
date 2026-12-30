@@ -24,6 +24,9 @@ export interface ReleaseText {
 /** 懲罰に関するリリースのタイトルか（「規約・規程違反による懲罰について」「懲罰免除」「懲罰の適用」「懲罰内容」など） */
 export const isPenaltyTitle = (title: string) => title.includes("懲罰");
 
+/** 題名に「懲罰」が無いが、出場停止が含まれるかもしれない発表（「規約違反による制裁決定について」など）。本文を見て、停止の記載があれば要確認にする */
+export const isOtherPenaltyTitle = (title: string) => !isPenaltyTitle(title) && /制裁|処分|規律|懲戒|裁定|違反|出場停止|資格停止/.test(title);
+
 const decode = (s: string) =>
   s
     .replace(/&nbsp;/g, " ")
@@ -55,6 +58,25 @@ export function parseNewsList(html: string): { id: string; title: string }[] {
   const re = /<a[^>]*href="https:\/\/www\.bleague\.jp\/news_detail\/id=(\d+)"[^>]*>([\s\S]*?)<\/a>/g;
   for (const m of html.matchAll(re)) out.push({ id: m[1]!, title: htmlToLines(m[2]!).replace(/\n/g, " ") });
   return out;
+}
+
+export interface NewsItem {
+  id: string;
+  /** 一覧に載っている日付（YYYY-MM-DD） */
+  date: string;
+  title: string;
+}
+
+/** 一覧の1ページを、日付つきで読む。形が変わって読み落とす恐れがあるときは例外にする（自動の更新で、見ていない発表ができないように） */
+export function parseNewsListPage(html: string, page: number): NewsItem[] {
+  const items = parseNewsList(html).map((i) => {
+    const m = /^(\d{4})\.(\d{2})\.(\d{2})\s*(\S.*)$/.exec(i.title);
+    if (!m) throw new Error(`一覧の${page}ページ目: 記事 ${i.id} の日付か題名が読めない（一覧の形が変わった可能性）`);
+    return { id: i.id, date: `${m[1]}-${m[2]}-${m[3]}`, title: m[4]! };
+  });
+  const links = (html.match(/<a class="news-item-link"[^>]*news_detail/g) ?? []).length;
+  if (items.length < 5 || items.length !== links) throw new Error(`一覧の${page}ページ目: 記事が${items.length}件しか読めない（リンク${links}件。一覧の形が変わった可能性）`);
+  return items;
 }
 
 /** 詳細のページから、発表日・タイトル・本文 */

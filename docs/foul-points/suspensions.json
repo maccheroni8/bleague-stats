@@ -1,5 +1,5 @@
 {
- "note": "出場停止の台帳（反則ポイントの出場停止・旧規程のコーチの退場の根拠。集計には直接使わない）。本文は releases/{newsId}.txt。集計に使う表 data/{season}/foul-penalties.json.gz は scripts/build-foul-penalties.ts がこの台帳から作る（status が「自動読み取り」「手で確認」の行だけ）。suspensionGames は懲罰で決まった試合数（消化した数ではない）。読み取れない行は「要確認」のまま残し、推測で埋めない",
+ "note": "出場停止の台帳（反則ポイントの出場停止・旧規程のコーチの退場の根拠。集計には直接使わない）。本文は releases/{newsId}.txt。others は、本文を確かめて出場停止の対象外と分かった発表の控え。集計に使う表 data/{season}/foul-penalties.json.gz は scripts/build-foul-penalties.ts がこの台帳から作る（status が「自動読み取り」「手で確認」の行だけ）。suspensionGames は懲罰で決まった試合数（消化した数ではない）。読み取れない行は「要確認」のまま残し、推測で埋めない",
  "rows": [
   {
    "newsId": "16129",
@@ -2629,8 +2629,7 @@
    "ejected": true,
    "ejectionKind": "UF2",
    "notes": [],
-   "status": "後の発表に含む",
-   "changedBy": "98779"
+   "status": "自動読み取り"
   },
   {
    "newsId": "85185",
@@ -2910,27 +2909,6 @@
     "決定までに消化した試合を差し引いた記載"
    ],
    "status": "自動読み取り"
-  },
-  {
-   "newsId": "98779",
-   "url": "https://www.bleague.jp/news_detail/id=98779",
-   "announced": "2021-02-25",
-   "season": "2020-21",
-   "league": "B2",
-   "competition": "regular",
-   "incidentDate": "2020-10-23",
-   "club": "青森ワッツ",
-   "person": "ダニエル・オルトン",
-   "role": "選手",
-   "suspensionGames": 0,
-   "category": "既に決まった出場停止の適用（新たな懲罰なし）",
-   "ejected": true,
-   "ejectionKind": "UF2",
-   "notes": [
-    "適用の記載"
-   ],
-   "status": "手で確認",
-   "reviewNote": "手で確認: 懲罰の適用のリリース。2020-10-23 の出場停止（未消化の1試合）を移籍先の試合に当てるだけで、新たな懲罰ではない（試合数は元の発表で数える）"
   },
   {
    "newsId": "101838",
@@ -5782,14 +5760,15 @@
    "competition": "regular",
    "incidentDate": "2025-11-29",
    "club": "鹿児島レブナイズ",
-   "person": "#7飴谷 由毅",
+   "person": "飴谷 由毅",
    "role": "選手",
    "suspensionGames": 1,
    "category": "テクニカル2回で退場",
    "ejected": true,
    "ejectionKind": "TF2",
    "notes": [],
-   "status": "自動読み取り"
+   "status": "後の発表に含む",
+   "changedBy": "542825"
   },
   {
    "newsId": "542825",
@@ -6160,6 +6139,108 @@
    "ejectionKind": "コーチのTF",
    "notes": [],
    "status": "自動読み取り"
+  },
+  {
+   "newsId": "667720",
+   "url": "https://www.bleague.jp/news_detail/id=667720",
+   "announced": "2026-11-19",
+   "season": "2026-27",
+   "league": "B.ONE",
+   "competition": "regular",
+   "incidentDate": "2026-11-15",
+   "club": "立川ダイス",
+   "person": "ハリー・フローリング",
+   "role": "選手",
+   "suspensionGames": 2,
+   "category": "暴行・乱闘など",
+   "ejected": false,
+   "ejectionKind": null,
+   "notes": [],
+   "status": "自動読み取り"
+  },
+  {
+   "newsId": "668713",
+   "url": "https://www.bleague.jp/news_detail/id=668713",
+   "announced": "2026-12-11",
+   "season": "2026-27",
+   "league": "B.ONE",
+   "competition": "regular",
+   "incidentDate": "2026-12-09",
+   "club": "ライジングゼファー福岡",
+   "person": "キャメロン・オリバー",
+   "role": "選手",
+   "suspensionGames": 0,
+   "category": "テクニカル2回で退場",
+   "ejected": true,
+   "ejectionKind": "TF2",
+   "notes": [],
+   "status": "自動読み取り"
+  },
+  {
+   "newsId": "669531",
+   "url": "https://www.bleague.jp/news_detail/id=669531",
+   "announced": "2026-12-29",
+   "season": "2026-27",
+   "league": "B.PREMIER",
+   "competition": "regular",
+   "incidentDate": "2026-12-19",
+   "club": "東京サンロッカーズ",
+   "person": "デジョン・ジャロウ",
+   "role": "選手",
+   "suspensionGames": 1,
+   "category": "看板・設備への行為",
+   "ejected": false,
+   "ejectionKind": null,
+   "notes": [],
+   "status": "自動読み取り"
+  },
+  {
+   "newsId": "669728",
+   "url": "https://www.bleague.jp/news_detail/id=669728",
+   "announced": "2026-12-29",
+   "season": "2026-27",
+   "league": "B.ONE",
+   "competition": "regular",
+   "incidentDate": "2026-12-26",
+   "club": "さいたまブロンコス",
+   "person": "マシュー・ライト",
+   "role": "選手",
+   "suspensionGames": 2,
+   "category": "暴行・乱闘など",
+   "ejected": false,
+   "ejectionKind": null,
+   "notes": [],
+   "status": "自動読み取り"
+  }
+ ],
+ "others": [
+  {
+   "newsId": "98779",
+   "url": "https://www.bleague.jp/news_detail/id=98779",
+   "announced": "2021-02-25",
+   "title": "規約・規程違反による懲罰の適用について",
+   "reason": "手で確認: 懲罰の適用のリリース。2020-10-23 の出場停止（未消化の1試合）を移籍先の青森の試合に当てるだけで、新たな懲罰ではない。試合数は元の発表 85184（熊本の1試合）で数えるので、この発表の行は作らない"
+  },
+  {
+   "newsId": "666850",
+   "url": "https://www.bleague.jp/news_detail/id=666850",
+   "announced": "2026-10-29",
+   "title": "規約違反による制裁決定について",
+   "reason": "決定の内容に停止・禁止の記載が無い"
+  },
+  {
+   "newsId": "668619",
+   "url": "https://www.bleague.jp/news_detail/id=668619",
+   "announced": "2026-12-11",
+   "title": "規約違反による制裁決定について",
+   "reason": "決定の内容に停止・禁止の記載が無い"
+  },
+  {
+   "newsId": "668620",
+   "url": "https://www.bleague.jp/news_detail/id=668620",
+   "announced": "2026-12-11",
+   "title": "規約違反による制裁決定について",
+   "reason": "手で確認: 琉球ゴールデンキングスのユースチームのスタッフへの制裁（バスケットボール関連活動の停止4か月）。トップチームの試合の行為ではなく、試合数で決まる出場停止でもないので、反則ポイントには数えない"
   }
  ]
 }

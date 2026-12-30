@@ -53,20 +53,32 @@ export interface LedgerRow {
   reviewNote?: string;
 }
 
+/** 本文を確かめて、出場停止の対象外と分かった発表（制裁金だけの制裁など。毎回読み直さないための控え） */
+export interface OtherRelease {
+  newsId: string;
+  url: string;
+  announced: string;
+  title: string;
+  reason: string;
+}
+
 export interface Ledger {
   note: string;
   rows: LedgerRow[];
+  others?: OtherRelease[];
 }
 
 const LEDGER_NOTE =
-  "出場停止の台帳（反則ポイントの出場停止・旧規程のコーチの退場の根拠。集計には直接使わない）。本文は releases/{newsId}.txt。" +
+  "出場停止の台帳（反則ポイントの出場停止・旧規程のコーチの退場の根拠。集計には直接使わない）。本文は releases/{newsId}.txt。others は、本文を確かめて出場停止の対象外と分かった発表の控え。" +
   "集計に使う表 data/{season}/foul-penalties.json.gz は scripts/build-foul-penalties.ts がこの台帳から作る（status が「自動読み取り」「手で確認」の行だけ）。" +
   "suspensionGames は懲罰で決まった試合数（消化した数ではない）。読み取れない行は「要確認」のまま残し、推測で埋めない";
 
 export async function readLedger(): Promise<Ledger> {
   try {
     return JSON.parse(await readFile(LEDGER_FILE, "utf8")) as Ledger;
-  } catch {
+  } catch (err) {
+    // 壊れた台帳を「空」とみなして上書きしない
+    if ((err as NodeJS.ErrnoException).code !== "ENOENT") throw new Error(`suspensions.json が読めない: ${(err as Error).message}`);
     return { note: LEDGER_NOTE, rows: [] };
   }
 }
@@ -146,7 +158,7 @@ function personAndClub(target: string): { person: string; club: string | null } 
   const t = target.replace(/\s+/g, " ").trim();
   const m = /^(.*?)[（(]([^（）()]+)[）)]\s*$/.exec(t);
   const who = (m ? m[1]! : t)
-    .replace(/#\s*\d*\s*/, "")
+    .replace(/[#＃]+\s*[\d０-９]*\s*/, "")
     .replace(/ヘッドコーチ|アシスタントコーチ|選手|HC|AC/g, "")
     .replace(/\s+/g, " ")
     .trim();
@@ -309,12 +321,14 @@ export function linkSameIncident(rows: LedgerRow[]): void {
 
 /** 手で確かめた行（docs/foul-points/manual.json。newsId → 行）。あれば本文からの下書きの代わりに使う */
 export const MANUAL_FILE = path.join(FOUL_POINTS_DOCS_DIR, "manual.json");
-export async function readManualRows(): Promise<Record<string, { reviewNote: string; rows: Omit<LedgerRow, "newsId" | "url" | "announced" | "status" | "reviewNote">[] }>> {
+export type ManualRows = Record<string, { reviewNote: string; rows: Omit<LedgerRow, "newsId" | "url" | "announced" | "status" | "reviewNote">[] }>;
+export async function readManualRows(): Promise<ManualRows> {
   try {
     const raw = JSON.parse(await readFile(MANUAL_FILE, "utf8")) as Record<string, unknown>;
     delete raw.note;
     return raw as never;
-  } catch {
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code !== "ENOENT") throw new Error(`manual.json が読めない: ${(err as Error).message}`);
     return {};
   }
 }

@@ -93,6 +93,20 @@ check("コミットは proceed の run か天皇杯の更新を見る", !!commit
   check("天皇杯の更新の失敗は通知する", steps.some((x) => x.body.includes("天皇杯の日程・結果の取得に失敗")));
 }
 {
+  // 懲罰の発表（588章）: 試合データのコミットのあと・深夜だけ・失敗しても止めない・失敗は知らせる・公開の合図に入る
+  const update = byId.get("foul_penalties");
+  const save = byId.get("foul_commit");
+  const notify = byId.get("foul_notify");
+  const signal = steps.find((s) => s.name === "Save deploy signal");
+  check("懲罰の発表の取り込みは、試合データのコミットより後", !!commit && !!update && !!save && !!notify && commit.index < update.index && update.index < save.index && save.index < notify.index);
+  check("懲罰の発表の取り込みは深夜だけ", (update?.if ?? "").includes("steps.mode.outputs.nightly == 'true'"), update?.if);
+  for (const s of [update, save, notify]) check(`${s?.name}: continue-on-error と timeout-minutes がある`, !!s && s.continueOnError && s.timeout);
+  check("取り込みが失敗したら台帳をコミットしない", (save?.if ?? "").includes("steps.foul_penalties.outcome == 'success'"), save?.if);
+  check("懲罰の台帳のコミットも公開の合図に入る", !!signal && !!save && save.index < signal.index && signal.body.includes("steps.foul_commit.outputs.changed"));
+  const fail = steps.find((s) => s.name === "Fail if foul penalties update failed");
+  check("懲罰の発表の失敗が通知される", ["foul_penalties", "foul_commit", "foul_notify"].every((id) => (fail?.if ?? "").includes(`steps.${id}.outcome == 'failure'`)) && (fail?.if ?? "").includes("always()"));
+}
+{
   const proceed = byId.get("proceed");
   check("proceed が run・premier・one を出す", !!proceed && ["run=", "premier=", "one="].every((k) => proceed.body.includes(`echo "${k}`)));
 }

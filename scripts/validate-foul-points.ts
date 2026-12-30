@@ -75,7 +75,9 @@ for (const season of seasons) {
   const ledger = await readLedger();
   const files = readdirSync(RELEASES_DIR).filter((f) => f.endsWith(".txt")).map((f) => f.replace(/\.txt$/, ""));
   const ids = new Set(ledger.rows.map((r) => r.newsId));
-  for (const id of files) assert.ok(ids.has(id), `台帳に本文 ${id} の行がありません`);
+  // 本文を読んで対象外と決めた発表（588章）は、行が無く others に控えがある
+  const others = new Set((ledger.others ?? []).map((o) => o.newsId));
+  for (const id of files) assert.ok(ids.has(id) || others.has(id), `台帳に本文 ${id} の行がありません`);
   for (const id of ids) assert.ok(files.includes(id), `台帳の行 ${id} の本文がありません`);
   for (const r of ledger.rows) {
     if (r.status === "取り消し" || r.status === "後の発表に含む") assert.ok(r.changedBy && ids.has(r.changedBy), `${r.newsId}: ${r.status}の行には changedBy（あとのリリース）が要ります`);

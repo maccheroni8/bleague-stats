@@ -1,26 +1,29 @@
 // 懲罰のリリース（bleague.jp のニュース「規約・規程違反による懲罰について」など）を取り、
-// 根拠の本文を docs/foul-points/releases/{id}.txt に残し、出場停止の台帳 docs/foul-points/suspensions.json に下書きの行を足す。
-// 反則ポイントの「出場停止」「コーチの退場（旧規程）」の元（DESIGN.md 416章）。手で実行する（自動更新のワークフローには入れない）。
+// 根拠の本文を docs/foul-points/releases/{id}.txt に残し、出場停止の台帳 docs/foul-points/suspensions.json に行を足す。
+// 反則ポイントの「出場停止」「コーチの退場（旧規程）」の元（DESIGN.md 416章・588章）。深夜の自動更新（update-stats.yml）が1日1回 --auto で実行する。
+// このあと build-foul-penalties.ts を流すと、集計に使う表に反映される。
 //
 // 使い方:
-//   node --experimental-strip-types scripts/fetch-penalty-releases.ts            # 一覧の1〜2ページを見て、台帳に無い懲罰のリリースを取る
-//   node --experimental-strip-types scripts/fetch-penalty-releases.ts --pages 5  # 一覧の1〜5ページを見る
-//   node --experimental-strip-types scripts/fetch-penalty-releases.ts --ids-file list.json  # [{ "id": "142767" }, …] のリリースを取る（初回の一括取得）
-//   node --experimental-strip-types scripts/fetch-penalty-releases.ts --reparse  # 取得済みの本文から下書きの行を作り直す（問い合わせない。確認済みの行は変えない）
+//   node --experimental-strip-types scripts/fetch-penalty-releases.ts            # 前回の続き（台帳の最後の発表日の14日前）から今までの発表を確かめる
+//   node --experimental-strip-types scripts/fetch-penalty-releases.ts --auto     # 自動の更新用。今のシーズンの行だけを足す・直す
+//   node --experimental-strip-types scripts/fetch-penalty-releases.ts --since 2026-10-20  # この日までさかのぼる
+//   node --experimental-strip-types scripts/fetch-penalty-releases.ts --reparse  # 問い合わせない。manual.json に書いた行と「要確認」の行だけを見直す
 //
-// 問い合わせは scripts/lib/throttle.ts を通し、3.5秒の間隔をあける。取得済みの本文（releases/{id}.txt）は取り直さない。
+// はっきり読めない発表は集計に使わず「要確認」で残す（決まりは lib/penaltyAutoRead.ts）。読んで確かめたら manual.json に行を書く（対象外なら "rows": []）。
+// 途中で失敗したら何も書かない（終了コード1。次の回が同じところから確かめ直す）。
+// 問い合わせは scripts/lib/throttle.ts を通し、3.5秒の間隔をあける。取得済みの本文は取り直さない。
 
 import { existsSync } from "node:fs";
-import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { createThrottledFetch, formatRequestCounts } from "./lib/throttle.ts";
-import { FOUL_POINTS_DOCS_DIR, RELEASES_DIR, isPenaltyTitle, parseNewsList, parseReleaseHtml, releaseFileText, readReleaseFile } from "./lib/penaltyReleaseFetch.ts";
-import { draftLedgerRow, linkSameIncident, readLedger, readManualRows, writeLedger, type LedgerRow } from "./lib/penaltyLedger.ts";
+import { RELEASES_DIR, readReleaseFile, releaseFileText } from "./lib/penaltyReleaseFetch.ts";
+import { readLedger, readManualRows, writeLedger } from "./lib/penaltyLedger.ts";
+import { gamesFromRaw } from "./lib/penaltyAutoRead.ts";
+import { pendingReviews, planPenaltyUpdate } from "./lib/penaltyUpdate.ts";
+import { currentSeason } from "./lib/season.ts";
 
-const USER_AGENT = "Mozilla/5.0 (bleague-stats personal scraper)";
-const throttledFetch = createThrottledFetch(3500, USER_AGENT);
-const NEWS_LIST_URL = "https://www.bleague.jp/news/";
-const detailUrl = (id: string) => `https://www.bleague.jp/news_detail/id=${id}`;
+const throttledFetch = createThrottledFetch(3500, "Mozilla/5.0 (bleague-stats personal scraper)");
 
 async function fetchText(url: string): Promise<string> {
   const res = await throttledFetch(url);
@@ -30,66 +33,37 @@ async function fetchText(url: string): Promise<string> {
 
 async function main() {
   const args = process.argv.slice(2);
-  const pagesArg = args.indexOf("--pages");
-  const pages = pagesArg >= 0 ? Number(args[pagesArg + 1]) : 2;
-  const idsFileArg = args.indexOf("--ids-file");
-  const reparse = args.includes("--reparse");
-  await mkdir(RELEASES_DIR, { recursive: true });
+  const sinceArg = args.indexOf("--since");
+  const since = sinceArg >= 0 ? args[sinceArg + 1] : undefined;
+  if (sinceArg >= 0 && !/^\d{4}-\d{2}-\d{2}$/.test(since ?? "")) throw new Error("--since は 2026-10-20 の形で指定してください");
+  const releaseFile = (id: string) => path.join(RELEASES_DIR, `${id}.txt`);
 
-  let ids: string[] = [];
-  if (reparse) {
-    ids = (await readdir(RELEASES_DIR)).filter((f) => f.endsWith(".txt")).map((f) => f.replace(/\.txt$/, ""));
-  } else if (idsFileArg >= 0) {
-    const list = JSON.parse(await readFile(args[idsFileArg + 1]!, "utf8")) as { id: string }[];
-    ids = list.map((x) => String(x.id));
-  } else {
-    if (!(pages >= 1)) throw new Error("--pages は1以上");
-    for (let p = 1; p <= pages; p++) {
-      const html = await fetchText(p === 1 ? NEWS_LIST_URL : `${NEWS_LIST_URL}?pageID=${p}`);
-      for (const item of parseNewsList(html)) if (isPenaltyTitle(item.title)) ids.push(item.id);
-    }
-  }
+  const result = await planPenaltyUpdate({
+    ledger: await readLedger(),
+    manual: await readManualRows(),
+    fetchText,
+    readSaved: async (id) => (existsSync(releaseFile(id)) ? readReleaseFile(releaseFile(id)) : null),
+    gamesOn: gamesFromRaw(),
+    currentSeason: args.includes("--auto") ? currentSeason() : null,
+    since,
+    offline: args.includes("--reparse"),
+  });
 
-  const ledger = await readLedger();
-  const manual = await readManualRows();
-  // 作り直し: 本文から下書きし直す（手で確かめた行は manual.json から入れ直す）
-  if (reparse) ledger.rows = [];
-  const known = new Set(ledger.rows.map((r) => r.newsId));
-  let fetched = 0;
-  let drafted = 0;
-  const failed: string[] = [];
-  for (const id of [...new Set(ids)].sort((a, b) => Number(a) - Number(b))) {
-    const file = path.join(RELEASES_DIR, `${id}.txt`);
-    if (!existsSync(file)) {
-      if (reparse) continue;
-      try {
-        const release = parseReleaseHtml(await fetchText(detailUrl(id)), id, detailUrl(id));
-        await writeFile(file, releaseFileText(release));
-        fetched++;
-      } catch (err) {
-        failed.push(`${id}（${(err as Error).message}）`);
-        continue;
-      }
-    }
-    if (known.has(id)) continue;
-    const release = await readReleaseFile(file);
-    const m = manual[id];
-    const rows: LedgerRow[] = m
-      ? m.rows.map((r) => ({ newsId: id, url: release.url, announced: release.date, ...r, status: r.suspensionGames === null ? "要確認" : "手で確認", reviewNote: `手で確認: ${m.reviewNote}` }) as LedgerRow)
-      : draftLedgerRow(release);
-    ledger.rows.push(...rows);
-    known.add(id);
-    drafted++;
+  // ここまで全部そろってから書く
+  if (result.changed) {
+    await mkdir(RELEASES_DIR, { recursive: true });
+    for (const r of result.releases) if (!existsSync(releaseFile(r.id))) await writeFile(releaseFile(r.id), releaseFileText(r));
+    await writeLedger(result.ledger);
   }
-  linkSameIncident(ledger.rows);
-  ledger.rows.sort((a, b) => Number(a.newsId) - Number(b.newsId) || a.person.localeCompare(b.person, "ja"));
-  await writeLedger(ledger);
-  console.log(`本文の取得 ${fetched}件・台帳の下書き ${drafted}件・${formatRequestCounts()}`);
-  if (failed.length > 0) {
-    console.error(`取れなかったリリース: ${failed.join("、")}`);
-    process.exitCode = 1;
-  }
-  console.log(`台帳: ${path.relative(process.cwd(), path.join(FOUL_POINTS_DOCS_DIR, "suspensions.json"))}（読み取れなかった行は status が「要確認」。本文を確かめたら docs/foul-points/manual.json に行を書いて --reparse）`);
+  const pending = pendingReviews(result.ledger);
+  const lines = [
+    ...result.added.map((r) => `懲罰：${r.announced} ${r.club} ${r.person} 出場停止${r.suspensionGames}試合（${r.status}・${r.newsId}）`),
+    ...pending.map((p) => `要確認：${p.announced} ${p.label}（${p.newsId}）${p.reason}${p.counting}`),
+  ];
+  console.log(`一覧 ${result.pages}ページ・新しい発表の本文 ${result.releases.length}件・台帳は${result.changed ? "更新" : "変化なし"}・${formatRequestCounts()}`);
+  for (const l of lines) console.log(l);
+  if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, `changed=${result.changed}\n`);
+  if (process.env.GITHUB_STEP_SUMMARY && lines.length > 0) await appendFile(process.env.GITHUB_STEP_SUMMARY, `### 懲罰の発表\n\n${lines.map((l) => `- ${l.replace(/[<>|@]/g, " ").replace(/#/g, "＃")}`).join("\n")}\n`);
 }
 
 await main();
