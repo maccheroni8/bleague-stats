@@ -6464,6 +6464,13 @@ table.compare-table th .compare-condition-line {
   white-space: nowrap;
 }
 
+/* 保存画像には、横スクロールの棒と見出し行の複製を描かない（画像にする処理は sticky の棒を表の下でなく見出し行の上に描き、
+   見出しの文字の上半分が白く隠れていた。DESIGN.md 590章）。display:none にすると棒の幅が画像の幅に効かなくなって列の幅が変わるので、場所は残す */
+.export-rendering .sticky-header-scroll-clone,
+.export-rendering .sticky-header-scroll-bar {
+  visibility: hidden !important;
+}
+
 /* グループ見出し行（勝敗・会場など）は全列にまたがる1セルなので、横スクロールすると文字ごと流れて消える。
    文字だけを左端（セルの余白ぶん内側）に貼り付ける */
 .sticky-group-label {
