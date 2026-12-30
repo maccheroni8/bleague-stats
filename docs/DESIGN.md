@@ -20004,3 +20004,16 @@ URL・保存した設定・保存キーは変えていない（クラブはIDで
 1. `.github/workflows/update-stats.yml` から、`foul_penalties`・`foul_commit`・`foul_notify` の3つのステップ、「Fail if foul penalties update failed」、`deploy-signal` の `foul_commit` の1行、権限 `issues: write` を消す。
 2. `scripts/validate-update-workflow.ts` の懲罰の確認（`foul_penalties` から始まるまとまり）を消す。
 3. `npm run validate:update-workflow` と `actionlint` を通して push する。`docs/foul-points/`・`data/*/foul-penalties.json.gz`・`scripts/` の残りは戻さない（手での取り込みは今の手順のまま使える）。
+
+## 589章 チーム詳細の日程結果・シチュエーション別成績の Advanced に FTR・OR%（2026-12-30・画面だけの変更でキー不変）
+
+シーズン別成績にある FTR・OR% が、日程結果（1試合ごと）とシチュエーション別成績の Advanced に無かったので足した。並びはシーズン別成績と同じ TOV% → FTR → OR%。
+
+- **式は今ある部品**: OR% は `orbPct`（100×OR÷（OR＋相手のDR）。試合詳細のチーム合計の行と同じ。299-2・300章）、FTR は試合詳細の列 `FTR_BOX_COLUMN`（FTA÷FGA。FGA が0なら「-」）をそのまま使う。
+- **列の定義**（`src/lib/teamBoxscoreColumns.ts`）: この2つの表だけの `teamGameTableColumnsFor`。`teamBoxscoreColumnsFor` には入れない（比較の表は FTR・OR% を試合ログの定義で別に持っている〔235章〕ので、足すと2行になる）。
+  相手のDRは `withOpponentDreb` で合計の ctx に添える。`playerSeasonBoxscore.ts`（保存キーの対象）は変えていない。
+- **差（+/-）**: ポイント差（「-5.61%」）。FTR は名前に「%」が無く、そのままだと差が整数に丸まるので、`formatColumnDiff` で FTR も%の差にした。
+- 未消化の試合、分母が0の試合は「-」。区間（Q別・前後半・延長・クラッチタイム）・視点・並べ替えは、ほかの列と同じに効く。
+- **画像の保存**: シチュエーション別成績の保存画像には同じ列が出る。日程結果のタブには、もともと画像の保存が無い。
+- **確かめたこと**（2026-12-30）: 全11シーズン・両リーグの全試合（746,432マス。試合全体・1Q〜4Q・前半・後半・延長）で試合詳細のチーム合計の行と一致。全チーム・全シーズンのレギュラーの全試合の合計はシーズン別成績と一致（5,052マス中1マスだけ、値がちょうど30.625%で、1試合平均にしたあとの丸めが0.01違う）。区間別は `validate:team-situational-period` に FTR・OR% を足して全チームスタッツと一致。ほかの列は公開中の画面と同じ。
+- **見つけたが直していない**: シチュエーション別成績の保存画像で、表の見出しの行の上半分が欠ける（この変更の前から）。

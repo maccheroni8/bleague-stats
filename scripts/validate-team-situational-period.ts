@@ -120,7 +120,7 @@ function runSeason(season: string, source: TeamPeriodSource, logsByTeam: Map<str
             if (stats.first.length < 12) stats.first.push(`${season} ${teamId} ${value} ${mode}: BSR/EFF が索引の合計と違う`);
           }
         }
-        // OR% の分母の相手のDRは、画面と同じように添える（DESIGN.md 588章）
+        // OR% の分母の相手のDRは、画面と同じように添える（DESIGN.md 589章）
         values.boxTotals = withOpponentDreb(values.boxTotals);
         for (const col of teamGameTableColumnsFor("advanced", foulSplit).filter((c) => c.key === "ftr" || c.key === "orbpct")) {
           if (allTeamsColumns("advanced", mode, "own", foulSplit).every((c) => c.label !== col.label)) throw new Error(`全チームスタッツに ${col.label} の列が無い`);

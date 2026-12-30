@@ -54,7 +54,7 @@ const TEAM_OR_PCT_COLUMN: BoxscoreColumn = {
 };
 
 /**
- * チーム詳細の日程結果・シチュエーション別成績の列。アドバンスドは TOV% の右に FTR・OR%（シーズン別成績と同じ並び。DESIGN.md 588章）。
+ * チーム詳細の日程結果・シチュエーション別成績の列。アドバンスドは TOV% の右に FTR・OR%（シーズン別成績と同じ並び。DESIGN.md 589章）。
  * 比較の表は FTR・OR% を別の定義で持つので、teamBoxscoreColumnsFor には入れない。OR% を出すには合計を withOpponentDreb に通す
  */
 export function teamGameTableColumnsFor(tab: BoxscoreTabKey, foulSplit: boolean): BoxscoreColumn[] {
