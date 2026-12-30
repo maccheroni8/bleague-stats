@@ -642,7 +642,7 @@ function astShareColumn(): BoxscoreColumn {
   };
 }
 
-const FTR_BOX_COLUMN: BoxscoreColumn = {
+export const FTR_BOX_COLUMN: BoxscoreColumn = {
   key: "ftr",
   label: "FTR",
   format: (c) => (c.pt2a + c.pt3a > 0 ? formatPct(ftRate(c.fta, c.pt2a + c.pt3a)) : "-"),

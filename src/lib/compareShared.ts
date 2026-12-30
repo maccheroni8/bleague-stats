@@ -50,6 +50,7 @@ const DECIMAL_DIFF_DIGITS: Record<string, number> = { asttov: 2, pps: 2, pace: 2
 const PCT_ALREADY_0_TO_100: ReadonlySet<string> = new Set([
   "usg",
   "tovpct",
+  "orbpct",
   "astpct",
   "pctptsasted",
   "pctptsself",
@@ -86,7 +87,8 @@ export function formatColumnDiff(
   const oppValue = col.value(opp, oppCtx);
   if (ownValue === undefined || oppValue === undefined) return "-";
   const diff = ownValue - oppValue;
-  if (col.label.includes("%")) {
+  // FTR は名前に「%」が無いが、%表示の割合なので差もポイント差にする
+  if (col.label.includes("%") || col.key === "ftr") {
     const diffPct = PCT_ALREADY_0_TO_100.has(col.key) ? diff : diff * 100;
     return `${formatSigned(diffPct, 2)}%`;
   }

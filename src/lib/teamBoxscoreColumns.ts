@@ -4,9 +4,10 @@
 // チームだけの表ではその「-」が行ごと並んでしまうので、列定義そのものは変えず、チームの表の側でだけ次のように直す（DESIGN.md 136章・65-4章）:
 // - %3PM・%2PM は「FGMに占める割合」（100×該当÷FGM）、%3PA・%2PA は「FGAに占める割合」（100×該当÷FGA）に差し替える（全チームスタッツ・ランキング・チーム詳細のシーズン別成績と同じ式）
 // - %PTS・%FGM・%FGA・%FTM・%FTA: チームでは常に100%になるため、列ごと外す（%FTAに相当するFTA/FGAはアドバンスドのFTR）
-import { boxscoreColumnsFor, type BoxscoreColumn, type BoxscoreTabKey } from "../components/BoxscoreTable";
-import { safeDiv } from "../../shared/formulas";
+import { FTR_BOX_COLUMN, boxscoreColumnsFor, type BoxscoreColumn, type BoxscoreTabKey, type ColumnCtx } from "../components/BoxscoreTable";
+import { orbPct, safeDiv } from "../../shared/formulas";
 import type { BoxscoreCounts } from "./boxscoreAggregate";
+import type { TeamGameBoxTotals } from "./playerSeasonBoxscore";
 import { formatPct100 } from "./format";
 import { arrangeScoringColumns } from "./scoringGroups";
 
@@ -35,4 +36,35 @@ export function teamBoxscoreColumnsFor(tab: BoxscoreTabKey, foulSplit: boolean):
     });
   // チームの %3PM・%3PA などは「ショット分布」なので、チームの列として並べ直す（DESIGN.md 539章）
   return tab === "scoring" ? arrangeScoringColumns(cols, "team") : cols;
+}
+
+/** チームの OR%＝OR ÷（OR＋相手のDR）。試合詳細のチーム合計の行と同じ式。相手のDRが渡っていない・分母が0なら値なし */
+function teamOrPct(c: BoxscoreCounts, ctx: ColumnCtx): number | undefined {
+  return ctx.oppDreb !== undefined && c.oreb + ctx.oppDreb > 0 ? orbPct(c.oreb, ctx.oppDreb) : undefined;
+}
+
+const TEAM_OR_PCT_COLUMN: BoxscoreColumn = {
+  key: "orbpct",
+  label: "OR%",
+  format: (c, ctx) => {
+    const v = teamOrPct(c, ctx);
+    return v === undefined ? "-" : formatPct100(v);
+  },
+  value: teamOrPct,
+};
+
+/**
+ * チーム詳細の日程結果・シチュエーション別成績の列。アドバンスドは TOV% の右に FTR・OR%（シーズン別成績と同じ並び。DESIGN.md 588章）。
+ * 比較の表は FTR・OR% を別の定義で持つので、teamBoxscoreColumnsFor には入れない。OR% を出すには合計を withOpponentDreb に通す
+ */
+export function teamGameTableColumnsFor(tab: BoxscoreTabKey, foulSplit: boolean): BoxscoreColumn[] {
+  const cols = teamBoxscoreColumnsFor(tab, foulSplit);
+  if (tab !== "advanced") return cols;
+  const i = cols.findIndex((c) => c.key === "tovpct");
+  return [...cols.slice(0, i + 1), FTR_BOX_COLUMN, TEAM_OR_PCT_COLUMN, ...cols.slice(i + 1)];
+}
+
+/** OR% の分母に使う相手のDRを添える（自チームの行には相手の、相手の行には自チームの DR） */
+export function withOpponentDreb(t: TeamGameBoxTotals): TeamGameBoxTotals {
+  return { ...t, ownCtx: { ...t.ownCtx, oppDreb: t.opp.dreb }, oppCtx: { ...t.oppCtx, oppDreb: t.own.dreb } };
 }

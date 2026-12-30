@@ -224,7 +224,7 @@ import {
   type TeamPointsBreakdownResult,
 } from "../lib/playerSeasonBoxscore";
 import { BOXSCORE_TABS, type BoxscoreColumn, type BoxscoreTabKey, type ColumnCtx } from "../components/BoxscoreTable";
-import { teamBoxscoreColumnsFor } from "../lib/teamBoxscoreColumns";
+import { teamGameTableColumnsFor, withOpponentDreb } from "../lib/teamBoxscoreColumns";
 import { astToTovRatio, buildAssistPairs, formatMinutesFromSeconds } from "../lib/boxscoreAggregate";
 import { formatMinutesColon } from "../lib/minutesFormat";
 import type { BoxscoreCounts } from "../lib/boxscoreAggregate";
@@ -3635,7 +3635,7 @@ export function TeamDetailPage({ season }: { season: string }) {
               gamesPlayed: values.games.length,
               wins: values.games.filter((g) => g.win).length,
               losses: values.games.filter((g) => !g.win).length,
-              boxTotals: values.boxTotals,
+              boxTotals: withOpponentDreb(values.boxTotals),
               scheduleKeys: values.games.map((g) => g.scheduleKey),
               oppWinPctAvg: computeOpponentWinPctAvg(values.games, opponentRecords),
               points: values.points,
@@ -3666,7 +3666,7 @@ export function TeamDetailPage({ season }: { season: string }) {
                 gamesPlayed: matched.length,
                 wins: matched.filter((g) => g.win).length,
                 losses: matched.filter((g) => !g.win).length,
-                boxTotals,
+                boxTotals: withOpponentDreb(boxTotals),
                 scheduleKeys: matched.map((g) => g.scheduleKey),
                 oppWinPctAvg: computeOpponentWinPctAvg(matched, opponentRecords),
                 // ベンチ・スタメン・登録区分別の得点は試合全体のボックススコアから数えるため、Q別/前後半の表示では「-」（他の表と同じ）
@@ -3730,8 +3730,8 @@ export function TeamDetailPage({ season }: { season: string }) {
     situationalTeamBoxTab === "shooting" || situationalTeamBoxTab === "periods"
       ? []
       : situationalIndexMode
-        ? withIndexUnavailableColumns(teamBoxscoreColumnsFor(situationalTeamBoxTab, foulColumnsSplit([season])), !situationalIndexUnavailable.has("offfoul"))
-        : teamBoxscoreColumnsFor(situationalTeamBoxTab, foulColumnsSplit([season])),
+        ? withIndexUnavailableColumns(teamGameTableColumnsFor(situationalTeamBoxTab, foulColumnsSplit([season])), !situationalIndexUnavailable.has("offfoul"))
+        : teamGameTableColumnsFor(situationalTeamBoxTab, foulColumnsSplit([season])),
     situationalTeamDisplayMode !== "total",
   );
   const situationalTeamShotColumns = shotTypeEntityColumns<TeamSituationalStatsRow>(
@@ -3922,7 +3922,7 @@ export function TeamDetailPage({ season }: { season: string }) {
   // （%3PM〜%2PA は FGA に占める割合、%PTS・%FGM・%FGA・%FTM・%FTA は外す。teamBoxscoreColumns.ts。DESIGN.md 136章）
   // ファウルの列は、このシーズンが2026-27以降ならTF1・TF2・FLAG・DISR、それ以前ならUFOUL・TF（DESIGN.md 16-8章）
   const foulSplit = foulColumnsSplit([season]);
-  const scheduleBoxColumns = scheduleBoxTab === "periods" ? [] : teamBoxscoreColumnsFor(scheduleBoxTab, foulSplit);
+  const scheduleBoxColumns = scheduleBoxTab === "periods" ? [] : teamGameTableColumnsFor(scheduleBoxTab, foulSplit);
   // Misc・Scoringタブの末尾にベンチ得点・スタメン得点を足す（他の表と同じ置き場所）。TeamGameLogにだけある値のため、Q別/前後半の表示では「-」
   const scheduleFlowKeys: ScheduleFlowKey[] = scheduleBoxTab === "misc" ? ["maxlead", "maxrun"] : [];
   const schedulePointsColumns = scheduleBoxTab === "periods" ? [] : teamPointsExtraColumnsForTab(scheduleBoxTab).filter((c) => SCHEDULE_POINTS_COLUMN_KEYS.has(c.key));
@@ -3933,7 +3933,7 @@ export function TeamDetailPage({ season }: { season: string }) {
     if (cached !== undefined) return cached;
     const rawGame = statsRawGames.get(row.scheduleKey);
     const game = rawGame && scheduleClutchOnly ? gameWithClutchView(rawGame) : rawGame;
-    const totals = game
+    const box = game
       ? buildTeamGameBoxTotals(
           game,
           row.isHome,
@@ -3943,6 +3943,7 @@ export function TeamDetailPage({ season }: { season: string }) {
           yahooPbpSupported,
         )
       : null;
+    const totals = box ? withOpponentDreb(box) : null;
     scheduleBoxTotalsByKey.set(row.scheduleKey, totals);
     return totals;
   };

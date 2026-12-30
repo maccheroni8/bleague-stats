@@ -17,7 +17,7 @@ import { STAT_DESCRIPTIONS, statDescription } from "../src/lib/statDescriptions.
 import { PLAYER_STAT_DEFS, TEAM_STAT_DEFS } from "../src/lib/statDefs.ts";
 import { SEASON_BOX_COLUMNS, seasonBoxColumnsFor } from "../src/lib/playerSeasonBoxscore.ts";
 import { buildAdvancedColumns, buildMiscColumns, buildScoringColumns, buildTraditionalColumns } from "../src/lib/teamStatsColumns.ts";
-import { teamBoxscoreColumnsFor } from "../src/lib/teamBoxscoreColumns.ts";
+import { teamBoxscoreColumnsFor, teamGameTableColumnsFor } from "../src/lib/teamBoxscoreColumns.ts";
 import { COLUMNS_BY_TAB, boxscoreColumnsFor, gameDetailColumnsFor, orShareColumn } from "../src/components/BoxscoreTable.tsx";
 import { PLAYER_GAME_RECORD_STATS } from "../shared/playerGameRecords.ts";
 import { CAREER_TOTAL_DEFS, TEAM_AGAINST_RECORD_STATS, TEAM_RECORD_STATS } from "../shared/teamRecords.ts";
@@ -91,6 +91,7 @@ for (const tab of Object.keys(COLUMNS_BY_TAB) as (keyof typeof COLUMNS_BY_TAB)[]
   add(`試合詳細:${tab}（ファウル分割）`, boxscoreColumnsFor(tab, true));
   add(`チームの表:${tab}`, teamBoxscoreColumnsFor(tab, false));
   add(`チームの表:${tab}（ファウル分割）`, teamBoxscoreColumnsFor(tab, true));
+  add(`日程結果・シチュエーション別:${tab}`, teamGameTableColumnsFor(tab, false));
 }
 add("試合詳細:アドバンスド（個人OR%）", gameDetailColumnsFor("advanced", false));
 add("試合詳細:内訳集計（%OR）", [orShareColumn(false)]);

@@ -24,7 +24,7 @@ import {
 } from "../src/lib/teamStatsColumns";
 import { sumTeamPeriodTotals, teamPeriodHasFoulColumns, type TeamPeriodSource, type TeamPeriodValue } from "../src/lib/teamPeriodTotals";
 import { INDEX_UNAVAILABLE_COLUMN_KEYS, indexUnavailableKeys, buildTeamPeriodRowValues, teamPeriodEffTotal, withIndexUnavailableColumns } from "../src/lib/teamSituationalPeriod";
-import { teamBoxscoreColumnsFor } from "../src/lib/teamBoxscoreColumns";
+import { teamBoxscoreColumnsFor, teamGameTableColumnsFor, withOpponentDreb } from "../src/lib/teamBoxscoreColumns";
 import { cleanNumericString, formatColumnDiff } from "../src/lib/compareShared";
 import { foulColumnsSplit } from "../src/lib/ruleChange";
 import type { BoxscoreTabKey } from "../src/components/BoxscoreTable";
@@ -120,8 +120,13 @@ function runSeason(season: string, source: TeamPeriodSource, logsByTeam: Map<str
             if (stats.first.length < 12) stats.first.push(`${season} ${teamId} ${value} ${mode}: BSR/EFF が索引の合計と違う`);
           }
         }
+        // OR% の分母の相手のDRは、画面と同じように添える（DESIGN.md 588章）
+        values.boxTotals = withOpponentDreb(values.boxTotals);
+        for (const col of teamGameTableColumnsFor("advanced", foulSplit).filter((c) => c.key === "ftr" || c.key === "orbpct")) {
+          if (allTeamsColumns("advanced", mode, "own", foulSplit).every((c) => c.label !== col.label)) throw new Error(`全チームスタッツに ${col.label} の列が無い`);
+        }
         for (const tab of TABS) {
-          const detailCols = withIndexUnavailableColumns(teamBoxscoreColumnsFor(tab, foulSplit));
+          const detailCols = withIndexUnavailableColumns(teamGameTableColumnsFor(tab, foulSplit));
           for (const p of PERSPECTIVES) {
             const refCols = allTeamsColumns(tab, mode, p, foulSplit);
             const refByLabel = new Map(refCols.map((c) => [c.label, c]));
