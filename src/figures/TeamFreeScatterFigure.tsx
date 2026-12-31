@@ -257,7 +257,7 @@ export default function TeamFreeScatterFigure({ season, category }: FigureProps)
     ['freeY', 'freeYPersp', 'freeYInvert', 'freeYRange'], ['freeX', 'freeXPersp', 'freeXInvert', 'freeXRange', 'freeMinGames']);
   const [periodLabel] = situationalFilterLabels(seasonTotals ? { range: { kind: 'all' } } : filter, { season, gameType, biweekPeriods: bw.periods });
   const bwScope = seasonTotals ? { ...bw, scopeExtra: undefined } : bw;
-  const conditions = [...figureScopeLabels(season, periodLabel, bwScope), ...(!seasonTotals && ts.label ? [ts.label] : []), seasonGameTypeLabels(season)[seasonTotals ? 'regular' : gameType], ...(xFixed && yFixed ? [] : [mode === 'total' ? '合計' : '1試合平均']), ...figurePeriodLabels(period), ...(seasonTotals ? [] : venueConditionLabel(venue)), ...(usesStrength ? ['相手の強さはシーズン全体の値'] : []), ...(usesCond && minGames > 0 ? [`条件の試合数 ${minGames}試合以上`] : []), ...hl.labels];
+  const conditions = [...figureScopeLabels(season, periodLabel, bwScope), ...(!seasonTotals && ts.label ? [ts.label] : []), seasonGameTypeLabels(season)[seasonTotals ? 'regular' : gameType], ...(xFixed && yFixed ? [] : [mode === 'total' ? '合計' : '1試合平均']), ...figurePeriodLabels(period), ...(seasonTotals ? [] : venueConditionLabel(venue)), ...(usesStrength ? ['相手の強さはシーズン全体の値'] : []), ...(usesCond && minGames > 0 ? [`条件の試合数 ${minGames}試合以上`] : [])];
   const baseDate = { kind: 'season' as const, season, gameType: seasonTotals ? 'regular' as const : gameType };
   const columns: Column<FreeRow>[] = [
     { key: 'team', label: 'チーム', align: 'left', sortValue: p => teamNameSortValue(p.teamId, p.teamName), render: p => <button className="ratings-team-button" onClick={() => setHover(p.teamId)}><TeamLogo teamId={p.teamId} size={20} /><ResponsiveTeamName teamId={p.teamId} name={p.teamName} /></button> },
@@ -273,7 +273,7 @@ export default function TeamFreeScatterFigure({ season, category }: FigureProps)
       {xItem.id === WINPCT_COND_ITEM_ID && <CondPicker env={env} spec={cx} label="横軸" onChange={setCondX} />}
     </div>}
     {request.loading || pp.loading || balls.loading || (usesStrength && strengths.loading) || (usesWin && envLoading && !request.error) ? <p role="status">読み込み中…</p> : pp.failed ? <p role="alert">Q別の記録を読み込めませんでした。ページを読み直してください。</p> : balls.failed ? <p role="alert">{TOV_BALLS_FAILED}</p> : request.error || request.data?.missing ? <p role="alert">チームの試合データを読み込めませんでした。ページを読み直してください。</p> : !points.length || !model?.league ? <p className="empty-message">この条件で表示できるチームがありません。</p> : <>
-      <FigureExportButton targetRef={target} filename={`${yBase}_${xBase}_${conditions.join('_')}`} baseDate={baseDate} />
+      <FigureExportButton targetRef={target} filename={`${yBase}_${xBase}_${[...conditions, ...hl.fileLabels].join('_')}`} baseDate={baseDate} />
       <ExportTarget ref={target} className="ratings-export axis-scatter-export" baseDate={baseDate}>
         <ConditionTitle periodHead={figurePeriodHead(period)} title={`${yBase} × ${xBase}`} exportScopeExtra={figureScopeExtras(bwScope, seasonTotals ? undefined : ts.label)} exportScope={`${season}シーズン`} conditions={conditions} />
         <AxisScatter points={plotted} overlapOrdered={overlapRules.length > 0} xDomain={xDomain} yDomain={yDomain} xLabel={`${xName}${unitText(xKind, px)}`} yLabel={`${yName}${unitText(yKind, py)}`} zeroLines={px === 'diff' || py === 'diff'} xReversed={invX} yReversed={invY}

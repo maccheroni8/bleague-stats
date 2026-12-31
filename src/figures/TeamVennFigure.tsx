@@ -150,7 +150,7 @@ export default function TeamVennFigure({ season, category }: FigureProps) {
     min: 1, max: teamCount, step: 1, display: `${top}位` };
   const axes: FilterAxis[] = [...rangeAxes, ts.axis, gameTypeAxis(gameType, setGameType, season), figurePeriodAxis(period, setPeriod), venueAxis(venue, setVenue), highlightAxis(hl.axis), basisAxis, ...(basis === 'rank' ? [topAxis] : [])];
   const [periodLabel] = situationalFilterLabels(filter, { season, gameType, biweekPeriods: bw.periods });
-  const conditions = [...figureScopeLabels(season, periodLabel, bw), ...(ts.label ? [ts.label] : []), seasonGameTypeLabels(season)[gameType], ...figurePeriodLabels(period), ...venueConditionLabel(venue), ...hl.labels];
+  const conditions = [...figureScopeLabels(season, periodLabel, bw), ...(ts.label ? [ts.label] : []), seasonGameTypeLabels(season)[gameType], ...figurePeriodLabels(period), ...venueConditionLabel(venue)];
   const baseDate = { kind: 'season' as const, season, gameType };
   const counts = model ? model.members.map(m => m.length) : [0, 0, 0];
   const tipRow = hover ? byId.get(hover) : undefined;

@@ -157,7 +157,9 @@ export default function BestLineupFigure({ season, category }: FigureProps) {
     ...(teamId === null ? [highlightAxis(hl.axis)] : []),
   ];
   const teamLabel = teamId === null ? null : teamShortName(teamId, clubs.find(c => c.teamId === teamId)?.teamName ?? teamId);
-  const conditions = [range, ...(teamLabel ? [teamLabel] : []), `${size}人`, gameLabels[gameType], minLabel, ...(oc === null ? [] : [`OC${oc}`]), sortLabel(sort), ...(teamId === null ? hl.labels : [])];
+  const conditions = [range, ...(teamLabel ? [teamLabel] : []), `${size}人`, gameLabels[gameType], minLabel, ...(oc === null ? [] : [`OC${oc}`]), sortLabel(sort)];
+  // 強調するクラブはファイル名だけに付ける
+  const fileConditions = [...conditions, ...(teamId === null ? hl.fileLabels : [])];
   const title = 'ベストラインナップ';
   const baseDate = rangeSeason === null ? { kind: 'allTime' as const, gameType } : isCurrent ? { kind: 'season' as const, season: rangeSeason, gameType } : undefined;
   const reset = () => { setRange(null); setTeam(null); setSize('5'); setSort('net'); setGameType('regular'); setTop('10'); setMin(null); setGames(null); setCombine('both'); setOc(null); hl.setIds([]); };
@@ -167,7 +169,7 @@ export default function BestLineupFigure({ season, category }: FigureProps) {
     <FilterBar axes={axes} stateKey="figures:best-lineup" onClearAll={reset} />
     {request.loading || (!!profileSort && sortProfiles.loading) ? <p role="status">読み込み中…</p> : request.error || (profileSort && sortProfiles.error) || !request.data ? <p role="alert">データを読み込めませんでした。ページを読み直してください。</p> : <>
       <p className="figure-count">対象 {ranked.length}組</p>
-      <FigureExportButton targetRef={target} filename={`ベストラインナップ_${conditions.join('_')}`} baseDate={baseDate} />
+      <FigureExportButton targetRef={target} filename={`ベストラインナップ_${fileConditions.join('_')}`} baseDate={baseDate} />
       <ExportTarget ref={target} className="best-lineup-export" baseDate={baseDate}>
         <ConditionTitle title={title} exportScope={rangeSeason === null ? '歴代' : `${rangeSeason}シーズン`} conditions={conditions} />
         {shown.length === 0 ? <p className="empty-message">この条件に当てはまる組はありません。</p> : <ol className={`best-lineup-list best-lineup-size-${size}`}>{shown.map(card)}</ol>}

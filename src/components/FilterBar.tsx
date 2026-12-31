@@ -53,15 +53,35 @@ function PopoverShell({
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
-  const [alignRight, setAlignRight] = useState(false);
+  // alignRight: ボタンの右端に揃えて開く。shift: それでも画面の外に出るときに横へずらす量（px）
+  const [{ alignRight, shift }, setPlacement] = useState({ alignRight: false, shift: 0 });
   const disabled = !!disabledReason;
 
-  // パネルが画面の右端からはみ出す位置（右側の列の軸）では、ボタンの右端に揃えて開く
+  // パネルが画面の右端からはみ出す位置（右側の列の軸）では、ボタンの右端に揃えて開く。
+  // どちらに揃えても左右のどこかが画面の外に出るときは、画面の中までずらす（窓の中のタブ切り替えや画面の向きの変更でも測り直す）
   useLayoutEffect(() => {
-    if (!open || !wrapRef.current || !panelRef.current) return;
-    const left = wrapRef.current.getBoundingClientRect().left;
-    setAlignRight(left + panelRef.current.offsetWidth > document.documentElement.clientWidth - 8);
-  }, [open]);
+    const wrap = wrapRef.current;
+    const panel = panelRef.current;
+    if (!open || disabled || !wrap || !panel) return;
+    const place = () => {
+      const rect = wrap.getBoundingClientRect();
+      const width = panel.offsetWidth; // transform の影響を受けないので、ずらした後でも同じ値になる
+      const viewport = document.documentElement.clientWidth;
+      const right = rect.left + width > viewport - 8;
+      const x = right ? rect.right - width : rect.left;
+      const next = x < 0 || x + width > viewport ? Math.max(8, Math.min(x, viewport - 8 - width)) - x : 0;
+      setPlacement((prev) => (prev.alignRight === right && prev.shift === next ? prev : { alignRight: right, shift: next }));
+    };
+    place();
+    const observer = new ResizeObserver(place);
+    observer.observe(panel);
+    observer.observe(wrap);
+    window.addEventListener("resize", place);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", place);
+    };
+  }, [open, disabled]);
 
   useEffect(() => {
     if (!open) return;
@@ -94,7 +114,11 @@ function PopoverShell({
         <span aria-hidden="true">▾</span>
       </button>
       {open && !disabled && (
-        <div ref={panelRef} className={`filter-popover-panel${alignRight ? " align-right" : ""}`}>
+        <div
+          ref={panelRef}
+          className={`filter-popover-panel${alignRight ? " align-right" : ""}`}
+          style={shift ? { transform: `translateX(${shift}px)` } : undefined}
+        >
           {children}
         </div>
       )}

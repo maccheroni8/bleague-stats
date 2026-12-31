@@ -110,13 +110,16 @@ export default function TeamShootTableFigure({ season, category }: FigureProps) 
   const scopeLabels = [...figureScopeLabels(season, periodLabel, bw), ...(ts.label ? [ts.label] : [])];
   const withScopeLabels = (labels: string[]) => [labels[0]!, ...scopeLabels.slice(1), ...labels.slice(1)];
   const sortText = shootSortLabel(columns.find(c => c.key === sortKey.key)?.label ?? "", sortKey.descending);
-  const conditions = visibleConditionLabels(withScopeLabels(teamShootConditions({ scope: scopeLabels[0]!, gameType: seasonGameTypeLabels(season)[gameType], period: figurePeriodLabels(period), view, division: activeDivision.length === 0 ? [] : [activeDivision.map(divisionLabel).join("・")], highlights: hl.labels, sort: sortText })));
+  const conditionsWith = (highlights: string[]) => visibleConditionLabels(withScopeLabels(teamShootConditions({ scope: scopeLabels[0]!, gameType: seasonGameTypeLabels(season)[gameType], period: figurePeriodLabels(period), view, division: activeDivision.length === 0 ? [] : [activeDivision.map(divisionLabel).join("・")], highlights, sort: sortText })));
+  const conditions = conditionsWith([]);
+  // 強調するクラブはファイル名だけに付ける
+  const fileConditions = conditionsWith(hl.fileLabels);
   const baseDate = { kind: "season" as const, season, gameType };
   const toggleSort = (key: string) => setSort({ key, descending: sortKey.key === key ? !sortKey.descending : true });
   return <section aria-label="シュート成功率（チーム）">
     <FilterBar axes={axes} stateKey="figures:team-shoot-table" onClearAll={() => { ts.clear(); setFilter(DEFAULT); setGameType("regular"); setPeriod("all"); setDivision(NO_DIVISIONS); setView("own"); setSort(null); hl.setIds([]); }} />
     {request.loading || pp.loading ? <p role="status">読み込み中…</p> : pp.failed ? <p role="alert">Q別の記録を読み込めませんでした。ページを読み直してください。</p> : request.error || request.data?.missing ? <p role="alert">チームの試合データを読み込めませんでした。ページを読み直してください。</p> : !model || !sorted.length ? <p className="empty-message">この条件で表示できるチームがありません。</p> : <>
-      <FigureExportButton targetRef={target} filename={`チーム_${shootTitle(view)}_${conditions.join("_")}`} baseDate={baseDate} />
+      <FigureExportButton targetRef={target} filename={`チーム_${shootTitle(view)}_${fileConditions.join("_")}`} baseDate={baseDate} />
       <ExportTarget ref={target} className="ratings-export shoot-export" baseDate={baseDate}>
         <ConditionTitle periodHead={figurePeriodHead(period)} title={shootTitle(view)} exportScopeExtra={figureScopeExtras(bw, ts.label)} exportScope={`${season}シーズン`} conditions={conditions} />
         <ShootTableView rows={sorted} rowKey={r => r.teamId} columns={columns} sort={sortKey} onSort={toggleSort} ranks={ranks} nameHeader="TEAM" ariaLabel="シュート成功率（チーム）" highlight={r => hl.has([r.teamId])}

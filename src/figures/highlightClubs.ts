@@ -27,8 +27,8 @@ export function useHighlightClubs({ season, category, teams, divisionOf, allTime
     id: 'highlightClubs', label: '強調するクラブ', options: teams, selected: ids.length ? new Set(ids) : null,
     onChange: v => setIds(v ? [...v] : []), divisionOf: allTime ? undefined : divisionOf, league: category, presets,
   });
-  // サブタイトル（「強調：宇都宮・A東京」）。地区のクラブが全部なら「東地区」のようにまとめる
-  const labels = useMemo(() => {
+  // 保存ファイル名に付ける「強調：宇都宮・A東京」。地区のクラブが全部なら「東地区」のようにまとめる。サブタイトルには出さない
+  const fileLabels = useMemo(() => {
     if (!ids.length) return [];
     const groups = allTime ? [] : divisionPresets(teams.map(t => t.teamId), divisionOf, category).map(g => ({ label: g.label, values: g.teamIds }));
     const text = summarizeClubSelection(ids, ordered.map(t => ({ value: t.teamId, label: teamShortName(t.teamId, t.teamName) })), groups).replace(/、/g, '・');
@@ -36,5 +36,5 @@ export function useHighlightClubs({ season, category, teams, divisionOf, allTime
   }, [ids, teams, ordered, divisionOf, category]);
   /** 強調するクラブの選手か（移籍した選手は、所属したクラブのどれかが当てはまれば強調） */
   const has = (teamIds: readonly string[]) => ids.length > 0 && teamIds.some(id => ids.includes(id));
-  return { ids, setIds, axis, labels, has };
+  return { ids, setIds, axis, fileLabels, has };
 }
