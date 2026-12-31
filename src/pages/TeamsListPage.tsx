@@ -1130,7 +1130,13 @@ function AllTeamsStatsTab({ season, league }: { season: string; league: League }
         format: (r) => turnoverText(turnoverValue(r, pick)),
       }),
     ),
-    { key: "gamesWithData", label: "データあり試合数", sortValue: (r) => r.data.gamesWithData, format: (r) => String(r.data.gamesWithData) },
+    // リーグ平均の行は、ほかのタブの試合数（G）と同じく「-」（平均の計算には使う）
+    {
+      key: "gamesWithData",
+      label: "データあり試合数",
+      sortValue: (r) => r.data.gamesWithData,
+      format: (r) => (r.team.teamId === LEAGUE_TEAM_ID ? "-" : String(r.data.gamesWithData)),
+    },
   ];
 
   if (teamsLoading) return <p className="loading">読み込み中...</p>;

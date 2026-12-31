@@ -220,10 +220,11 @@ export function TtsViewControls({ view, onChange }: { view: TtsView; onChange: (
   );
 }
 
-/** 表の下の「項目の名前」（日本語名の一覧）。カーソルを当てられないスマホ幅でも日本語名が見られるよう、開いて読める形で出す */
+/** 表の下の「項目の名前」（日本語名の一覧）。カーソルを当てられないスマホ幅でも日本語名が見られるよう、開いて読める形で出す。
+ * 保存画像には出さない（閉じていても、書き出しでは中身が描かれて下の注記と重なるため。DESIGN.md 599章） */
 export function TtsNameLegend() {
   return (
-    <details className="tts-name-legend">
+    <details className="tts-name-legend export-hide">
       <summary>項目の名前（日本語）</summary>
       <dl>
         {TTS_TABLE_ITEMS.map(({ abbr, hasPct, hasCount }) => (
