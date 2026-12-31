@@ -4,6 +4,7 @@ import { useMediaQuery } from "../lib/useMediaQuery";
 import { fetchTeamColors } from "../lib/data";
 import { useJsonData } from "../lib/useJsonData";
 import type { TeamColors } from "../../shared/types";
+import { playerNameLines } from "../lib/nameLayout";
 import { teamColorsForSeason, useTeamColorSeason } from "../lib/teamSeasonColors";
 
 /**
@@ -14,7 +15,8 @@ import { teamColorsForSeason, useTeamColorSeason } from "../lib/teamSeasonColors
  *   幅が wideMinSegment（On-Court Foreign は62px、得点構成などは46px）・スマホ幅は34px に満たない区分には、文字が入るときも出さない。
  *   白文字＋黒縁取りで、背景色を問わず読めるようにする
  * - 右端に行ごとの値（平均人数・1試合平均の得点等）を出せる
- * - 行の見出しは2行まで（シーズン＋規定の上限人数、シーズン＋所属チーム等）。チームの行は、チーム名の下側に薄めのチームカラーの線を引く
+ * - 行の見出しは2行まで（シーズン＋規定の上限人数、シーズン＋所属チーム等）。スマホ幅で欄に入らない選手名だけ、折り返すか字を小さくする（fitRowName）。
+ *   チームの行は、チーム名の下側に薄めのチームカラーの線を引く
  */
 const PCT_TICKS = [0, 25, 50, 75, 100];
 const GUIDE_TICKS = [25, 50, 75];
@@ -107,7 +109,7 @@ export function ShareBarChart({
             type="category"
             dataKey="label"
             width={narrow ? labelWidth.narrow : labelWidth.wide}
-            tick={<RowLabelTick rowByKey={rowByKey} teamColors={teamColors ?? undefined} />}
+            tick={<RowLabelTick rowByKey={rowByKey} narrow={narrow} teamColors={teamColors ?? undefined} />}
             tickLine={false}
             axisLine={false}
             interval={0}
@@ -170,17 +172,35 @@ export function ShareBarChart({
   );
 }
 
-/** 行の見出し（1〜2行）。文字の大きさは recharts の既定と同じ、色は本文と同じ（右端の値と揃える） */
+const ROW_NAME_FONT_SIZE = 11;
+
+/**
+ * スマホ幅の行の見出しの1行目（選手名）を、欄（available px）に入る形にする。入る名前はそのまま。
+ * 入らない名前は、サイトで決めている折り返しの位置（nameLayout.ts）で2行にし、折り返す位置の無い名前・それでも入らない名前だけ字を小さくする
+ * （「エル ダーウィッチ」のような名字の中では折り返さない）
+ */
+function fitRowName(name: string, available: number): { lines: string[]; fontSize: number } {
+  const widest = (lines: string[]) => Math.max(...lines.map((l) => textWidth(l, ROW_NAME_FONT_SIZE)));
+  if (widest([name]) <= available) return { lines: [name], fontSize: ROW_NAME_FONT_SIZE };
+  const lines = playerNameLines(name);
+  const width = widest(lines);
+  const fontSize = width <= available ? ROW_NAME_FONT_SIZE : Math.floor(((ROW_NAME_FONT_SIZE * (available - 0.5)) / width) * 100) / 100;
+  return { lines, fontSize };
+}
+
+/** 行の見出し（1〜2行。スマホ幅で折り返した選手名は3行）。文字の大きさは recharts の既定と同じ、色は本文と同じ（右端の値と揃える） */
 function RowLabelTick({
   x,
   y,
   payload,
   rowByKey,
+  narrow,
   teamColors,
 }: {
   x?: number;
   y?: number;
   payload?: { value: string };
+  narrow?: boolean;
   rowByKey: Map<string, ShareBarRow>;
   teamColors?: Record<string, TeamColors>;
 }) {
@@ -193,8 +213,11 @@ function RowLabelTick({
   if (x == null || y == null || !payload) return null;
   const marker = teamColors?.[payload.value]?.primary;
   const row = rowByKey.get(payload.value);
-  const lines = row?.labelLines ?? [payload.value];
-  const lineHeight = 13;
+  const labelLines = row?.labelLines ?? [payload.value];
+  const name = narrow ? fitRowName(labelLines[0]!, x) : { lines: [labelLines[0]!], fontSize: ROW_NAME_FONT_SIZE };
+  const lines = [...name.lines, ...labelLines.slice(1)];
+  // 名前を折り返して3行になる行は、行の高さ（38px）に収まるように行の間を詰める
+  const lineHeight = lines.length > 2 ? 12 : 13;
   const firstDy = -((lines.length - 1) * lineHeight) / 2;
   const league = row?.variant === "league";
   return (
@@ -218,12 +241,12 @@ function RowLabelTick({
       y={y}
       textAnchor="end"
       dominantBaseline="central"
-      fontSize={11}
+      fontSize={ROW_NAME_FONT_SIZE}
       fill="var(--fg)"
       fontWeight={league ? 700 : undefined}
     >
       {lines.map((line, i) => (
-        <tspan key={i} x={x} dy={i === 0 ? firstDy : lineHeight} fontSize={i === 0 ? 11 : 10}>
+        <tspan key={i} x={x} dy={i === 0 ? firstDy : lineHeight} fontSize={i < name.lines.length ? name.fontSize : 10}>
           {line}
         </tspan>
       ))}
@@ -236,19 +259,18 @@ function RowLabelTick({
 const SEGMENT_FONT_SIZE = 10;
 const SEGMENT_STROKE_WIDTH = 2.5;
 
-let segmentMeasureCtx: CanvasRenderingContext2D | null | undefined;
-const segmentTextWidths = new Map<string, number>();
+let measureCtx: CanvasRenderingContext2D | null | undefined;
+const textWidths = new Map<string, number>();
 
-/** 棒の中の文字の実際の幅（px）。画面と同じ書体で測る */
-function segmentTextWidth(text: string): number {
-  const known = segmentTextWidths.get(text);
+/** 文字の実際の幅（px）。画面と同じ書体で測る */
+function textWidth(text: string, fontSize: number): number {
+  const key = `${fontSize}|${text}`;
+  const known = textWidths.get(key);
   if (known !== undefined) return known;
-  if (segmentMeasureCtx === undefined) {
-    segmentMeasureCtx = document.createElement("canvas").getContext("2d");
-    if (segmentMeasureCtx) segmentMeasureCtx.font = `${SEGMENT_FONT_SIZE}px ${getComputedStyle(document.body).fontFamily}`;
-  }
-  const width = segmentMeasureCtx ? segmentMeasureCtx.measureText(text).width : text.length * SEGMENT_FONT_SIZE * 0.65;
-  segmentTextWidths.set(text, width);
+  if (measureCtx === undefined) measureCtx = document.createElement("canvas").getContext("2d");
+  if (measureCtx) measureCtx.font = `${fontSize}px ${getComputedStyle(document.body).fontFamily}`;
+  const width = measureCtx ? measureCtx.measureText(text).width : text.length * fontSize * 0.65;
+  textWidths.set(key, width);
   return width;
 }
 
@@ -283,7 +305,7 @@ function SegmentLabel({
   // スマホ幅は、縁取りが端に掛かっても文字そのものが入れば出す（帯が狭く、縁取りの分まで空けると読める割合まで消えるため）。
   // 1/64px は、画面の文字の幅が 1/64px 単位に切り上げられる分
   const margin = narrow ? 1 / 64 : SEGMENT_STROKE_WIDTH;
-  const label = candidates.find((t) => segmentTextWidth(t) + margin <= width);
+  const label = candidates.find((t) => textWidth(t, SEGMENT_FONT_SIZE) + margin <= width);
   if (!label) return null;
   return (
     <text
