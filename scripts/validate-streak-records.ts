@@ -11,6 +11,7 @@ import { gunzipSync } from "node:zlib";
 import type { TeamGameLog } from "../shared/types.ts";
 import { longestWinStreak } from "../shared/teamRecords.ts";
 import { rankStreakRuns, seasonStreakSummary, streakResultOnlyNote, streakRunsOfSeason, STREAK_TOP_N, type StreakRun } from "../src/lib/streakRecords.ts";
+import { movedStreaksUrl } from "../src/lib/streaksTab.ts";
 
 const DATA_DIR = path.join(process.cwd(), "data");
 let failures = 0;
@@ -106,7 +107,7 @@ const mixedRow = rankStreakRuns(mixed)[0]!;
 check("同じ長さの中は、継続中が先頭（代表）で、そのあとは終わった日付の新しい順", mixedRow.runs.map((r) => `${r.ongoing ? "継" : ""}${r.last.date.slice(-2)}`).join(",") === "継22,12,07,03", mixedRow.runs.map((r) => r.last.date).join(","));
 const tieRanked = rankStreakRuns([2, 2, 3, 3, 3, 5].map((length, i) => ({ season: "2026-27", length, first: game(i + 1, true), last: game(i + 2, true), ongoing: false, resultOnlyReasons: [] })), 10);
 check("順位が飛ぶ: 5連1位・3連2位（3回）・2連5位（2回）", tieRanked.map((r) => `${r.rank}:${r.length}:${r.runs.length}`).join(" ") === "1:5:1 2:3:3 5:2:2", tieRanked.map((r) => `${r.rank}:${r.length}:${r.runs.length}`).join(" "));
-// 5. 最長・今の連勝連敗（順位表・チームスタッツ「Streaks」）と、結果だけの試合の注釈
+// 5. 最長・今の連勝連敗（順位表の列・「連勝・連敗」タブ・チーム詳細「Streaks」）と、結果だけの試合の注釈
 const sm = seasonStreakSummary("2026-27", logs, true);
 check("最長の連勝は4連（1連も数える）・最長の連敗は3連・今は2連勝", sm.maxWin?.length === 4 && sm.maxLoss?.length === 3 && sm.current?.type === "win" && sm.current.count === 2, JSON.stringify([sm.maxWin?.length, sm.maxLoss?.length, sm.current]));
 check("最長の連勝の回は新しい順で1回（4連）・継続中ではない", sm.maxWin?.runs.length === 1 && sm.maxWin.runs[0]!.ongoing === false);
@@ -117,5 +118,13 @@ const withForfeit = [game(1, true), { ...game(2, true), resultOnlyReason: "forfe
 const fr = streakRunsOfSeason("2026-27", withForfeit, "win", false);
 check("結果だけの試合（不戦勝）を含む連続に印と注釈が付く", fr.length === 1 && fr[0]!.length === 3 && fr[0]!.resultOnlyReasons.join() === "forfeit" && streakResultOnlyNote(fr[0]!, "win") === "不戦勝を含む" && streakResultOnlyNote(fr[0]!, "loss") === "不戦敗を含む");
 check("結果だけの試合を含まない連続には注釈が付かない", streakResultOnlyNote(wins[0]!, "win") === null);
+// 6. 全チームスタッツの Streaks だったアドレスの移し先（順位表の「連勝・連敗」。601章）
+const moved = (search: string, expected: string | null) => check(`移し先: ${search}`, movedStreaksUrl(search) === expected, String(movedStreaksUrl(search)));
+moved("?tab=streaks", "/standings?tab=streaks");
+moved("?season=2018-19&tab=streaks&gt=po", "/standings?season=2018-19&tab=streaks");
+moved("?tab=streaks&league=one&season=2026-27&view=stats", "/standings?season=2026-27&league=one&tab=streaks");
+moved("?tab=tts&season=2026-27", null);
+moved("?view=situation&tab=streaks", null);
+moved("", null);
 console.log(failures === 0 ? "\nすべて ok" : `\n${failures} 件 NG`);
 process.exit(failures === 0 ? 0 : 1);

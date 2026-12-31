@@ -1,4 +1,4 @@
-// 順位表の「勝率推移」タブ（DESIGN.md 388章）の検証。standings-history の各日付のスナップショットで、
+// 順位表の「推移」タブの「勝率」（DESIGN.md 388・601章）の検証。standings-history の各日付のスナップショットで、
 // winPct が 勝÷(勝＋敗) と一致し、0〜1 に収まり、最新の日が順位表の勝率と同じ値であることを全シーズン・両リーグで確かめる。
 // 使い方: npm run validate:winpct-trend（先に build:data）。食い違いがあれば終了コード1
 

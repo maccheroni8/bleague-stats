@@ -1,10 +1,28 @@
-// チームスタッツのカテゴリタブ「Streaks」（各チームの最多連勝・最多連敗など。DESIGN.md 261章）の行と表示名。
+// 順位表の「連勝・連敗」タブと、チーム詳細のカテゴリタブ「Streaks」（最多連勝・最多連敗など。DESIGN.md 261・262・601章）の行と表示名。
 // カテゴリタブの名前は英語表記（Traditional・Periods など）。名前の一覧 `categoryLabels.ts` は保存キーの対象なので、ここに置く。
 import type { TeamStreak } from "../../shared/teamRecords";
 import type { TeamGameLog } from "../../shared/types";
 import { seasonStreakSummary, type SeasonStreakSummary } from "./streakRecords";
 
 export const STREAKS_CATEGORY_LABEL = "Streaks";
+/** 順位表のタブの名前（以前は全チームスタッツの「Streaks」） */
+export const STREAKS_STANDINGS_LABEL = "連勝・連敗";
+
+/**
+ * 全チームスタッツにあったころの Streaks のアドレス（/teams?tab=streaks）なら、移した先（順位表の「連勝・連敗」）。違えば null。
+ * シーズンとリーグだけを引き継ぐ（全チームスタッツの絞り込みは、移した先には無い）
+ */
+export function movedStreaksUrl(search: string): string | null {
+  const from = new URLSearchParams(search);
+  if (from.get("tab") !== "streaks" || (from.get("view") ?? "stats") !== "stats") return null;
+  const to = new URLSearchParams();
+  for (const key of ["season", "league"]) {
+    const value = from.get(key);
+    if (value !== null) to.set(key, value);
+  }
+  to.set("tab", "streaks");
+  return `/standings?${to}`;
+}
 
 /** 「Streaks」の1チーム。レギュラーシーズンの試合ログ（結果だけの試合を含む）から作る */
 export interface StreakTeamRow {

@@ -20,6 +20,8 @@ import { useAllTeamGameLogs } from "../lib/teamRankingData";
 import { useTrendPlayback, type TrendPlayback } from "../lib/trendPlayback";
 import { SortableTable, type Column } from "../components/SortableTable";
 import { StandingsLineChart, fallbackColor, type ChartTeam, type FixedYAxis } from "../components/StandingsLineChart";
+import { StreakStandings } from "../components/StreakStandings";
+import { STREAKS_STANDINGS_LABEL } from "../lib/streaksTab";
 import { AnnualSchedule } from "../components/AnnualSchedule";
 import { enumParam, useUrlState } from "../lib/urlState";
 import { TeamLogo } from "../components/TeamLogo";
@@ -81,6 +83,18 @@ import type {
 } from "../../shared/types";
 
 
+/** 「推移」タブの中のグラフ。URL の tab の値は、4つが別々のタブだったときのまま（前のアドレスがそのまま開ける。DESIGN.md 601章） */
+type TrendTab = "rankTrend" | "winsTrend" | "winPctTrend" | "gamesAboveTrend";
+
+const TREND_TAB_LABELS: Record<TrendTab, string> = {
+  rankTrend: "順位",
+  winsTrend: "勝ち星",
+  winPctTrend: "勝率",
+  gamesAboveTrend: "貯金",
+};
+const TREND_TABS = Object.keys(TREND_TAB_LABELS) as TrendTab[];
+const isTrendTab = (t: string): t is TrendTab => t in TREND_TAB_LABELS;
+
 type StandingsTab =
   | "annual"
   | "standings"
@@ -89,12 +103,11 @@ type StandingsTab =
   | "winLoss"
   | "conditional"
   | "foreignCount"
-  | "rankTrend"
-  | "winsTrend"
-  | "winPctTrend"
-  | "gamesAboveTrend";
+  | "streaks"
+  | TrendTab;
 
-const TAB_LABELS: Record<StandingsTab, string> = {
+/** タブの並び（推移の4つは「推移」1つにまとめて最後に出す） */
+const TAB_LABELS: Record<Exclude<StandingsTab, TrendTab>, string> = {
   standings: "順位表",
   magic: "マジックナンバー",
   h2h: "星取り表",
@@ -102,11 +115,9 @@ const TAB_LABELS: Record<StandingsTab, string> = {
   annual: "年間スケジュール",
   conditional: "条件別",
   foreignCount: "外国籍人数別",
-  rankTrend: "順位推移",
-  winsTrend: "勝ち星推移",
-  winPctTrend: "勝率推移",
-  gamesAboveTrend: "貯金推移",
+  streaks: STREAKS_STANDINGS_LABEL,
 };
+const STANDINGS_TABS: StandingsTab[] = [...(Object.keys(TAB_LABELS) as Exclude<StandingsTab, TrendTab>[]), ...TREND_TABS];
 
 interface WinLossRecord {
   wins: number;
@@ -877,7 +888,7 @@ function MetricTrendTab(props: TrendTabProps) {
 
 export function StandingsPage({ season }: { season: string }) {
   const league = useLeague();
-  const [urlTab, setTab] = useUrlState(enumParam("tab", Object.keys(TAB_LABELS) as StandingsTab[], "standings"), "standings");
+  const [urlTab, setTab] = useUrlState(enumParam("tab", STANDINGS_TABS, "standings"), "standings");
   // B.ONE で見られないタブ（タブ名 → 理由）。旧B2 の季は B.PREMIER の旧B1 の季と同じに出す（年間スケジュールは試合から作る・
   // マジックナンバーはプレーオフ争いの記録が無いので出さない。DESIGN.md 506-13章）
   const oneTabReason = (t: string): string | undefined => (league === "one" && !isFormerOneSeason(season) ? ONE_STANDINGS_TAB_REASONS[t] : undefined);
@@ -940,10 +951,12 @@ export function StandingsPage({ season }: { season: string }) {
   const [saveDiv, setSaveDiv] = useState<string>("all");
   // 推移4タブの「横軸の終わり」（ここまで／シーズン全体）。初期値は「ここまで」
   const [trendEnd, setTrendEnd] = useState<"sofar" | "season">("sofar");
-  // タブを切り替えたら保存する範囲は「全地区まとめて」に戻す（前のタブの選択が残って何も保存されなくならないように）
+  // タブを切り替えたら保存する範囲は「全地区まとめて」に戻す（前のタブの選択が残って何も保存されなくならないように）。
+  // 「推移」の中のグラフの切り替えでは残す（4つのグラフで範囲の選択肢は同じ）
+  const saveScopeTab = isTrendTab(tab) ? "trend" : tab;
   useEffect(() => {
     setSaveDiv("all");
-  }, [tab]);
+  }, [saveScopeTab]);
   useEffect(() => {
     setTrendEnd("sofar");
   }, [season, league]);
@@ -988,7 +1001,7 @@ export function StandingsPage({ season }: { season: string }) {
   const tabBar = (magicShown: boolean) => (
     <>
       <div className="tab-bar">
-        {(Object.keys(TAB_LABELS) as StandingsTab[])
+        {(Object.keys(TAB_LABELS) as Exclude<StandingsTab, TrendTab>[])
           .filter((t) => t !== "magic" || magicShown || (league === "one" && !isFormerOneSeason(season)))
           .map((t) => {
             const reason = oneTabReason(t);
@@ -1005,6 +1018,10 @@ export function StandingsPage({ season }: { season: string }) {
               </button>
             );
           })}
+        {/* 推移は1つのタブ。最初は「順位」で、もう開いているときに押しても選んだグラフのまま */}
+        <button className={`tab-button${isTrendTab(tab) ? " active" : ""}`} onClick={() => !isTrendTab(tab) && setTab("rankTrend")} type="button">
+          推移
+        </button>
       </div>
       {oneTabReason(urlTab) && <p className="standings-tab-note">{oneTabReason(urlTab)}</p>}
     </>
@@ -1756,6 +1773,27 @@ export function StandingsPage({ season }: { season: string }) {
         )
       )}
 
+      {activeTab === "streaks" && (
+        <StreakStandings
+          key={season}
+          season={season}
+          league={league}
+          gameLogsByTeam={gameLogsLoading ? null : gameLogsByTeam}
+          resultOnlyGames={resultOnlyEntries}
+          seasonRunning={seasonRunning}
+        />
+      )}
+
+      {isTrendTab(activeTab) && (
+        <div className="mode-toggle" role="group" aria-label="推移のグラフ">
+          {TREND_TABS.map((t) => (
+            <button key={t} type="button" className={activeTab === t ? "active" : ""} aria-pressed={activeTab === t} onClick={() => setTab(t)}>
+              {TREND_TAB_LABELS[t]}
+            </button>
+          ))}
+        </div>
+      )}
+
       {activeTab === "rankTrend" && (
         <div>
           {highlightBar}
@@ -1839,7 +1877,8 @@ export function StandingsPage({ season }: { season: string }) {
       {activeTab === "gamesAboveTrend" && (
         <MetricTrendTab {...trendTabShared} videoCharts={videoCharts("貯金推移", "metric", gamesAboveData, gamesAboveData, wildcardGamesAboveData, undefined, true)} zeroLine name="貯金推移" data={gamesAboveData} wildcardData={wildcardGamesAboveData} />
       )}
-      <ResultOnlyNote games={resultOnlyEntries} />
+      {/* 連勝・連敗は、保存画像の範囲の中に同じ注記を持つ */}
+      {activeTab !== "streaks" && <ResultOnlyNote games={resultOnlyEntries} />}
     </div>
   );
 }

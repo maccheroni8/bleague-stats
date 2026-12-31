@@ -151,7 +151,7 @@ for (const prof of profiles) {
     if (p.team) await sweepTeamDetail(page, label);
     else {
       // タブ・カテゴリのボタンを順に押す
-      for (const tab of ["Traditional", "Advanced", "Misc", "Scoring", "Shooting", "Forced TOV", "On-Court Foreign", "Scoring %", "Periods", "Streaks"]) {
+      for (const tab of ["Traditional", "Advanced", "Misc", "Scoring", "Shooting", "Forced TOV", "On-Court Foreign", "Scoring %", "Periods", "条件別", "外国籍人数別", "連勝・連敗"]) {
         if (await clickButton(page, tab)) await check(page, `${label} ${tab}`);
       }
     }

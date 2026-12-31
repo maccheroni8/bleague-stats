@@ -52,7 +52,15 @@ export function OtherRuns({ runs, kind }: { runs: StreakRun<TeamGameLog>[]; kind
   if (runs.length === 0) return null;
   return (
     <>
-      <button type="button" className="career-high-others-toggle" onClick={() => setOpen((v) => !v)}>
+      <button
+        type="button"
+        className="career-high-others-toggle"
+        onClick={(e) => {
+          // 行のマス全体がチームのページへのリンクになっている表の中でも、ページを移らずに開閉する
+          e.preventDefault();
+          setOpen((v) => !v);
+        }}
+      >
         {open ? "閉じる" : `他${runs.length}回`}
       </button>
       {open && (

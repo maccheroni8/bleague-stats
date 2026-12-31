@@ -6503,6 +6503,16 @@ table.compare-table th .compare-condition-line {
   margin: 0 0 2px;
 }
 
+/* 「連勝・連敗」の保存画像の見出しは、全チームスタッツにあったときと同じ大きさ（画面は順位表のほかのタブと同じ。設計書601章） */
+[data-design="v2"].standings-page .export-rendering.export-target-streaks .condition-title {
+  margin: 0 0 24px;
+}
+
+[data-design="v2"].standings-page .export-rendering.export-target-streaks .condition-title h2 {
+  margin: 0 0 8px;
+  font-size: 28px;
+}
+
 [data-design="v2"].standings-page .condition-title-section {
   margin-top: 32px;
   padding-top: 12px;
