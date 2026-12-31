@@ -47,7 +47,6 @@
 .export-rendering.best-lineup-export .best-lineup-players { column-gap:8px; }
 /* 名前（NameText の fitWords）は欄の幅を基準に測る */
 .best-lineup-player-name .name-text { display:block; }
-.best-lineup-player-name .name-text-break .name-piece { max-width:100%; white-space:normal; overflow-wrap:anywhere; }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .best-lineup-card.is-highlighted { --hl-color-shown:color-mix(in srgb, var(--hl-color) 62%, #ffffff); border-left-color:var(--hl-color-shown); background:color-mix(in srgb, var(--hl-color-shown) 12%, var(--bg)); }
   :root:not([data-theme="light"]) .best-lineup-card.is-highlighted .best-lineup-photo { outline-color:var(--hl-color-shown); }

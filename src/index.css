@@ -9032,8 +9032,8 @@ table.sortable-table.lineup-search-table tbody th {
   text-decoration: underline;
 }
 
-/* 名前は区切りを含む単位ごとに保持し、左から入るだけ詰める。
- * 1単位が入らない場合だけ NameText が縮小する（PC・保存12px、スマホ10pxまで）。 */
+/* 名前は1行に入らないときだけ、名前ごとに決めた位置（nameLayout.ts）で折り返す。
+ * 1行分が入らない場合だけ NameText が縮小する（PC・保存12px、スマホ10pxまで）。 */
 .export-target .name-text {
   display: inline-block;
   max-width: 100%;
@@ -9047,6 +9047,47 @@ table.sortable-table.lineup-search-table tbody th {
 .export-target .name-piece {
   display: inline-block;
   white-space: nowrap;
+}
+
+/* 選手名は保存する範囲の外の画面でも同じ位置で折り返す（1行のままにするかどうかは、置いた場所の white-space のまま） */
+.name-text-player {
+  display: inline-block;
+  max-width: 100%;
+}
+
+.name-text-player .name-piece {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.name-text-player .name-piece wbr {
+  display: none;
+}
+
+/* 選手の表の名前の欄（個人一覧・試合詳細の Shooting など）: 欄の幅は「・」までの単位で決める（長い名前1人のために欄が広がって、右の列が画面の外に出ないように）。
+ * 欄に入らない名前は、決めた位置で折り返したまま字を小さくする・さらに折り返す（NameText） */
+.player-cell-name .name-piece wbr,
+td.align-left > .cell-link .name-piece wbr {
+  display: inline;
+}
+
+/* 下限まで小さくしても入らないときだけ、決めた位置で必ず折り返したうえで、行の中の区切り（入らない語は語の中）でも折り返す */
+.name-text-player.name-text-break {
+  white-space: normal;
+}
+
+.name-text-player.name-text-break .name-piece {
+  display: block;
+  white-space: normal;
+  /* 語の中で折り返すときも、「ー」「ァ」「・」などを行の頭に置かない */
+  word-break: normal;
+  line-break: strict;
+  overflow-wrap: anywhere;
+}
+
+.name-text-player.name-text-break .name-word {
+  display: inline-block;
+  max-width: 100%;
 }
 
 /* 3人分の名字を10px未満にしない。狭い画面では表を横スクロールして読む。 */
