@@ -31,6 +31,7 @@ import { highlightAxis } from './highlightAxis';
 import "./RatingsScatterFigure.css";
 import "./ScoringScatterFigure.css";
 import "./WinPctScatterFigure.css";
+import "./TrendLine.css";
 import { figureScopeExtras, figureScopeLabels, isFigureRangeOption, useFigureBiweek } from "./figureBiweek";
 import { useFigureTeamSituation } from "./figureSituation";
 
@@ -144,7 +145,7 @@ export default function WinPctScatterFigure({season,category}:FigureProps) {
                 {WIN_PCT_Y_TICKS.map(tick=><span key={`h${tick}`} className="ratings-grid-h scoring-grid is-major" style={{top:`${y(tick)}%`}}/>)}
                 <span className="ratings-average-v" style={{left:`${x(average.x)}%`}}/><span className="ratings-average-h" style={{top:`${y(100*average.winRate)}%`}}/>
                 {metric==="diff"&&<span className="winpct-zero-v" style={{left:`${x(0)}%`}}/>}
-                {fit&&<div className="ratings-guide-clip winpct-trend" aria-hidden="true"><svg viewBox="0 0 100 100" preserveAspectRatio="none" width="100%" height="100%">
+                {fit&&<div className="ratings-guide-clip winpct-trend trend-line" aria-hidden="true"><svg viewBox="0 0 100 100" preserveAspectRatio="none" width="100%" height="100%">
                   <line x1={x(domain.min)} y1={y(fit.intercept+fit.slope*domain.min)} x2={x(domain.max)} y2={y(fit.intercept+fit.slope*domain.max)} stroke={color} strokeWidth={3} vectorEffect="non-scaling-stroke" strokeLinecap="round"/>
                 </svg></div>}
                 {visible.map(point=><WinPctLogo key={point.teamId} point={point} label={teamLabel(point.teamId,point.teamName)} selected={selected?.teamId===point.teamId} emphasized={hl.has([point.teamId])} expanded={tooltip?.teamId===point.teamId} left={x(xOf(point))} top={y(100*winPctRate(point))}

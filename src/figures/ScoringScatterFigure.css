@@ -27,3 +27,11 @@
     padding: 0 4px 0 6px;
   }
 }
+
+/* 傾向線「あり」のとき、狭い画面では r を縦軸の名前の上の段に出す（名前が長く、同じ段に入らないため）。保存画像は同じ段のまま */
+@media (max-width: 760px) {
+  .scoring-with-trend.ratings-chart { padding-top: 58px; }
+  .scoring-with-trend .winpct-r { top: -48px; }
+}
+.export-rendering .scoring-with-trend.ratings-chart { padding-top: 38px; }
+.export-rendering .scoring-with-trend .winpct-r { top: -28px; }

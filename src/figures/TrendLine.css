@@ -1,0 +1,2 @@
+/* 保存画像（html2canvas）は、写し取った SVG に画面のときの大きさ（px）を書き込む。保存用の幅では図が大きくなるので、100% に戻さないと線が短くなり、位置もずれる */
+.trend-line svg { display:block; width:100% !important; height:100% !important; }

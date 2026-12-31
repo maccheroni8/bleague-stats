@@ -1,5 +1,5 @@
 import { useHalfRange } from "../lib/useHalfRange";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useTeamLogoUrl } from "../lib/useTeamLogoUrl";
 import type { Division } from "../../shared/types";
 import { teamShortName } from "../../shared/teamNames";
@@ -31,6 +31,8 @@ import { highlightAxis } from './highlightAxis';
 import { figurePeriodHead, FIGURE_PERIOD_PARAM, figurePeriodAxis, figurePeriodLabels, figurePeriodIsSubset, FIGURE_TEAM_SUBSET_NOTE, useFigureTeamPeriod } from "../lib/figurePeriod";
 import "./RatingsScatterFigure.css";
 import "./ScoringScatterFigure.css";
+import { TREND_COLOR, buildTrend, trendAxis, trendCodec, trendText } from "../lib/figureTrend";
+import { TrendLine } from "./TrendLine";
 import { figureScopeExtras, figureScopeLabels, isFigureRangeOption, useFigureBiweek } from "./figureBiweek";
 import { useFigureTeamSituation } from "./figureSituation";
 
@@ -67,6 +69,7 @@ export default function ScoringScatterFigure({season,category}:FigureProps) {
   const pp=useFigureTeamPeriod(season,category,period);
   const [perspective,setPerspective]=useUrlState(PERSPECTIVE_PARAM,"own");
   const [yParam,setYParam]=useUrlState(yCodec,"foreign");
+  const [trendOn,setTrendOn]=useUrlState(trendCodec,"off");
   const [tooltipId,setTooltipId]=useState<string|null>(null);
   const [selectedId,setSelectedId]=useState<string|null>(null);
   const target=useRef<HTMLDivElement>(null);
@@ -94,6 +97,8 @@ export default function ScoringScatterFigure({season,category}:FigureProps) {
   const xKey=scoringAxisKey("x",yMode) as Key, yKey=scoringAxisKey("y",yMode) as Key;
   const xOf=(p:ScoringPoint)=>scoringPerGame(p,xKey,perspective), yOf=(p:ScoringPoint)=>scoringPerGame(p,yKey,perspective);
   const visible=model?.points.filter(point=>activeDivision.length === 0 || activeDivision.includes(point.division??"unknown"))??[];
+  // 傾向線はリーグ平均の線と同じく、リーグ全体のチームで計算する（地区で絞っても変えない）
+  const trend=useMemo(()=>trendOn==="on"&&model?buildTrend(model.points.map(p=>({x:scoringPerGame(p,xKey,perspective),y:scoringPerGame(p,yKey,perspective)}))):undefined,[model,xKey,yKey,perspective,trendOn]);
   const selected=visible.find(point=>point.teamId===selectedId)??null;
   const tooltip=visible.find(point=>point.teamId===tooltipId)??null;
   // 軸・リーグ平均はリーグ全体が基準（地区で絞っても変えない）
@@ -115,7 +120,7 @@ export default function ScoringScatterFigure({season,category}:FigureProps) {
     kind:"select",id:"scoringY",label:"縦軸",tier:"primary",value:yMode,defaultValue:modes[0]!,
     options:modes.map(m=>({value:m,label:SCORING_Y_LABELS[m]})),onChange:value=>setYParam(value as ScoringYMode),
     ...(modes.length<2?{disabledReason:"このシーズンは外国籍だけを分けて見られません。外国籍・帰化・アジアの合計で表示します。"}:{}),
-  },divisionMultiAxis<"unknown">({id:"scoringDivision",divisions:present.filter((d):d is Division=>d!=="unknown"),extra:present.includes("unknown")?[{value:"unknown",label:"地区不明"}]:[],selected:activeDivision,onChange:setDivision}),highlightAxis(hl.axis)];
+  },divisionMultiAxis<"unknown">({id:"scoringDivision",divisions:present.filter((d):d is Division=>d!=="unknown"),extra:present.includes("unknown")?[{value:"unknown",label:"地区不明"}]:[],selected:activeDivision,onChange:setDivision}),trendAxis(trendOn,setTrendOn),highlightAxis(hl.axis)];
   const conditions=[season,seasonGameTypeLabels(season)[gameType],...(filter.range.kind === "all"?[]:situationalFilterLabels(filter, { season, gameType, biweekPeriods: bw.periods })),...(ts.label ? [ts.label] : []),...figurePeriodLabels(period),...(activeDivision.length === 0?[]:[activeDivision.map(divisionLabel).join("・")])];
   const xName=statName(xKey,perspective), yName=statName(yKey,perspective);
   const cellNum=(value:number)=>perGameText(value,perspective).replace(/点$/,"");
@@ -137,22 +142,24 @@ export default function ScoringScatterFigure({season,category}:FigureProps) {
     <span>{yName} {perGameText(yOf(p),perspective)}（割合 {shareText(scoringShare(p,yKey,perspective),perspective)}）</span>
   </>;
   return <section aria-label="日本人と外国籍の得点の散布図" className="scoring-one-row">
-    <FilterBar axes={axes} stateKey="figures:scoring" onClearAll={()=>{ ts.clear();setFilter(DEFAULT_RANGE);setGameType("regular");setPeriod("all");setDivision(NO_DIVISIONS);hl.setIds([]);setPerspective("own");setYParam("foreign");}} />
+    <FilterBar axes={axes} stateKey="figures:scoring" onClearAll={()=>{ ts.clear();setFilter(DEFAULT_RANGE);setGameType("regular");setPeriod("all");setDivision(NO_DIVISIONS);setTrendOn("off");hl.setIds([]);setPerspective("own");setYParam("foreign");}} />
     {request.loading||pp.loading?<p role="status">読み込み中…</p>:pp.failed?<p role="alert">Q別の記録を読み込めませんでした。ページを読み直してください。</p>:request.error || request.data?.missing.length?<p role="alert">チームの試合データを読み込めませんでした。ページを読み直してください。</p>:!league || !visible.length?<p className="empty-message">この条件で表示できるチームがありません。</p>:<>
       <FigureExportButton targetRef={target} filename={`${xName}_${yName}_${[...conditions,...hl.fileLabels].join("_")}`} baseDate={baseDate}/>
       <ExportTarget ref={target} className="ratings-export scoring-export" baseDate={baseDate}>
         <ConditionTitle periodHead={figurePeriodHead(period)} title={`${xName} × ${yName}`} exportScopeExtra={figureScopeExtras(bw, ts.label)} exportScope={`${season}シーズン`} conditions={conditions} />
         <p className="ratings-league">1試合平均　リーグ平均：{xName} {perGameText(xOf(league),perspective)} ／ {yName} {perGameText(yOf(league),perspective)}</p>
-        <div className="ratings-legend">{present.map(d=><span key={d}><i style={{borderColor:DIVISION_RATING_COLORS[d]}}/>{divisionLabel(d)}</span>)}<span><i className="scoring-average-key"/>リーグ平均</span>{perspective==="diff"&&<span><i className="scoring-zero-key"/>0</span>}</div>
+        <div className="ratings-legend">{present.map(d=><span key={d}><i style={{borderColor:DIVISION_RATING_COLORS[d]}}/>{divisionLabel(d)}</span>)}<span><i className="scoring-average-key"/>リーグ平均</span>{perspective==="diff"&&<span><i className="scoring-zero-key"/>0</span>}{trend&&<span><i className="winpct-trend-key" style={{"--trend":TREND_COLOR} as CSSProperties}/>傾向線</span>}</div>
         <div ref={plot} onPointerDown={event=>{if(!(event.target as Element).closest(".ratings-point"))setTooltipId(null);}}>
-          <div className="ratings-chart">
+          <div className={`ratings-chart${trend?" scoring-with-trend":""}`}>
             <div className="ratings-plot-wrap">
               <span className="ratings-y-label">↑ {yName}（1試合平均）</span>
+              {trend&&<span className="winpct-r">{trendText(trend,"チーム")}</span>}
               <div className="ratings-plot">
                 {domain.ticks.map(tick=><span key={`v${tick}`} className={`ratings-grid-v scoring-grid ${isMajorTick(tick,domain.major)?"is-major":"is-minor"}`} style={{left:`${x(tick)}%`}}/>)}
                 {domain.ticks.map(tick=><span key={`h${tick}`} className={`ratings-grid-h scoring-grid ${isMajorTick(tick,domain.major)?"is-major":"is-minor"}`} style={{top:`${y(tick)}%`}}/>)}
                 <span className="ratings-average-v" style={{left:`${x(xOf(league))}%`}}/><span className="ratings-average-h" style={{top:`${y(yOf(league))}%`}}/>
                 {perspective==="diff"&&<><span className="scoring-zero-v" style={{left:`${x(0)}%`}}/><span className="scoring-zero-h" style={{top:`${y(0)}%`}}/></>}
+                {trend&&<TrendLine trend={trend} xDomain={domain} yDomain={domain} left={x} top={y}/>}
                 {visible.map(point=><ScoringLogo key={point.teamId} point={point} label={teamLabel(point.teamId,point.teamName)} selected={selected?.teamId===point.teamId} emphasized={hl.has([point.teamId])} expanded={tooltip?.teamId===point.teamId} left={x(xOf(point))} top={y(yOf(point))}
                   description={`${teamLabel(point.teamId,point.teamName)}：${xName} ${perGameText(xOf(point),perspective)}、${yName} ${perGameText(yOf(point),perspective)}、${point.games}試合`} onSelect={()=>choose(point.teamId)} onDismiss={()=>setTooltipId(null)}/>)}
                 {tooltip&&<div role="tooltip" className="ratings-tooltip scoring-tooltip" style={{left:`clamp(0px, calc(${x(xOf(tooltip))}% - 130px), calc(100% - 260px))`,top:`clamp(0px, calc(${y(yOf(tooltip))}% + 30px), calc(100% - 150px))`}}>

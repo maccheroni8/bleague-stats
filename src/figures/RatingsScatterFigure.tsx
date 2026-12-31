@@ -1,5 +1,5 @@
 import { useHalfRange } from "../lib/useHalfRange";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useTeamLogoUrl } from "../lib/useTeamLogoUrl";
 import type { Division } from "../../shared/types";
 import { teamShortName } from "../../shared/teamNames";
@@ -28,6 +28,8 @@ import { useHighlightClubs } from "./highlightClubs";
 import { highlightAxis } from './highlightAxis';
 import { figurePeriodHead, FIGURE_PERIOD_PARAM, figurePeriodAxis, figurePeriodLabels, figurePeriodIsSubset, FIGURE_TEAM_SUBSET_NOTE, useFigureTeamPeriod } from "../lib/figurePeriod";
 import "./RatingsScatterFigure.css";
+import { TREND_COLOR, buildTrend, type Trend, trendAxis, trendCodec, trendText } from "../lib/figureTrend";
+import { TrendLine } from "./TrendLine";
 import { figureScopeExtras, figureScopeLabels, isFigureRangeOption, useFigureBiweek } from "./figureBiweek";
 import { useFigureTeamSituation } from "./figureSituation";
 
@@ -54,6 +56,7 @@ export default function RatingsScatterFigure({season,category}:FigureProps) {
   const [division,setDivision]=useUrlState(divisionCodec,NO_DIVISIONS);
   const [period,setPeriod]=useUrlState(FIGURE_PERIOD_PARAM,"all");
   const pp=useFigureTeamPeriod(season,category,period);
+  const [trendOn,setTrendOn]=useUrlState(trendCodec,"off");
   const [tooltipId,setTooltipId]=useState<string|null>(null);
   const [selectedId,setSelectedId]=useState<string|null>(null);
   const target=useRef<HTMLDivElement>(null);
@@ -77,13 +80,15 @@ export default function RatingsScatterFigure({season,category}:FigureProps) {
   const activeDivision=division.filter(d=>present.includes(d));
   const hl=useHighlightClubs({season,category,teams:request.data?.teams??[],divisionOf:id=>request.data?.divisions?.[category]?.[season]?.[id]});
   const visible=model?.points.filter(point=>activeDivision.length === 0 || activeDivision.includes(point.division??"unknown"))??[];
+  // 傾向線はリーグ平均の線と同じく、リーグ全体のチームで計算する（地区で絞っても変えない）
+  const trend=useMemo(()=>trendOn==="on"&&model?buildTrend(model.points.map(p=>({x:p.ortg,y:p.drtg}))):undefined,[model,trendOn]);
   const selected=visible.find(point=>point.teamId===selectedId)??null;
   const tooltip=visible.find(point=>point.teamId===tooltipId)??null;
   const rangeAxes=situationalAxes(filter, next => setFilter({ range: next.range }), { biweekPeriods: bw.periods, halves: half.halves, playoffOnly: half.playoffOnly }).filter(axis=>axis.id === "s.range" || (filter.range.kind === "dateRange" && (axis.id === "s.dateStart" || axis.id === "s.dateEnd"))).map(axis=>{
     if(axis.kind === "select") return {...axis,options:axis.options.filter(isFigureRangeOption)};
     return {...axis,tier:"primary" as const};
   });
-  const axes:FilterAxis[]=[...rangeAxes, ts.axis,gameTypeAxis(gameType,setGameType,season),figurePeriodAxis(period,setPeriod),divisionMultiAxis<"unknown">({id:"ratingsDivision",divisions:present.filter((d):d is Division=>d!=="unknown"),extra:present.includes("unknown")?[{value:"unknown",label:"地区不明"}]:[],selected:activeDivision,onChange:setDivision}),highlightAxis(hl.axis)];
+  const axes:FilterAxis[]=[...rangeAxes, ts.axis,gameTypeAxis(gameType,setGameType,season),figurePeriodAxis(period,setPeriod),divisionMultiAxis<"unknown">({id:"ratingsDivision",divisions:present.filter((d):d is Division=>d!=="unknown"),extra:present.includes("unknown")?[{value:"unknown",label:"地区不明"}]:[],selected:activeDivision,onChange:setDivision}),trendAxis(trendOn,setTrendOn),highlightAxis(hl.axis)];
   const conditions=[season,seasonGameTypeLabels(season)[gameType],...(filter.range.kind === "all"?[]:situationalFilterLabels(filter, { season, gameType, biweekPeriods: bw.periods })),...(ts.label ? [ts.label] : []),...figurePeriodLabels(period),...(activeDivision.length === 0?[]:[activeDivision.map(divisionLabel).join("・")])];
   const standingById=new Map(request.data?.standings?.teams.map(team=>[team.teamId,team]));
   const standingText=(p:RatingPoint)=>{const st=standingById.get(p.teamId);return st?.division&&st.divisionRank?`${DIVISION_LABELS[st.division][0]}${st.divisionRank}`:"—";};
@@ -97,17 +102,17 @@ export default function RatingsScatterFigure({season,category}:FigureProps) {
   const baseDate={kind:"season" as const,season,gameType};
   const choose=(id:string,scroll=false)=>{setSelectedId(id);setTooltipId(scroll?null:id);if(scroll)plot.current?.scrollIntoView({block:"center",behavior:"smooth"});};
   return <section aria-label="ORtg・DRtgの散布図">
-    <FilterBar axes={axes} stateKey="figures:ratings" onClearAll={()=>{ ts.clear();setFilter(DEFAULT_RANGE);setGameType("regular");setPeriod("all");setDivision(NO_DIVISIONS);hl.setIds([]);}} />
+    <FilterBar axes={axes} stateKey="figures:ratings" onClearAll={()=>{ ts.clear();setFilter(DEFAULT_RANGE);setGameType("regular");setPeriod("all");setDivision(NO_DIVISIONS);setTrendOn("off");hl.setIds([]);}} />
     {request.loading||pp.loading?<p role="status">読み込み中…</p>:pp.failed?<p role="alert">Q別の記録を読み込めませんでした。ページを読み直してください。</p>:request.error || request.data?.missing.length?<p role="alert">チームの試合データを読み込めませんでした。ページを読み直してください。</p>:!model?.league || !visible.length?<p className="empty-message">この条件で表示できるチームがありません。</p>:<>
       <FigureExportButton targetRef={target} filename={`ORtg_DRtg_${[...conditions,...hl.fileLabels].join("_")}`} baseDate={baseDate}/>
       <ExportTarget ref={target} className="ratings-export" baseDate={baseDate}>
         {/* 見出しと条件の行はほかのページと同じ部品（半角スペースでだけ折り返す・区切りは「／」・初期値は書かない。DESIGN.md 239章・296章） */}
         <ConditionTitle periodHead={figurePeriodHead(period)} title={`${statJa("ORtg","team")} × ${statJa("DRtg","team")}`} exportScopeExtra={figureScopeExtras(bw, ts.label)} exportScope={`${season}シーズン`} conditions={conditions} />
         <p className="ratings-league">リーグ平均：ORtg {model.league.ortg.toFixed(2)} ／ DRtg {model.league.drtg.toFixed(2)}</p>
-        <div className="ratings-legend">{present.map(d=><span key={d}><i style={{borderColor:DIVISION_RATING_COLORS[d]}}/>{divisionLabel(d)}</span>)}<span><i className="ratings-diagonal-key"/>NetRtg 0</span></div>
+        <div className="ratings-legend">{present.map(d=><span key={d}><i style={{borderColor:DIVISION_RATING_COLORS[d]}}/>{divisionLabel(d)}</span>)}<span><i className="ratings-diagonal-key"/>NetRtg 0</span>{trend&&<span><i className="winpct-trend-key" style={{"--trend":TREND_COLOR} as CSSProperties}/>傾向線</span>}</div>
         <div ref={plot} onPointerDown={event=>{if(!(event.target as Element).closest(".ratings-point"))setTooltipId(null);}}>
-          <RatingChart points={visible} all={model.points} league={model.league} selectedId={selected?.teamId??null} emphasized={hl.has} tooltip={tooltip} teamLabel={teamLabel} onSelect={id=>choose(id)} onDismiss={()=>setTooltipId(null)}/>
-          <RatingChart exportOnly points={visible} all={model.points} league={model.league} selectedId={null} emphasized={hl.has} tooltip={null} teamLabel={teamLabel} onSelect={()=>{}} onDismiss={()=>{}}/>
+          <RatingChart trend={trend} points={visible} all={model.points} league={model.league} selectedId={selected?.teamId??null} emphasized={hl.has} tooltip={tooltip} teamLabel={teamLabel} onSelect={id=>choose(id)} onDismiss={()=>setTooltipId(null)}/>
+          <RatingChart exportOnly trend={trend} points={visible} all={model.points} league={model.league} selectedId={null} emphasized={hl.has} tooltip={null} teamLabel={teamLabel} onSelect={()=>{}} onDismiss={()=>{}}/>
         </div>
         <p className="figure-notes">破線の十字：選択した期間・試合区分{figurePeriodLabels(period).length?"・区間":""}のリーグ平均</p>
       </ExportTarget>
@@ -134,7 +139,7 @@ function RatingLogo({point,label,selected,emphasized,expanded,left,top,onSelect,
   </button>;
 }
 
-function RatingChart({points,all,league,selectedId,emphasized,tooltip,teamLabel,onSelect,onDismiss,exportOnly=false}:{points:RatingPoint[];all:RatingPoint[];league:Record<RatingKey,number>;selectedId:string|null;emphasized:(teamIds:readonly string[])=>boolean;tooltip:RatingPoint|null;teamLabel:(id:string,name:string)=>string;onSelect:(id:string)=>void;onDismiss:()=>void;exportOnly?:boolean}) {
+function RatingChart({points,all,league,selectedId,emphasized,tooltip,teamLabel,onSelect,onDismiss,trend,exportOnly=false}:{trend?:Trend;points:RatingPoint[];all:RatingPoint[];league:Record<RatingKey,number>;selectedId:string|null;emphasized:(teamIds:readonly string[])=>boolean;tooltip:RatingPoint|null;teamLabel:(id:string,name:string)=>string;onSelect:(id:string)=>void;onDismiss:()=>void;exportOnly?:boolean}) {
   const ref=useRef<HTMLDivElement>(null);
   const [size,setSize]=useState(exportOnly?870:770);
   useEffect(()=>{
@@ -151,11 +156,13 @@ function RatingChart({points,all,league,selectedId,emphasized,tooltip,teamLabel,
   return <div className={`ratings-chart ${exportOnly?"ratings-export-chart":"ratings-screen-chart"}`}>
     <div className="ratings-plot-wrap" style={{marginBottom:55+layout.height-size}}>
       <span className="ratings-y-label" title={statDescription("DRtg","team")}>DRtg ↑ 小さいほど良い</span>
+      {trend&&<span className="winpct-r">{trendText(trend,"チーム")}</span>}
       <div className="ratings-plot" ref={ref}>
         <span className="ratings-guide-clip"><span className="ratings-net-zero"/></span>
         {domain.ticks.map(tick=><span key={`v${tick}`} className="ratings-grid-v" style={{left:`${position(tick)}%`}}/>)}
         {domain.ticks.map(tick=><span key={`h${tick}`} className="ratings-grid-h" style={{top:`${position(tick)}%`}}/>)}
         <span className="ratings-average-v" style={{left:`${position(league.ortg)}%`}}/><span className="ratings-average-h" style={{top:`${position(league.drtg)}%`}}/>
+        {trend&&<TrendLine trend={trend} xDomain={domain} yDomain={domain} left={position} top={position}/>}
         <span className="ratings-quadrant top left">守備型</span><span className="ratings-quadrant top right">攻守とも良い</span><span className="ratings-quadrant bottom left">攻守とも課題</span><span className="ratings-quadrant bottom right">攻撃型</span>
         {layout.labels.map(box=>{
           const endX=Math.max(box.x,Math.min(box.anchorX,box.x+box.width)),endY=Math.max(box.y,Math.min(box.anchorY,box.y+box.height));

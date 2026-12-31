@@ -21,6 +21,7 @@ import { defaultInvert, invertCodec, invertedName } from '../lib/figureInvert';
 import { invertAxis } from './axisInvert';
 import { applyAxisRange, axisRangeCodec, inAxisDomain, MAX_AXIS_TICKS, NO_AXIS_RANGE } from '../lib/figureAxisRange';
 import { effectiveOverlap, NO_OVERLAP, orderByOverlap, OVERLAP_HIGHLIGHT, overlapCodec } from '../lib/figureOverlap';
+import { buildTrend, trendAxis, trendCodec, trendText } from '../lib/figureTrend';
 import { useMediaQuery } from '../lib/useMediaQuery';
 import { axisRangeAxis } from './axisRangeAxis';
 import { overlapOrderAxis } from './overlapOrderAxis';
@@ -130,6 +131,7 @@ export default function TeamFreeScatterFigure({ season, category }: FigureProps)
   const [rangeX, setRangeX] = useUrlState(rangeXCodec, NO_AXIS_RANGE);
   const [rangeY, setRangeY] = useUrlState(rangeYCodec, NO_AXIS_RANGE);
   const [overlap, setOverlap] = useUrlState(overlapOrderCodec, NO_OVERLAP);
+  const [trendOn, setTrendOn] = useUrlState(trendCodec, 'off');
   const narrow = useMediaQuery('(max-width: 560px)');
   const [hover, setHover] = useState<string | null>(null);
   const target = useRef<HTMLDivElement>(null), teamLabel = useTeamLabel();
@@ -197,6 +199,8 @@ export default function TeamFreeScatterFigure({ season, category }: FigureProps)
     return v === null ? null : v * kind.scale;
   };
   const avgX = leagueValue(xCol, xKind, xWin, 'x'), avgY = leagueValue(yCol, yKind, yWin, 'y');
+  // 傾向線は平均線と同じチームで計算する（範囲外のチームも含む。強調・目盛りでは変わらない）
+  const trend = trendOn === 'on' ? buildTrend(points) : undefined;
   const maxTicks = narrow ? MAX_AXIS_TICKS.narrow : MAX_AXIS_TICKS.wide;
   const xApplied = applyAxisRange(freeAxisDomain([...points.map(p => p.x), avgX], xKind, px === 'diff'), rangeX, xKind, maxTicks), yApplied = applyAxisRange(freeAxisDomain([...points.map(p => p.y), avgY], yKind, py === 'diff'), rangeY, yKind, maxTicks);
   const xDomain = xApplied.domain, yDomain = yApplied.domain;
@@ -252,7 +256,7 @@ export default function TeamFreeScatterFigure({ season, category }: FigureProps)
     venueAxis(venue, setVenue, rangeReason),
     ...(usesCond ? [minGamesAxis] : []),
     { kind: 'select', id: 'freeMode', label: '平均／合計', tier: 'primary', value: mode, defaultValue: 'perGame', options: [{ value: 'perGame', label: '1試合平均' }, { value: 'total', label: '合計' }], onChange: v => { setMode(v as 'perGame' | 'total'); setRangeX(NO_AXIS_RANGE); setRangeY(NO_AXIS_RANGE); } },
-    highlightAxis(hl.axis),
+    trendAxis(trendOn, setTrendOn), highlightAxis(hl.axis),
     overlapOrderAxis({ id: 'freeOverlap', slots: overlap, onChange: setOverlap, options: freeItems(season).map(i => { const reason = itemBlock(i); return { value: i.id, label: i.label, group: i.categoryLabel, disabled: !!reason, reason }; }) })],
     ['freeY', 'freeYPersp', 'freeYInvert', 'freeYRange'], ['freeX', 'freeXPersp', 'freeXInvert', 'freeXRange', 'freeMinGames']);
   const [periodLabel] = situationalFilterLabels(seasonTotals ? { range: { kind: 'all' } } : filter, { season, gameType, biweekPeriods: bw.periods });
@@ -267,7 +271,7 @@ export default function TeamFreeScatterFigure({ season, category }: FigureProps)
   ];
   const pointRows = points.map(p => p.team);
   return <section aria-label={`${yBase} × ${xBase}`}>
-    <FilterBar axes={axes} stateKey="figures:team-free-scatter" onClearAll={() => { ts.clear(); setFilter(DEFAULT); setGameType('regular'); setPeriod('all'); setYId(DEFAULT_FREE_Y); setXId(DEFAULT_FREE_X); setPersp(DEFAULT_PERSP); setVenue('all'); setInvX(false); setInvY(false); setRangeX(NO_AXIS_RANGE); setRangeY(NO_AXIS_RANGE); setOverlap(NO_OVERLAP); setMode('perGame'); setCondX(DEFAULT_COND); setCondY(DEFAULT_COND); setMinGames(0); hl.setIds([]); setHover(null); }} />
+    <FilterBar axes={axes} stateKey="figures:team-free-scatter" onClearAll={() => { ts.clear(); setFilter(DEFAULT); setGameType('regular'); setPeriod('all'); setYId(DEFAULT_FREE_Y); setXId(DEFAULT_FREE_X); setPersp(DEFAULT_PERSP); setVenue('all'); setInvX(false); setInvY(false); setRangeX(NO_AXIS_RANGE); setRangeY(NO_AXIS_RANGE); setOverlap(NO_OVERLAP); setTrendOn('off'); setMode('perGame'); setCondX(DEFAULT_COND); setCondY(DEFAULT_COND); setMinGames(0); hl.setIds([]); setHover(null); }} />
     {env && usesCond && <div className="cond-pickers">
       {yItem.id === WINPCT_COND_ITEM_ID && <CondPicker env={env} spec={cy} label="縦軸" onChange={setCondY} />}
       {xItem.id === WINPCT_COND_ITEM_ID && <CondPicker env={env} spec={cx} label="横軸" onChange={setCondX} />}
@@ -277,6 +281,7 @@ export default function TeamFreeScatterFigure({ season, category }: FigureProps)
       <ExportTarget ref={target} className="ratings-export axis-scatter-export" baseDate={baseDate}>
         <ConditionTitle periodHead={figurePeriodHead(period)} title={`${yBase} × ${xBase}`} exportScopeExtra={figureScopeExtras(bwScope, seasonTotals ? undefined : ts.label)} exportScope={`${season}シーズン`} conditions={conditions} />
         <AxisScatter points={plotted} overlapOrdered={overlapRules.length > 0} xDomain={xDomain} yDomain={yDomain} xLabel={`${xName}${unitText(xKind, px)}`} yLabel={`${yName}${unitText(yKind, py)}`} zeroLines={px === 'diff' || py === 'diff'} xReversed={invX} yReversed={invY}
+          trend={trend} trendLabel={trend && trendText(trend, 'チーム')}
           countLines={usesCond || hiddenCount > 0 ? [`表示 ${inView.length}チーム`, ...(usesCond && excluded > 0 ? [minGames > 0 ? `条件の試合数が${minGames}試合未満のチームは除く（${excluded}チーム）` : `条件の試合が無いチームは除く（${excluded}チーム）`] : []), ...(hiddenCount > 0 ? [`範囲外${hiddenCount}チーム`] : [])] : undefined}
           xTick={v => freeTickText(v, xKind, xDomain)} yTick={v => freeTickText(v, yKind, yDomain)}
           avgX={avgX} avgY={avgY} avgXText={xWin ? (avgX === null ? '-' : rateText(avgX)) : xCol.text(model.league)} avgYText={yWin ? (avgY === null ? '-' : rateText(avgY)) : yCol.text(model.league)} onDismiss={() => setHover(null)}

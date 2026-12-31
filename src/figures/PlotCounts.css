@@ -16,3 +16,6 @@
   .scorers-export.scorers-size-m { --photo-r:21px; --photo-r-emph:29px; }
 }
 .export-rendering .plot-counts { font-size:13px; }
+/* 傾向線の r と人数（「あり」のときだけ）。人数の行があれば、その左に並べる。入らなければ段を分ける */
+.plot-side { display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:baseline; column-gap:14px; margin-left:auto; }
+.plot-trend-r { position:relative; top:1px; font-size:13px; line-height:1.35; white-space:nowrap; color:var(--fg); }
