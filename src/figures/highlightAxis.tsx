@@ -10,10 +10,9 @@ export interface PhotoSizeOption { value: 's' | 'm'; onChange: (v: 's' | 'm') =>
 
 function HighlightPanel({ club, ph, size }: { club: FilterMultiAxis; ph?: PlayerHighlight; size?: PhotoSizeOption }) {
   const [tab, setTab] = useState<Tab>('club');
-  const player = ph?.playerAxis as FilterMultiAxis | undefined;
   const tabs: { id: Tab; label: string; count: number }[] = [
     { id: 'club', label: 'クラブ', count: club.selected.length },
-    ...(ph && player ? [{ id: 'player' as const, label: '選手', count: ph.playerCount }, { id: 'rank' as const, label: 'ランキング上位', count: ph.rankCount }] : []),
+    ...(ph ? [{ id: 'player' as const, label: '選手', count: ph.playerCount }, { id: 'rank' as const, label: 'ランキング上位', count: ph.rankCount }] : []),
   ];
   return <div className="highlight-panel">
     {tabs.length > 1 && <div className="highlight-tabs" role="tablist" aria-label="強調の種類">
@@ -22,7 +21,7 @@ function HighlightPanel({ club, ph, size }: { club: FilterMultiAxis; ph?: Player
       </button>)}
     </div>}
     {tab === 'club' && <MultiSelectContent axis={club} />}
-    {tab === 'player' && player && <MultiSelectContent axis={player} />}
+    {tab === 'player' && ph?.playerContent}
     {tab === 'rank' && ph && ph.rankAxis.kind === 'popover' && ph.rankAxis.content}
     {size && <label className="highlight-size"><span>写真の大きさ</span><select aria-label="写真の大きさ" value={size.value} onChange={e => size.onChange(e.target.value === 's' ? 's' : 'm')}><option value="s">小</option><option value="m">中</option></select></label>}
     <p className="highlight-note">{ph ? 'どれか1つに当てはまる選手' : '選んだクラブ'}を強調します（サブタイトルには出しません）。</p>

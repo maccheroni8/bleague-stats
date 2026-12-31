@@ -115,7 +115,7 @@ export default function PlayerVennFigure({ season, category }: FigureProps) {
   // 表示するクラブと詳細フィルター（スタッツの条件）。円の中の選手・人数・一覧・保存画像のすべてに効く
   const pf = usePlayerFigureFilter({ season, category, teams, divisionOf, ratioPassed, rankBase: base, clubKey: 'vcl', axisId: 'vennClubs' });
   const eligible = pf.eligible;
-  const ph = usePlayerHighlight({ clubHas: hl.has, rankIndex: pf.rankIndex, points: pf.eligible, teams });
+  const ph = usePlayerHighlight({ clubHas: hl.has, rankIndex: pf.rankIndex, points: pf.eligible, season, category, gameType });
   const items = playerVennItems(season);
   const available = useMemo(() => availablePlayerVennItems(eligible, season), [eligible, season]);
   const itemIds = resolvePlayerVennSelection(selParam, available.size ? available : new Set(items.map(i => i.id)), items.map(i => i.id));

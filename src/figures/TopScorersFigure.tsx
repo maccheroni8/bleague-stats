@@ -89,7 +89,7 @@ export default function TopScorersFigure({season,category}:FigureProps){
  const points=useMemo(()=>request.data&&!ps.waiting?buildTopScorers(request.data,{season,category,range:filter.range,gameType,classification,minRatio,maxRatio,remainingByTeam:achRemaining,allowed,tenure:ps.tenure}):[],[request.data,season,category,filter,gameType,classification,minRatio,maxRatio,achRemaining,allowed,ps.tenure,ps.waiting]);
  const playerLabel=usePlayerLabel(points.map(p=>p.name));
  const hl=useHighlightClubs({season,category,teams,divisionOf});
- const ph=usePlayerHighlight({clubHas:hl.has,rankIndex:pf.rankIndex,points:pf.eligible,teams});
+ const ph=usePlayerHighlight({clubHas:hl.has,rankIndex:pf.rankIndex,points:pf.eligible,season,category,gameType});
  const axesAvailable=SCORER_AXES.filter(a=>!onCourtShareSeasonUnsupported(season)||(a!=='on'&&a!=='share'));
  const axis=axesAvailable.includes(xParam)?xParam:'win';
  const visible=points;

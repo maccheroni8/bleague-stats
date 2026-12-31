@@ -3,7 +3,7 @@ import { PageTitleRow } from "../components/HeaderActions";
 import { halfNotReachedText } from "../lib/seasonHalves";
 import { useOpenLegacyHalfLink } from "../lib/legacyHalfLink";
 import { NameText } from "../components/NameText";
-import { useMemo, useRef, useState, type MutableRefObject } from "react";
+import { useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
 import { GLOSSARY_ANCHORS } from "../lib/glossaryAnchors";
 import { GlossaryNote } from "../components/GlossaryNote";
 import { LEAGUE_COLOR, LEAGUE_TEAM_ID, LEAGUE_TEAM_NAME } from "../lib/leagueAverage";
@@ -68,6 +68,7 @@ import type { BiweekPeriod } from "../lib/situational";
 import { useSeasonKeyedData } from "../lib/useSeasonKeyedData";
 import { usePickerSources, usePlayerPickerGroups, type PickerSources } from "../lib/usePlayerPickerGroups";
 import { pickerEntryKey, pickerPlayerIdOf } from "../lib/playerPickerOrder";
+import { PlayerTeamPicker } from "../components/PlayerTeamPicker";
 import { TeamLogo } from "../components/TeamLogo";
 import { LeagueLogo } from "../components/LeagueLogo";
 import { PlayerPhoto } from "../components/PlayerPhoto";
@@ -263,6 +264,8 @@ interface SlotCardProps {
   entityValid: boolean;
   /** 対象selectの選択中の値。省略時は選んでいるID（選手の一覧は、チームごとの選択肢の値で渡す） */
   entityValue?: string;
+  /** 対象を標準の選択欄でなく窓で選ぶとき（選手） */
+  entityPopover?: { summary: string; content: ReactNode };
   data: Pick<TeamSlotData, "status" | "error" | "halves" | "legacyBoundary" | "opponentWinRateSupported" | "opponentLatestWinRateSupported" | "ownTeamDivisionSupported" | "gamesCount" | "pendingGames" | "perTeamAverageGames">;
   /** 「対戦地区」の「対◯地区」の選択肢（スロットのシーズンにある地区） */
   opponentDivisions?: Division[];
@@ -292,6 +295,7 @@ function CompareSlotCard({
   entityLoaded,
   entityValid,
   entityValue,
+  entityPopover,
   data,
   opponentDivisions,
   onSeason,
@@ -328,6 +332,7 @@ function CompareSlotCard({
             value: entityValue ?? (entityValid ? slot.id : ""),
             options: [{ value: "", label: "未選択" }, ...entityOptions],
             onChange: onEntity,
+            popover: entityPopover,
           },
         ]}
         enabled={entityValid}
@@ -715,7 +720,6 @@ function PlayerCompareView({
   activateTab,
   saveCtl,
 }: ViewCommonProps & { playersBySeason: Map<string, PlayerSummary[] | null> | null; pickerSources: PickerSources }) {
-  const teamLabel = useTeamLabel();
   const exportRef = useRef<HTMLDivElement>(null);
 
   const lists = slots.map((s) => playersBySeason?.get(s.season) ?? null);
@@ -728,6 +732,16 @@ function PlayerCompareView({
     usePlayerPickerGroups(slots[1]!.season, slots[1]!.gameType, playersBySeason?.get(slots[1]!.season) ?? null, pickerSources, league),
     usePlayerPickerGroups(slots[2]!.season, slots[2]!.gameType, playersBySeason?.get(slots[2]!.season) ?? null, pickerSources, league),
   ];
+  /** 選んでいる選手の行（移籍した選手は、選んだチームの下の行） */
+  const pickedEntry = SLOT_INDEXES.map((i) => {
+    if (!valid[i]) return undefined;
+    const entries = pickerGroups[i]!.flatMap((g) => g.entries);
+    return entries.find((e) => e.key === pickerEntryKey(slots[i]!.id, pickedTeam[i] ?? "")) ?? entries.find((e) => e.playerId === slots[i]!.id);
+  });
+  const pickPlayer = (i: number, key: string) => {
+    setPickedTeam((prev) => ({ ...prev, [i]: key.slice(pickerPlayerIdOf(key).length + 1) }));
+    onUpdateSlot(i, { id: pickerPlayerIdOf(key) });
+  };
   const slotData: PlayerSlotData[] = [
     usePlayerCompareSlot({ playerId: slots[0]!.id, season: slots[0]!.season, filter: slots[0]!.filter, gameType: slots[0]!.gameType, active: valid[0]!, divisionHistory, period: slots[0]!.period, league }),
     usePlayerCompareSlot({ playerId: slots[1]!.id, season: slots[1]!.season, filter: slots[1]!.filter, gameType: slots[1]!.gameType, active: valid[1]!, divisionHistory, period: slots[1]!.period, league }),
@@ -843,16 +857,18 @@ function PlayerCompareView({
             stateKey={`compare:player:slot${i}`}
             entityLabel="選手"
             seasonOptions={seasonOptions}
-            entityOptions={pickerGroups[i]!.flatMap((g) =>
-              g.entries.map((e) => ({ value: e.key, label: e.name, group: teamLabel(g.teamId, g.teamName) })),
-            )}
-            entityValue={
-              valid[i]!
-                ? (pickerGroups[i]!.flatMap((g) => g.entries).find((e) => e.key === pickerEntryKey(slots[i]!.id, pickedTeam[i] ?? ""))?.key ??
-                  pickerGroups[i]!.flatMap((g) => g.entries).find((e) => e.playerId === slots[i]!.id)?.key ??
-                  "")
-                : ""
-            }
+            entityOptions={pickerGroups[i]!.flatMap((g) => g.entries.map((e) => ({ value: e.key, label: e.name })))}
+            entityPopover={{
+              summary: pickedEntry[i]?.name ?? "未選択",
+              content: (
+                <PlayerTeamPicker
+                  groups={pickerGroups[i]!}
+                  loading={pickerSources.loading || playersBySeason === null}
+                  selectedKey={pickedEntry[i]?.key ?? ""}
+                  onPick={(key) => pickPlayer(i, key)}
+                />
+              ),
+            }}
             entityLoaded={lists[i] !== null && lists[i] !== undefined}
             entityValid={valid[i]!}
             data={slotData[i]!}
@@ -861,10 +877,7 @@ function PlayerCompareView({
             onGameType={(gameType) => onUpdateSlot(i, { gameType })}
             onPeriod={(period) => onUpdateSlot(i, { period })}
             onClear={() => onUpdateSlot(i, { filter: DEFAULT_FILTER, gameType: "regular", period: "all" })}
-            onEntity={(key) => {
-              setPickedTeam((prev) => ({ ...prev, [i]: key.slice(pickerPlayerIdOf(key).length + 1) }));
-              onUpdateSlot(i, { id: pickerPlayerIdOf(key) });
-            }}
+            onEntity={(key) => pickPlayer(i, key)}
             onFilter={(filter) => onUpdateSlot(i, { filter })}
           />
         ))}

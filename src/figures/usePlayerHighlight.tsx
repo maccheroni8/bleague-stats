@@ -1,7 +1,9 @@
 import { useMemo } from 'react';
 import { listParam, useUrlState } from '../lib/urlState';
-import { multiSelectAxis, type FilterAxis } from '../lib/filterAxes';
-import { teamShortName } from '../../shared/teamNames';
+import type { FilterAxis } from '../lib/filterAxes';
+import type { SeasonGameTypeFilter } from '../../shared/gameType';
+import type { Category } from '../../shared/types';
+import { PlayerHighlightPicker } from './PlayerHighlightPicker';
 import type { PlayerFigurePoint } from '../lib/figurePlayerPoints';
 import type { PlayerRankIndex } from '../lib/figurePlayerRank';
 import { NumberTextInput } from '../components/NumberTextInput';
@@ -20,13 +22,15 @@ const parseRank = (v: string): { key: string; n: number } | null => {
  * 順位は詳細フィルタの「ランキング◯位以上」と同じ数え方で、同順位は全員入れる）。クラブの強調（useHighlightClubs）と合わせ、どれか1つに当てはまる選手を強調する。
  * 強調の内容はサブタイトルには出さない
  */
-export function usePlayerHighlight({ clubHas, rankIndex, points, teams }: {
+export function usePlayerHighlight({ clubHas, rankIndex, points, season, category, gameType }: {
   /** クラブの強調の判定（useHighlightClubs の has） */
   clubHas: (teamIds: readonly string[]) => boolean;
   rankIndex: PlayerRankIndex;
   /** 名指しの選択肢にする選手 */
   points: readonly PlayerFigurePoint[];
-  teams: { teamId: string; teamName: string }[];
+  season: string; category: Category;
+  /** 図の試合区分（選手の並び〔出場時間〕に使う） */
+  gameType: SeasonGameTypeFilter;
 }) {
   const [playerIds, setPlayerIds] = useUrlState(playerCodec, EMPTY);
   const [rankParam, setRankParam] = useUrlState(rankCodec, EMPTY);
@@ -34,12 +38,7 @@ export function usePlayerHighlight({ clubHas, rankIndex, points, teams }: {
   const playerSet = useMemo(() => new Set(playerIds), [playerIds]);
   const topIds = useMemo(() => { const s = new Set<string>(); for (const r of ranks) for (const id of rankIndex.topIds(r.key, r.n)) s.add(id); return s; }, [ranks, rankIndex]);
   const has = (teamIds: readonly string[], playerId: string) => clubHas(teamIds) || playerSet.has(playerId) || topIds.has(playerId);
-  const options = useMemo(() => [...points].sort((a, b) => a.name.localeCompare(b.name, 'ja')).map(p => ({
-    value: p.playerId, label: `${p.name}（${p.teamIds.map(id => teamShortName(id, teams.find(t => t.teamId === id)?.teamName ?? p.teamName)).join('・')}）`,
-  })), [points, teams]);
-  const playerAxis: FilterAxis = multiSelectAxis({
-    id: 'highlightPlayers', label: '強調する選手', options, selected: playerIds, onChangeSelected: setPlayerIds, allLabel: '指定なし', searchable: true, maxShown: 3,
-  });
+  const playerContent = <PlayerHighlightPicker season={season} category={category} gameType={gameType} players={points} selected={playerIds} onChange={setPlayerIds} />;
   const rows = rankParam.length ? rankParam : [];
   const setRow = (i: number, key: string, n: string) => setRankParam(rows.map((v, j) => (j === i ? `${key}:${n}` : v)));
   const first = rankIndex.items[0]?.key ?? 'pts';
@@ -66,5 +65,5 @@ export function usePlayerHighlight({ clubHas, rankIndex, points, teams }: {
     </div>,
   };
   const reset = () => { setPlayerIds(EMPTY); setRankParam(EMPTY); };
-  return { key: `${playerIds.join(',')}|${rankParam.join(',')}`, has, playerAxis, rankAxis, reset, playerCount: playerIds.length, rankCount: ranks.length, active: playerIds.length > 0 || ranks.length > 0 };
+  return { key: `${playerIds.join(',')}|${rankParam.join(',')}`, has, playerContent, rankAxis, reset, playerCount: playerIds.length, rankCount: ranks.length, active: playerIds.length > 0 || ranks.length > 0 };
 }

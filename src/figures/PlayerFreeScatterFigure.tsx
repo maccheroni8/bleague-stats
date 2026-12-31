@@ -148,7 +148,7 @@ export default function PlayerFreeScatterFigure({ season, category }: FigureProp
   const playerLabel = usePlayerLabel(eligible.map(p => p.name));
   const tip = inView.find(i => i.id === hover);
   const hl = useHighlightClubs({ season, category, teams, divisionOf });
-  const ph = usePlayerHighlight({ clubHas: hl.has, rankIndex: pf.rankIndex, points: pf.eligible, teams });
+  const ph = usePlayerHighlight({ clubHas: hl.has, rankIndex: pf.rankIndex, points: pf.eligible, season, category, gameType: seasonTotals ? 'regular' : gameType });
   const plotted = orderByOverlap(inView, overlapRules, (r, i) => r.item === OVERLAP_HIGHLIGHT ? (ph.has(i.p.teamIds, i.p.playerId) ? 1 : 0) : overlapColumn(r.item)?.value(i.p) ?? null);
   const abbrOf = (id: string, p?: PlayerFigurePoint) => teamShortName(id, teams.find(t => t.teamId === id)?.teamName ?? p?.teamName ?? '');
   const abbr = (p: PlayerFigurePoint) => p.teamIds.map(id => teamShortName(id, teams.find(t => t.teamId === id)?.teamName ?? p.teamName)).join('・');

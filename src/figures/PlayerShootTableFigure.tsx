@@ -92,7 +92,7 @@ export default function PlayerShootTableFigure({ season, category }: FigureProps
   const ratioPassed = useMemo(() => base.filter(p => passesRatio(p, minRatio, maxRatio, achRemaining)), [base, minRatio, maxRatio, achRemaining]);
   const pf = usePlayerFigureFilter({ season, category, teams, divisionOf, ratioPassed, rankBase: base, clubKey: "stcl", axisId: "shootClubs" });
   const hl = useHighlightClubs({ season, category, teams, divisionOf });
-  const ph = usePlayerHighlight({ clubHas: hl.has, rankIndex: pf.rankIndex, points: pf.eligible, teams });
+  const ph = usePlayerHighlight({ clubHas: hl.has, rankIndex: pf.rankIndex, points: pf.eligible, season, category, gameType });
 
   const cells = useMemo(() => playerShootCells(ratioPassed, season), [ratioPassed, season]);
   const reference = useMemo(() => shootReference(cells.values(), PLAYER_SHOOT_COLUMNS.map(d => d.key)), [cells]);

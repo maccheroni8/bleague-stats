@@ -1,6 +1,7 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { axisValueLabel, isAxisChipped, type FilterAxis, type FilterAxisOption, type FilterMultiAxis } from "../lib/filterAxes";
 import { usePageState } from "../lib/pageStateCache";
+import { PopoverCloseContext } from "../lib/popoverClose";
 
 interface FilterBarProps {
   axes: FilterAxis[];
@@ -53,6 +54,11 @@ function PopoverShell({
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const close = useCallback(() => {
+    setOpen(false);
+    buttonRef.current?.focus({ preventScroll: true });
+  }, []);
   // alignRight: ボタンの右端に揃えて開く。shift: それでも画面の外に出るときに横へずらす量（px）
   const [{ alignRight, shift }, setPlacement] = useState({ alignRight: false, shift: 0 });
   const disabled = !!disabledReason;
@@ -89,7 +95,11 @@ function PopoverShell({
       if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false);
     };
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      // 日本語の変換を取り消す Esc では閉じない
+      if (e.key !== "Escape" || e.isComposing) return;
+      // 窓の中を操作していたら、開いたボタンに戻す（キーボードで続けて操作できるように）
+      if (panelRef.current?.contains(document.activeElement)) close();
+      else setOpen(false);
     };
     document.addEventListener("pointerdown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
@@ -97,11 +107,12 @@ function PopoverShell({
       document.removeEventListener("pointerdown", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
     };
-  }, [open]);
+  }, [open, close]);
 
   return (
     <div className="filter-popover" ref={wrapRef}>
       <button
+        ref={buttonRef}
         id={id}
         type="button"
         className="filter-popover-button"
@@ -119,7 +130,7 @@ function PopoverShell({
           className={`filter-popover-panel${alignRight ? " align-right" : ""}`}
           style={shift ? { transform: `translateX(${shift}px)` } : undefined}
         >
-          {children}
+          <PopoverCloseContext.Provider value={close}>{children}</PopoverCloseContext.Provider>
         </div>
       )}
     </div>

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Division } from "../../shared/types";
 import { FilterBar } from "./FilterBar";
 import {
@@ -22,6 +23,8 @@ export interface CompareSlotSelect {
   value: string;
   options: FilterAxisOption[];
   onChange: (value: string) => void;
+  /** 標準の選択欄の代わりに、押すと開く窓で選ぶとき（選手。チームごとに開く一覧） */
+  popover?: { summary: string; content: ReactNode };
 }
 
 interface CompareSlotFilterProps {
@@ -90,17 +93,10 @@ export function CompareSlotFilter({
 }: CompareSlotFilterProps) {
   const playoffOnly = gameType?.value === "playoff" || commonGameType === "playoff";
   useDropUnavailableHalf(filter, onFilter, halves, playoffOnly);
-  const selectAxes: FilterAxis[] = selects.map((s) => ({
-    kind: "select",
-    id: `slot.${s.id}`,
-    label: s.label,
-    tier: "primary",
-    options: s.options,
-    value: s.value,
-    defaultValue: s.value,
-    onChange: s.onChange,
-    chip: false,
-  }));
+  const selectAxes: FilterAxis[] = selects.map((s) => {
+    const base = { id: `slot.${s.id}`, label: s.label, tier: "primary" as const, value: s.value, defaultValue: s.value, onChange: s.onChange, chip: false };
+    return s.popover ? { ...base, kind: "popover", ...s.popover } : { ...base, kind: "select", options: s.options };
+  });
 
   const axes: FilterAxis[] = [...selectAxes];
   if (enabled) {

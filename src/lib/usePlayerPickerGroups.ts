@@ -1,11 +1,11 @@
 // 比較ページの選手の一覧（チームごとの並び。DESIGN.md 281章）に要るデータの読み込みと、並べ替えの組み立て。
 import { useMemo } from "react";
 import type { PlayerGameIndexFile } from "../../shared/gameIndex";
-import type { PlayerSummary, PlayoffRaceFile, StandingsSnapshot } from "../../shared/types";
+import type { PlayoffRaceFile, StandingsSnapshot } from "../../shared/types";
 import type { SeasonGameTypeFilter } from "../../shared/gameType";
 import { fetchPlayoffRace, fetchStandingsHistory } from "./data";
 import { loadPlayerGameIndex } from "./gameIndexLoad";
-import { buildPlayerPickerGroups, pickerTeamOrder, type PickerGroup } from "./playerPickerOrder";
+import { buildPlayerPickerGroups, pickerTeamOrder, type PickerGroup, type PickerPlayer } from "./playerPickerOrder";
 import { useSeasonKeyedData } from "./useSeasonKeyedData";
 import type { League } from "./league";
 
@@ -33,7 +33,7 @@ export function usePickerSources(seasons: string[], league: League = "premier"):
 export function usePlayerPickerGroups(
   season: string,
   gameType: SeasonGameTypeFilter,
-  players: PlayerSummary[] | null,
+  players: readonly PickerPlayer[] | null,
   sources: PickerSources,
   league: League = "premier",
 ): PickerGroup[] {
