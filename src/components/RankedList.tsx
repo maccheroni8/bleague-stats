@@ -84,6 +84,8 @@ export interface RankedListProps<T> {
    * 指定した表は、写真なしの版で名前の下の行（subLabel）も出さず、縦の長さを抑える
    */
   exportTeam?: (row: T) => string | undefined;
+  /** 保存画像の「チームカラー＋略称」で、名前の代わりに四角に入れるチームの略称（チームの表。画面には出さない） */
+  saveAbbr?: (row: T) => string;
   /** 写真なしの版でも名前の下の行（subLabel）を残す（1試合記録の「試合」の行のように、行の中身そのものを示すとき） */
   exportKeepSub?: boolean;
   /** 同じ順位のまとめの数え方（既定は statScope から: チーム→「チーム」、選手→「人」）。「試合」「シーズン」は記録の一覧（1試合・1シーズン）用で、「20位タイ ほか◯試合」のように書く */
@@ -160,6 +162,7 @@ export function RankedList<T>({
   compact,
   statScope = "player",
   exportTeam,
+  saveAbbr,
   exportKeepSub,
   unit: unitProp,
   tieKey,
@@ -352,6 +355,7 @@ export function RankedList<T>({
             // 写真・ロゴなしで保存するときの、チーム名の塗り（チームの色と、その明るさに合う文字の色。CSS の .export-plain 側で使う。DESIGN.md 362章）
             const fillStyle = teamChipStyle(chipColor ? chipColor(row) : accent);
             const teamAbbr = exportTeam?.(row);
+            const saveChip = saveAbbr ? <span className="rank-save-abbr">{saveAbbr(row)}</span> : null;
             // 名前の横に添えるチーム略称（保存画像の写真なしの版でだけ表示）
             // 名前の下の行が無い表（チーム）は、試合数だけを名前の下の行と、写真なしの版の名前の横に出す
             const games = gamesOf?.(row);
@@ -407,6 +411,7 @@ export function RankedList<T>({
                           <span className="rank-name-cell">
                             <span className="rank-name" style={fillStyle}>
                               {wrap(renderName(row))}
+                              {saveChip}
                               {abbr}
                             </span>
                             {subLabel &&
@@ -439,6 +444,7 @@ export function RankedList<T>({
                         <span className="rank-name-cell">
                           <span className="rank-name" style={fillStyle}>
                             {renderName(row)}
+                            {saveChip}
                             {abbr}
                           </span>
                           {subLabel && teamCol ? (

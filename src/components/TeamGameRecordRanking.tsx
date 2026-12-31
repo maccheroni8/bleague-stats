@@ -1,3 +1,4 @@
+import { teamShortName } from "../../shared/teamNames";
 import { rerankByMade, tieKeyWithMade } from "../lib/recordTieBreak";
 import { useEffect, useMemo, useRef } from "react";
 import { teamChipColor } from "../lib/teamChipColors";
@@ -362,6 +363,7 @@ export function TeamGameRecordRanking({ season, teamColors }: { season: string; 
               teamColor={(r) => teamColorOf(teamColors, r.teamId, r.season)?.primary}
               chipColor={(r) => teamChipColor(r.teamId, teamColors, r.season)}
               colorSeason={(r) => r.season}
+              saveAbbr={(r) => teamShortName(r.teamId, r.teamName)}
               avatar={(r) => <TeamLogo teamId={r.teamId} size={48} placeholder />}
               exportKeepSub
               limit={TEAM_RECORD_TOP_N}

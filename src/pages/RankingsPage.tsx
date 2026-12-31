@@ -832,6 +832,7 @@ function TeamRankingSection({ season, league, teamColors, allTime = false }: { s
                 linkTo={(t) => `/teams/${t.teamId}`}
                 teamColor={(t) => teamColorOf(teamColors, t.teamId, season)?.primary}
                 chipColor={(t) => teamChipColor(t.teamId, teamColors, season)}
+                saveAbbr={(t) => teamShortName(t.teamId, t.teamName)}
                 avatar={(t) => <TeamLogo teamId={t.teamId} size={48} />}
                 compact
               />
@@ -864,6 +865,7 @@ function TeamRankingSection({ season, league, teamColors, allTime = false }: { s
                 linkTo={(t) => `/teams/${t.teamId}`}
                 teamColor={(t) => teamColorOf(teamColors, t.teamId, season)?.primary}
                 chipColor={(t) => teamChipColor(t.teamId, teamColors, season)}
+                saveAbbr={(t) => teamShortName(t.teamId, t.teamName)}
                 avatar={(t) => <TeamLogo teamId={t.teamId} size={48} />}
                 compact
               />
@@ -917,6 +919,7 @@ function TeamRankingSection({ season, league, teamColors, allTime = false }: { s
               linkTo={(r) => `/teams/${r.team.teamId}`}
               teamColor={(r) => teamColorOf(teamColors, r.team.teamId, season)?.primary}
               chipColor={(r) => teamChipColor(r.team.teamId, teamColors, season)}
+              saveAbbr={(r) => teamShortName(r.team.teamId, r.team.teamName)}
               avatar={(r) => <TeamLogo teamId={r.team.teamId} size={48} />}
               compact
             />

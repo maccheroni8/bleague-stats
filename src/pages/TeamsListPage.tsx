@@ -1,3 +1,4 @@
+import { SaveTeamChip } from "../components/SaveTeamChip";
 import { PAINT2_NOTE, withoutCoverageColumn } from "../lib/teamPaint2";
 import { useDropUnavailableHalf } from "../lib/useDropUnavailableHalf";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
@@ -376,6 +377,7 @@ const teamColumn: Column<AllTeamsRow> = {
     <span className="team-name-cell">
       {r.team.teamId !== LEAGUE_TEAM_ID ? <TeamLogo teamId={r.team.teamId} size={20} /> : <LeagueLogo size={20} invertOnDark />}
       <ResponsiveTeamName teamId={r.team.teamId} name={r.team.teamName} />
+      <SaveTeamChip teamId={r.team.teamId} name={r.team.teamName} />
     </span>
   ),
 };
@@ -423,6 +425,7 @@ const TTS_TEAM_LEADING: TtsLeadingColumn<TtsTeamRow>[] = [
       <span className="team-name-cell">
         {r.team.teamId !== LEAGUE_TEAM_ID ? <TeamLogo teamId={r.team.teamId} size={20} /> : <LeagueLogo size={20} invertOnDark />}
         <ResponsiveTeamName teamId={r.team.teamId} name={r.team.teamName} />
+        <SaveTeamChip teamId={r.team.teamId} name={r.team.teamName} />
       </span>
     ),
   },
@@ -508,6 +511,7 @@ function foreignCourtColumns(mode: "perGame" | "total", counts: readonly number[
         <span className="team-name-cell">
           {r.team.teamId !== LEAGUE_TEAM_ID ? <TeamLogo teamId={r.team.teamId} size={20} /> : <LeagueLogo size={20} invertOnDark />}
           <ResponsiveTeamName teamId={r.team.teamId} name={r.team.teamName} />
+          <SaveTeamChip teamId={r.team.teamId} name={r.team.teamName} />
         </span>
       ),
     },
@@ -923,6 +927,7 @@ function AllTeamsStatsTab({ season, league }: { season: string; league: League }
         <span className="team-name-cell">
           {r.team.teamId !== LEAGUE_TEAM_ID ? <TeamLogo teamId={r.team.teamId} size={20} /> : <LeagueLogo size={20} invertOnDark />}
           <ResponsiveTeamName teamId={r.team.teamId} name={r.team.teamName} />
+          <SaveTeamChip teamId={r.team.teamId} name={r.team.teamName} />
         </span>
       ),
     },
@@ -1102,6 +1107,7 @@ function AllTeamsStatsTab({ season, league }: { season: string; league: League }
         <span className="team-name-cell">
           {r.team.teamId !== LEAGUE_TEAM_ID ? <TeamLogo teamId={r.team.teamId} size={20} /> : <LeagueLogo size={20} invertOnDark />}
           <ResponsiveTeamName teamId={r.team.teamId} name={r.team.teamName} />
+          <SaveTeamChip teamId={r.team.teamId} name={r.team.teamName} />
         </span>
       ),
     },
@@ -1415,6 +1421,7 @@ function AllTeamsStatsTab({ season, league }: { season: string; league: League }
       {/* 保存（設計書449章）: 保存の窓でタブをチェックで選んで、まとめて保存できる。On-Court Foreign は見出しも保存画像の範囲の中に入れる（下の ExportTarget） */}
       <ExportImageButton
         multi
+        teamLabels
         choicesLabel="保存するタブ"
         choices={saveChoices}
         defaultChoiceKey={boxTab}

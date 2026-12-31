@@ -7,6 +7,7 @@ import { GlossaryNote } from "./GlossaryNote";
 import { postseasonLabel } from "../lib/postseasonLabels";
 import { postseasonFormat } from "../../shared/postseasonFormat";
 import { playoffZonePreset } from "../lib/playoffZone";
+import { SaveTeamChip } from "./SaveTeamChip";
 import { SortableTable, type Column } from "./SortableTable";
 import { TeamLogo } from "./TeamLogo";
 import { FilterBar } from "./FilterBar";
@@ -509,6 +510,7 @@ export function ConditionalStandingsTable({
         <span className="team-name-cell">
           <TeamLogo teamId={r.team.teamId} size={20} />
           <ResponsiveTeamName teamId={r.team.teamId} name={r.team.teamName} />
+          <SaveTeamChip teamId={r.team.teamId} name={r.team.teamName} />
         </span>
       ),
     },
@@ -621,6 +623,7 @@ export function ConditionalStandingsTable({
       )}
 
       <SavableBlock
+        teamLabels
         extraControls={
           <SaveColumnChoice
             choices={columns.filter((c) => c.key !== "team").map((c) => ({ key: c.key, label: c.label }))}

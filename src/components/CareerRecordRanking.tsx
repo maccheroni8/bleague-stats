@@ -276,6 +276,7 @@ export function TeamCareerRecordRanking({ teamColors }: { teamColors: Record<str
               teamColor={(r) => teamColors?.[r.teamId]?.primary}
               chipColor={(r) => teamChipColor(r.teamId, teamColors)}
               colorSeason={() => undefined /* 通算は今の色 */}
+              saveAbbr={(r) => teamShortName(r.teamId, leagueTeamDisplayName(r.teamId))}
               avatar={(r) => <TeamLogo teamId={r.teamId} size={48} placeholder />}
               unit="チーム"
               sortable={false}

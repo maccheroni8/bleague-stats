@@ -18,8 +18,11 @@ export function SavableBlock({
   extraControls,
   extraButtons,
   menuLabel,
+  teamLabels,
   children,
 }: {
+  /** チームの欄の形を窓の中で選べるようにする（ExportImageButton の teamLabels） */
+  teamLabels?: boolean;
   filename: string;
   baseDate: BaseDateSpec;
   /** 保存範囲の種類ごとの大きさの指定（index.css の .export-target-… ） */
@@ -38,7 +41,7 @@ export function SavableBlock({
     <div className="savable-block">
       <HeaderActions>
         <div className="savable-bar">
-          <ExportImageButton targetRef={ref} filename={filename} baseDate={baseDate} options={extraControls} disabledReason={unavailableReason} menuLabel={menuLabel} />
+          <ExportImageButton targetRef={ref} filename={filename} baseDate={baseDate} options={extraControls} disabledReason={unavailableReason} menuLabel={menuLabel} teamLabels={teamLabels} />
           {extraButtons}
         </div>
       </HeaderActions>

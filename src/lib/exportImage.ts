@@ -1,4 +1,5 @@
 import { applyColumnPart, labelColumnPart } from "./exportColumnSplit";
+import { applyTeamChips } from "./exportTeamChip";
 import { fitHeadingIn } from "./exportHeadingFit";
 import { holdPendingImage, settleExportImages, waitForPendingImageSlots, type PendingImage } from "./exportImageLoad";
 import { cloneHasNoStyles, restoreMissingStyleSheets } from "./exportStyles";
@@ -349,6 +350,8 @@ function prepareClone(doc: Document, clonedEl: HTMLElement, options: ExportOptio
   clonedEl.classList.add("export-rendering", "export-wide");
   if (options.plain) clonedEl.classList.add("export-plain");
   if (options.plain && options.teamNames) clonedEl.classList.add("export-plain-team");
+  // ランキングのチームの表の「チームカラー＋略称」（ロゴなしの形を元に、名前を略称の四角にする）
+  if (options.plain && options.teamNames && options.teamLabel === "abbr") clonedEl.classList.add("export-rank-abbr");
   if (options.top10) clonedEl.classList.add("export-top10");
   // 横に長い表は、指定された枚の列だけにする（分け方は表の幅から決まるので、全部の枚で同じ。DESIGN.md 545章）
   if (options.columnPart) {
@@ -358,6 +361,7 @@ function prepareClone(doc: Document, clonedEl: HTMLElement, options: ExportOptio
   fitNamesIn(clonedEl);
   fitHeadingIn(clonedEl);
   fitShortConditionsIn(clonedEl);
+  if (options.teamLabel && !options.plain) applyTeamChips(clonedEl, options.teamLabel);
   convertModernColors(clonedEl);
   // フッターは画面の表の下に出している要素（ExportTarget）をそのまま使い、アカウント名だけを足す。基準日は保存のときに求めた値
   let footer = Array.from(clonedEl.children).find((c): c is HTMLElement => c.classList.contains("export-footer"));

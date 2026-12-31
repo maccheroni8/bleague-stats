@@ -5,8 +5,13 @@ import type { ColumnPartSpec } from "./exportColumnSplit";
 
 export type BaseDateGameType = GameType | "both";
 
+/** チームが1行ずつ並ぶ表の、保存画像のチームの欄（ロゴ＋正式名称／チームカラー＋略称／チームカラー＋正式名称） */
+export type SaveTeamLabel = "logo" | "abbr" | "full";
+
 /** 保存のときの選択（ランキングの「写真あり／なし」「上位N名」） */
 export interface ExportOptions {
+  /** チームの欄の形（指定なしは「ロゴ＋正式名称」＝画面と同じ） */
+  teamLabel?: SaveTeamLabel;
   /** 写真・ロゴを出さず、選手名の横にチーム略称を添える版（ランキング） */
   plain?: boolean;
   /** plain のうち、チームの表（「ロゴ」なし）。チーム名をチームの色で塗る。選手の表（「写真」なし）は名前の横のチーム略称を塗る */
@@ -58,7 +63,8 @@ export function exportFilenameWithLeague(filename: string, leagueLabel: string):
 
 /** 選択に応じてファイル名の末尾（拡張子の前）に足す印。初期の選択（写真あり・画面の件数）のときは何も足さない */
 export function exportFilenameWithOptions(filename: string, options: ExportOptions): string {
-  const marks = [options.plain ? "写真なし" : "", options.top10 ? "上位10" : ""].filter(Boolean);
+  const team = options.teamLabel === "abbr" ? "略称" : options.teamLabel === "full" ? "正式名称" : "";
+  const marks = [team || (options.plain ? "写真なし" : ""), options.top10 ? "上位10" : ""].filter(Boolean);
   if (marks.length === 0) return filename;
   const dot = filename.lastIndexOf(".");
   const body = dot === -1 ? filename : filename.slice(0, dot);

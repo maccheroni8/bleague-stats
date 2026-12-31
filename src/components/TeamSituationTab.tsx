@@ -1,3 +1,4 @@
+import { SaveTeamChip } from "./SaveTeamChip";
 import { teamNameSortValue } from "../lib/teamLabel";
 import { useDropUnavailableHalf } from "../lib/useDropUnavailableHalf";
 import { withoutCoverageColumn } from "../lib/teamPaint2";
@@ -110,6 +111,7 @@ const teamColumn: Column<AllTeamsRow> = {
     <span className="team-name-cell">
       <TeamLogo teamId={r.team.teamId} size={20} />
       <ResponsiveTeamName teamId={r.team.teamId} name={r.team.teamName} />
+      <SaveTeamChip teamId={r.team.teamId} name={r.team.teamName} />
     </span>
   ),
 };
@@ -326,6 +328,7 @@ export function TeamSituationTab({ season, league }: { season: string; league: L
         ))}
       </div>
       <SavableBlock
+        teamLabels
         filename={buildExportFilename([`${season}シーズン`, sitName, "チームスタッツ", `${categoryLabel}タブ`, ...(perspectiveFilePart(teamPerspective) ? [perspectiveFilePart(teamPerspective)!] : []), ...conditions])}
         baseDate={{ kind: "season", season, gameType }}
         className="export-target-standings"

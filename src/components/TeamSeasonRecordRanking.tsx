@@ -1,3 +1,4 @@
+import { teamShortName } from "../../shared/teamNames";
 import { useRef } from "react";
 import { teamChipColor } from "../lib/teamChipColors";
 import { teamColorOf } from "../lib/teamSeasonColors";
@@ -115,6 +116,7 @@ export function TeamSeasonRecordRanking({ teamColors }: { teamColors: Record<str
               teamColor={(e) => teamColorOf(teamColors, e.teamId, e.season)?.primary}
               chipColor={(e) => teamChipColor(e.teamId, teamColors, e.season)}
               colorSeason={(e) => e.season}
+              saveAbbr={(e) => teamShortName(e.teamId, teamNameInSeason(history, e.teamId, e.season, leagueTeamDisplayName(e.teamId)))}
               avatar={(e) => <TeamLogo teamId={e.teamId} size={48} placeholder />}
               limit={RANK_TOP_N}
               unit="シーズン"

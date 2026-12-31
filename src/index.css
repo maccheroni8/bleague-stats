@@ -11395,3 +11395,89 @@ table.sortable-table tr.table-band-row .table-band-note {
   max-width: none;
   white-space: nowrap;
 }
+
+/* 保存画像の「チームカラー＋略称」「チームカラー＋正式名称」（SaveTeamChip.tsx・lib/exportTeamChip.ts）。ふだんは画面にも保存画像にも出さず、
+ * 保存の窓で選んだときだけ、ロゴと正式名称の代わりに出す。四角の見た目は個人ランキングの写真なしの .rank-team-chip と同じ。
+ * 欄の幅・行の高さ・文字の大きさは exportTeamChip.ts が決める。四角の右の印（★・王冠など）は残す */
+.save-team-chip,
+.rank-save-abbr {
+  display: none;
+}
+
+.export-rendering:is(.export-teamchip-abbr, .export-teamchip-full) .team-name-cell > :not(.save-team-chip, .race-marks),
+.export-rendering.export-teamchip-abbr .save-team-chip-full,
+.export-rendering.export-teamchip-full .save-team-chip-abbr {
+  display: none;
+}
+
+.export-rendering:is(.export-teamchip-abbr, .export-teamchip-full) td:has(.save-team-chip) {
+  position: relative;
+}
+
+.export-rendering:is(.export-teamchip-abbr, .export-teamchip-full) table.sortable-table td:has(.save-team-chip) {
+  padding: 0;
+}
+
+.export-rendering:is(.export-teamchip-abbr, .export-teamchip-full) table.sortable-table th:is([data-col="team"], [data-col="teamName"]) {
+  text-align: center;
+}
+
+.export-rendering:is(.export-teamchip-abbr, .export-teamchip-full) .save-team-chip {
+  position: absolute;
+  inset: 1.5px calc(7px + var(--save-chip-right, 0px)) 1.5px 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  border-radius: 6px;
+  color: #1a1a1a;
+  font-weight: 400;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.export-rendering .save-team-chip[style*="--team-color"] {
+  background: var(--team-color);
+  color: var(--team-ink, #ffffff);
+}
+
+.export-rendering:is(.export-teamchip-abbr, .export-teamchip-full) .race-marks {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(100% - var(--save-chip-right, 0px) - 1px);
+}
+
+/* チームランキングの「チームカラー＋略称」: 「ロゴ なし」の形を元に、名前を同じ幅の略称の四角にし、試合数・勝敗は四角の右に出す */
+.export-rendering.export-rank-abbr .rank-name .name-text {
+  display: none;
+}
+
+.export-rendering.export-rank-abbr.export-plain.export-plain-team .rank-name[style*="--team-color"],
+.export-rendering.export-rank-abbr .rank-name {
+  display: flex;
+  align-items: center;
+  width: auto;
+  padding: 0;
+  background: none;
+  color: #1a1a1a;
+}
+
+.export-rendering.export-rank-abbr .rank-save-abbr {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 5.4em;
+  padding: 6px 0;
+  border-radius: 6px;
+  font-weight: 400;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.export-rendering.export-rank-abbr .rank-name[style*="--team-color"] .rank-save-abbr {
+  background: var(--team-color);
+  color: var(--team-ink, #ffffff);
+}

@@ -1,3 +1,4 @@
+import { SaveTeamChip } from "./SaveTeamChip";
 import { teamNameSortValue } from "../lib/teamLabel";
 import { useMemo, useRef, useState, type RefObject } from "react";
 import { ConditionTitle } from "./ConditionTitle";
@@ -144,6 +145,7 @@ export function ForeignCountStandings({
   return (
     <div className="foreign-count-standings">
       <ExportImageButton
+        teamLabels
         targetRef={saveTargetRef}
         filename={buildExportFilename([seasonLabel, ...(groups.length > 1 || groups[0]?.division ? [divisionName(saveDivisionOf(groups, saveDivision))] : []), "外国籍人数別成績", asOfLabel])}
         baseDate={{ kind: "season", season, gameType: "regular" }}
@@ -223,7 +225,7 @@ export function ForeignCountStandings({
                         {g.division ? "地区順位" : "順位"}
                         {sortMark("divisionRank")}
                       </th>
-                      <th rowSpan={2} className="align-left sortable-col" aria-sort={sortAria("team")} onClick={() => toggleSort("team")}>
+                      <th rowSpan={2} data-col="team" className="align-left sortable-col" aria-sort={sortAria("team")} onClick={() => toggleSort("team")}>
                         チーム{sortMark("team")}
                       </th>
                       <th colSpan={4} className="fc-head fc-season">
@@ -263,6 +265,7 @@ export function ForeignCountStandings({
                             <span className="team-name-cell">
                               <TeamLogo teamId={r.team.teamId} size={20} />
                               <ResponsiveTeamName teamId={r.team.teamId} name={r.team.teamName} />
+                              <SaveTeamChip teamId={r.team.teamId} name={r.team.teamName} />
                             </span>
                           </td>
                           {(["games", "wins", "losses", "winPct"] as const).map((c) => {

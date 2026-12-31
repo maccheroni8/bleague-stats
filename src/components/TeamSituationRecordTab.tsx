@@ -1,3 +1,4 @@
+import { SaveTeamChip } from "./SaveTeamChip";
 import { useCallback, useMemo, useState } from "react";
 import { FilterBar } from "./FilterBar";
 import { ConditionTitle } from "./ConditionTitle";
@@ -74,6 +75,7 @@ const COLUMNS: Column<RecordRow>[] = [
       <span className="team-name-cell">
         <TeamLogo teamId={r.teamId} size={20} />
         <ResponsiveTeamName teamId={r.teamId} name={r.teamName} />
+        <SaveTeamChip teamId={r.teamId} name={r.teamName} />
       </span>
     ),
   },
@@ -189,6 +191,7 @@ export function TeamSituationRecordTab({ season, league }: { season: string; lea
       <p className="page-subtitle">全{teams.length}チーム</p>
       <FilterBar axes={filterAxes} stateKey="teams:situationRecord" onClearAll={clearAll} />
       <SavableBlock
+        teamLabels
         filename={buildExportFilename([season + "シーズン", sitName, "シチュエーション別勝敗", ...conditions])}
         baseDate={{ kind: "season", season, gameType }}
         className="export-target-standings export-target-narrow"

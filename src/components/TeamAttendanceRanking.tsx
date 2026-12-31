@@ -247,6 +247,7 @@ export function TeamAttendanceRanking({ season, teamColors }: { season: string; 
               teamColor={(r) => teamColorOf(teamColors, r.teamId, allTime ? undefined : season)?.primary}
               chipColor={(r) => teamChipColor(r.teamId, teamColors, allTime ? undefined : season)}
               colorSeason={(r) => allTime ? undefined : season}
+              saveAbbr={(r) => teamShortName(r.teamId, r.teamName)}
               avatar={(r) => <TeamLogo teamId={r.teamId} size={48} placeholder />}
               sortable={false}
               statScope="team"

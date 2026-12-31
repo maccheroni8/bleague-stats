@@ -4,7 +4,8 @@ import { exportFilenameWithLeague } from "../lib/exportFormat";
 import { partFilename } from "../lib/exportColumnSplit";
 import { useLeague, useLeagueName } from "../lib/league";
 import { describeError, exportDebug, exportDebugEnd, exportDebugStart } from "../lib/exportDebugLog";
-import type { ExportPhase } from "../lib/exportFormat";
+import type { ExportPhase, SaveTeamLabel } from "../lib/exportFormat";
+import { hasSaveTeamChip } from "../lib/exportTeamChip";
 import {
   canShareExportImage,
   detectExportEnvironment,
@@ -120,6 +121,13 @@ export interface ExportAllChoice {
 
 const ALL_KEY = "__all";
 
+/** チームが1行ずつ並ぶ表の、保存画像のチームの欄の選択肢（最初が初期値） */
+const TEAM_LABEL_CHOICES: { key: SaveTeamLabel; label: string }[] = [
+  { key: "logo", label: "ロゴ＋正式名称" },
+  { key: "abbr", label: "チームカラー＋略称" },
+  { key: "full", label: "チームカラー＋正式名称" },
+];
+
 export function ExportImageButton({
   targetRef: givenTargetRef,
   filename: givenFilename,
@@ -136,7 +144,10 @@ export function ExportImageButton({
   multi,
   defaultChoiceKeys,
   choiceOptions,
+  teamLabels,
 }: {
+  /** 指定すると、チームの欄の形（ロゴ＋正式名称／チームカラー＋略称／チームカラー＋正式名称）を窓の中で選べる。表のチームの欄に SaveTeamChip を入れておく */
+  teamLabels?: boolean;
   /** multi で、その対象にチェックが入っているときだけ窓の中に出す選択（対象の key ごと。例: シチュエーション別成績に載せる項目） */
   choiceOptions?: Record<string, ReactNode>;
   targetRef?: RefObject<HTMLElement | null>;
@@ -184,6 +195,7 @@ export function ExportImageButton({
   /** 画像を作っている段階（ボタンの文字に出す） */
   const [phase, setPhase] = useState<ExportPhase | null>(null);
   const [plain, setPlain] = useState(false);
+  const [teamLabel, setTeamLabel] = useState<SaveTeamLabel>("logo");
   const [top10, setTop10] = useState(false);
   /** 保存したあとの案内（ダウンロードで解像度を下げたとき・画像を作れなかったとき） */
   const [notice, setNotice] = useState<string | null>(null);
@@ -273,6 +285,7 @@ export function ExportImageButton({
     setPending(null);
     setPreviewNotice(null);
     exportDebugStart(items.map((i) => `「${i.filename}」`).join("・"));
+    const rankAbbr = ranking?.media === "ロゴ" && teamLabel === "abbr";
     const env = detectExportEnvironment();
     exportDebug(
       `端末: ${navigator.userAgent}／platform ${navigator.platform}・タッチ点 ${navigator.maxTouchPoints}／画面幅 ${window.innerWidth}px・倍率 ${window.devicePixelRatio}`,
@@ -311,7 +324,8 @@ export function ExportImageButton({
           for (let part = 0; part < partCount; part += 1) {
             const prepared = await prepareExportImage(target, itemFilename, {
               options: {
-                plain: ranking ? plain : false,
+                plain: ranking ? plain || rankAbbr : false,
+                ...(rankAbbr ? { teamLabel: "abbr" as const } : teamLabels && teamLabel !== "logo" && hasSaveTeamChip(target) ? { teamLabel } : {}),
                 top10: ranking ? top10 : false,
                 teamNames: ranking?.media === "ロゴ",
                 ...(item.splitFixedColumns === undefined
@@ -486,16 +500,33 @@ export function ExportImageButton({
           </div>
         )}
         {options && <div className="save-modal-options">{options}</div>}
+        {teamLabels && (
+          <div className="save-modal-options">
+            <span className="export-option-group" role="group" aria-label="保存する画像のチーム">
+              <span className="export-option-label">チーム</span>
+              {TEAM_LABEL_CHOICES.map((c) => (
+                <button key={c.key} type="button" className={teamLabel === c.key ? "active" : ""} aria-pressed={teamLabel === c.key} onClick={() => setTeamLabel(c.key)}>
+                  {c.label}
+                </button>
+              ))}
+            </span>
+          </div>
+        )}
         {ranking && topLabel && (
           <div className="save-modal-options">
             <span className="export-option-group" role="group" aria-label={`保存する画像の${ranking.media}`}>
               <span className="export-option-label">{ranking.media}</span>
-              <button type="button" className={!plain ? "active" : ""} onClick={() => setPlain(false)}>
+              <button type="button" className={!plain && teamLabel !== "abbr" ? "active" : ""} onClick={() => { setPlain(false); setTeamLabel("logo"); }}>
                 あり
               </button>
-              <button type="button" className={plain ? "active" : ""} onClick={() => setPlain(true)}>
+              <button type="button" className={plain && teamLabel !== "abbr" ? "active" : ""} onClick={() => { setPlain(true); setTeamLabel("logo"); }}>
                 なし
               </button>
+              {ranking.media === "ロゴ" && (
+                <button type="button" className={teamLabel === "abbr" ? "active" : ""} onClick={() => setTeamLabel("abbr")}>
+                  チームカラー＋略称
+                </button>
+              )}
             </span>
             <span className="export-option-group" role="group" aria-label="保存する画像の件数">
               <span className="export-option-label">件数</span>

@@ -148,7 +148,7 @@ export function TtsTable<T>({ leading, rows, rowKey, valuesOf, perspective, link
             </th>
           )}
           {leading.map((c) => (
-            <th key={c.key} rowSpan={2} className={`${c.align === "left" ? "align-left" : "align-right"} sortable-col`} onClick={() => click(c.key)} aria-sort={aria(c.key)} title={statDescription(c.label, "team")}>
+            <th key={c.key} data-col={c.key} rowSpan={2} className={`${c.align === "left" ? "align-left" : "align-right"} sortable-col`} onClick={() => click(c.key)} aria-sort={aria(c.key)} title={statDescription(c.label, "team")}>
               {c.label}
               {mark(c.key)}
             </th>

@@ -1,3 +1,4 @@
+import { SaveTeamChip } from "../components/SaveTeamChip";
 import { sortByTeamOrder } from "../lib/teamOrder";
 import { teamNameSortValue } from "../lib/teamLabel";
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
@@ -359,6 +360,7 @@ const divisionStandingsColumns: Column<StandingsRow>[] = [
       <span className="team-name-cell">
         <TeamLogo teamId={t.teamId} size={20} />
         <ResponsiveTeamName teamId={t.teamId} name={t.teamName} />
+        <SaveTeamChip teamId={t.teamId} name={t.teamName} />
         <RaceMarks race={t.race} />
       </span>
     ),
@@ -1348,6 +1350,7 @@ export function StandingsPage({ season }: { season: string }) {
           {/* 画像として保存する表は、保存の窓の中で選ぶ（選んだ表だけを保存する。画面の表は変わらない） */}
           <>
             <ExportImageButton
+              teamLabels
               targetRef={saveTargetRef}
               filename={buildExportFilename([
                   seasonLabel,
