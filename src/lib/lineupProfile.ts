@@ -1,7 +1,7 @@
 // ラインナップ（組み合わせ）の平均年齢・平均身長。サイトのすべてのラインナップの表がここを使う（画面専用。保存キーの対象外）。
 // 年齢は図解の年齢分布と同じ基準（lib/age.ts の ageForSeason）。身長はそのシーズンの選手データ（players.json の heightCm。当時の値が無い選手は今の値）。
 // 分かる選手だけで平均し、何人分で数えたかを添える
-import { AGE_BASE_NOTE, ageForSeason } from "./age";
+import { ageForSeason } from "./age";
 
 export interface PlayerProfileValue {
   age: number | null;
@@ -26,8 +26,8 @@ export type LineupProfileKind = keyof LineupProfile;
 export const LINEUP_PROFILE_LABELS: Record<LineupProfileKind, string> = { age: "平均年齢", height: "平均身長" };
 const UNITS: Record<LineupProfileKind, string> = { age: "歳", height: "cm" };
 
-/** 表の下に添える注記 */
-export const LINEUP_PROFILE_NOTE = `平均年齢・平均身長は、組み合わせの選手の平均です。${AGE_BASE_NOTE}。身長はそのシーズンの選手データの値（当時の値が無い選手は今の値）です。値の後ろに（4人分）のように人数が付くときは、値が分かる選手だけの平均です。`;
+/** 表の下に添える注記（平均の取り方・身長の値・「（4人分）」の意味は用語集の LineupProfileGlossary に書く） */
+export const LINEUP_PROFILE_NOTE = "年齢は各シーズンの6月30日時点、進行中のシーズンは本日時点。";
 
 export function lineupProfileMap(players: readonly { playerId: string; birthDate?: string; heightCm?: number }[], season: string): LineupProfileMap {
   return new Map(

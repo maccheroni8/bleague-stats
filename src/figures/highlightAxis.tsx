@@ -25,7 +25,7 @@ function HighlightPanel({ club, ph, size }: { club: FilterMultiAxis; ph?: Player
     {tab === 'player' && player && <MultiSelectContent axis={player} />}
     {tab === 'rank' && ph && ph.rankAxis.kind === 'popover' && ph.rankAxis.content}
     {size && <label className="highlight-size"><span>写真の大きさ</span><select aria-label="写真の大きさ" value={size.value} onChange={e => size.onChange(e.target.value === 's' ? 's' : 'm')}><option value="s">小</option><option value="m">中</option></select></label>}
-    <p className="highlight-note">どれか1つに当てはまる選手を強調します（サブタイトルには出しません）。</p>
+    <p className="highlight-note">{ph ? 'どれか1つに当てはまる選手' : '選んだクラブ'}を強調します（サブタイトルには出しません）。</p>
   </div>;
 }
 
