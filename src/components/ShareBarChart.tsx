@@ -9,7 +9,9 @@ import { teamColorsForSeason, useTeamColorSeason } from "../lib/teamSeasonColors
 /**
  * 割合の100%積み上げ棒グラフ（1行＝1本の横棒）の共通部品（DESIGN.md 141章）。On-Court Foreign・得点構成・得点構成（登録区分）を、
  * 全チーム（1行＝1チーム）・チーム詳細と個人詳細のシーズン別推移（1行＝1シーズン）・選手一覧（1行＝1選手）で同じ見た目にする。
- * - 棒の中の文字: 広い画面は「割合 (内訳)」（幅 wideMinSegment 未満の区分は出さない。On-Court Foreign は62px、得点構成は46px）、スマホ幅（560px以下）は割合だけ（幅34px未満は出さない）。
+ * - 棒の中の文字: 広い画面は「割合 (内訳)」、スマホ幅（560px以下）は割合だけ。実際の文字の幅を測り、区分に入りきらないときは割合だけ、それも入らないときは出さない。
+ *   広い画面は縁取りまで、スマホ幅は文字そのものが入るかで決める。
+ *   幅が wideMinSegment（On-Court Foreign は62px、得点構成などは46px）・スマホ幅は34px に満たない区分には、文字が入るときも出さない。
  *   白文字＋黒縁取りで、背景色を問わず読めるようにする
  * - 右端に行ごとの値（平均人数・1試合平均の得点等）を出せる
  * - 行の見出しは2行まで（シーズン＋規定の上限人数、シーズン＋所属チーム等）。チームの行は、チーム名の下側に薄めのチームカラーの線を引く
@@ -65,7 +67,7 @@ export function ShareBarChart({
   emptyMessage?: string;
   /** 凡例の下に添える要素（「もっと見る」等） */
   footer?: ReactNode;
-  /** 広い画面で棒の中に文字を出す最小の区分の幅（px） */
+  /** 広い画面で棒の中に文字を出す最小の区分の幅（px）。これより広くても、文字が入りきらない区分には出さない */
   wideMinSegment?: number;
 }) {
   const narrow = useMediaQuery("(max-width: 560px)");
@@ -230,6 +232,26 @@ function RowLabelTick({
   );
 }
 
+/** 棒の中の文字の大きさと、縁取りの太さ。文字の外に出る縁取りの分（片側は太さの半分）を、広い画面では区分の端との余白にする */
+const SEGMENT_FONT_SIZE = 10;
+const SEGMENT_STROKE_WIDTH = 2.5;
+
+let segmentMeasureCtx: CanvasRenderingContext2D | null | undefined;
+const segmentTextWidths = new Map<string, number>();
+
+/** 棒の中の文字の実際の幅（px）。画面と同じ書体で測る */
+function segmentTextWidth(text: string): number {
+  const known = segmentTextWidths.get(text);
+  if (known !== undefined) return known;
+  if (segmentMeasureCtx === undefined) {
+    segmentMeasureCtx = document.createElement("canvas").getContext("2d");
+    if (segmentMeasureCtx) segmentMeasureCtx.font = `${SEGMENT_FONT_SIZE}px ${getComputedStyle(document.body).fontFamily}`;
+  }
+  const width = segmentMeasureCtx ? segmentMeasureCtx.measureText(text).width : text.length * SEGMENT_FONT_SIZE * 0.65;
+  segmentTextWidths.set(text, width);
+  return width;
+}
+
 function SegmentLabel({
   x,
   y,
@@ -256,19 +278,26 @@ function SegmentLabel({
   if (!row) return null;
   const pct = row.pct[category] ?? 0;
   const detail = row.details[category];
+  const pctText = `${pct.toFixed(2)}%`;
+  const candidates = narrow || !detail ? [pctText] : [`${pctText} (${detail})`, pctText];
+  // スマホ幅は、縁取りが端に掛かっても文字そのものが入れば出す（帯が狭く、縁取りの分まで空けると読める割合まで消えるため）。
+  // 1/64px は、画面の文字の幅が 1/64px 単位に切り上げられる分
+  const margin = narrow ? 1 / 64 : SEGMENT_STROKE_WIDTH;
+  const label = candidates.find((t) => segmentTextWidth(t) + margin <= width);
+  if (!label) return null;
   return (
     <text
       x={x + width / 2}
       y={y + height / 2}
       textAnchor="middle"
       dominantBaseline="central"
-      fontSize={10}
+      fontSize={SEGMENT_FONT_SIZE}
       fill="#fff"
       stroke="#000"
-      strokeWidth={2.5}
+      strokeWidth={SEGMENT_STROKE_WIDTH}
       paintOrder="stroke"
     >
-      {narrow || !detail ? `${pct.toFixed(2)}%` : `${pct.toFixed(2)}% (${detail})`}
+      {label}
     </text>
   );
 }
