@@ -323,6 +323,12 @@ const FORCED_TURNOVER_ROW_LABELS = {
   committed: "自チームが記録（相手に強制された）",
 } as const;
 
+/** シーズン別成績の Forced TOV の列。記録のある試合数は「G」として、ほかのタブの「試合数」と同じ位置（表の左側）に置く（DESIGN.md 608章）。対戦相手別・md の列は変えない */
+const SEASON_FORCED_TURNOVER_COLUMNS = [
+  ...FORCED_TURNOVER_COLUMNS.filter((c) => c.key === "gamesWithData").map((c) => ({ ...c, label: "G" })),
+  ...FORCED_TURNOVER_COLUMNS.filter((c) => c.key !== "gamesWithData"),
+];
+
 /**
  * 「シーズン別成績」の強制ターンオーバータブ。シーズンごとに「相手から奪った」「自チームが記録」の2行。
  * teams.json のシーズン別集計（Yahoo PBP由来）は2023-24シーズン以降のみのため、それ以前は非対応の行を出す
@@ -382,7 +388,7 @@ function TeamSeasonForcedTurnoversTable({ rows, teamId, league, rankOn, displayM
   const sortedRows = sortRowsBy(rows, table.sort, {
     season: (r) => r.season,
     ...Object.fromEntries(
-      FORCED_TURNOVER_COLUMNS.map((col) => [col.key, (r: SeasonRecord) => (r.team.forcedTurnovers ? cellSortValue(String(col.value(r.team.forcedTurnovers))) : null)]),
+      SEASON_FORCED_TURNOVER_COLUMNS.map((col) => [col.key, (r: SeasonRecord) => (r.team.forcedTurnovers ? cellSortValue(String(col.value(r.team.forcedTurnovers))) : null)]),
     ),
   });
   return (
@@ -392,7 +398,7 @@ function TeamSeasonForcedTurnoversTable({ rows, teamId, league, rankOn, displayM
           <tr>
             <SortTh table={table} sortKey="season" className="align-left">シーズン</SortTh>
             <th className="align-left">区分</th>
-            {FORCED_TURNOVER_COLUMNS.map((col) => (
+            {SEASON_FORCED_TURNOVER_COLUMNS.map((col) => (
               <SortTh key={col.key} table={table} sortKey={col.key} className="align-right" title={col.title}>
                 {col.label}
               </SortTh>
@@ -406,7 +412,7 @@ function TeamSeasonForcedTurnoversTable({ rows, teamId, league, rankOn, displayM
               return (
                 <tr key={r.season}>
                   <td className="align-left">{r.season}</td>
-                  <td className="align-left season-unsupported-cell" colSpan={FORCED_TURNOVER_COLUMNS.length + 1}>
+                  <td className="align-left season-unsupported-cell" colSpan={SEASON_FORCED_TURNOVER_COLUMNS.length + 1}>
                     このシーズンのデータには対応していません（2023-24シーズン以降のみ）
                   </td>
                 </tr>
@@ -419,7 +425,7 @@ function TeamSeasonForcedTurnoversTable({ rows, teamId, league, rankOn, displayM
                     <tr key={`${r.season}-${kind}`} className={kind === "committed" ? "season-row-cont" : undefined}>
                       <td className="align-left">{r.season}</td>
                       <td className="align-left">{FORCED_TURNOVER_ROW_LABELS[kind]}</td>
-                      {FORCED_TURNOVER_COLUMNS.map((col) => {
+                      {SEASON_FORCED_TURNOVER_COLUMNS.map((col) => {
                         const rank = col.key === "gamesWithData" ? undefined : rankOf(`${kind}:${col.key}`);
                         return (
                           <td key={col.key} className={`align-right${rankTierClass(rank)}`}>

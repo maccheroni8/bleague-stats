@@ -9,6 +9,7 @@ import { DEFAULT_STAT_CONDITIONS } from "../lib/statConditions";
 import { rankText, TEAM_RANK_TIER_SIZE, type TeamRankResult } from "../lib/compareRank";
 import { rankPositions } from "../lib/seasonCompare";
 import { rankDirectionOf, type RankDirection } from "../lib/rankDirection";
+import { VALUE_TIER_TIE_LIMIT } from "../lib/teamTierColors";
 import { FORCED_TURNOVER_ITEMS, useTeamSeasonRanking, type TeamRankingParams } from "../lib/teamSeasonRanking";
 import type { TeamCellRank } from "./TeamRankScope";
 
@@ -37,6 +38,21 @@ export function ranksOfRows<T extends { teamId: string; gamesPlayed: number }>(
     out.set(r.teamId, { rank, total, tier: noTier ? null : rank <= TEAM_RANK_TIER_SIZE ? "top" : bottomRank <= TEAM_RANK_TIER_SIZE ? "bottom" : null, kind: tierless || direction === "neutral" ? "count" : "quality", bottomRank });
   });
   return out;
+}
+
+/** 全チームスタッツの Forced TOV と同じく、同じ表示の値が VALUE_TIER_TIE_LIMIT チーム以上並んだ所は色を付けない（順位の数字は残す） */
+function withoutTiedTiers<T extends { teamId: string; gamesPlayed: number }>(
+  ranks: Map<string, TeamRankResult>,
+  rows: readonly T[],
+  format: (r: T) => string,
+): Map<string, TeamRankResult> {
+  const sameText = new Map<string, number>();
+  const ranked = rows.filter((r) => ranks.has(r.teamId));
+  for (const r of ranked) sameText.set(format(r), (sameText.get(format(r)) ?? 0) + 1);
+  for (const r of ranked) {
+    if (sameText.get(format(r))! >= VALUE_TIER_TIE_LIMIT) ranks.set(r.teamId, { ...ranks.get(r.teamId)!, tier: null });
+  }
+  return ranks;
 }
 
 const DEFAULT_FILTER = { range: { kind: "all" } } as const;
@@ -88,8 +104,9 @@ export function TeamSpecialRankScope({
         const item = FORCED_TURNOVER_ITEMS.find((i) => i.key === (FORCED_ITEM_KEY[rawKey] ?? rawKey));
         if (!item) return undefined;
         const pick = (t: (typeof r.teamsWithForcedTurnovers)[number]) => item.value(dir === "forced" ? t.forcedTurnovers! : t.turnoversCommitted!);
-        // 奪った数は多いほうが良い。記録した数は、ランキングと同じ多い順の順位だけ（色なし）
-        cache.set(key, ranksOfRows(r.teamsWithForcedTurnovers, pick, (t) => String(pick(t)), "higher", dir === "committed"));
+        // 奪った数は多いほうが良い。自チームが記録した数は少ないほうが良い（ランキング・全チームスタッツの opp と同じ向き）
+        const ranks = ranksOfRows(r.teamsWithForcedTurnovers, pick, (t) => String(pick(t)), dir === "committed" ? "lower" : "higher");
+        cache.set(key, withoutTiedTiers(ranks, r.teamsWithForcedTurnovers, (t) => String(pick(t))));
       }
     }
     const result = cache.get(key)?.get(teamId);
