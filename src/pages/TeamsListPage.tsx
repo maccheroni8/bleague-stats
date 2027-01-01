@@ -72,7 +72,7 @@ import { ConditionTitle } from "../components/ConditionTitle";
 import type { BaseDateSpec } from "../lib/dataBaseDate";
 import { perspectiveFilePart, perspectiveTitleSuffix, type TitlePerspective } from "../lib/titlePerspective";
 import { sortOrderLabel } from "../components/SortMark";
-import { withTierColors } from "../lib/teamTierColors";
+import { withTierColors, withValueTierColors } from "../lib/teamTierColors";
 import { ResultOnlyNote } from "../components/ResultOnlyNote";
 import { LeagueSeasonRecords } from "../components/LeagueSeasonRecords";
 import { RecordValue } from "../components/RecordValue";
@@ -1011,6 +1011,7 @@ function AllTeamsStatsTab({ season, league }: { season: string; league: League }
     return list;
   }, [boxTab, teams, gameLogsByTeam, foreignPeriod, periodSource, foreignLogsSupported, scopedLogsByTeam, foreignSide, on4Active, ocOpponentActive, ocOpponent, ocOpponentRates, opponentRecords]);
   const foreignShareById = useMemo(() => new Map((foreignRows ?? []).map((r) => [r.team.teamId, r.share])), [foreignRows]);
+  const foreignTableRows = (foreignRows ?? []).filter((r) => r.team.teamId !== LEAGUE_TEAM_ID);
   // 表の人数の列は規定の上限まで。上限を超える人数でも、時間のあるチームがあれば出す
   const foreignCounts = FOREIGN_COUNTS.filter(
     (n) => foreignMax === undefined || n <= foreignMax || (foreignRows ?? []).some((r) => r.share.seconds[n]! > 0),
@@ -1053,6 +1054,8 @@ function AllTeamsStatsTab({ season, league }: { season: string; league: League }
         </span>
       ),
     },
+    // ほかのタブと同じ試合数（平均の割り算は、記録のある試合数 gamesWithData のまま）。リーグ平均の行は「-」
+    { key: "g", label: "G", sortValue: (r) => r.team.gamesPlayed, format: (r) => (r.team.teamId === LEAGUE_TEAM_ID ? "-" : String(r.team.gamesPlayed)) },
     ...(
       [
         ["offensiveFoul", "オフェンスファウル", (d: TeamForcedTurnovers) => d.offensiveFoul],
@@ -1072,13 +1075,6 @@ function AllTeamsStatsTab({ season, league }: { season: string; league: League }
         format: (r) => turnoverText(turnoverValue(r, pick)),
       }),
     ),
-    // リーグ平均の行は、ほかのタブの試合数（G）と同じく「-」（平均の計算には使う）
-    {
-      key: "gamesWithData",
-      label: "データあり試合数",
-      sortValue: (r) => r.data.gamesWithData,
-      format: (r) => (r.team.teamId === LEAGUE_TEAM_ID ? "-" : String(r.data.gamesWithData)),
-    },
   ];
 
   if (teamsLoading) return <p className="loading">読み込み中...</p>;
@@ -1256,7 +1252,7 @@ function AllTeamsStatsTab({ season, league }: { season: string; league: League }
         await waitForSaveTab(t.key, part);
       },
     });
-    if (t.key === "foreignPlayers") return [make(t.key, "On-Court Foreign", "chart"), make(`${t.key}:table`, "On-Court Foreign（一覧だけ）", "table")];
+    if (t.key === "foreignPlayers") return [make(t.key, "On-Court Foreign（棒グラフ）", "chart"), make(`${t.key}:table`, "On-Court Foreign（数値の表）", "table")];
     // Scoring % は8つのグラフを1つずつ選べる（1グラフ1枚）
     if (t.key === "scoringComposition") return SHARE_GRAPHS.map((g) => make(`${t.key}:${g.key}`, `Scoring %：${g.name}`, g.key));
     return [make(t.key, t.label, null)];
@@ -1380,7 +1376,7 @@ function AllTeamsStatsTab({ season, league }: { season: string; league: League }
                 rowNumbers
                 statScope="team"
                 onSortChange={onTableSort(boxTab)}
-                columns={shootingColumns}
+                columns={withValueTierColors(shootingColumns, shootingRows, () => (teamPerspective === "opp" ? "lower" : "higher"))}
                 rows={shootingRows}
                 rowKey={(r) => r.team.teamId}
                 defaultSortKey="team"
@@ -1402,7 +1398,7 @@ function AllTeamsStatsTab({ season, league }: { season: string; league: League }
                 rowNumbers
                 statScope="team"
                 onSortChange={onTableSort(boxTab)}
-                columns={turnoverColumns}
+                columns={withValueTierColors(turnoverColumns, turnoverRows, () => (teamPerspective === "opp" ? "lower" : "higher"))}
                 rows={turnoverRows}
                 rowKey={(r) => r.team.teamId}
                 defaultSortKey="total"
@@ -1477,8 +1473,8 @@ function AllTeamsStatsTab({ season, league }: { season: string; league: League }
                     rowNumbers
                     statScope="team"
                     key={`foreign-${displayMode}`}
-                    columns={foreignCourtColumns(displayMode === "total" ? "total" : "perGame", foreignCounts)}
-                    rows={foreignRows.filter((r) => r.team.teamId !== LEAGUE_TEAM_ID)}
+                    columns={withValueTierColors(foreignCourtColumns(displayMode === "total" ? "total" : "perGame", foreignCounts), foreignTableRows, () => "count")}
+                    rows={foreignTableRows}
                     rowKey={(r) => r.team.teamId}
                     defaultSortKey="avgCount"
                     linkTo={(r) => `/teams/${r.team.teamId}`}

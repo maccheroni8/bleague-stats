@@ -38,12 +38,44 @@ export function withTierColors<R extends AllTeamsRow>(columns: readonly Column<R
   });
 }
 
+/** 値だけで色を付ける表の、列ごとの向き。higher＝多いほど良い／lower＝少ないほど良い／count＝良し悪しなし（多い＝緑・少ない＝赤）／null＝色なし */
+export type ValueTierDirection = "higher" | "lower" | "count" | null;
+
+/** 下の withValueTierColors の表だけ: 同じ表示の値でこの数以上のチームが並んだら、そのチームには色を付けない（0 が並ぶ列で、ほとんどのチームが緑や赤になるのを防ぐ） */
+export const VALUE_TIER_TIE_LIMIT = 5;
+
+/**
+ * 試合ログの合計（AllTeamsRow）を持たない表（Shooting・Forced TOV・On-Court Foreign）用。各列に、画面に出している値から決めた色のクラスを足した列を返す。
+ * 決まりは withTierColors と同じ（同じ表示の値は同じ順位・「-」は入れない・6チーム以下は色なし）。ただし同じ値が VALUE_TIER_TIE_LIMIT チーム以上並んだ所は塗らない（順位は詰めない）。リーグ平均の行は rows に入れない
+ */
+export function withValueTierColors<R extends { team: { teamId: string } }>(
+  columns: readonly Column<R>[],
+  rows: readonly R[],
+  directionOf: (col: Column<R>) => ValueTierDirection,
+): Column<R>[] {
+  return columns.map((col) => {
+    const direction = NO_TIER_KEYS.has(col.key) ? null : directionOf(col);
+    if (direction === null) return col;
+    const entries = rows.map((r) => {
+      const value = Number(col.sortValue(r));
+      return { id: r.team.teamId, value, text: col.format ? col.format(r) : String(value) };
+    });
+    const classes = tierClassesFromValues(entries, direction !== "lower", direction === "count" ? "count" : "quality");
+    const sameText = new Map<string, number>();
+    for (const e of entries) sameText.set(e.text, (sameText.get(e.text) ?? 0) + 1);
+    for (const e of entries) if (sameText.get(e.text)! >= VALUE_TIER_TIE_LIMIT) classes.delete(e.id);
+    if (classes.size === 0) return col;
+    return { ...col, cellClass: (r: R) => classes.get(r.team.teamId) };
+  });
+}
+
 /**
  * 値と表示の文字だけから上位3・下位3の色を出す（Time to Shot の秒の列など、列の定義を持たない表用）。
  * 並べ方・同じ値の扱い・6つ以下は色なしは teamRanksOf と同じ。値の無いもの（NaN・「-」）は入れない
  */
-export function tierClassesFromValues(entries: readonly { id: string; value: number; text: string }[], higherIsBetter: boolean): Map<string, string> {
+export function tierClassesFromValues(entries: readonly { id: string; value: number; text: string }[], higherIsBetter: boolean, kind: "quality" | "count" = "quality"): Map<string, string> {
   const out = new Map<string, string>();
+  const [topClass, bottomClass] = kind === "count" ? ["count-hi", "count-lo"] : ["tier-top", "tier-bot"];
   const ranked = entries.filter((e) => !Number.isNaN(e.value) && e.text !== "-");
   if (ranked.length <= TEAM_RANK_TIER_SIZE * 2) return out;
   const best = [...ranked].sort((a, b) => (higherIsBetter ? b.value - a.value : a.value - b.value));
@@ -52,8 +84,8 @@ export function tierClassesFromValues(entries: readonly { id: string; value: num
   best.forEach((e, i) => {
     const rank = fromTop[i]!;
     const bottomRank = fromBottom[best.length - 1 - i]!;
-    if (rank <= TEAM_RANK_TIER_SIZE) out.set(e.id, `tier-top-${rank}`);
-    else if (bottomRank <= TEAM_RANK_TIER_SIZE) out.set(e.id, `tier-bot-${bottomRank}`);
+    if (rank <= TEAM_RANK_TIER_SIZE) out.set(e.id, `${topClass}-${rank}`);
+    else if (bottomRank <= TEAM_RANK_TIER_SIZE) out.set(e.id, `${bottomClass}-${bottomRank}`);
   });
   return out;
 }

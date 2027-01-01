@@ -9,7 +9,7 @@ import { gunzipSync } from "node:zlib";
 import type { TeamGameLog } from "../shared/types";
 import { filterByGameType } from "../shared/gameType";
 import { buildTeamCategoryColumns } from "../src/lib/teamSeasonRanking";
-import { tierClassesFromValues, withTierColors } from "../src/lib/teamTierColors";
+import { tierClassesFromValues, withTierColors, withValueTierColors } from "../src/lib/teamTierColors";
 import { sumTeamGameLogs, type AllTeamsRow, type TeamPerspective } from "../src/lib/teamStatsColumns";
 
 type Col = ReturnType<typeof buildTeamCategoryColumns>[number];
@@ -97,5 +97,25 @@ for (const season of ["2025-26", "2021-22"]) {
   const withDash = [...entries, { id: "x", value: Number.NaN, text: "-" }];
   assert.equal(tierClassesFromValues(withDash, false).get("x"), undefined);
   assert.equal(tierClassesFromValues(entries.slice(0, 6), false).size, 0);
+}
+// Shooting・Forced TOV・On-Court Foreign の表の色（607章）: 向き・G とチーム名は色なし・同じ値が5チーム以上並んだ所は塗らない（4チームまでは塗る・順位は詰めない）
+{
+  type Row = { team: { teamId: string }; v: number };
+  const rowsOf = (values: number[]): Row[] => values.map((v, i) => ({ team: { teamId: `t${i}` }, v }));
+  const colOf = (key: string) => ({ key, label: key, sortValue: (r: Row) => r.v, format: (r: Row) => (Number.isNaN(r.v) ? "-" : r.v.toFixed(2)) });
+  const classesOf = (values: number[], direction: "higher" | "lower" | "count", key = "x") => {
+    const rows = rowsOf(values);
+    const col = withValueTierColors<Row>([colOf(key)], rows, () => direction)[0]!;
+    return rows.map((r) => col.cellClass?.(r));
+  };
+  const none = undefined;
+  assert.deepEqual(classesOf([8, 7, 6, 5, 4, 3, 2, 1], "higher"), ["tier-top-1", "tier-top-2", "tier-top-3", none, none, "tier-bot-3", "tier-bot-2", "tier-bot-1"]);
+  assert.deepEqual(classesOf([8, 7, 6, 5, 4, 3, 2, 1], "lower"), ["tier-bot-1", "tier-bot-2", "tier-bot-3", none, none, "tier-top-3", "tier-top-2", "tier-top-1"]);
+  assert.deepEqual(classesOf([8, 7, 6, 5, 4, 3, 2, 1], "count"), ["count-hi-1", "count-hi-2", "count-hi-3", none, none, "count-lo-3", "count-lo-2", "count-lo-1"]);
+  assert.deepEqual(classesOf([9, 8, 7, 6, 0, 0, 0, 0], "higher"), ["tier-top-1", "tier-top-2", "tier-top-3", none, "tier-bot-1", "tier-bot-1", "tier-bot-1", "tier-bot-1"]);
+  assert.deepEqual(classesOf([9, 8, 7, 6, 0, 0, 0, 0, 0], "higher"), ["tier-top-1", "tier-top-2", "tier-top-3", none, none, none, none, none, none]);
+  assert(classesOf([0, 0, 0, 0, 0, 0, 0, 0], "higher").every((c) => !c), "全チーム同じ値に色が付いた");
+  assert.deepEqual(classesOf([6, 5, 4, 3, 2, 1, Number.NaN], "higher").filter(Boolean), [], "値のあるチームが6以下なのに色が付いた");
+  for (const key of ["g", "team"]) assert(classesOf([8, 7, 6, 5, 4, 3, 2, 1], "higher", key).every((c) => !c), `${key} に色が付いた`);
 }
 console.log("team-tier-colors: OK");
