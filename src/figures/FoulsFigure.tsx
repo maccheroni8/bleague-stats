@@ -82,7 +82,7 @@ function sortCodec(param: string, keys: readonly string[], mainKey: string): Url
  * 順位は並べている列の多い順の順位（少ない順は並びだけ逆）。塗りは並べ替えに関係なく列ごとのトップ3（0 は塗らない）。
  * 保存画像は画面の並びのまま、サブタイトルに並び順（「合計▼」）
  */
-export function FoulTable<R>({ title, exportLabel, filename, season, conditions, scopeExtra, gameType, rows, rowKey, rowName, columns, mainKey, sortParam, nameHeader, renderName, average, emptyText, exportNotes, exportExtra, className }: {
+export function FoulTable<R>({ title, exportLabel, filename, season, conditions, scopeExtra, gameType, rows, rowKey, rowName, columns, mainKey, sortParam, nameHeader, renderName, average, emptyText, exportNotes, exportExtra, className, teamLabels }: {
   title: string; exportLabel: string; filename: string; season: string; conditions: string[]; gameType: SeasonGameTypeFilter;
   /** 選んでいるバイウィークの区間名（保存画像で見出しの1行目の下に出し、条件の行から外す） */
   scopeExtra?: string;
@@ -97,6 +97,8 @@ export function FoulTable<R>({ title, exportLabel, filename, season, conditions,
   exportNotes?: readonly string[];
   /** 保存画像だけに入れる部品（注記の下・データの基準日の上。中で .export-only を付ける） */
   exportExtra?: ReactNode;
+  /** チームの表: 保存の窓でチームの欄の形を選べるようにする（renderName に SaveTeamChip を入れておく） */
+  teamLabels?: boolean;
   /** 表に足すクラス名 */
   className?: string;
 }) {
@@ -115,7 +117,7 @@ export function FoulTable<R>({ title, exportLabel, filename, season, conditions,
   const titleConditions = [...conditions, foulSortLabel(sortCol.label, descending)];
   const onSort = (key: string) => setSort({ key, descending: sortCol.key === key ? !descending : true });
   return <section className="fouls-block" aria-label={title}>
-    <FigureExportButton label={exportLabel} targetRef={target} filename={`${filename}_${[season, ...titleConditions].join("_")}`} baseDate={baseDate} />
+    <FigureExportButton teamLabels={teamLabels} label={exportLabel} targetRef={target} filename={`${filename}_${[season, ...titleConditions].join("_")}`} baseDate={baseDate} />
     <ExportTarget ref={target} className="fouls-export" baseDate={baseDate}>
       <ConditionTitle title={title} exportScopeExtra={scopeExtra} exportScope={`${season}シーズン`} conditions={titleConditions} />
       {rows.length === 0 ? <p className="empty-message">{emptyText}</p> :
@@ -123,7 +125,7 @@ export function FoulTable<R>({ title, exportLabel, filename, season, conditions,
           <table className={`fouls-table fouls-cols-${columns.length}${className ? ` ${className}` : ""}`}>
             <thead><tr>
               <th className="fouls-rank">#</th>
-              <th className="fouls-name">{nameHeader}</th>
+              <th className="fouls-name save-team-head">{nameHeader}</th>
               {columns.map(c => {
                 const active = c.key === sortCol.key;
                 return <th key={c.key} className={`fouls-col${active ? " fouls-sorted" : ""}`} aria-sort={active ? (descending ? "descending" : "ascending") : "none"}>

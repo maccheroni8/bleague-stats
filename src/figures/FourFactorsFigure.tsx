@@ -7,6 +7,7 @@ import { FilterBar } from "../components/FilterBar";
 import { ExportTarget } from "../components/ExportTarget";
 import { ConditionTitle } from "../components/ConditionTitle";
 import { FigureExportButton } from "./FigureExport";
+import { SaveTeamChip } from "../components/SaveTeamChip";
 import { ResponsiveTeamName } from "../components/ResponsiveTeamName";
 import { TeamLogo } from "../components/TeamLogo";
 import { fetchTeams, fetchTeamGameLogs, fetchDivisionHistory } from "../lib/data";
@@ -121,7 +122,7 @@ export default function FourFactorsFigure({season,category}:FigureProps) {
   return <section aria-label="Four Factors とレーティングの色分け表">
     <FilterBar axes={axes} stateKey="figures:fourfactors" onClearAll={()=>{ ts.clear();setFilter(DEFAULT_RANGE);setGameType("regular");setDivision(NO_DIVISIONS);setSort(DEFAULT_SORT);}} />
     {request.loading?<p role="status">読み込み中…</p>:request.error || request.data?.missing.length?<p role="alert">チームの試合データを読み込めませんでした。ページを読み直してください。</p>:!model || !rows.length?<p className="empty-message">この条件で表示できるチームがありません。</p>:<>
-      <FigureExportButton targetRef={targetRef} filename={`Four_Factors_${conditions.join("_")}`} baseDate={baseDate}/>
+      <FigureExportButton teamLabels targetRef={targetRef} filename={`Four_Factors_${conditions.join("_")}`} baseDate={baseDate}/>
       <ExportTarget ref={targetRef} className="ratings-export fourfactors-export" baseDate={baseDate}>
         <ConditionTitle title="Four Factors" exportScopeExtra={figureScopeExtras(bw, ts.label)} exportScope={`${season}シーズン`} conditions={[...conditions,sortLabel]} />
         <div className="fourfactors-scroll" tabIndex={0} role="region" aria-label="Four Factors とレーティングの表">
@@ -130,7 +131,7 @@ export default function FourFactorsFigure({season,category}:FigureProps) {
             <thead>
               <tr>
                 <th rowSpan={2} className="ff-rank">#</th>
-                <th rowSpan={2} className="ff-team">TEAM</th>
+                <th rowSpan={2} className="ff-team save-team-head">TEAM</th>
                 {GROUPS.map(group=><th key={group.id} colSpan={FF_DEFS.filter(def=>def.group===group.id).length} className={`ff-group ff-group-${group.id}`}>{group.label}</th>)}
               </tr>
               <tr>
@@ -142,7 +143,7 @@ export default function FourFactorsFigure({season,category}:FigureProps) {
             <tbody>
               {sorted.map((row,i)=><tr key={row.item.teamId}>
                 <td className="ff-rank">{ranks[i]}</td>
-                <td className="ff-team"><span className="team-name-cell"><TeamLogo teamId={row.item.teamId} size={20}/><ResponsiveTeamName teamId={row.item.teamId} name={row.item.teamName} nowrap/></span></td>
+                <td className="ff-team"><span className="team-name-cell save-team-cell"><TeamLogo teamId={row.item.teamId} size={20}/><ResponsiveTeamName teamId={row.item.teamId} name={row.item.teamName} nowrap/><SaveTeamChip teamId={row.item.teamId} name={row.item.teamName}/></span></td>
                 {FF_DEFS.map(def=><td key={def.key} tabIndex={0} onPointerEnter={event=>{if(event.pointerType==="mouse")showTip(row.item.teamId,def.key,event.currentTarget);}} onPointerLeave={event=>{if(event.pointerType==="mouse")setTip(null);}} onFocus={event=>showTip(row.item.teamId,def.key,event.currentTarget)} onBlur={()=>setTip(null)} onClick={event=>showTip(row.item.teamId,def.key,event.currentTarget)} className={`ff-cell ff-l${row.levels[def.key]}${def.key==="efg"||def.key==="oppefg"||def.key==="netrtg"?" ff-group-start":""}`} data-level={row.levels[def.key]}>{ffText(def.key,row.item.row)}</td>)}
               </tr>)}
             </tbody>

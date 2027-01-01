@@ -46,7 +46,7 @@ export function ShootTableView<R>({ rows, rowKey, columns, sort, onSort, ranks, 
     <table className="shoot-table">
       <thead><tr>
         <th className="shoot-rank">#</th>
-        <th className="shoot-name">{nameHeader}</th>
+        <th className="shoot-name save-team-head">{nameHeader}</th>
         {columns.map(c => <th key={c.key} className={`shoot-col${c.groupStart ? " shoot-group-start" : ""}`} aria-sort={sort.key === c.key ? (sort.descending ? "descending" : "ascending") : "none"}>
           <button title={headerTitle(c.stat ?? c.label, c.scope)} onClick={() => onSort(c.key)}>
             {c.label.startsWith("相手の") ? <><span className="shoot-opp">相手の</span><span className="shoot-opp">{c.label.slice(3)}</span></> : c.label}

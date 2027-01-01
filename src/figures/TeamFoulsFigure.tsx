@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { foulSplitSeason, teamFoulRows, type TeamFoulRow } from "../lib/figureFouls";
 import { TeamLogo } from "../components/TeamLogo";
 import { ResponsiveTeamName } from "../components/ResponsiveTeamName";
+import { SaveTeamChip } from "../components/SaveTeamChip";
 import { FoulTable, TF_TOTAL_NOTE, foulsStatus, useFoulsScope, type FoulColumn } from "./FoulsFigure";
 import { TeamFoulPointsTable } from "./TeamFoulPointsTable";
 import type { FigureProps } from "./catalog";
@@ -36,9 +37,9 @@ export default function TeamFoulsFigure({ season, category }: FigureProps) {
   return <section aria-label="ファウル（チーム）" className="fouls-figure">
     {filterBar}
     {status ?? (rows.length === 0 ? <p className="empty-message">この条件で表示できるチームがありません。</p> : tables.map(t =>
-      <FoulTable key={`${t.id}:${split}`} title={t.title} exportLabel={t.label} filename={t.file} season={season} conditions={conditions} scopeExtra={scopeExtra} gameType={scope.gameType}
+      <FoulTable teamLabels key={`${t.id}:${split}`} title={t.title} exportLabel={t.label} filename={t.file} season={season} conditions={conditions} scopeExtra={scopeExtra} gameType={scope.gameType}
         rows={rows} rowKey={r => r.teamId} rowName={teamName} columns={t.columns} mainKey={t.mainKey} sortParam={t.sortParam} nameHeader="TEAM" average emptyText="この条件で表示できるチームがありません。" exportNotes={t.notes}
-        renderName={r => <span className="fouls-team-line"><TeamLogo teamId={r.teamId} size={24} /><ResponsiveTeamName teamId={r.teamId} name={r.teamName} lineFirst /></span>} />))}
+        renderName={r => <span className="fouls-team-line save-team-cell"><TeamLogo teamId={r.teamId} size={24} /><ResponsiveTeamName teamId={r.teamId} name={r.teamName} lineFirst /><SaveTeamChip teamId={r.teamId} name={r.teamName} /></span>} />))}
     {!status && <TeamFoulPointsTable key={`points:${season}:${category}`} season={season} category={category} range={scope.range} gameType={scope.gameType} conditions={regularConditions} scopeExtra={scopeExtra} />}
   </section>;
 }

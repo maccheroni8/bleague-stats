@@ -8,6 +8,7 @@ interface Entry {
   targetRef: RefObject<HTMLElement | null>;
   filename: string;
   baseDate?: BaseDateSpec;
+  teamLabels?: boolean;
 }
 
 interface Registry {
@@ -28,7 +29,7 @@ export function FigureExportProvider({ children }: { children: ReactNode }) {
       const i = prev.findIndex((e) => e.id === entry.id);
       if (i < 0) return [...prev, entry];
       const old = prev[i]!;
-      if (old.label === entry.label && old.filename === entry.filename && old.targetRef === entry.targetRef && (old.baseDate ? baseDateSpecKey(old.baseDate) : "") === (entry.baseDate ? baseDateSpecKey(entry.baseDate) : "")) return prev;
+      if (old.label === entry.label && old.teamLabels === entry.teamLabels && old.filename === entry.filename && old.targetRef === entry.targetRef && (old.baseDate ? baseDateSpecKey(old.baseDate) : "") === (entry.baseDate ? baseDateSpecKey(entry.baseDate) : "")) return prev;
       const next = prev.slice();
       next[i] = entry;
       return next;
@@ -40,18 +41,21 @@ export function FigureExportProvider({ children }: { children: ReactNode }) {
   return (
     <FigureExportRegistry.Provider value={registry}>
       {children}
-      {choices.length > 0 && <ExportImageButton choices={choices} />}
+      {choices.length > 0 && <ExportImageButton choices={choices} teamLabels={entries.some(e => e.teamLabels)} />}
     </FigureExportRegistry.Provider>
   );
 }
 
-/** 図の保存の対象を登録する（画面には何も出さない）。label は対象が複数あるときの選択肢の名前 */
-export function FigureExportButton({ label, targetRef, filename, baseDate }: { label?: string; targetRef: RefObject<HTMLElement | null>; filename: string; baseDate?: BaseDateSpec }) {
+/**
+ * 図の保存の対象を登録する（画面には何も出さない）。label は対象が複数あるときの選択肢の名前。
+ * teamLabels を付けると、チームの欄の形（ロゴ＋正式名称／チームカラー＋略称／チームカラー＋正式名称）を窓の中で選べる（欄に SaveTeamChip を入れておく）
+ */
+export function FigureExportButton({ label, targetRef, filename, baseDate, teamLabels }: { teamLabels?: boolean; label?: string; targetRef: RefObject<HTMLElement | null>; filename: string; baseDate?: BaseDateSpec }) {
   const registry = useContext(FigureExportRegistry);
   const id = useId();
   useEffect(() => {
-    registry?.set({ id, label, targetRef, filename, baseDate });
-  }, [registry, id, label, targetRef, filename, baseDate]);
+    registry?.set({ id, label, targetRef, filename, baseDate, teamLabels });
+  }, [registry, id, label, targetRef, filename, baseDate, teamLabels]);
   useEffect(() => () => registry?.remove(id), [registry, id]);
   return null;
 }

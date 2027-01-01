@@ -47,7 +47,8 @@ export function FiguresPage({ season }: { season: string }) {
     {Figure ?
       <section id="figure-active-panel" role="tabpanel" aria-labelledby={`figure-tab-${selectedId}`}>
         <Suspense fallback={<p role="status">読み込み中…</p>}>
-          <FigureExportProvider>
+          {/* 図ごとに作り直し、前の図の保存の窓で選んだ内容（チームの欄の形など）を次の図に残さない */}
+          <FigureExportProvider key={selectedId}>
             <Figure key={`${selectedId}:${season}:${category}`} season={season} category={category} />
           </FigureExportProvider>
         </Suspense>

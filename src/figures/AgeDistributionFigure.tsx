@@ -32,6 +32,7 @@ import { DIVISION_LABELS } from "../lib/divisionGroups";
 import { ExportTarget } from "../components/ExportTarget";
 import { ConditionTitle } from "../components/ConditionTitle";
 import { FigureExportButton } from "./FigureExport";
+import { SaveTeamChip } from "../components/SaveTeamChip";
 import { ResponsiveTeamName } from "../components/ResponsiveTeamName";
 import { formatMinutesColon } from "../lib/minutesFormat";
 import { usePlayerLabel } from "../lib/playerLabel";
@@ -191,7 +192,7 @@ function AgeDistrict({ divisionLabel, teams, model, colors, season, min, classif
   const x = (age: number) => 12 + (age - lower) / (upper - lower) * 576;
   return <section className="figure-age-district" aria-label={`${divisionLabel}の年齢分布`} onPointerDown={e => { if (!(e.target as Element).closest(".figure-age-dot")) setTip(null); }}>
       <h3>{divisionLabel}</h3>
-      <FigureExportButton label={divisionLabel} targetRef={target} filename={`年齢分布_${season}_${divisionLabel}${scopeFileParts.map(s => `_${s}`).join("")}_${min}-00_${classification}_${gameType}_${line}${rosterAllChosen ? "_退団含む" : ""}${ratioLabel ? `_gp${ratioRange[0]}-${ratioRange[1]}${achievable ? "_ach" : ""}` : ""}`} baseDate={baseDate} />
+      <FigureExportButton teamLabels label={divisionLabel} targetRef={target} filename={`年齢分布_${season}_${divisionLabel}${scopeFileParts.map(s => `_${s}`).join("")}_${min}-00_${classification}_${gameType}_${line}${rosterAllChosen ? "_退団含む" : ""}${ratioLabel ? `_gp${ratioRange[0]}-${ratioRange[1]}${achievable ? "_ach" : ""}` : ""}`} baseDate={baseDate} />
       <ExportTarget ref={target} className="figure-age-export" baseDate={baseDate}>
         {/* 見出しと条件の行はほかのページと同じ部品（区切りは「／」、初期値〔全選手など〕は書かない。DESIGN.md 239章・296章） */}
         <ConditionTitle title={title} exportScope={`${season}シーズン`} exportScopeExtra={figureScopeExtras(biweek, situationLabel)} classLabel={classLabel === "全選手" ? undefined : classLabel} conditions={[...scopeLabels, divisionLabel, gameLabels[gameType], ...(situationLabel ? [situationLabel] : []), ...rosterLabels, ...ratioLabels]} />
@@ -204,14 +205,14 @@ function AgeDistrict({ divisionLabel, teams, model, colors, season, min, classif
         {!teams.some(t => (model.byTeam.get(t.teamId)?.length ?? 0) > 0) && <p role="status">条件に該当する、年齢が分かる出場選手はいません。</p>}
         <div className="figure-scroll" tabIndex={0} role="region" aria-label="チーム別の年齢分布。狭い画面では横にスクロールできます。">
           <div className="figure-age-chart">
-            <div className="figure-age-row figure-age-heading"><span>チーム</span><div className="figure-age-axis" aria-label="年齢の横軸">{Array.from({length: upper - lower + 1}, (_,i) => i + lower).filter(a => a % 2 === 0).map(a => <span className="figure-age-tick" key={a} style={{left:`${x(a)/6}%`}}>{a}</span>)}</div><span>人数</span><span>平均</span><span>中央値</span></div>
+            <div className="figure-age-row figure-age-heading"><span className="save-team-head">チーム</span><div className="figure-age-axis" aria-label="年齢の横軸">{Array.from({length: upper - lower + 1}, (_,i) => i + lower).filter(a => a % 2 === 0).map(a => <span className="figure-age-tick" key={a} style={{left:`${x(a)/6}%`}}>{a}</span>)}</div><span>人数</span><span>平均</span><span>中央値</span></div>
             {teams.map((t) => {
               const dots = model.byTeam.get(t.teamId) ?? [];
               const stats = ageSummary(dots.map(d => d.age));
               const layout = centeredAgeDots(dots);
               return <div key={t.teamId}>
                 <div className="figure-age-row">
-                  <span className="figure-team-cell"><FigureTeamLogo teamId={t.teamId} /><span className="figure-team-name"><ResponsiveTeamName teamId={t.teamId} name={t.teamName} /></span></span>
+                  <span className="figure-team-cell save-team-cell"><FigureTeamLogo teamId={t.teamId} /><span className="figure-team-name"><ResponsiveTeamName teamId={t.teamId} name={t.teamName} /></span><SaveTeamChip teamId={t.teamId} name={t.teamName} /></span>
                   <div className="figure-age-plot" style={{height:layout.height}} role="img" aria-label={`${dots.length}人、平均${oneDecimal(stats.mean)}歳、中央値${oneDecimal(stats.median)}歳`}>
                     {Array.from({length: upper - lower + 1}, (_,j) => j + lower).filter(a => a % 2 === 0).map(a => <span key={a} style={{left:`${x(a)/6}%`}} className="figure-gridline" />)}
                     {references.map(ref => ref.value !== null && <span key={ref.key} style={{left:`${x(ref.value)/6}%`}} className={`figure-reference figure-reference-${ref.key}`} />)}

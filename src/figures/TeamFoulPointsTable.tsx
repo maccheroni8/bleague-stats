@@ -11,6 +11,7 @@ import { teamFoulPointRows, type FoulPointCount, type TeamFoulPointRow } from ".
 import type { SituationalRange } from "../lib/situational";
 import { TeamLogo } from "../components/TeamLogo";
 import { ResponsiveTeamName } from "../components/ResponsiveTeamName";
+import { SaveTeamChip } from "../components/SaveTeamChip";
 import { FoulTable, type FoulColumn } from "./FoulsFigure";
 
 type Col = FoulColumn<TeamFoulPointRow>;
@@ -83,9 +84,9 @@ export function TeamFoulPointsTable({ season, category, range, gameType, conditi
   }
   if (request.loading) return <p role="status">読み込み中…</p>;
   if (request.error || !request.data) return <section className="fouls-block" aria-label={title}><p className="empty-message">このシーズンの反則ポイントの記録はありません。</p></section>;
-  return <FoulTable title={title} exportLabel="反則ポイント" filename="チーム_反則ポイント" season={season} conditions={conditions} scopeExtra={scopeExtra} gameType="regular"
+  return <FoulTable teamLabels title={title} exportLabel="反則ポイント" filename="チーム_反則ポイント" season={season} conditions={conditions} scopeExtra={scopeExtra} gameType="regular"
     rows={rows} rowKey={r => r.teamId} rowName={r => r.teamName} columns={columns} mainKey="total" sortParam="fsp" nameHeader="TEAM" average
     emptyText="この条件で表示できるチームがありません。" className="fouls-points-table" exportNotes={foulPointNotes(season, rule)}
     exportExtra={<FineTable season={season} category={category} rule={rule} />}
-    renderName={r => <span className="fouls-team-line"><TeamLogo teamId={r.teamId} size={24} /><ResponsiveTeamName teamId={r.teamId} name={r.teamName} lineFirst /></span>} />;
+    renderName={r => <span className="fouls-team-line save-team-cell"><TeamLogo teamId={r.teamId} size={24} /><ResponsiveTeamName teamId={r.teamId} name={r.teamName} lineFirst /><SaveTeamChip teamId={r.teamId} name={r.teamName} /></span>} />;
 }

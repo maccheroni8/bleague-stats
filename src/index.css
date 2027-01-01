@@ -11424,7 +11424,7 @@ table.sortable-table tr.table-band-row .table-band-note {
   display: none;
 }
 
-.export-rendering:is(.export-teamchip-abbr, .export-teamchip-full) .team-name-cell > :not(.save-team-chip, .race-marks),
+.export-rendering:is(.export-teamchip-abbr, .export-teamchip-full) :is(.team-name-cell, .save-team-cell) > :not(.save-team-chip, .race-marks),
 .export-rendering.export-teamchip-abbr .save-team-chip-full,
 .export-rendering.export-teamchip-full .save-team-chip-abbr {
   display: none;
@@ -11454,6 +11454,27 @@ table.sortable-table tr.table-band-row .table-band-note {
   font-weight: 400;
   line-height: 1;
   white-space: nowrap;
+}
+
+.export-rendering:is(.export-teamchip-abbr, .export-teamchip-full) .save-team-head {
+  text-align: center;
+}
+
+/* 表ではない図（年齢分布）のチームの欄。行の高さいっぱいを四角の入れ物にする */
+.export-rendering:is(.export-teamchip-abbr, .export-teamchip-full) .figure-age-row > .figure-team-cell {
+  position: relative;
+  align-self: stretch;
+}
+
+/* 図解の四角: 画像の書き出しは文字の詰め（カーニング）をしないので、幅の計算もそろえる（「ズ東」「プ岡」などが重ならない） */
+.export-rendering .save-team-cell > .save-team-chip {
+  font-kerning: none;
+}
+
+/* 欄に入りきらず、地名とクラブ名の間で2行にした正式名称（図解。exportTeamChip.ts） */
+.export-rendering .save-team-chip-lines {
+  line-height: 1.15;
+  text-align: center;
 }
 
 .export-rendering .save-team-chip[style*="--team-color"] {
