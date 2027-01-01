@@ -23,13 +23,12 @@ import type { PlayerGameLog, StoredGame, TeamGameLog } from "../shared/types.ts"
 import { viewPlayerGameIndex, viewTeamGameIndex } from "../src/lib/gameIndex";
 import { viewPlayerPeriodIndex } from "../src/lib/periodIndex";
 import {
-  buildPeriodFilteredRawTotals,
   computeGamePeriodTotals,
   filterByGameType,
   type SeasonGameTypeFilter,
 } from "../src/lib/playerSeasonBoxscore";
 import { gameWithClutchView } from "../shared/clutchGame.ts";
-import { SEASON_PERIOD_OPTIONS, buildTeamSplitRowsFromPeriodSource, seasonPeriodTotalsOf, type SeasonPeriodSource } from "../src/lib/seasonPeriod";
+import { SEASON_PERIOD_OPTIONS, buildTeamSplitRowsFromPeriodSource, seasonPeriodTotalsOf, sumPlayerPeriodTotals, type SeasonPeriodSource } from "../src/lib/seasonPeriod";
 import { PLAYER_QUARTER_ROWS, buildPlayerQuarterRows, formatPlayerRecord, formatPlayerWinPct, playerRecordOfLogs } from "../src/lib/playerQuarterSplit";
 import { buildGameTeamsByScheduleKey, resolveOwnTeam, type GameTeamInfo } from "../src/lib/situational";
 import { sumTeamTotalsForLogs } from "../src/lib/playerSeasonBoxscore";
@@ -214,7 +213,7 @@ async function validateSeason(season: string, rawSeason: boolean) {
             const c = game ? computeGamePeriodTotals(game, l.isHome, playerId, option) : null;
             return c ? [c] : [];
           });
-          const expected = buildPeriodFilteredRawTotals(contributions).raw as unknown as Record<string, number>;
+          const expected = sumPlayerPeriodTotals(contributions).raw as unknown as Record<string, number>;
           const tr = totalRow.get(q.value);
           const got = tr ? rawOf(tr.ctx) : null;
           if (!got) {

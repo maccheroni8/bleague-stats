@@ -208,7 +208,7 @@ export function PlayerQuarterTab({
         ))}
       </div>
       {body}
-      {showNotes && category === "misc" && <RuleChangeFootnote seasons={[season]} />}
+      {showNotes && category === "misc" && <RuleChangeFootnote seasons={[season]} playerPeriod />}
       {showNotes && <OnCourtShareNote tab={category} rows={[shareNoteRow]} />}
       {showNotes && (
         <p className="page-subtitle">

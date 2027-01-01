@@ -2072,6 +2072,15 @@ table.quarter-table th {
   pointer-events: none;
 }
 
+/* スマホ幅で補足（成功数/試投数）の付く行: 補足が画面の外へ出ないように詰める（OpposedBar.tsx の COMPACT_TRACK_MAX） */
+.opposed-bar-row-compact .opposed-bar-value {
+  padding: 0 4px;
+}
+
+.opposed-bar-row-compact .opposed-bar-detail {
+  font-size: 9.5px;
+}
+
 .opposed-bar-value-home {
   transform: translate(50%, -50%);
 }
@@ -2349,7 +2358,8 @@ table.boxscore-table .dnp-row {
 table.boxscore-table .team-coaches-row td {
   color: var(--muted);
   font-style: italic;
-  background: color-mix(in srgb, var(--muted) 6%, transparent);
+  /* 透けない色にする（左端の固定列の下を、横に動かした数字が通るため。DESIGN.md 604章） */
+  background: color-mix(in srgb, var(--muted) 6%, var(--bg));
 }
 
 table.boxscore-table .boxscore-summary-row td {

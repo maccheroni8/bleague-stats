@@ -276,7 +276,7 @@ export function useTeamSeasonRanking(
     () => ({ seasonStartYear: Number(season.split("-")[0]), classPointsSupported: splitClassificationSeason(season) }),
     [season],
   );
-  // ファウルの列は、2026-27以降のシーズンではTF1・TF2・FLAG・DISR、それ以前ではUFOUL・TF。そのシーズンに無い項目・条件は外す（DESIGN.md 16-8章）
+  // ファウルの列は、2026-27以降のシーズンではTF・TF1・TF2・FLAG・DISR、それ以前ではUFOUL・TF。そのシーズンに無い項目・条件は外す（DESIGN.md 16-8章）
   const foulSplit = foulColumnsSplit([season]);
   // 登録区分別の TF1・TF2・FLAG・DISR は、選手の試合ログから区分ごとに足す（選んだときだけ読む）
   const classFoulNeeded = classActive && foulSplit && period === "all" && CLASS_FOUL_SPLIT_STAT_KEYS.includes(statKey);

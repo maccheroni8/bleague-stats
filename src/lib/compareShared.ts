@@ -337,7 +337,7 @@ function compareHigherIsBetter(key: string, own: boolean | undefined): boolean {
 export function teamCompareDefs(
   tabKey: BoxscoreTabKey,
   perspective: TeamPerspective,
-  /** 比べるシーズンがすべて2026-27以降のとき true（Miscのファウルの列を TF1・TF2・FLAG・DISR にする） */
+  /** 比べるシーズンがすべて2026-27以降のとき true（Miscのファウルの列を TF・TF1・TF2・FLAG・DISR にする） */
   foulSplit = false,
 ): ComparisonStatDef<TeamCompareColumnData>[] {
   // チームの表向けの列（Scoring の %3PM・%2PM は FGM、%3PA・%2PA は FGA に占める割合、%PTS・%FGM・%FGA・%FTM・%FTA は外す。teamBoxscoreColumns.ts）
@@ -547,7 +547,7 @@ export interface CompareColumnData {
  */
 export function seasonBoxCompareDefs(
   tabKey: SeasonBoxTabKey,
-  /** 比べるシーズンがすべて2026-27以降のとき true（Miscのファウルの列を TF1・TF2・FLAG・DISR にする） */
+  /** 比べるシーズンがすべて2026-27以降のとき true（Miscのファウルの列を TF・TF1・TF2・FLAG・DISR にする） */
   foulSplit = false,
 ): ComparisonStatDef<CompareColumnData>[] {
   const defs: ComparisonStatDef<CompareColumnData>[] = seasonBoxColumnsWithPpp(tabKey, foulSplit).map((col) => ({

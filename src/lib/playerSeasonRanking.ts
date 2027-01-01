@@ -9,6 +9,7 @@ import type { PlayerCareerCounts } from "../../shared/types";
 import { useJsonData } from "./useJsonData";
 import { useRemainingGames } from "./achievableGames";
 import { PLAYER_STAT_DEFS } from "./statDefs";
+import { PLAYER_PERIOD_FOUL_REASON, playerPeriodFoulUnavailable } from "./foulColumns";
 import { foulColumnsSplit } from "./ruleChange";
 import type { Column } from "../components/SortableTable";
 import { buildBackToBackStatus, filterGameLogs, isDefaultFilter, type SituationalFilter } from "./situational";
@@ -20,7 +21,6 @@ import {
   SEASON_SCORING_COLUMNS,
   SEASON_TRADITIONAL_COLUMNS,
   EMPTY_TEAM_TOTALS,
-  buildPeriodFilteredRawTotals,
   buildSeasonBoxscoreCtx,
   countDigits,
   countDoubleTripleDoubles,
@@ -39,7 +39,7 @@ import {
 import { teamTotalsForPlayedGames } from "../../shared/playedTeamTotals";
 import { shotTypeEntityColumns, SHOT_TYPE_DISPLAY_ORDER } from "./shotTypeBreakdown";
 import { useAllTeamGameLogs, useLeagueSituationalContext } from "./teamRankingData";
-import { CLUTCH_RATIO_DEFAULT, OVERTIME_MIN_GAMES, clutchCandidates, overtimeCandidates, seasonPeriodOption, seasonPeriodTotalsOf, useSeasonPeriodSources } from "./seasonPeriod";
+import { CLUTCH_RATIO_DEFAULT, OVERTIME_MIN_GAMES, clutchCandidates, overtimeCandidates, seasonPeriodOption, seasonPeriodTotalsOf, sumPlayerPeriodTotals, useSeasonPeriodSources } from "./seasonPeriod";
 import { isRookieFilter, matchesPositionFilter, type PlayerGroupFilter } from "./classificationFilter";
 import { matchesGamesPlayedRatioRange } from "./gamesPlayedRatio";
 import { playerTenureScope } from "./playerSituationScope";
@@ -276,7 +276,7 @@ function doubleConditionText(c: DoubleCounts | undefined, count: number | undefi
   return `${(c.games > 0 ? (100 * count) / c.games : 0).toFixed(2)}%`;
 }
 
-/** タブごとの列。ファウルの列は、2026-27以降のシーズン（foulSplit）ではTF1・TF2・FLAG・DISR、それ以前ではUFOUL・TF（DESIGN.md 16-8章） */
+/** タブごとの列。ファウルの列は、2026-27以降のシーズン（foulSplit）ではTF・TF1・TF2・FLAG・DISR、それ以前ではUFOUL・TF（DESIGN.md 16-8章） */
 export function seasonBoxColumnsByTab(foulSplit: boolean): Record<SeasonBoxTabKey, SeasonBoxscoreColumn[]> {
   return {
     traditional: SEASON_TRADITIONAL_COLUMNS,
@@ -415,6 +415,8 @@ export function buildPlayerConditionDefs(
           const ctx = ctxOf(p, other);
           return ctx ? col.format(ctx, other) : "-";
         },
+        // 区間（ddtdOff と同じとき）は、選手の TF1・TF2・FLAG・DISR の値が無い
+        disabledReason: playerPeriodFoulUnavailable(col.key, ddtdOff) ? PLAYER_PERIOD_FOUL_REASON : undefined,
       });
     }
     if (tab.key === "traditional") {
@@ -831,7 +833,7 @@ export function usePlayerSeasonRanking(
           const c = seasonPeriodTotalsOf(periodSource!, p.playerId, log.scheduleKey, log.isHome, period);
           if (c) contributions.push(c);
         }
-        const { raw, team } = buildPeriodFilteredRawTotals(contributions);
+        const { raw, team } = sumPlayerPeriodTotals(contributions);
         map.set(p.playerId, buildSeasonBoxscoreCtx(raw, team, "perGame", seasonStartYear));
         continue;
       }
@@ -918,8 +920,9 @@ export function usePlayerSeasonRanking(
 
   // 平均/合計（DESIGN.md 179章）。割合の項目・Profile・Career では切り替えを無効にし、平均として扱う。
   // ctxByPlayer は1試合平均の値なので、合計のときはシーズン合計の値の ctx を作り直す
-  // DD2・TD3 は試合全体の記録でしか判定できないため、Q別/前後半を選んでいるときは対象外にする（DESIGN.md 180章）
-  const ddtdPeriodOff = effPeriodActive && (statKey === "dd2" || statKey === "td3" || statKey === "pts10");
+  // DD2・TD3 は試合全体の記録でしか判定できないため、Q別/前後半を選んでいるときは対象外にする（DESIGN.md 180章）。
+  // TF1・TF2・FLAG・DISR も、選手の区間ごとの区分が無いので同じ扱いにする（604章）
+  const ddtdPeriodOff = effPeriodActive && (statKey === "dd2" || statKey === "td3" || statKey === "pts10" || playerPeriodFoulUnavailable(statKey, true));
   const modeApplies = displayModeApplies(category, statKey) && !ddtdPeriodOff;
   const rankMode: PlayerRankMode = modeApplies && displayMode === "total" ? "total" : "perGame";
   const totalCtxByPlayer = useMemo(() => {

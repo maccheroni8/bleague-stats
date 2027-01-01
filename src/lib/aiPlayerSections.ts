@@ -19,7 +19,9 @@ import { teamNameInSeason } from './teamLabel';
 import { formatMinutesFromSeconds } from './boxscoreAggregate';
 import { formatDecimal } from './format';
 import type { SeasonPeriodSource } from './seasonPeriod';
+import { PLAYER_PERIOD_FOUL_NOTE } from './foulColumns';
 import type { PeriodRangeValue } from './periodRange';
+import { foulColumnsSplit } from './ruleChange';
 import { teamShortName } from '../../shared/teamNames';
 import { formatGamesPlayedRatio } from './gamesPlayedRatio';
 import { formatPlayerRecord, formatPlayerWinPct } from './playerQuarterSplit';
@@ -95,7 +97,8 @@ export function sectionPeriods(i: PlayerMdInput, scope: PlayerScope, used: UsedL
   if (!source) return [...out, '- 出せません：区間の索引を読み込めなかった。', ''];
   if (!scope.playedUnion.length) return [...out, '- 対象期間に出場した試合がありません。', ''];
   out.push('- 1試合平均。G＝その区間の記録がある試合（延長・クラッチタイムはその区間に出た試合だけ。平均もその試合数で割る）。前後半5分の特別な試合・ボックススコアが手入力の試合は区間の値が無いので数えない。',
-    '- 延長：延長のあった試合の、すべての延長の合計。クラッチタイム：第4Q・延長の残り5:00以下で、5点差以内の時間帯（被ファウル・2020-21以降のEFFは「-」）。', '');
+    '- 延長：延長のあった試合の、すべての延長の合計。クラッチタイム：第4Q・延長の残り5:00以下で、5点差以内の時間帯（被ファウル・2020-21以降のEFFは「-」）。',
+    ...(foulColumnsSplit([i.season]) ? [`- ${PLAYER_PERIOD_FOUL_NOTE}すべての区間で「-」の列は表から省く。`] : []), '');
   if (i.compare) out.push(prevCtxOf(i) ? `- 前季全体の区間＝${i.prevName}シーズンのレギュラーシーズン全体の同じ区間。区間ごとに「今回」「前季全体」「差（今回−前季全体。％の項目は pt）」の3つの表を並べる。` : `- 前季なし：${i.prevReason ?? '-'}`, '');
   for (const cat of ['traditional', 'advanced', 'misc', 'scoring'] as SeasonBoxTabKey[]) {
     const ctxs = PERIODS.map(p => ctxForLogs(i.cur, i.playerId, scope.union, p.value, source));

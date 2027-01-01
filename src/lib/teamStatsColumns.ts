@@ -829,8 +829,8 @@ export function buildAdvancedColumns(mode: SeasonDisplayMode, perspective: TeamP
 }
 
 /**
- * foulSplit=true（表がすべて2026-27以降のシーズン）のとき、ファウルの列はTF・UFOULではなくTF1・TF2・FLAG・DISRにする
- * （DESIGN.md 16-8章）。既定は従来のTF・UFOUL（新旧の合計）
+ * foulSplit=true（表がすべて2026-27以降のシーズン）のとき、ファウルの列はTF・UFOULではなくTF・TF1・TF2・FLAG・DISRにする
+ * （DESIGN.md 16-8章・604章。TFはTF1＋TF2の合計）。既定は従来のTF・UFOUL（新旧の合計）
  */
 export function buildMiscColumns(
   mode: SeasonDisplayMode,
@@ -840,6 +840,7 @@ export function buildMiscColumns(
 ): Column<AllTeamsRow>[] {
   const foulColumns: Column<AllTeamsRow>[] = foulSplit
     ? [
+        countColumn("tf", "TF", (t) => t.technicalFouls, (t) => t.oppTechnicalFouls, mode, perspective, { higherIsBetter: false }),
         countColumn("tf1", "TF1", (t) => t.technicalFoulsCat1, (t) => t.oppTechnicalFoulsCat1, mode, perspective, { higherIsBetter: false }),
         countColumn("tf2", "TF2", (t) => t.technicalFoulsCat2, (t) => t.oppTechnicalFoulsCat2, mode, perspective, { higherIsBetter: false }),
         countColumn("flag", "FLAG", (t) => t.flagrantFouls, (t) => t.oppFlagrantFouls, mode, perspective, { higherIsBetter: false }),

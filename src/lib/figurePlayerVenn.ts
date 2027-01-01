@@ -4,6 +4,7 @@ import { seasonBoxColumnsFor } from "./playerColumnsView";
 import { buildSeasonBoxscoreCtx, SEASON_SCORING_COLUMNS, SEASON_TRADITIONAL_COLUMNS, type SeasonBoxscoreColumn, type SeasonBoxscoreCtx } from "./playerSeasonBoxscore";
 import { SEASON_ADVANCED_COLUMNS_WITH_FTR } from "./ftrColumn";
 import { withPppColumn } from "./pppColumn";
+import { playerPeriodFoulUnavailable } from "./foulColumns";
 import { foulColumnsSplit } from "./ruleChange";
 import { BOX_CATEGORY_TABS, type BoxCategoryKey } from "./categoryLabels";
 import { computeVenn, displayNumber, thresholdVennRows, type VennCircleSpec } from "./figureVenn";
@@ -14,6 +15,11 @@ import type { PlayerCareerCounts, PlayerSummary } from "../../shared/types";
 import { mapConditionDefs, playerCareerConditionDefs, playerProfileConditionDefs } from "./playerConditionItems";
 import { shotTypeEntityColumns, SHOT_TYPE_DISPLAY_ORDER } from "./shotTypeBreakdown";
 import { CATEGORY_LABELS } from "./categoryLabels";
+
+/** 区間を選んでいて値が無いファウルの項目（TF1・TF2・FLAG・DISR）か。区間の値で作った点は、区分の数が値なし（NaN）になっている（sumPlayerPeriodTotals） */
+export function playerPointsFoulUnavailable(key: string, points: readonly PlayerFigurePoint[]): boolean {
+  return playerPeriodFoulUnavailable(key, points.some((p) => Number.isNaN(p.raw.technicalFoulsCat1)));
+}
 
 /** DD2・TD3・PTS10（ランキング（個人）の項目と同じ名前・キー） */
 export const PLAYER_DOUBLE_ITEMS = [

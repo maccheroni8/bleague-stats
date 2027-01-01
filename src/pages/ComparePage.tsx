@@ -23,6 +23,7 @@ import { ExportImageButton, type ExportChoice, type ExportAllChoice } from "../c
 import { ExportTarget } from "../components/ExportTarget";
 import { ConditionTitle } from "../components/ConditionTitle";
 import { RuleChangeFootnote } from "../components/RuleChangeFootnote";
+import { isMixedTableTf } from "../lib/foulColumns";
 import { foulColumnsSplit } from "../lib/ruleChange";
 import { CompareCategoryBar } from "../components/CompareCategoryBar";
 import { ComparisonTable, type ComparisonRow, type ComparisonStatDef } from "../components/ComparisonTable";
@@ -505,9 +506,12 @@ function TeamCompareView({
       return useTeamSeasonRanking(slot.season, params, { enabled: active && (showRank || overridden[i]!) && valid[i]!, skipConditionItems: true, league, foulIndex: category === "misc", tovBalls: category === "misc" });
     }),
   );
+  // 2025-26以前の枠と並べた表では、2026-27以降の枠の TF に順位・区間の値を足さない（rows は下で決まる。描くときに呼ばれる）
+  const mixedTf = (i: number, key: string) => isMixedTableTf(key, slots[i]!.season, foulColumnsSplit(rows.map((r) => r.season)));
   const teamRankOfDef = (def: ComparisonStatDef<TeamPageRow>, item: TeamPageRow): string | undefined => {
     if (!showRank || item.isLeague) return undefined;
     const i = Number(item.key.slice(4));
+    if (mixedTf(i, def.key)) return undefined;
     for (const source of rankSources) {
       const r = source[i];
       if (!r || r.gameLogsLoading || !r.gameLogsByTeam) continue;
@@ -539,7 +543,7 @@ function TeamCompareView({
       error: null,
       row,
       // リーグ平均は +/- を出さない（全チームスタッツと同じ）
-      override: { row, columns, unavailable: (key) => (isLeague && perspective === "diff") || (classOn && (perspective === "diff" || isClassUnavailableStat(key))) },
+      override: { row, columns, unavailable: (key) => mixedTf(i, key) || (isLeague && perspective === "diff") || (classOn && (perspective === "diff" || isClassUnavailableStat(key))) },
     };
   };
   const overrides = SLOT_INDEXES.map((i) => overrideOf(i));
@@ -621,7 +625,7 @@ function TeamCompareView({
           return !!r.gameLogsByTeam && !r.gameLogsLoading;
         })),
   };
-  // 比べるシーズンがすべて2026-27以降なら、ファウルの列をTF1・TF2・FLAG・DISRにする（DESIGN.md 16-8章）
+  // 比べるシーズンがすべて2026-27以降なら、ファウルの列をTF・TF1・TF2・FLAG・DISRにする（DESIGN.md 16-8章）
   const foulSplit = foulColumnsSplit(rows.map((r) => r.season));
   const defs = useMemo(() => teamCompareDefs(cat, perspective, foulSplit), [cat, perspective, foulSplit]);
 
@@ -796,6 +800,7 @@ function PlayerCompareView({
   const playerRankOfDef = (def: ComparisonStatDef<PlayerPageRow>, item: PlayerPageRow): string | undefined => {
     if (!showRank) return undefined;
     const i = Number(item.key.slice(4));
+    if (isMixedTableTf(def.key, slots[i]!.season, foulColumnsSplit(rows.map((r) => r.season)))) return undefined;
     return (rankLabels[i] ?? sectionLabels[i])?.get(def.key);
   };
 
@@ -919,7 +924,7 @@ function PlayerCompareView({
           emptyMessage={anyBusy ? "データ取得中..." : "比較する選手を選んでください"}
         />
       </ExportTarget>
-      {cat === "misc" && <RuleChangeFootnote seasons={rows.map((r) => r.season)} />}
+      {cat === "misc" && <RuleChangeFootnote seasons={rows.map((r) => r.season)} playerPeriod={shownPeriods.some((p) => p !== "all")} />}
       {filterIgnoredNote && <p className="page-subtitle">この表の項目は、試合区分・シチュエーション・区間の絞り込みを掛けられないため、絞り込みのある枠は「-」です（シーズン全体の記録）。</p>}
       <GlossaryNote anchor={GLOSSARY_ANCHORS.boxscoreColumns} label="比較" scope="スロットごとの条件で絞り込んだ試合の1試合平均です（移籍した選手は所属チームを合算）。" />
     </>

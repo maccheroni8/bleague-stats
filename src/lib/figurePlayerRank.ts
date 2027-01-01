@@ -6,7 +6,8 @@ import type { PlayerCareerCounts, PlayerSummary } from "../../shared/types";
 import { rankDirectionProps } from "./rankDirection";
 import { rankVennRows } from "./figureVenn";
 import { passesRatio, type PlayerFigurePoint } from "./figurePlayerPoints";
-import { playerVennConditionDefs } from "./figurePlayerVenn";
+import { PLAYER_PERIOD_FOUL_REASON } from "./foulColumns";
+import { playerPointsFoulUnavailable, playerVennConditionDefs } from "./figurePlayerVenn";
 import { EXTRA_ELIGIBILITY_RULES, extraRuleKey, meetsExtraRule, MIN_GAMES_PLAYED_RATIO_FOR_RANKING } from "./playerRankingEligibility";
 import { buildStatConditionItems, parseDisplayedValue, type StatConditionItem } from "./statConditions";
 
@@ -24,7 +25,8 @@ export interface PlayerRankIndex {
 export function buildPlayerRankIndex(rankBase: readonly PlayerFigurePoint[], season: string, league: "premier" | "one", careerOf?: (p: PlayerSummary) => PlayerCareerCounts | undefined): PlayerRankIndex {
   // 延長・クラッチタイムは、ランキングと同じく出場率ではなく区間に出た試合の数（クラッチタイムは出場率50%以上も）で母集団を決める
   const population = rankBase.filter((p) => p.subset ? p.rankOk !== false : passesRatio(p, Math.round(MIN_GAMES_PLAYED_RATIO_FOR_RANKING * 100), 100));
-  const items = buildStatConditionItems(playerVennConditionDefs(season, league, careerOf), population, "perGame");
+  const items = buildStatConditionItems(playerVennConditionDefs(season, league, careerOf), population, "perGame")
+    .map((i) => playerPointsFoulUnavailable(i.key, population) ? { ...i, disabledReason: PLAYER_PERIOD_FOUL_REASON } : i);
   const byKey = new Map(items.map((i) => [i.key, i]));
   const cache = new Map<string, Map<string, number>>();
   const mapOf = (key: string): Map<string, number> => {
@@ -48,7 +50,7 @@ export function buildPlayerRankIndex(rankBase: readonly PlayerFigurePoint[], sea
     return m;
   };
   return {
-    has: (key) => byKey.has(key),
+    has: (key) => byKey.has(key) && !byKey.get(key)!.disabledReason,
     rankOf: (key, playerId) => mapOf(key).get(playerId) ?? null,
     topIds: (key, n) => new Set([...mapOf(key)].filter(([, r]) => r <= n).map(([id]) => id)),
     items,

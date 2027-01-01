@@ -42,7 +42,7 @@ import { ratioEligibilityAxis, ratioMaxParam } from './eligibilityAxis';
 import { useFigureAchievable } from './useFigureAchievable';
 import { eligibilityLabels } from '../lib/conditionLabels';
 
-import { figurePeriodHead, FIGURE_PERIOD_PARAM, FIGURE_PLAYER_ALL_GAME_ONLY_REASON, figurePeriodAxis, figurePeriodLabels, figurePlayerEligibilityLabels, useFigurePlayerPeriod, withSubsetRatioReason } from '../lib/figurePeriod';
+import { figurePeriodHead, FIGURE_PERIOD_PARAM, FIGURE_PLAYER_ALL_GAME_ONLY_REASON, FIGURE_PLAYER_PERIOD_FOUL_REASON, figurePeriodAxis, figurePeriodLabels, figurePlayerEligibilityLabels, useFigurePlayerPeriod, withSubsetRatioReason } from '../lib/figurePeriod';
 import { ScorerPhoto } from './TopScorersFigure';
 import { AxisScatter } from './AxisScatter';
 import { usePlayerFigureData } from './usePlayerFigureData';
@@ -110,7 +110,7 @@ export default function PlayerFreeScatterFigure({ season, category }: FigureProp
   const target = useRef<HTMLDivElement>(null), teamLabel = useTeamLabel();
   const request = usePlayerFigureData(season, category);
   const players = request.data?.players ?? null;
-  const reasons = { shooting: ONE_RANKING_SHOOTING_REASON, onCourt: (label: string) => PLAYER_FREE_ON_COURT_REASON(statJa(label)), none: 'このシーズンのデータには対応していません', allGameOnly: FIGURE_PLAYER_ALL_GAME_ONLY_REASON };
+  const reasons = { shooting: ONE_RANKING_SHOOTING_REASON, onCourt: (label: string) => PLAYER_FREE_ON_COURT_REASON(statJa(label)), none: 'このシーズンのデータには対応していません', allGameOnly: FIGURE_PLAYER_ALL_GAME_ONLY_REASON, periodFoul: FIGURE_PLAYER_PERIOD_FOUL_REASON };
   const blocked = (id: string) => { const item = playerFreeItems(season).find(i => i.id === id); return item ? playerFreeItemBlock(item, players, category, reasons, season, period !== 'all') : undefined; };
   // URL の項目が選べない（古い・B.ONE で出せない）ときは、初期の項目で描く
   const xItem = resolvePlayerFreeItem(blocked(xId) ? undefined : xId, season, DEFAULT_PLAYER_FREE_X), yItem = resolvePlayerFreeItem(blocked(yId) ? undefined : yId, season, DEFAULT_PLAYER_FREE_Y);

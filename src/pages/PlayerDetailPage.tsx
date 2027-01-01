@@ -574,6 +574,7 @@ interface CareerCountTotals {
   dunks: number;
   basketCounts: number;
   unsportsmanlikeFouls: number;
+  technicalFouls: number;
   /** 新しい区分の件数（2026-27〜。2025-26以前は0） */
   technicalFoulsCat1: number;
   technicalFoulsCat2: number;
@@ -610,7 +611,7 @@ interface CareerHighDef {
    * shared/teamRecords.tsのTeamRecordValueDef.lowerIsBetterと同じ考え方（2026-09-16追加）
    */
   lowerIsBetter?: boolean;
-  /** ファウルの項目: "merged"＝UFOUL・TF（新旧の合計）、"split"＝新しい区分（TF1・TF2・FLAG・DISR）。どちらを出すかは通算のシーズンで決める */
+  /** ファウルの項目: "merged"＝UFOUL・TF（新旧の合計）、"split"＝TF（TF1＋TF2）と新しい区分（TF1・TF2・FLAG・DISR）。どちらを出すかは通算のシーズンで決める */
   foulGroup?: "merged" | "split";
 }
 
@@ -708,7 +709,8 @@ const CAREER_HIGH_STATS_BASE: CareerHighDef[] = [
   { key: "ptsOffTov", label: "PTSOFFTO", value: (g) => g.ptsOffTov },
   { key: "dunks", label: "DUNK", value: (g) => g.dunks },
   { key: "basketCounts", label: "AND1", value: (g) => g.basketCounts },
-  // ファウルは、通算のシーズンがすべて2026-27以降ならTF1・TF2・FLAG・DISR（foulGroup: "split"）、そうでなければUFOUL・TF（"merged"）。DESIGN.md 16-8章
+  // ファウルは、通算のシーズンがすべて2026-27以降ならTF・TF1・TF2・FLAG・DISR（foulGroup: "split"）、そうでなければUFOUL・TF（"merged"）。DESIGN.md 16-8章・604章
+  { key: "technicalFouls", label: "TF", value: (g) => g.technicalFouls, lowerIsBetter: true, foulGroup: "split" },
   { key: "technicalFoulsCat1", label: "TF1", value: (g) => g.technicalFoulsCat1 ?? 0, lowerIsBetter: true, foulGroup: "split" },
   { key: "technicalFoulsCat2", label: "TF2", value: (g) => g.technicalFoulsCat2 ?? 0, lowerIsBetter: true, foulGroup: "split" },
   { key: "flagrantFouls", label: "FLAG", value: (g) => g.flagrantFouls ?? 0, lowerIsBetter: true, foulGroup: "split" },
@@ -1065,7 +1067,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
   // （ページ本体の現在シーズンとは別のシーズンを選べるため、上のシーズン成績/シーズン別成績とは
   // 独立させている）。デフォルトは現在選択中のシーズン
   const [situationalStatsSeason, setSituationalStatsSeason] = usePageState(pk("situationalStatsSeason"), () => season);
-  // ファウルの列は、このシーズンが2026-27以降ならTF1・TF2・FLAG・DISR、それ以前ならUFOUL・TF（DESIGN.md 16-8章）
+  // ファウルの列は、このシーズンが2026-27以降ならTF・TF1・TF2・FLAG・DISR、それ以前ならUFOUL・TF（DESIGN.md 16-8章）
   const situationalFoulSplit = foulColumnsSplit([situationalStatsSeason]);
   const [situationalStatsGameType, setSituationalStatsGameType] = usePageState<SeasonGameTypeFilter>(
     pk("situationalStatsGameType"),
@@ -1657,7 +1659,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
     return [...byId].map(([teamId, label]) => ({ teamId, label })).filter((o) => !seasonTeamOptions?.some((t) => t.teamId === o.teamId));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [teamSelectable, careerData, careerOtherLeagueData, careerTeamData, careerOtherOwnTeams, seasonTeamOptions, league, otherLeague]);
-  // ファウルの列・項目は、通算のシーズンがすべて2026-27以降のときだけ新しい区分（TF1・TF2・FLAG・DISR）にする（DESIGN.md 16-8章）
+  // ファウルの列・項目は、通算のシーズンがすべて2026-27以降のときだけTFと新しい区分（TF1・TF2・FLAG・DISR）にする（DESIGN.md 16-8章・604章）
   const careerFoulSplit = foulColumnsSplit((careerCountTotalsSource ?? []).map((cd) => cd.season));
   const careerHighStats = CAREER_HIGH_STATS.filter((d) => !d.foulGroup || (d.foulGroup === "split") === careerFoulSplit);
   const careerCountTotals = useMemo((): CareerCountTotals | null => {
@@ -1686,6 +1688,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
         dunks: acc.dunks + g.dunks,
         basketCounts: acc.basketCounts + g.basketCounts,
         unsportsmanlikeFouls: acc.unsportsmanlikeFouls + g.unsportsmanlikeFouls,
+        technicalFouls: acc.technicalFouls + g.technicalFouls,
         technicalFoulsCat1: acc.technicalFoulsCat1 + (g.technicalFoulsCat1 ?? 0),
         technicalFoulsCat2: acc.technicalFoulsCat2 + (g.technicalFoulsCat2 ?? 0),
         flagrantFouls: acc.flagrantFouls + (g.flagrantFouls ?? 0),
@@ -1712,6 +1715,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
         dunks: 0,
         basketCounts: 0,
         unsportsmanlikeFouls: 0,
+        technicalFouls: 0,
         technicalFoulsCat1: 0,
         technicalFoulsCat2: 0,
         flagrantFouls: 0,
@@ -1745,6 +1749,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
       dunks: sums.dunks,
       basketCounts: sums.basketCounts,
       unsportsmanlikeFouls: sums.unsportsmanlikeFouls,
+      technicalFouls: sums.technicalFouls,
       technicalFoulsCat1: sums.technicalFoulsCat1,
       technicalFoulsCat2: sums.technicalFoulsCat2,
       flagrantFouls: sums.flagrantFouls,
@@ -3246,7 +3251,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
               careerShotsLoading={careerShotsLoading}
             />
           )}
-          {seasonBreakdownTab === "misc" && <RuleChangeFootnote seasons={(careerData ?? []).map((cd) => cd.season)} />}
+          {seasonBreakdownTab === "misc" && <RuleChangeFootnote seasons={(careerData ?? []).map((cd) => cd.season)} playerPeriod={seasonBreakdownPeriod !== "all"} />}
           {seasonBreakdownPeriod === "ot" && seasonBreakdownTab !== "shooting" && seasonBreakdownTab !== "scoringComposition" && (
             <p className="rule-change-footnote">※ {OVERTIME_GAMES_NOTE}</p>
           )}
@@ -3434,7 +3439,7 @@ export function PlayerDetailPage({ season }: { season: string }) {
             </StickyHeaderScroll>
           )}
           {situationalStatsTab === "misc" && situationalStatsGroups.length > 0 && (
-            <RuleChangeFootnote seasons={[situationalStatsSeason]} />
+            <RuleChangeFootnote seasons={[situationalStatsSeason]} playerPeriod={situationalStatsPeriod !== "all"} />
           )}
           <div className="situational-groups-legend">
             <h3
@@ -3956,13 +3961,17 @@ export function PlayerDetailPage({ season }: { season: string }) {
               <StatTile label="AND1" value={formatDecimal(careerCountTotals.basketCounts, 0)} />
               {careerFoulSplit ? (
                 <>
+                  <StatTile label="TF" value={formatDecimal(careerCountTotals.technicalFouls, 0)} />
                   <StatTile label="TF1" value={formatDecimal(careerCountTotals.technicalFoulsCat1, 0)} />
                   <StatTile label="TF2" value={formatDecimal(careerCountTotals.technicalFoulsCat2, 0)} />
                   <StatTile label="FLAG" value={formatDecimal(careerCountTotals.flagrantFouls, 0)} />
                   <StatTile label="DISR" value={formatDecimal(careerCountTotals.disruptiveFouls, 0)} />
                 </>
               ) : (
-                <StatTile label="UFOUL" value={formatDecimal(careerCountTotals.unsportsmanlikeFouls, 0)} />
+                <>
+                  <StatTile label="UFOUL" value={formatDecimal(careerCountTotals.unsportsmanlikeFouls, 0)} />
+                  <StatTile label="TF" value={formatDecimal(careerCountTotals.technicalFouls, 0)} />
+                </>
               )}
             </div>
           )}

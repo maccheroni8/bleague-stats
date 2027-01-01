@@ -15,6 +15,7 @@ import { DEFAULT_MIN_RATIO, DEFAULT_MAX_RATIO, matchesGamesPlayedRatioRange, gam
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFoulConditionCleanup, useRookieFilterCleanup, useSeasonFilterCleanup } from "../lib/seasonFilterCleanup";
 import { rookieNote, ROOKIE_UNSUPPORTED_REASON, rookieSupportedSeason, useSeasonRookies } from "../lib/rookieFilter";
+import { PLAYER_PERIOD_FOUL_REASON, playerPeriodFoulUnavailable } from "../lib/foulColumns";
 import { foulColumnsSplit } from "../lib/ruleChange";
 import { teamTotalsForPlayedGames } from "../../shared/playedTeamTotals";
 import { GLOSSARY_ANCHORS } from "../lib/glossaryAnchors";
@@ -686,8 +687,10 @@ function buildPlayerListConditionDefs(opts: {
   season: string;
   careerOf: (p: PlayerSummary) => PlayerCareerCounts | undefined;
   league: League;
+  /** Q別・前後半・延長・クラッチタイムを選んでいる */
+  periodActive: boolean;
 }): StatConditionItemDef<PlayerRow>[] {
-  const { mode, filterActive, shotTypeKeys, season, careerOf, league } = opts;
+  const { mode, filterActive, shotTypeKeys, season, careerOf, league, periodActive } = opts;
   const foulSplit = foulColumnsSplit([season]);
   const otherMode: SeasonDisplayMode = mode === "total" ? "perGame" : "total";
   const text = (c: Column<PlayerRow>, r: PlayerRow) => (c.format ? c.format(r) : String(c.sortValue(r)));
@@ -709,6 +712,7 @@ function buildPlayerListConditionDefs(opts: {
         display: (r) => text(c, r),
         displayOther: other ? (r) => text(other, r) : undefined,
         seasonTotal: SEASON_ONLY_KEYS.has(c.key),
+        disabledReason: playerPeriodFoulUnavailable(c.key, periodActive) ? PLAYER_PERIOD_FOUL_REASON : undefined,
       });
     }
     for (const c of seasonCols) {
@@ -922,7 +926,7 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
   const playerTtsBlocked = !isDefaultFilter(situationalFilter) || classRecompute || periodActive || situationActive;
   const { file: playerTtsFile, loading: playerTtsLoading } = usePlayerTts(season, tab === "tts", league);
   const playerTtsMap = useMemo(() => (playerTtsFile ? playerTtsByTeam(playerTtsFile, gameType) : null), [playerTtsFile, gameType]);
-  // ファウルの列は、2026-27以降だけの表ではTF1・TF2・FLAG・DISR、それ以外ではUFOUL・TF（DESIGN.md 16-8章）
+  // ファウルの列は、2026-27以降だけの表ではTF・TF1・TF2・FLAG・DISR、それ以外ではUFOUL・TF（DESIGN.md 16-8章）
   const foulSplit = foulColumnsSplit([season]);
   useFoulConditionCleanup(season, statConditions, setStatConditions);
   // シーズンで意味が変わるフィルタ（クラブ・地区・月・期間指定・ポストシーズン）は、そのシーズンに無ければ外す（DESIGN.md 164・165章）
@@ -1248,9 +1252,10 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
       season,
       careerOf: (p) => careers?.seasons[season]?.[p.playerId],
       league,
+      periodActive,
     });
     return buildStatConditionItems(defs, periodRowsOk, displayMode);
-  }, [players, displayMode, recompute, season, careers, periodRowsOk, league]);
+  }, [players, displayMode, recompute, season, careers, periodRowsOk, league, periodActive]);
   const conditionActive = tab !== "scoringComposition" && hasActiveStatConditions(statConditions, conditionItems);
   const conditionedRows = useMemo(
     () => (conditionActive ? filterByStatConditions(periodRowsOk, statConditions, conditionItems) : periodRowsOk),
@@ -1785,7 +1790,7 @@ function AllPlayersStatsTab({ season, league }: { season: string; league: League
               もっと見る（あと{tableRows.length - visibleCount}人）
             </button>
           )}
-          {tab === "misc" && <RuleChangeFootnote seasons={[season]} />}
+          {tab === "misc" && <RuleChangeFootnote seasons={[season]} playerPeriod={periodActive} />}
           <OnCourtShareNote tab={tab} rows={tableRows.map((r) => ({ season, gamesPlayed: r.ctx?.raw.gamesPlayed ?? 0, ocGames: r.ctx?.raw.ocGames ?? 0 }))} />
           {tab === "onoff" && <OnOffNote seasons={[season]} periodSelected={periodActive} />}
           {tab === "tts" && (

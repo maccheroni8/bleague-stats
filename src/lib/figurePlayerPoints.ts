@@ -13,8 +13,8 @@ import { matchesGamesPlayedRatioRange } from './gamesPlayedRatio';
 import { changedRegistrations, scopedPlayerMatches, scopeLogsByClassification } from './registrationScopeCore';
 import { figureClassGroup } from './figureAge';
 import type { ScorerData, ScorerQuery } from './figureTopScorers';
-import { buildPeriodFilteredRawTotals, type GamePeriodTotals } from './playerSeasonBoxscore';
-import { CLUTCH_RATIO_DEFAULT, OVERTIME_MIN_GAMES, clutchCandidates, seasonPeriodTotalsOf, type SeasonPeriodSource } from './seasonPeriod';
+import { type GamePeriodTotals } from './playerSeasonBoxscore';
+import { CLUTCH_RATIO_DEFAULT, OVERTIME_MIN_GAMES, clutchCandidates, seasonPeriodTotalsOf, sumPlayerPeriodTotals, type SeasonPeriodSource } from './seasonPeriod';
 import type { PeriodRangeValue } from './periodRange';
 import { extraRuleUsesSelectedGames, type ExtraRuleBasis } from './playerRankingEligibility';
 import { isSeasonRatio, playerTenureScope, ratioScopeOf, type PlayerSituationBase } from './playerSituationScope';
@@ -93,7 +93,7 @@ export function buildPlayerFigurePoints(data: ScorerData, q: PlayerFigureQuery):
     if (periodOn) {
       const contributions = logs.map(g => seasonPeriodTotalsOf(q.periodSource!, p.playerId, g.scheduleKey, g.isHome, period)).filter((c): c is GamePeriodTotals => c !== null);
       if (!contributions.length) continue;
-      const built = buildPeriodFilteredRawTotals(contributions);
+      const built = sumPlayerPeriodTotals(contributions);
       raw = built.raw; periodTeam = built.team;
       doubles = { dd: 0, td: 0, p10: 0, games: 0 };
       if (subset && raw.gamesPlayed < OVERTIME_MIN_GAMES) continue;

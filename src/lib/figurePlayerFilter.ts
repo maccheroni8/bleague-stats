@@ -1,8 +1,9 @@
 import type { Division, PlayerCareerCounts, PlayerSummary } from '../../shared/types';
 import { matchesPositionFilter } from './classificationFilter';
 import type { PlayerFigurePoint } from './figurePlayerPoints';
-import { playerVennConditionDefs } from './figurePlayerVenn';
+import { playerPointsFoulUnavailable, playerVennConditionDefs } from './figurePlayerVenn';
 import type { PlayerRankIndex } from './figurePlayerRank';
+import { PLAYER_PERIOD_FOUL_REASON } from './foulColumns';
 import { buildStatConditionItems, filterByStatConditions, hasActiveStatConditions, type StatConditionsState } from './statConditions';
 
 /** 以前の地区の選択（dv）を、その地区のクラブを選んだ状態に読み替える */
@@ -18,7 +19,9 @@ export function filterPlayerFigurePoints(ratioPassed: PlayerFigurePoint[], clubs
   const rankIndex = extra.rankIndex;
   // 「ランキング◯位以上」を選べる項目には順位を引く関数を付ける（順位は掲載基準を満たした選手の中の順位。clubPassed とは別の母集団）
   const items = buildStatConditionItems(playerVennConditionDefs(season, extra.league, extra.careerOf), clubPassed, 'perGame')
-    .map(i => rankIndex?.has(i.key) ? { ...i, rankOf: (row: PlayerFigurePoint) => rankIndex.rankOf(i.key, row.id) } : i);
+    .map(i => rankIndex?.has(i.key) ? { ...i, rankOf: (row: PlayerFigurePoint) => rankIndex.rankOf(i.key, row.id) } : i)
+    // 区間を選んでいるときは、選手の TF1・TF2・FLAG・DISR の値が無い（DESIGN.md 604章）
+    .map(i => playerPointsFoulUnavailable(i.key, ratioPassed) ? { ...i, disabledReason: PLAYER_PERIOD_FOUL_REASON } : i);
   const eligible = filterByStatConditions(clubPassed, statConditions, items);
   return { clubPassed, items, eligible, active: clubs.length > 0 || positionSet.size > 0 || hasActiveStatConditions(statConditions, items) };
 }

@@ -166,7 +166,8 @@ import { RuleChangeFootnote } from "../components/RuleChangeFootnote";
 import { OnCourtShareNote } from "../components/OnCourtShareNote";
 import { OnOffNote } from "../components/OnOffNote";
 import { ONOFF_TAB_LABEL, SEASON_ONOFF_COLUMNS, onOffTotalsFromLogs, onOffUnavailableReason } from "../lib/playerOnOffColumns";
-import { filterFoulColumns, foulColumnsSplit } from "../lib/ruleChange";
+import { filterFoulColumns, isMixedTableTf } from "../lib/foulColumns";
+import { foulColumnsSplit } from "../lib/ruleChange";
 import { HeightWeightNote } from "../components/HeightWeightNote";
 import { AGE_BASE_NOTE, ageForSeason } from "../lib/age";
 import { heightText, positionText, weightText } from "../lib/profileMark";
@@ -1384,7 +1385,7 @@ const TEAM_SEASON_ADVANCED_COLUMNS: TeamSeasonBoxColumn[] = [
   },
 ];
 
-// ファウルの列は、UFOUL・TF（新旧の合計）と新しい区分の4列（TF1・TF2・FLAG・DISR）の両方を持つ。表に出すときに foulKeyVisible で選ぶ
+// ファウルの列は、UFOUL・TF（新旧の合計）と新しい区分の4列（TF1・TF2・FLAG・DISR）の両方を持つ。表に出すときに filterFoulColumns で選ぶ
 /** 全チームスタッツの内訳の列（記録のある試合数・PAINT2・MID2）を、シーズン別成績の列にする */
 const teamSeasonPaintColumns = (keep: (key: string) => boolean): TeamSeasonBoxColumn[] =>
   paintColumns("perGame", "own")
@@ -1490,6 +1491,11 @@ const ALL_TEAM_SEASON_MISC_COLUMNS: TeamSeasonBoxColumn[] = [
       ),
   },
   {
+    key: "tf",
+    label: "TF",
+    format: (r, m, mode, p) => formatTeamSeasonCountPerspective(m.technicalFouls, m.oppTechnicalFouls, r.team.gamesPlayed, mode, p),
+  },
+  {
     key: "tf1",
     label: "TF1",
     format: (r, m, mode, p) =>
@@ -1512,11 +1518,6 @@ const ALL_TEAM_SEASON_MISC_COLUMNS: TeamSeasonBoxColumn[] = [
     label: "DISR",
     format: (r, m, mode, p) =>
       formatTeamSeasonCountPerspective(m.disruptiveFouls ?? 0, m.opponentDisruptiveFouls ?? 0, r.team.gamesPlayed, mode, p),
-  },
-  {
-    key: "tf",
-    label: "TF",
-    format: (r, m, mode, p) => formatTeamSeasonCountPerspective(m.technicalFouls, m.oppTechnicalFouls, r.team.gamesPlayed, mode, p),
   },
   {
     key: "ufoul",
@@ -1783,7 +1784,7 @@ const TEAM_SEASON_SCORING_COLUMNS: TeamSeasonBoxColumn[] = arrangeScoringInPlace
   },
 ], "team");
 
-/** 表のシーズンがすべて2026-27以降（foulSplit）なら、Miscのファウルの列はTF1・TF2・FLAG・DISR、そうでなければTF・UFOUL（新旧の合計） */
+/** 表のシーズンがすべて2026-27以降（foulSplit）なら、Miscのファウルの列はTF・TF1・TF2・FLAG・DISR、そうでなければTF・UFOUL（新旧の合計） */
 function teamSeasonBoxColumns(tab: SeasonBoxTabKey, foulSplit: boolean): TeamSeasonBoxColumn[] {
   // 「G」は表の「試合数」の列と必ず同じ値（行の試合数）なので、画面の表には出さない（DESIGN.md 462章）。md の書き出しは別に列を持つ
   return withoutCoverageColumn(teamSeasonBoxColumnsWithG(tab, foulSplit).filter((c) => c.key !== "g"));
@@ -3920,7 +3921,7 @@ export function TeamDetailPage({ season }: { season: string }) {
       : scheduleGameTypeRows;
   // 「日程結果」タブのカテゴリタブ用の列定義。試合詳細ページのボックススコアの列から、チームの表向けに Scoring の %系だけ直したもの
   // （%3PM〜%2PA は FGA に占める割合、%PTS・%FGM・%FGA・%FTM・%FTA は外す。teamBoxscoreColumns.ts。DESIGN.md 136章）
-  // ファウルの列は、このシーズンが2026-27以降ならTF1・TF2・FLAG・DISR、それ以前ならUFOUL・TF（DESIGN.md 16-8章）
+  // ファウルの列は、このシーズンが2026-27以降ならTF・TF1・TF2・FLAG・DISR、それ以前ならUFOUL・TF（DESIGN.md 16-8章）
   const foulSplit = foulColumnsSplit([season]);
   const scheduleBoxColumns = scheduleBoxTab === "periods" ? [] : teamGameTableColumnsFor(scheduleBoxTab, foulSplit);
   // Misc・Scoringタブの末尾にベンチ得点・スタメン得点を足す（他の表と同じ置き場所）。TeamGameLogにだけある値のため、Q別/前後半の表示では「-」
@@ -4006,7 +4007,7 @@ export function TeamDetailPage({ season }: { season: string }) {
           .flatMap((kind) => streakRunsOfSeason(season, streaksLogsOf(season), kind, streaksSeasonRunning(season)).map((run) => ({ kind, run })))
           .sort((a, b) => a.run.first.date.localeCompare(b.run.first.date) || a.run.first.scheduleKey.localeCompare(b.run.first.scheduleKey))
       : [];
-  // シーズン別成績のMiscは、表のシーズンがすべて2026-27以降のときだけ、ファウルの列をTF1・TF2・FLAG・DISRにする（DESIGN.md 16-8章）
+  // シーズン別成績のMiscは、表のシーズンがすべて2026-27以降のときだけ、ファウルの列をTF・TF1・TF2・FLAG・DISRにする（DESIGN.md 16-8章）
   const seasonBoxFoulSplit = foulColumnsSplit((seasonHistoryDesc ?? []).map((r) => r.season));
   // 区間を選んでいるときの、シーズンごとの行（索引から。レギュラーシーズンだけ）。選んでいないときは null
   const seasonPeriodTableRows =
@@ -4037,6 +4038,10 @@ export function TeamDetailPage({ season }: { season: string }) {
   const rankCategories: readonly [BoxscoreTabKey] | readonly [BoxscoreTabKey, BoxscoreTabKey] =
     seasonBoxTab === "scoring" ? ["scoring", "misc"] : seasonBoxTab === "traditional" || seasonBoxTab === "advanced" || seasonBoxTab === "misc" ? [seasonBoxTab] : ["traditional"];
   const seasonRankOn = showTeamRank && tab === "teamStats" && seasonTableColumns.length > 0;
+  const seasonRowRankOf =
+    (season: string, rankOf: TeamRankLookup): TeamRankLookup =>
+    (col) =>
+      isMixedTableTf(col.key, season, seasonBoxFoulSplit) ? undefined : rankOf(col);
   // シーズン別の表で共通の、左側の列の並べ替えの値
   const seasonBaseSortValues: Record<string, (r: SeasonRecord) => SortValue> = {
     season: (r) => r.season,
@@ -5919,7 +5924,7 @@ export function TeamDetailPage({ season }: { season: string }) {
                                 </td>
                               ) : (
                                 seasonTableColumns.map((c, i) => (
-                                  <RankedValueCell key={c.key} column={c} className={groupStartClass(seasonTableColumns, i)} rankOf={rankOf} value={seasonPeriodCell(seasonClassFmt, c.label, cr, team.teamId, r.teamName)} />
+                                  <RankedValueCell key={c.key} column={c} className={groupStartClass(seasonTableColumns, i)} rankOf={seasonRowRankOf(r.season, rankOf)} value={seasonPeriodCell(seasonClassFmt, c.label, cr, team.teamId, r.teamName)} />
                                 ))
                               )}
                             </tr>
@@ -5968,7 +5973,7 @@ export function TeamDetailPage({ season }: { season: string }) {
                                 </td>
                               ) : (
                                 seasonTableColumns.map((c, i) => (
-                                  <RankedValueCell key={c.key} column={c} className={groupStartClass(seasonTableColumns, i)} rankOf={rankOf} value={seasonPeriodCell(seasonPeriodFmt, c.label, pr, team.teamId, r.teamName)} />
+                                  <RankedValueCell key={c.key} column={c} className={groupStartClass(seasonTableColumns, i)} rankOf={seasonRowRankOf(r.season, rankOf)} value={seasonPeriodCell(seasonPeriodFmt, c.label, pr, team.teamId, r.teamName)} />
                                 ))
                               )}
                             </tr>
@@ -5995,7 +6000,7 @@ export function TeamDetailPage({ season }: { season: string }) {
                             <td className="align-right"><TeamRecordShort wins={r.team.wins} losses={r.team.losses} resultOnlyGames={r.team.resultOnlyGames} /></td>
                             <td className="align-right">{formatWinPct(safeDiv(r.team.wins, r.team.wins + r.team.losses))}</td>
                             {seasonTableColumns.map((c, i) => (
-                              <RankedValueCell key={c.key} column={c} className={groupStartClass(seasonTableColumns, i)} rankOf={rankOf} value={c.format(r, misc, seasonBoxDisplayMode, seasonBoxPerspective)} />
+                              <RankedValueCell key={c.key} column={c} className={groupStartClass(seasonTableColumns, i)} rankOf={seasonRowRankOf(r.season, rankOf)} value={c.format(r, misc, seasonBoxDisplayMode, seasonBoxPerspective)} />
                             ))}
                           </tr>
                           {classRows}
@@ -6461,7 +6466,7 @@ export function TeamDetailPage({ season }: { season: string }) {
                   playerStatsGameType !== "playoff" &&
                   hasManualBoxscoreSeason([season]) && <p className="page-subtitle">{MANUAL_BOXSCORE_PERIOD_NOTE}</p>}
                 {playerStatsRows.length > 0 && <HeightWeightNote players={players} />}
-                {playerStatsBoxTab === "misc" && <RuleChangeFootnote seasons={[season]} />}
+                {playerStatsBoxTab === "misc" && <RuleChangeFootnote seasons={[season]} playerPeriod={playerStatsPeriod2 !== "all"} />}
                 {playerStatsBoxTab === "onoff" && <OnOffNote seasons={[season]} periodSelected={playerStatsPeriod2 !== "all"} />}
                 <OnCourtShareNote
                   tab={playerStatsBoxTab}
@@ -7168,7 +7173,7 @@ function TeamPlayerStatsTable({
   pageTeamId: string;
   /** 表のシーズン（名前の右のルーキーの印用） */
   season: string;
-  /** Miscのファウルの列をTF1・TF2・FLAG・DISRにするか（このシーズンが2026-27以降） */
+  /** Miscのファウルの列をTF・TF1・TF2・FLAG・DISRにするか（このシーズンが2026-27以降） */
   foulSplit: boolean;
   /** Q別/前後半を選んでいる。DD2・TD3 は試合全体の記録でしか判定できないため「-」にする（DESIGN.md 180章） */
   periodSelected: boolean;

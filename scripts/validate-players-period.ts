@@ -22,14 +22,13 @@ import { viewPlayerGameIndex, viewTeamGameIndex } from "../src/lib/gameIndex";
 import { viewPlayerPeriodIndex } from "../src/lib/periodIndex";
 import {
   SEASON_BOX_TABS,
-  buildPeriodFilteredRawTotals,
   buildSeasonBoxscoreCtx,
   filterByGameType,
   seasonBoxColumnsFor,
   type GamePeriodTotals,
   type SeasonGameTypeFilter,
 } from "../src/lib/playerSeasonBoxscore";
-import { SEASON_PERIOD_OPTIONS, OVERTIME_MIN_GAMES, seasonPeriodTotalsOf, buildPeriodCtxForLogs, type SeasonPeriodSource } from "../src/lib/seasonPeriod";
+import { SEASON_PERIOD_OPTIONS, OVERTIME_MIN_GAMES, seasonPeriodTotalsOf, sumPlayerPeriodTotals, buildPeriodCtxForLogs, type SeasonPeriodSource } from "../src/lib/seasonPeriod";
 import { isPeriodSelected, periodRowMeetsMinimum, periodRowMinGames, playersListPeriodCtx } from "../src/lib/playersListPeriod";
 import type { PeriodRangeValue } from "../src/lib/periodRange";
 
@@ -103,7 +102,7 @@ async function validateDir(label: string, season: string, dir: string, league: "
           const c = seasonPeriodTotalsOf(source, playerId, log.scheduleKey, log.isHome, period);
           if (c) contributions.push(c);
         }
-        const rank = contributions.length > 0 ? (() => { const { raw, team } = buildPeriodFilteredRawTotals(contributions); return buildSeasonBoxscoreCtx(raw, team, "perGame", year); })() : null;
+        const rank = contributions.length > 0 ? (() => { const { raw, team } = sumPlayerPeriodTotals(contributions); return buildSeasonBoxscoreCtx(raw, team, "perGame", year); })() : null;
         const list = playersListPeriodCtx(playerId, scoped, period, source, "perGame", year);
         const listTotal = playersListPeriodCtx(playerId, scoped, period, source, "total", year);
         stats.rows++;
@@ -121,7 +120,7 @@ async function validateDir(label: string, season: string, dir: string, league: "
           const a = col.value(rank, "perGame");
           const b = col.value(list, "perGame");
           if (!same(a, b)) fail(`${tag} ${gameType} ${period} ${col.key}: ランキング ${a} ≠ 全選手 ${b}`);
-          const c = col.value(buildSeasonBoxscoreCtx(buildPeriodFilteredRawTotals(contributions).raw, buildPeriodFilteredRawTotals(contributions).team, "total", year), "total");
+          const c = col.value(buildSeasonBoxscoreCtx(sumPlayerPeriodTotals(contributions).raw, sumPlayerPeriodTotals(contributions).team, "total", year), "total");
           const d = col.value(listTotal, "total");
           if (!same(c, d)) fail(`${tag} ${gameType} ${period} ${col.key}(合計): ランキング ${c} ≠ 全選手 ${d}`);
         }

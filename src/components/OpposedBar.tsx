@@ -28,6 +28,13 @@ interface OpposedBarRowProps {
 const DETAIL_OFFSET = 34;
 /** 補足を棒の内側に収めるのに必要な棒の長さ（px） */
 const DETAIL_INSIDE_MIN = 74;
+/**
+ * 棒の枠がこれより狭い（スマホ幅）ときは、補足の付く行だけ数値ボックスの余白と補足の文字を少し詰める（CSS の opposed-bar-row-compact）。
+ * 詰めないと、中にも外にも入らない長さの棒があり、補足が画面の外へ出てページが横にはみ出す（DESIGN.md 604章）
+ */
+const COMPACT_TRACK_MAX = 120;
+const COMPACT_DETAIL_OFFSET = 30;
+const COMPACT_DETAIL_INSIDE_MIN = 60;
 
 /** 背景色の上で読める文字色（白か黒）。色名・var() などは判定できないので白 */
 function inkOn(color: string): string {
@@ -75,8 +82,12 @@ export function OpposedBarRow({
   const homePct = Math.max(0, Math.min(100, (homeValue / max) * 100));
   const awayPct = Math.max(0, Math.min(100, (awayValue / max) * 100));
 
+  const compact = (!!homeDetail || !!awayDetail) && homeW > 0 && homeW < COMPACT_TRACK_MAX;
+  const detailOffset = compact ? COMPACT_DETAIL_OFFSET : DETAIL_OFFSET;
+  const detailInsideMin = compact ? COMPACT_DETAIL_INSIDE_MIN : DETAIL_INSIDE_MIN;
+
   return (
-    <div className="opposed-bar-row">
+    <div className={`opposed-bar-row${compact ? " opposed-bar-row-compact" : ""}`}>
       <div className="opposed-bar-track" ref={homeRef}>
         <div className="opposed-bar-fill opposed-bar-fill-home" style={{ width: `${homePct}%`, background: homeColor }} />
         <span className="opposed-bar-value opposed-bar-value-home" style={{ right: `${homePct}%`, borderColor: homeColor }}>
@@ -86,9 +97,9 @@ export function OpposedBarRow({
           <span
             className="opposed-bar-detail"
             style={
-              (homePct / 100) * homeW >= DETAIL_INSIDE_MIN
-                ? { left: `calc(${100 - homePct}% + ${DETAIL_OFFSET}px)`, color: inkOn(homeColor) }
-                : { right: `calc(${homePct}% + ${DETAIL_OFFSET}px)`, color: "var(--muted)" }
+              (homePct / 100) * homeW >= detailInsideMin
+                ? { left: `calc(${100 - homePct}% + ${detailOffset}px)`, color: inkOn(homeColor) }
+                : { right: `calc(${homePct}% + ${detailOffset}px)`, color: "var(--muted)" }
             }
           >
             {homeDetail}
@@ -105,9 +116,9 @@ export function OpposedBarRow({
           <span
             className="opposed-bar-detail"
             style={
-              (awayPct / 100) * awayW >= DETAIL_INSIDE_MIN
-                ? { right: `calc(${100 - awayPct}% + ${DETAIL_OFFSET}px)`, color: inkOn(awayColor) }
-                : { left: `calc(${awayPct}% + ${DETAIL_OFFSET}px)`, color: "var(--muted)" }
+              (awayPct / 100) * awayW >= detailInsideMin
+                ? { right: `calc(${100 - awayPct}% + ${detailOffset}px)`, color: inkOn(awayColor) }
+                : { left: `calc(${awayPct}% + ${detailOffset}px)`, color: "var(--muted)" }
             }
           >
             {awayDetail}

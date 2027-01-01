@@ -35,6 +35,7 @@ import { splitClassificationSeason } from './classificationFilter';
 import type { SeasonRegistrationFile } from '../../shared/registration';
 import { buildOpponentSeasonWinRates } from './opponentStrength';
 import { teamNameInSeason } from './teamLabel';
+import { PLAYER_PERIOD_FOUL_NOTE } from './foulColumns';
 import { previousSeason } from './seasonCompare';
 import { buildSituationalRecordGroups, teamSeasonColumnLabels } from '../pages/TeamDetailPage';
 import {
@@ -159,6 +160,10 @@ const GLOSSARY_TEAM = [
 const GLOSSARY_PLAYER = [
   '%PTS・%FGM などの%系と ORtg・DRtg・NetRtg・USG% の分母は、その選手が出た試合のチーム合計。',
 ];
+/** 2026-27以降だけ載せるファウルの列の説明（2025-26以前の書き出しは変えない。DESIGN.md 604章） */
+const FOUL_GLOSSARY_COMMON = 'TF：テクニカルファウルの合計（TF1 と TF2 の合計）。TF1・TF2＝テクニカルファウルのカテゴリ1・カテゴリ2、FLAG＝フレグラントファウル、DISR＝ディスラプティブファウル。';
+export const FOUL_GLOSSARY_TEAM = `${FOUL_GLOSSARY_COMMON}チームの TF・TF1・TF2 はヘッドコーチとベンチの分も含むため、選手の合計より多くなる。`;
+export const FOUL_GLOSSARY_PLAYER = `${FOUL_GLOSSARY_COMMON}選手の値はその選手のものだけ（ヘッドコーチとベンチの分は含まない）。`;
 /** 良し悪しの向きが無い項目（出場時間・攻撃回数・テンポ）は順位を付けない（リーグ平均は付ける） */
 const NO_RANK = new Set(['G', 'MIN', 'POSS', 'PACE']);
 const PLAYER_DROP = new Set(['G', 'GS', 'MIN', 'PTS']);
@@ -354,7 +359,7 @@ function buildPart(i: DetailedInput, slices: TimeSlice[], split: SplitInfo | und
       '- ORtg・DRtg・NetRtg・USG% も、分母は「その選手が出た試合のチーム合計」（チーム詳細の選手スタッツタブと同じ）。全選手スタッツの同じ項目は「チームの全試合の合計」で割るので、出ていない試合が多い選手ほど少し違う。',
       '- 列の重複を減らすため、G・GS・MIN・PTS は Traditional の表だけに出し、他の表では省く。', '- 出場の無い選手は、そのタームの表から省く。',
       ...sliceNotes(slices, 'player'), '',
-      '#### 用語（数え方が名前から分かりにくい項目）', '', ...[...GLOSSARY_PLAYER, ...GLOSSARY_COMMON].map(t => `- ${t}`), '');
+      '#### 用語（数え方が名前から分かりにくい項目）', '', ...[...GLOSSARY_PLAYER, ...GLOSSARY_COMMON, ...(foulSplit ? [FOUL_GLOSSARY_PLAYER, ...(slices.some(s => s !== 'game') ? [`${PLAYER_PERIOD_FOUL_NOTE}全員「-」の列は表から省く。`] : [])] : [])].map(t => `- ${t}`), '');
     const own = { teamId, teamName: cur.team.teamName };
     let section = 1;
     for (const t of terms) {
@@ -492,7 +497,7 @@ function buildPart(i: DetailedInput, slices: TimeSlice[], split: SplitInfo | und
     '- 「-」は値が無い（分母が0・その区間の記録が無い・そのシーズンに無い項目）。0 は実際に0。',
     '- 結果だけの試合（不戦勝・ボックススコアの無い試合）は、勝敗・試合数には数え、スタッツには入れない。',
     ...sliceNotes(slices, 'team'), '',
-    '#### 用語（数え方が名前から分かりにくい項目）', '', ...[...GLOSSARY_TEAM, ...GLOSSARY_COMMON].map(t => `- ${t}`), '');
+    '#### 用語（数え方が名前から分かりにくい項目）', '', ...[...GLOSSARY_TEAM, ...GLOSSARY_COMMON, ...(foulSplit ? [FOUL_GLOSSARY_TEAM] : [])].map(t => `- ${t}`), '');
 
   // 1〜3 は試合全体だけ（前半・後半には出さない）
   if (hasGame) {

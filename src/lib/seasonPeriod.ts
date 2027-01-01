@@ -440,6 +440,25 @@ export function useSeasonPeriodSources(
 }
 
 /**
+ * 選手の区間の値を試合をまたいで足す。足し方は buildPeriodFilteredRawTotals（保存キーの対象なので変えない）のまま、
+ * 選手のピリオド別の索引に無い TF1・TF2・FLAG・DISR だけを値なし（NaN。書式は「-」）にする（足し方の側は 0 で始めるので、そのままだと実際と違う 0 が出る。DESIGN.md 604章）。
+ * 選手の区間の合計は、必ずこれを通す
+ */
+export function sumPlayerPeriodTotals(contributions: GamePeriodTotals[]): ReturnType<typeof buildPeriodFilteredRawTotals> {
+  const built = buildPeriodFilteredRawTotals(contributions);
+  return {
+    ...built,
+    raw: {
+      ...built.raw,
+      technicalFoulsCat1: Number.NaN,
+      technicalFoulsCat2: Number.NaN,
+      flagrantFouls: Number.NaN,
+      disruptiveFouls: Number.NaN,
+    },
+  };
+}
+
+/**
  * 1人の選手の、ある範囲の試合（logs）の区間の値から、シーズン成績の表の1行分（ctx）を作る。
  * 行の分け方（所属チーム別・対戦相手別など）は呼び出し側が決め、その1行に入る試合だけを渡す
  * （チーム詳細の選手スタッツ・個人詳細のシーズン別成績／シチュエーション別成績・選手詳細の対戦相手別で使い回す）。
@@ -458,7 +477,7 @@ export function buildPeriodCtxForLogs(
     .map((log) => seasonPeriodTotalsOf(source, playerId, log.scheduleKey, log.isHome, period))
     .filter((c): c is GamePeriodTotals => c !== null);
   if (contributions.length === 0) return null;
-  const { raw, team } = buildPeriodFilteredRawTotals(contributions);
+  const { raw, team } = sumPlayerPeriodTotals(contributions);
   return buildSeasonBoxscoreCtx(raw, team, displayMode, seasonStartYear);
 }
 
@@ -521,5 +540,5 @@ export function periodRawTotalsFromSources(
       return source ? seasonPeriodTotalsOf(source, playerId, log.scheduleKey, log.isHome, period) : null;
     })
     .filter((c): c is GamePeriodTotals => c !== null);
-  return buildPeriodFilteredRawTotals(contributions);
+  return sumPlayerPeriodTotals(contributions);
 }

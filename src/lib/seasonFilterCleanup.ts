@@ -3,7 +3,8 @@ import type { SeasonGameTypeFilter } from "../../shared/gameType";
 import { fetchDivisionHistory, fetchGameSummaries, fetchSchedule, fetchTeams, type League } from "./data";
 import { useJsonData } from "./useJsonData";
 import type { SituationalFilter } from "./situational";
-import { foulColumnsSplit, foulKeyVisible } from "./ruleChange";
+import { foulKeyVisible } from "./foulColumns";
+import { foulColumnsSplit } from "./ruleChange";
 import type { StatConditionsState } from "./statConditions";
 import { rookieSupportedSeason } from "./rookieFilter";
 import { isRookieFilter, type PlayerGroupFilter } from "./classificationFilter";
@@ -168,7 +169,7 @@ export function useRookieFilterCleanup(season: string, value: PlayerGroupFilter,
 }
 
 /**
- * ファウルの列はシーズンで変わる（2026-27以降は TF1・TF2・FLAG・DISR、それ以前は UFOUL・TF。DESIGN.md 16-8章）。
+ * ファウルの列はシーズンで変わる（2026-27以降は TF・TF1・TF2・FLAG・DISR、それ以前は UFOUL・TF。TF はどちらにもあるので外れない。DESIGN.md 16-8章・604章）。
  * シーズンを変えたとき（とページを開いたとき）に、そのシーズンに無い列のスタッツの条件を外す。
  * 外したことは知らせない（165章）。手で選び直した値はその場では外さない
  */

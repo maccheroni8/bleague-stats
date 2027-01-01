@@ -41,6 +41,7 @@ import { ExportImageButton } from "../components/ExportImageButton";
 import { ExportTarget } from "../components/ExportTarget";
 import { ConditionTitle } from "../components/ConditionTitle";
 import { RuleChangeFootnote } from "../components/RuleChangeFootnote";
+import { isMixedTableTf, playerPeriodFoulUnavailable } from "../lib/foulColumns";
 import { isRuleChangeStatKey } from "../lib/ruleChange";
 import { TeamLogo } from "../components/TeamLogo";
 import { PlayerPhoto } from "../components/PlayerPhoto";
@@ -486,7 +487,7 @@ function TeamRankingSection({ season, league, teamColors, allTime = false }: { s
     { category, statKey, displayMode, gameType, perspective, filter, turnoverDirection, period, statConditions: DEFAULT_STAT_CONDITIONS, classFilter, situation: situationParam },
     { enabled: otherActive, skipConditionItems: true, league: otherLeagueOf(league), foulIndex, onlyTeamIds: movedTeamIds },
   );
-  // ファウルの列は、2026-27以降のシーズンではTF1・TF2・FLAG・DISR、それ以前ではUFOUL・TF。そのシーズンに無い項目・条件は外す（DESIGN.md 16-8章）
+  // ファウルの列は、2026-27以降のシーズンではTF・TF1・TF2・FLAG・DISR、それ以前ではUFOUL・TF。そのシーズンに無い項目・条件は外す（DESIGN.md 16-8章）
   useFoulConditionCleanup(season, statConditions, setStatConditions);
   useFoulStatKeyCleanup(season, statKey, () => setStatKey(defaultTeamStat));
   // シーズンで意味が変わるフィルタ（地区・月・期間指定・ポストシーズン）は、そのシーズンに無ければ外す（DESIGN.md 164・165章）
@@ -629,7 +630,9 @@ function TeamRankingSection({ season, league, teamColors, allTime = false }: { s
         ? { stat: `強制ターンオーバー（${statJa(forcedTurnoverDef.label, "team")}）`, conditions: teamForcedTurnoverTitle.conditions }
         : { stat: `${perspective === "opp" ? "相手の" : ""}${statJa(teamDef?.label ?? "", "team")}`, conditions: teamBoxscoreTitle.conditions };
   // 歴代の各シーズンの行（今のシーズンの表と同じ値・同じ「順位を付けない行」の決め方・同じ試合数の書き方。順位を付けない行は載せない）
-  const teamAllTimeRowsOf: TeamRowsOf = (r) => {
+  const teamAllTimeRowsOf: TeamRowsOf = (r, rowSeason) => {
+    // 歴代は2025-26以前を含む表なので、TF には以前と同じく2026-27以降の行を入れない
+    if (isMixedTableTf(statKey, rowSeason, false)) return null;
     if (category === "shooting") {
       const def = r.shootingDef;
       if (!def) return null;
@@ -1180,7 +1183,7 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
     },
     { enabled: otherActive, skipConditionItems: true, skipEligibility: true, league: otherLeagueOf(league), onlyPlayerIds: movedPlayerIds },
   );
-  // ファウルの列は、2026-27以降のシーズンではTF1・TF2・FLAG・DISR、それ以前ではUFOUL・TF。そのシーズンに無い項目・条件は外す（DESIGN.md 16-8章）
+  // ファウルの列は、2026-27以降のシーズンではTF・TF1・TF2・FLAG・DISR、それ以前ではUFOUL・TF。そのシーズンに無い項目・条件は外す（DESIGN.md 16-8章）
   useFoulConditionCleanup(season, allConditions, setStatConditions);
   useFoulStatKeyCleanup(season, statKey, () => setStatKey(defaultPlayerStat));
   // シーズンで意味が変わるフィルタ（地区・月・期間指定・ポストシーズン）は、そのシーズンに無ければ外す（DESIGN.md 164・165章）
@@ -1406,7 +1409,9 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
       disabledReason: modeApplies
         ? undefined
         : ddtdPeriodOff
-          ? DDTD_PERIOD_REASON(statJa(selectedItem.label))
+          ? playerPeriodFoulUnavailable(selectedItem.key, true)
+            ? `「${statJa(selectedItem.label)}」は、選手のQ別・前後半などの区分ごとの記録が無いため対象外です。`
+            : DDTD_PERIOD_REASON(statJa(selectedItem.label))
           : category === "profile" || category === "career"
           ? "このカテゴリは平均/合計の切り替えの対象外です。"
           : `「${statJa(selectedItem.label)}」は割合・率（または試合数）の項目のため、平均/合計の切り替えの対象外です。`,
@@ -1512,7 +1517,7 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
               : currentItems.map((i) =>
                   allTime && PLAYER_ALLTIME_HEAVY_STATS.has(i.key)
                     ? { ...i, label: `${statJa(i.label)}（${ALLTIME_HEAVY_REASON}）`, disabled: true }
-                    : effPeriodActive && (i.key === "dd2" || i.key === "td3" || i.key === "pts10")
+                    : effPeriodActive && (i.key === "dd2" || i.key === "td3" || i.key === "pts10" || playerPeriodFoulUnavailable(i.key, true))
                     ? { ...i, label: `${statJa(i.label)}（Q別・前後半は対象外）`, disabled: true }
                     : effPeriodActive && period === "clutch" && (i.key === "fd" || i.key === "eff")
                       ? { ...i, label: `${statJa(i.label)}（クラッチタイムは対象外）`, disabled: true }

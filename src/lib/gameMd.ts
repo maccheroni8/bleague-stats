@@ -585,7 +585,7 @@ function sectionBoxscore(input: GameMdInput, m: GameImageModel, used: UsedLabels
       ];
       out.push(`##### ${name} 内訳集計`, "", mdTable(["", ...summaryColumns.map((c) => used.add(c.label))], sumRows), "", `- ※${note}。内訳集計の OR% は %OR（チームの OR に占める割合）、USG% は %USG、AST% は %AST（チーム全体に占める割合）に置き換えています。`, "");
     }
-    if (tab.key === "misc" && foulSplit) out.push("- 2026-27以降のファウルの列：TF1・TF2（テクニカル）、FLAG（フレグラント）、DISR（ディスラプティブ）。", "");
+    if (tab.key === "misc" && foulSplit) out.push("- 2026-27以降のファウルの列：TF（テクニカルの合計。TF1 と TF2 の合計）、TF1・TF2（テクニカルのカテゴリ1・カテゴリ2）、FLAG（フレグラント）、DISR（ディスラプティブ）。チームの TF・TF1・TF2 はヘッドコーチとベンチの分も含むため、選手の合計より多くなる。", "");
   }
   // Shooting（シュートタイプ別。スポーツナビの記録）
   out.push("### Shooting（シュートタイプ別。スポーツナビの記録）", "");

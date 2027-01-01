@@ -75,6 +75,8 @@ export const FIGURE_PLAYER_SUBSET_NOTE = `延長・クラッチタイムは、�
 export const FIGURE_PLAYER_SUBSET_RATIO_REASON = `延長・クラッチタイムは、出場率ではなく、その区間に出た試合が${OVERTIME_MIN_GAMES}試合以上の選手が対象です（出場率の基準は使いません）。`;
 /** 選手の図で区間を選んでいるとき、試合全体の記録でしか出せない項目の理由 */
 export const FIGURE_PLAYER_ALL_GAME_ONLY_REASON = (label: string) => `「${label}」は試合全体の記録でしか出せないため、区間（Q別・前後半・延長・クラッチタイム）は選べません。`;
+/** 選手の図で区間を選んでいるとき、TF1・TF2・FLAG・DISR を出せない理由（DESIGN.md 604章） */
+export const FIGURE_PLAYER_PERIOD_FOUL_REASON = (label: string) => `「${label}」は、選手の区間（Q別・前後半・延長・クラッチタイム）の記録に区分ごとの数が無いため出せません。`;
 
 /** 選手の図の掲載基準の表示。延長・クラッチタイムは出場率の代わりに「区間に出た試合が3試合以上」 */
 export function figurePlayerEligibilityLabels(period: PeriodRangeValue, ratioLabels: string[]): string[] {

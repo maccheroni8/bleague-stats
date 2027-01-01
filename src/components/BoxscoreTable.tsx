@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { isUnknownPlayerId } from "../lib/unknownPlayer";
 import { addFoulCategoryCounts } from "../../shared/foulCodes";
-import { filterFoulColumns, foulColumnsSplit, foulKeyVisible } from "../lib/ruleChange";
+import { filterFoulColumns } from "../lib/foulColumns";
+import { foulColumnsSplit } from "../lib/ruleChange";
 import { BOX_CATEGORY_TABS, type BoxCategoryKey } from "../lib/categoryLabels";
 import { SeasonLink as Link } from "./SeasonLink";
 import { PeriodRangeToggle } from "./PeriodRangeToggle";
@@ -318,7 +319,7 @@ const MISC_COLUMNS: BoxscoreColumn[] = [
   { key: "and1", label: "AND1", format: (c) => String(c.basketCounts), value: (c) => c.basketCounts },
   // 低頻度なファウル2種は通常のFカラムとは別にMiscタブでのみ表示する（DUNK/AND1と異なり
   // ほぼ全選手が0になるため、ハイライト対象からは外す＝valueを持たせない）
-  // 2026-27以降だけの表は、UFOUL・TFの代わりに新しい区分の4列を出す（foulKeyVisible。2025-26以前を含む表は従来のUFOUL・TF）
+  // 2026-27以降だけの表は、TF（合計）と新しい区分の4列を出す（filterFoulColumns。2025-26以前を含む表は従来のUFOUL・TF）
   { key: "tf1", label: "TF1", format: (c) => String(c.technicalFoulsCat1 ?? 0), higherIsBetter: false },
   { key: "tf2", label: "TF2", format: (c) => String(c.technicalFoulsCat2 ?? 0), higherIsBetter: false },
   { key: "flag", label: "FLAG", format: (c) => String(c.flagrantFouls ?? 0), higherIsBetter: false },
@@ -528,9 +529,9 @@ export const COLUMNS_BY_TAB: Record<BoxscoreTabKey, BoxscoreColumn[]> = {
   scoring: SCORING_COLUMNS,
 };
 
-/** タブの列。foulSplit=true（表がすべて2026-27以降のシーズン）のとき、Miscのファウルの列はUFOUL・TFではなくTF1・TF2・FLAG・DISRにする */
+/** タブの列。foulSplit=true（表がすべて2026-27以降のシーズン）のとき、Miscのファウルの列はUFOUL・TFではなくTF・TF1・TF2・FLAG・DISRにする */
 export function boxscoreColumnsFor(tab: BoxscoreTabKey, foulSplit: boolean): BoxscoreColumn[] {
-  return foulSplit ? ALL_COLUMNS_BY_TAB[tab].filter((c) => foulKeyVisible(c.key, true)) : COLUMNS_BY_TAB[tab];
+  return foulSplit ? filterFoulColumns(ALL_COLUMNS_BY_TAB[tab], true) : COLUMNS_BY_TAB[tab];
 }
 
 /** 試合詳細だけが選手の行に付ける個人 OR%（0〜100。出せない行は null）。保存キーの対象の BoxscoreCounts は変えず、この画面の中だけで足す */
@@ -682,7 +683,7 @@ interface BoxscoreTableProps {
   onCourtRatings: Record<string, PlayerOnCourtRatings>;
   homeColor?: string;
   awayColor?: string;
-  /** 試合のシーズン。2026-27以降なら、Miscのファウルの列をTF1・TF2・FLAG・DISRにする。未指定なら従来のUFOUL・TF */
+  /** 試合のシーズン。2026-27以降なら、Miscのファウルの列をTF・TF1・TF2・FLAG・DISRにする。未指定なら従来のUFOUL・TF */
   season?: string;
   /**
    * カテゴリタブを外部（呼び出し側）から制御する場合に指定する（試合詳細ページが

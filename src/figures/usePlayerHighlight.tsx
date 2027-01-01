@@ -52,7 +52,7 @@ export function usePlayerHighlight({ clubHas, rankIndex, points, season, categor
         const r = parseRank(v) ?? { key: first, n: 10 };
         return <div key={i} className="highlight-rank-row">
           <select className="stat-condition-item" aria-label={`ランキング${i + 1}の項目`} value={r.key} onChange={e => setRow(i, e.target.value, String(r.n))}>
-            {rankIndex.items.map(it => <option key={it.key} value={it.key}>{it.label}</option>)}
+            {rankIndex.items.map(it => <option key={it.key} value={it.key} disabled={!!it.disabledReason}>{it.disabledReason ? `${it.label}（${it.disabledReason}）` : it.label}</option>)}
           </select>
           <span>上位</span>
           <NumberTextInput kind="text" className="stat-condition-value" aria-label={`ランキング${i + 1}の人数`} placeholder="人数" value={String(r.n)}
