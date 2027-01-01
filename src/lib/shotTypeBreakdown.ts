@@ -133,7 +133,8 @@ export function formatShotTypeAttempted(counts: { made: number; attempted: numbe
 
 export function formatShotTypePct(counts: { made: number; attempted: number } | undefined): string {
   if (!counts || counts.attempted === 0) return "-";
-  return `${((100 * counts.made) / counts.attempted).toFixed(2)}%`;
+  // 平均の表では本数を試合数で割ってから率を出すので、ちょうど四捨五入の境目（3/32＝9.375%）のとき、計算の誤差で下に落ちることがある。誤差のぶんだけ足してから丸める
+  return `${((100 * counts.made) / counts.attempted + 1e-9).toFixed(2)}%`;
 }
 
 export function shotTypePctValue(counts: { made: number; attempted: number } | undefined): number {

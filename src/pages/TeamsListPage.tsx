@@ -137,7 +137,8 @@ import {
   ClassificationCompositionChart,
   type ClassificationShareOrder,
 } from "../components/ClassificationCompositionChart";
-import { formatDecimal, formatPct, formatRecord, formatSigned, formatWinPct } from "../lib/format";
+import { formatDecimal, formatPct, formatRecord, formatWinPct } from "../lib/format";
+import { formatSigned } from "../lib/signedFormat";
 import { offensiveRating, safeDiv } from "../../shared/formulas";
 import { SHOT_TYPE_DISPLAY_ORDER, shotTypeDiffColumns, shotTypeEntityColumns, sortShotTypeKeys } from "../lib/shotTypeBreakdown";
 import {

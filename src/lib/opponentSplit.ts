@@ -10,6 +10,7 @@ import { classifyForcedTurnover } from "../../shared/forcedTurnover";
 import type { ShotTypeBreakdown, TeamForcedTurnovers, TeamGameLog, YahooGamePbp } from "../../shared/types";
 import { CATEGORY_LABELS } from "./categoryLabels";
 import { formatDecimal } from "./format";
+import { formatSigned } from "./signedFormat";
 import { FORCED_TURNOVER_COLUMNS } from "./forcedTurnoverColumns";
 import { foreignShareFromSeconds, type ForeignShare } from "./shareCharts";
 import { buildShotTypeBreakdown, shotTypeEntityColumns, sortShotTypeKeys } from "./shotTypeBreakdown";
@@ -316,7 +317,7 @@ export function forcedTurnoverColumns(
         const v = valueOf(r);
         if (v === null) return "-";
         const digits = col.key === "gamesWithData" || mode === "total" ? 0 : 2;
-        return perspective === "diff" && col.key !== "gamesWithData" ? (v > 0 ? "+" : "") + formatDecimal(v, digits) : formatDecimal(v, digits);
+        return perspective === "diff" && col.key !== "gamesWithData" ? formatSigned(v, digits) : formatDecimal(v, digits);
       },
       scalesWithGames: col.key !== "gamesWithData",
     };

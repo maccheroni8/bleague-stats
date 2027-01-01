@@ -3,7 +3,8 @@
 // 古い試合は2P内訳の記録が欠けていることがあるため、「記録が揃う試合」だけで数え、その試合数（内訳対象）を添える。
 import type { TeamGameLog } from "../../shared/types";
 import type { Column } from "../components/SortableTable";
-import { formatDecimal, formatPct, formatSigned } from "./format";
+import { formatDecimal, formatPct } from "./format";
+import { formatSigned } from "./signedFormat";
 import type { AllTeamsRow, TeamPerspective, TeamTotals } from "./teamStatsColumns";
 
 export const PAINT2_COVERAGE = "記録のある試合数";

@@ -7,6 +7,7 @@ import { buildShotTypeBreakdown, shotTypeDiffColumns, shotTypeEntityColumns, sor
 import { lacksForcedTurnoverLogs, sumForcedTurnovers, sumForcedTurnoversFromLogs } from './opponentSplit';
 import { FORCED_TURNOVER_COLUMNS } from './forcedTurnoverColumns';
 import { formatDecimal } from './format';
+import { formatSigned } from './signedFormat';
 import type { TeamPerspective } from './teamStatsColumns';
 
 /** 視点の並びと表の見出し（自チーム／opp／差） */
@@ -106,7 +107,7 @@ export function forcedMetrics(): Metric<TovPair>[] {
       out.push({
         key: col.key, label: col.label, perspective: p, higherIsBetter: directionOf(p),
         value: r => raw(r) ?? Number.NaN,
-        text: r => { const v = raw(r); return v === null ? '-' : p === 'diff' ? (v > 0 ? '+' : '') + formatDecimal(v, 2) : formatDecimal(v, 2); },
+        text: r => { const v = raw(r); return v === null ? '-' : p === 'diff' ? formatSigned(v, 2) : formatDecimal(v, 2); },
       });
     }
   }

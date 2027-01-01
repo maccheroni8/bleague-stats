@@ -112,6 +112,7 @@ import { buildSituationalRecordGroups } from "../lib/situationalRecordGroups";
 import { PlayerPhoto } from "../components/PlayerPhoto";
 import { TeamDetailPublicMediaScope, TeamDetailPublicLogo, TeamDetailPublicPlayerPhoto } from "../components/TeamDetailPublicMedia";
 import { formatDecimal, formatPct, formatPct100, formatRecord, formatSigned, formatWinPct } from "../lib/format";
+import { formatSigned as formatTeamSigned } from "../lib/signedFormat"; // チームの成績の列だけ（ラインナップなどは format.ts のまま）
 import { formatRecordShort } from "../lib/recordFormat";
 import type { ResultOnlyGameEntry, ResultOnlyReason } from "../../shared/resultOnlyGames";
 import { ResultOnlyNote } from "../components/ResultOnlyNote";
@@ -799,7 +800,7 @@ const RADAR_STAT_DEFS: RadarStatDef[] = [
     key: "netRtg",
     label: "NetRtg",
     value: (t) => t.advanced.netRtg,
-    format: (t) => formatSigned(t.advanced.netRtg),
+    format: (t) => formatTeamSigned(t.advanced.netRtg),
     higherIsBetter: true,
   },
 ];
@@ -856,7 +857,7 @@ const TEAM_HEADER_STAT_ROWS: TeamHeaderStatDef[][] = [
       higherIsBetter: true,
     },
     { key: "offRtg", label: "ORtg", value: (t) => t.advanced.offRtg, format: (t) => formatDecimal(t.advanced.offRtg), higherIsBetter: true },
-    { key: "netRtg", label: "NetRtg", value: (t) => t.advanced.netRtg, format: (t) => formatSigned(t.advanced.netRtg), higherIsBetter: true },
+    { key: "netRtg", label: "NetRtg", value: (t) => t.advanced.netRtg, format: (t) => formatTeamSigned(t.advanced.netRtg), higherIsBetter: true },
   ],
   [
     { key: "fgPct", label: "FG%", value: (t) => t.shooting.fgPct, format: (t) => formatPct(t.shooting.fgPct), higherIsBetter: true },
@@ -1056,7 +1057,7 @@ function formatTeamSeasonCountPerspective(
   const oppScaled = mode === "total" ? oppTotal : safeDiv(oppTotal, gamesPlayed);
   const v = teamSeasonPerspectiveValue(ownScaled, oppScaled, perspective);
   const d = mode === "total" ? 0 : digits;
-  return signed || perspective === "diff" ? formatSigned(v, d) : formatDecimal(v, d);
+  return signed || perspective === "diff" ? formatTeamSigned(v, d) : formatDecimal(v, d);
 }
 
 // 比率系own/opp/+/-（mode非依存）
@@ -1072,19 +1073,19 @@ function formatTeamSeasonRatioPerspective(
 }
 
 function formatTeamSeasonPct(ownVal: number, oppVal: number, perspective: TeamPerspective): string {
-  return formatTeamSeasonRatioPerspective(ownVal, oppVal, perspective, (v) => formatPct(v), (v) => `${formatSigned(v * 100, 2)}%`);
+  return formatTeamSeasonRatioPerspective(ownVal, oppVal, perspective, (v) => formatPct(v), (v) => `${formatTeamSigned(v * 100, 2)}%`);
 }
 
 function formatTeamSeasonPct100(ownVal: number, oppVal: number, perspective: TeamPerspective): string {
-  return formatTeamSeasonRatioPerspective(ownVal, oppVal, perspective, (v) => formatPct100(v), (v) => `${formatSigned(v, 2)}%`);
+  return formatTeamSeasonRatioPerspective(ownVal, oppVal, perspective, (v) => formatPct100(v), (v) => `${formatTeamSigned(v, 2)}%`);
 }
 
 function formatTeamSeasonDecimal(ownVal: number, oppVal: number, perspective: TeamPerspective, digits = 2): string {
-  return formatTeamSeasonRatioPerspective(ownVal, oppVal, perspective, (v) => formatDecimal(v, digits), (v) => formatSigned(v, digits));
+  return formatTeamSeasonRatioPerspective(ownVal, oppVal, perspective, (v) => formatDecimal(v, digits), (v) => formatTeamSigned(v, digits));
 }
 
 function formatTeamSeasonSigned(ownVal: number, oppVal: number, perspective: TeamPerspective, digits = 2): string {
-  return formatTeamSeasonRatioPerspective(ownVal, oppVal, perspective, (v) => formatSigned(v, digits), (v) => formatSigned(v, digits));
+  return formatTeamSeasonRatioPerspective(ownVal, oppVal, perspective, (v) => formatTeamSigned(v, digits), (v) => formatTeamSigned(v, digits));
 }
 
 // 「シーズン別成績」の4カテゴリタブ（Phase H3①）。既存のSEASON_BOX_COLUMNS（選手向け、
@@ -2200,7 +2201,7 @@ function formatTeamPointsCount(
   const digits = mode === "total" ? 0 : 2;
   const ownVal = col.value(result.own);
   const oppVal = col.value(result.opp);
-  return perspective === "own" ? formatDecimal(ownVal, digits) : perspective === "opp" ? formatDecimal(oppVal, digits) : formatSigned(ownVal - oppVal, digits);
+  return perspective === "own" ? formatDecimal(ownVal, digits) : perspective === "opp" ? formatDecimal(oppVal, digits) : formatTeamSigned(ownVal - oppVal, digits);
 }
 
 // 国籍区分別%は常に自チームの値を表示する（%BENCH PTS・%STARTER PTS は 2026-09-26 から自チーム/opp/+/- に切り替わる）

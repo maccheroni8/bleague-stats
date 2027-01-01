@@ -1209,8 +1209,8 @@ const rankOf = (v: string | undefined) => { const m = /（(\d+)位）$/.exec(v ?
           const label = shotTypeLabel(type);
           const pairs: [string, number, number][] = [['2PM', a[0]!, a[1]!], ['2PA', a[0]!, a[1]!], ['2P%', a[0]!, a[1]!], ['3PM', a[2]!, a[3]!], ['3PA', a[2]!, a[3]!], ['3P%', a[2]!, a[3]!]];
           for (const [suf, made, att] of pairs) {
-            const fct = 1 / n; // 画面の列と同じく、成功数・試投数を 1/試合数 倍してから成功率を出す
-            const want = att === 0 ? '-' : suf.endsWith('M') ? f2(made * fct) : suf.endsWith('A') ? f2(att * fct) : `${((100 * (made * fct)) / (att * fct)).toFixed(2)}%`;
+            const fct = 1 / n; // 成功率は、元の本数から整数だけの計算で四捨五入する（1/試合数 倍してから割ると、71.875% のような境目の値が下に落ちる）
+            const want = att === 0 ? '-' : suf.endsWith('M') ? f2(made * fct) : suf.endsWith('A') ? f2(att * fct) : `${(Math.floor((made * 20000 + att) / (2 * att)) / 100).toFixed(2)}%`;
             const row = sh.get(`${pre}${label} ${suf}`);
             sfCells++;
             if ((row?.[0] ?? '-') !== want) miss(`${season} ${t.teamName} ${slice} Shooting「${pre}${label} ${suf}」md=${row?.[0]} 生の記録=${want}`);

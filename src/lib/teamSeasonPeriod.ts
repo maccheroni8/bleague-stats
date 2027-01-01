@@ -8,7 +8,8 @@ import { useEffect, useMemo, useState } from "react";
 import type { TeamGameLog } from "../../shared/types";
 import type { League } from "./league";
 import type { BoxscoreTabKey } from "../components/BoxscoreTable";
-import { formatDecimal, formatSigned } from "./format";
+import { formatDecimal } from "./format";
+import { formatSigned } from "./signedFormat";
 import type { SeasonDisplayMode } from "./playerSeasonBoxscore";
 import {
   buildAdvancedColumns,
