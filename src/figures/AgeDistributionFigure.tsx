@@ -65,7 +65,7 @@ export default function AgeFigure({ season, category: league }: FigureProps) {
   const filter = half.filter;
   // 退団した選手の扱い（初期値は在籍中のみ。URL は ros=all。DESIGN.md 547章）
   const [rosterMode, setRosterMode] = useUrlState(FIGURE_ROSTER_PARAM, "current");
-  const bw = useFigureBiweek(season, league, filter);
+  const bw = useFigureBiweek(season, league, filter, gameType);
   const ps = useFigurePlayerSituation({ season, category: league, biweekPeriods: bw.periods, range: filter.range, biweekSelected: !!bw.scopeExtra,
     // 対象期間・場面を選んでいないときの出場率は、試合区分によらずレギュラーシーズンの成績（全選手スタッツと同じ。296章）
     gameType: filter.range.kind === "all" ? "regular" : gameType });

@@ -88,7 +88,7 @@ export default function PlayerVennFigure({ season, category }: FigureProps) {
   const [urlFilter, setFilter] = useUrlState(rangeCodec, DEFAULT);
   const half = useHalfRange(season, category, urlFilter, setFilter, gameType);
   const filter = half.filter;
-  const bw = useFigureBiweek(season, category, filter);
+  const bw = useFigureBiweek(season, category, filter, gameType);
   const [venue, setVenue] = useUrlState(venueCodec, 'all');
   const ps = useFigurePlayerSituation({ season, category, biweekPeriods: bw.periods, range: filter.range, biweekSelected: !!bw.scopeExtra, gameType, venue });
   const [period, setPeriod] = useUrlState(FIGURE_PERIOD_PARAM, 'all');

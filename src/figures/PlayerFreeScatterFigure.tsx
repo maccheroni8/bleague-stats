@@ -88,7 +88,7 @@ export default function PlayerFreeScatterFigure({ season, category }: FigureProp
   const [urlFilter, setFilter] = useUrlState(rangeCodec, DEFAULT);
   const half = useHalfRange(season, category, urlFilter, setFilter, gameType);
   const filter = half.filter;
-  const bw = useFigureBiweek(season, category, filter);
+  const bw = useFigureBiweek(season, category, filter, gameType);
   const [classification, setClassification] = useUrlState(CLASSIFICATION_PARAM, 'all');
   const [yId, setYId] = useUrlState(yCodec, DEFAULT_PLAYER_FREE_Y);
   const [xId, setXId] = useUrlState(xCodec, DEFAULT_PLAYER_FREE_X);
@@ -180,7 +180,7 @@ export default function PlayerFreeScatterFigure({ season, category }: FigureProp
     overlapOrderAxis({ slots: overlap, onChange: setOverlap, options: playerFreeItems(season).map(i => { const reason = blocked(i.id); return { value: i.id, label: i.label, group: i.categoryLabel, disabled: !!reason, reason }; }) }),
     withSubsetRatioReason(ratioEligibilityAxis({ id: 'pfreeRatio', value: minRatio, max: maxRatio, defaultValue: DEFAULT_RATIO, onChange: (a, b) => { setMinRatio(a); setMaxRatio(b); }, achievable: ach.axis, ratioScope: ps.ratioScope }), period)], ['pfreeY', 'pfreeYInvert', 'pfreeYRange'], ['pfreeX', 'pfreeXInvert', 'pfreeXRange']);
   const [periodLabel] = situationalFilterLabels(seasonTotals ? { range: { kind: 'all' } } : filter, { season, gameType, biweekPeriods: bw.periods });
-  const bwScope = seasonTotals ? { ...bw, scopeExtra: undefined } : bw;
+  const bwScope = seasonTotals ? { ...bw, scopeExtra: undefined, rangeLabel: undefined } : bw;
   const conditions = [...figureScopeLabels(season, periodLabel, bwScope), seasonGameTypeLabels(season)[seasonTotals ? 'regular' : gameType], ...(seasonTotals ? [] : [...figurePeriodLabels(period), ...venueConditionLabel(venue)]), ...(ps.label ? [ps.label] : []), mode === 'total' ? '合計' : '1試合平均',
     ...pf.labels, ...figurePlayerEligibilityLabels(period, figureRatioLabels(ps.ratioScope, eligibilityLabels({ gamesRatio: minRatio / 100, gamesRatioMax: maxRatio / 100, achievable: achOn })))].filter(Boolean);
   const classTitle = figureClassTitle(classification);

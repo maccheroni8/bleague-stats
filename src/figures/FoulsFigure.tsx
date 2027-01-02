@@ -36,7 +36,7 @@ export function useFoulsScope(season: string, category: Category, stateKey: stri
   const [urlFilter, setFilter] = useUrlState(rangeCodec, DEFAULT);
   const half = useHalfRange(season, category, urlFilter, setFilter, gameType);
   const filter = half.filter;
-  const bw = useFigureBiweek(season, category, filter);
+  const bw = useFigureBiweek(season, category, filter, gameType);
   const request = useJsonData(() => fetchFoulsIndex(season, category), [season, category]);
   const rangeAxes = situationalAxes(filter, v => setFilter({ range: v.range }), { biweekPeriods: bw.periods, halves: half.halves, playoffOnly: half.playoffOnly }).filter(a => a.id === "s.range" || (filter.range.kind === "dateRange" && (a.id === "s.dateStart" || a.id === "s.dateEnd")))
     .map(a => a.kind === "select" ? { ...a, options: a.options.filter(isFigureRangeOption) } : { ...a, tier: "primary" as const });
@@ -46,7 +46,7 @@ export function useFoulsScope(season: string, category: Category, stateKey: stri
   // 反則ポイントの表は試合区分によらずレギュラーシーズンだけを数えるので、その表の見出しの条件はレギュラーシーズンのもの
   const regularConditions = visibleConditionLabels([periodLabel ?? "", seasonGameTypeLabels(season).regular].filter(Boolean));
   const filterBar = <FilterBar axes={axes} stateKey={stateKey} onClearAll={() => { setFilter(DEFAULT); setGameType("regular"); }} />;
-  return { scope: { gameType, range: filter.range }, scopeExtra: bw.scopeExtra, conditions, regularConditions, filterBar, request: { data: request.data, error: request.error, loading: request.loading || (filter.range.kind === "half" && !filter.range.byGame) } as { data: FoulsIndexFile | null | undefined; loading: boolean; error: unknown } };
+  return { scope: { gameType, range: filter.range }, scopeExtra: bw.rangeLabel, conditions, regularConditions, filterBar, request: { data: request.data, error: request.error, loading: request.loading || (filter.range.kind === "half" && !filter.range.byGame) } as { data: FoulsIndexFile | null | undefined; loading: boolean; error: unknown } };
 }
 
 /** テクニカルファウルの表の保存画像の注記（2026-27 以降のシーズン） */
@@ -84,7 +84,7 @@ function sortCodec(param: string, keys: readonly string[], mainKey: string): Url
  */
 export function FoulTable<R>({ title, exportLabel, filename, season, conditions, scopeExtra, gameType, rows, rowKey, rowName, columns, mainKey, sortParam, nameHeader, renderName, average, emptyText, exportNotes, exportExtra, className, teamLabels }: {
   title: string; exportLabel: string; filename: string; season: string; conditions: string[]; gameType: SeasonGameTypeFilter;
-  /** 選んでいるバイウィークの区間名（保存画像で見出しの1行目の下に出し、条件の行から外す） */
+  /** 選んでいる対象期間の呼び名（保存画像で見出しの1行目の下に出し、条件の行から外す） */
   scopeExtra?: string;
   /** 並べる前の行 */
   rows: readonly R[]; rowKey: (row: R) => string; rowName: (row: R) => string; columns: readonly FoulColumn<R>[];

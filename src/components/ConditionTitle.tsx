@@ -23,6 +23,12 @@ function ConditionLabel({ label }: { label: string }) {
   );
 }
 
+/** 「2026-27 直近5試合」のように季と対象期間を1つに書いたラベルから、見出しに出した対象期間を外して季だけにする（図解） */
+function withoutScopeExtra(label: string, extras: readonly string[]): string {
+  const season = /^\d{4}-\d{2}(?= )/.exec(label)?.[0];
+  return season && extras.includes(label.slice(season.length + 1)) ? season : label;
+}
+
 /**
  * 大見出しは、半角スペースの位置と文節の切れ目（titlePhrases）でだけ折り返す（「2026-27シーズン 得点ランキング」「A vs B」。単語や名前の途中で
  * 「組み/合わせ」「名古/屋〜」のように切れないように。DESIGN.md 239章）。幅のない空白（U+200B）で区切った見出しは、区切りごとのかたまり（.title-unit）にして、区切りの位置で折り返す（達成記録の条件。569章）
@@ -101,8 +107,9 @@ export function ConditionTitle({
   breakAfterName?: boolean;
   title: string;
   /**
-   * 保存画像だけ、見出しの1行目（リーグと季）のすぐ下に同じ色・大きさで出す場面（ランキングで選んだバイウィークの区間名。DESIGN.md 525章）。
-   * 渡したラベルは保存画像の条件の行から外す（画面の条件の行は変えない）。複数渡すと「／」でつないで1行にする（図解の区間と場面。531・532章）
+   * 保存画像だけ、見出しの1行目（リーグと季）のすぐ下に同じ色・大きさで出す対象期間（直近N試合・前半戦と後半戦・期間指定・バイウィークの区間）と、図解の場面。
+   * 渡したラベルは保存画像の条件の行から外す（画面の条件の行は変えない）。複数渡すと「／」でつないで1行にする（図解の対象期間と場面。531・532章）。
+   * 図解の「2026-27 直近5試合」のように季と1つに書いてあるラベルは、季だけを残す
    */
   exportScopeExtra?: string | readonly string[];
   /** 登録区分名（「日本人」）。選んでいるときだけ渡す。タイトルの頭に付ける（画面・保存画像とも。条件の行には入れない。DESIGN.md 475章） */
@@ -154,7 +161,7 @@ export function ConditionTitle({
   // 保存画像だけ条件のラベルを減らすときは、画面用（export-hide）と保存画像用（export-only）の2つを出す
   const exportShownBase = exportConditions ? dropPeriod(visibleConditionLabels(exportConditions)) : exportOmitLabels ? shown.filter((label) => !exportOmitLabels.includes(label)) : shown;
   const scopeExtras = exportScopeExtra === undefined ? [] : typeof exportScopeExtra === "string" ? [exportScopeExtra] : exportScopeExtra;
-  const exportShown = scopeExtras.length > 0 ? exportShownBase.filter((label) => !scopeExtras.includes(label)) : exportShownBase;
+  const exportShown = scopeExtras.length > 0 ? exportShownBase.filter((label) => !scopeExtras.includes(label)).map((label) => withoutScopeExtra(label, scopeExtras)) : exportShownBase;
   const splitConditions = exportConditions !== undefined || scopeExtras.length > 0 ? exportShown.join("\0") !== shown.join("\0") : exportOmitLabels !== undefined && exportShown.length !== shown.length;
   return (
     <div className={`condition-title${section ? " condition-title-section" : ""}`}>

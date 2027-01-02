@@ -3,8 +3,7 @@
 // シーズン単位の表だけで使う（歴代・通算では選択欄を出さず、URL に書いてあっても使わない）。画面だけの部品（保存キーの対象外）。
 import { useMemo } from "react";
 import type { SeasonGameTypeFilter } from "../../shared/gameType";
-import { biweekScopeLabel } from "./biweekSituation";
-import { situationalFilterLabels } from "./conditionLabels";
+import { rangeScopeLabel, situationalFilterLabels } from "./conditionLabels";
 import { situationalAxes, type FilterAxis } from "./filterAxes";
 import type { GameRecordConditions } from "./gameRecordConditions";
 import type { League } from "./league";
@@ -37,7 +36,7 @@ export interface GameRecordRange {
   dateAxes: FilterAxis[];
   /** 見出しの条件の行・保存ファイル名に書く呼び名（「シーズン全体」のときは空） */
   labels: string[];
-  /** 保存画像の見出しの2行目に出す、バイウィークの区間名 */
+  /** 保存画像の見出しの1行目の下に出す、選んでいる対象期間の呼び名（「シーズン全体」のときは undefined） */
   scopeExtra: string | undefined;
   clear: () => void;
 }
@@ -70,7 +69,7 @@ export function useGameRecordRange(opts: {
     primaryAxes: axes.flatMap((a) => (a.id === "s.range" && a.kind === "select" ? [{ ...a, options: a.options.filter((o) => !/^recent/.test(o.value)) }] : [])),
     dateAxes: axes.filter((a) => a.id === "s.dateStart" || a.id === "s.dateEnd"),
     labels: range.kind === "all" ? [] : situationalFilterLabels({ range }, { season, gameType, biweekPeriods }),
-    scopeExtra: biweekScopeLabel(range, biweekPeriods),
+    scopeExtra: rangeScopeLabel(range, { season, gameType, biweekPeriods }),
     clear: () => setFilter(ALL),
   };
 }

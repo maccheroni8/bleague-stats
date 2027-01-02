@@ -38,6 +38,7 @@ import {
   joinLabels,
   perspectiveLabels,
   periodLabels,
+  rangeScopeLabel,
   situationalFilterLabels,
   teamClassLabels,
 } from "../lib/conditionLabels";
@@ -378,7 +379,13 @@ function useSlotBiweekPeriods(slots: SlotValue[], league: League): BiweekPeriod[
   ];
 }
 
-/** 並んだ全スロットが同じ名前の区間を選んでいるときの区間名（保存画像の見出しの1行目の下に出す） */
+/** 並んだ全スロットが同じ対象期間（直近N試合・前半戦と後半戦・期間指定・バイウィークの区間）を選んでいるときの呼び名（保存画像の見出しの1行目の下に出す） */
+function sharedRangeLabel(slots: SlotValue[], periods: BiweekPeriod[][], indexes: number[]): string | undefined {
+  const labels = indexes.map((i) => rangeScopeLabel(slots[i]!.filter.range, { season: slots[i]!.season || null, gameType: slots[i]!.gameType, biweekPeriods: periods[i] }));
+  return labels.length > 0 && labels.every((l) => l === labels[0]) ? labels[0] : undefined;
+}
+
+/** 並んだ全スロットが同じ名前のバイウィークの区間を選んでいるときの区間名（ファイル名の先頭に書く） */
 function sharedBiweekLabel(slots: SlotValue[], periods: BiweekPeriod[][], indexes: number[]): string | undefined {
   const labels = indexes.map((i) => {
     const n = biweekPeriodIndexOfRange(slots[i]!.filter.range, periods[i]);
@@ -679,7 +686,7 @@ function TeamCompareView({
             title={title}
             conditions={conditions}
             exportScope={seasonsScope(rows.map((r) => r.season))}
-            exportScopeExtra={sharedSection}
+            exportScopeExtra={sharedRangeLabel(slots, biweek, rows.map((r) => Number(r.item.key.slice(4))))}
             exportNameHidden
             exportOmitLabels={COMPARE_EXPORT_OMIT_LABELS}
           />}
@@ -904,7 +911,7 @@ function PlayerCompareView({
             title={title}
             conditions={conditions}
             exportScope={seasonsScope(rows.map((r) => r.season))}
-            exportScopeExtra={sharedSection}
+            exportScopeExtra={sharedRangeLabel(slots, biweek, rows.map((r) => Number(r.item.key.slice(4))))}
             exportNameHidden
             exportOmitLabels={COMPARE_EXPORT_OMIT_LABELS}
           />}

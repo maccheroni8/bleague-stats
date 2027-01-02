@@ -68,6 +68,15 @@ export function situationalFilterLabels(filter: SituationalFilter, options: Situ
   return parts.length > 0 ? parts : [SITUATIONAL_DEFAULT_LABEL];
 }
 
+/**
+ * 選んでいる対象期間の呼び名（「直近5試合」「前半戦（〜30戦目）」「2026-11-01〜2026-12-31」・バイウィークの区間名）。条件の行に出す文字と同じ。
+ * 保存画像の見出しの1行目の下に出す（ConditionTitle の exportScopeExtra）。「シーズン全体」と、期間指定で日付をまだ入れていないときは undefined
+ */
+export function rangeScopeLabel(range: SituationalFilter["range"], options: SituationalLabelOptions): string | undefined {
+  if (range.kind === "all" || (range.kind === "dateRange" && !range.start && !range.end)) return undefined;
+  return situationalFilterLabels({ range }, options)[0];
+}
+
 const DIVISION_FILTER_LABELS: Record<NonNullable<SituationalAndFilters["division"]>, string> = {
   east: "対東地区",
   west: "対西地区",

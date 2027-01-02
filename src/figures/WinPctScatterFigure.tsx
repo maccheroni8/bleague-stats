@@ -59,7 +59,7 @@ export default function WinPctScatterFigure({season,category}:FigureProps) {
   const [urlFilter, setFilter] = useUrlState(rangeCodec,DEFAULT_RANGE);
   const half = useHalfRange(season, category, urlFilter, setFilter, gameType);
   const filter = half.filter;
-  const bw = useFigureBiweek(season, category, filter);
+  const bw = useFigureBiweek(season, category, filter, gameType);
   const [division,setDivision]=useUrlState(divisionCodec,NO_DIVISIONS);
   const [classParam,setClassParam]=useUrlState(classCodec,"intl");
   const [metric,setMetric]=useUrlState(metricCodec,"pts");

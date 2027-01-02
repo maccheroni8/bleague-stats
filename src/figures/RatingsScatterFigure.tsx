@@ -52,7 +52,7 @@ export default function RatingsScatterFigure({season,category}:FigureProps) {
   const [urlFilter, setFilter] = useUrlState(rangeCodec,DEFAULT_RANGE);
   const half = useHalfRange(season, category, urlFilter, setFilter, gameType);
   const filter = half.filter;
-  const bw = useFigureBiweek(season, category, filter);
+  const bw = useFigureBiweek(season, category, filter, gameType);
   const [division,setDivision]=useUrlState(divisionCodec,NO_DIVISIONS);
   const [period,setPeriod]=useUrlState(FIGURE_PERIOD_PARAM,"all");
   const pp=useFigureTeamPeriod(season,category,period);

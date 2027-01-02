@@ -116,7 +116,7 @@ export default function TeamFreeScatterFigure({ season, category }: FigureProps)
   const [urlFilter, setFilter] = useUrlState(rangeCodec, DEFAULT);
   const half = useHalfRange(season, category, urlFilter, setFilter, gameType);
   const filter = half.filter;
-  const bw = useFigureBiweek(season, category, filter);
+  const bw = useFigureBiweek(season, category, filter, gameType);
   const [yId, setYId] = useUrlState(yCodec, DEFAULT_FREE_Y);
   const [xId, setXId] = useUrlState(xCodec, DEFAULT_FREE_X);
   const [persp, setPersp] = useUrlState(perspCodec, DEFAULT_PERSP);
@@ -260,7 +260,7 @@ export default function TeamFreeScatterFigure({ season, category }: FigureProps)
     overlapOrderAxis({ id: 'freeOverlap', slots: overlap, onChange: setOverlap, options: freeItems(season).map(i => { const reason = itemBlock(i); return { value: i.id, label: i.label, group: i.categoryLabel, disabled: !!reason, reason }; }) })],
     ['freeY', 'freeYPersp', 'freeYInvert', 'freeYRange'], ['freeX', 'freeXPersp', 'freeXInvert', 'freeXRange', 'freeMinGames']);
   const [periodLabel] = situationalFilterLabels(seasonTotals ? { range: { kind: 'all' } } : filter, { season, gameType, biweekPeriods: bw.periods });
-  const bwScope = seasonTotals ? { ...bw, scopeExtra: undefined } : bw;
+  const bwScope = seasonTotals ? { ...bw, scopeExtra: undefined, rangeLabel: undefined } : bw;
   const conditions = [...figureScopeLabels(season, periodLabel, bwScope), ...(!seasonTotals && ts.label ? [ts.label] : []), seasonGameTypeLabels(season)[seasonTotals ? 'regular' : gameType], ...(xFixed && yFixed ? [] : [mode === 'total' ? '合計' : '1試合平均']), ...figurePeriodLabels(period), ...(seasonTotals ? [] : venueConditionLabel(venue)), ...(usesStrength ? ['相手の強さはシーズン全体の値'] : []), ...(usesCond && minGames > 0 ? [`条件の試合数 ${minGames}試合以上`] : [])];
   const baseDate = { kind: 'season' as const, season, gameType: seasonTotals ? 'regular' as const : gameType };
   const columns: Column<FreeRow>[] = [

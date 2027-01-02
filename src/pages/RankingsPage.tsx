@@ -65,7 +65,7 @@ import { statJa } from "../lib/statNames";
 import { teamShortName } from "../../shared/teamNames";
 import { TeamChip } from "../components/TeamChip";
 import type { SituationalFilter } from "../lib/situational";
-import { biweekPeriodIndexOfRange, biweekScopeLabel } from "../lib/biweekSituation";
+import { biweekPeriodIndexOfRange } from "../lib/biweekSituation";
 import { ACHIEVABLE_HIDDEN_REASONS, isSeasonRatio, ratioScopeOf, scopedRatioLabels, type RatioScope } from "../lib/playerSituationScope";
 import { SEASON_BOX_TABS } from "../lib/playerSeasonBoxscore";
 import { SHOT_TYPE_DISPLAY_ORDER, shotTypeLabel } from "../lib/shotTypeBreakdown";
@@ -106,6 +106,7 @@ import {
   teamClassLabels,
   SEASON_TOTAL_ONLY_LABELS,
   SITUATIONAL_DEFAULT_LABEL,
+  rangeScopeLabel,
   situationalFilterLabels,
   LABEL_SEPARATOR,
 } from "../lib/conditionLabels";
@@ -850,7 +851,7 @@ function TeamRankingSection({ season, league, teamColors, allTime = false }: { s
           <>
             <ExportImageButton targetRef={exportRef} filename={teamForcedTurnoverTitle.filename} baseDate={{ kind: "season", season, gameType: forcedTurnoverScoped ? gameType : "regular" }} ranking={TEAM_EXPORT_CHOICES} />
             <ExportTarget ref={exportRef} baseDate={{ kind: "season", season, gameType: forcedTurnoverScoped ? gameType : "regular" }} className={`export-target-compact export-target-rankings-team${turnoverCompare ? " export-target-compare" : ""}`}>
-              <ConditionTitle title={teamForcedTurnoverTitle.title} conditions={teamForcedTurnoverTitle.conditions} exportScopeExtra={forcedTurnoverScoped ? biweekScopeLabel(filter.range, biweekPeriods) : undefined} statConditions={mergedStatConditionsTitle(statConditions, conditionItems)} />
+              <ConditionTitle title={teamForcedTurnoverTitle.title} conditions={teamForcedTurnoverTitle.conditions} exportScopeExtra={forcedTurnoverScoped ? rangeScopeLabel(filter.range, { season, gameType, biweekPeriods }) : undefined} statConditions={mergedStatConditionsTitle(statConditions, conditionItems)} />
               <RankedList
                 statScope="team"
                 rows={turnoverCompare ? turnoverCompare.rows : teamsWithForcedTurnovers}
@@ -904,7 +905,7 @@ function TeamRankingSection({ season, league, teamColors, allTime = false }: { s
         <>
           <ExportImageButton targetRef={exportRef} filename={teamBoxscoreTitle.filename} baseDate={{ kind: "season", season, gameType }} ranking={TEAM_EXPORT_CHOICES} />
           <ExportTarget ref={exportRef} baseDate={{ kind: "season", season, gameType }} className={`export-target-compact export-target-rankings-team${boxCompare ? " export-target-compare" : ""}`}>
-            <ConditionTitle title={teamBoxscoreTitle.title} conditions={teamBoxscoreTitle.conditions} exportScopeExtra={biweekScopeLabel(filter.range, biweekPeriods)} statConditions={mergedStatConditionsTitle(statConditions, conditionItems)} />
+            <ConditionTitle title={teamBoxscoreTitle.title} conditions={teamBoxscoreTitle.conditions} exportScopeExtra={rangeScopeLabel(filter.range, { season, gameType, biweekPeriods })} statConditions={mergedStatConditionsTitle(statConditions, conditionItems)} />
             <RankedList
                 statScope="team"
               rows={boxCompare ? boxCompare.rows : boxRows}
@@ -1296,6 +1297,9 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
         : category === "career"
           ? ["Bリーグ（2016-17）以降の累計"]
         : composeLabels(gameTypeLabels(gameType, season), situation.active && situation.label ? [situation.label] : [], situationalFilterLabels(filter, { season, gameType, biweekPeriods }), periodLabels(periodOption), roleLabels(role, rolePercent));
+  // 保存画像の見出しの1行目の下に出す対象期間。期間が効かないカテゴリ（Shooting・Profile・Career）と、条件の行に無いときは出さない
+  const playerRangeLabel = rangeScopeLabel(filter.range, { season, gameType, biweekPeriods });
+  const playerRangeScope = playerRangeLabel && playerScopeLabels.includes(playerRangeLabel) ? playerRangeLabel : undefined;
   // 掲載基準の書き方。クラッチタイムは、普通の出場率とクラッチタイム出場率の両方
   const eligibilityTexts = [
     ...scopedRatioLabels(ratioScope, eligibilityLabels({ gamesRatio, gamesRatioMax, achievable })),
@@ -1604,7 +1608,7 @@ function PlayerRankingSection({ season, league, teamColors, allTime = false }: {
               conditions={playerScreenTitle.conditions}
               exportTitle={playerTitle.title}
               exportConditions={playerTitle.conditions}
-              exportScopeExtra={biweekScopeLabel(filter.range, biweekPeriods)}
+              exportScopeExtra={playerRangeScope}
               statConditions={critTitle}
             />
             {profileBaseDateLabel && <p className="rule-change-footnote ranking-base-date">{profileBaseDateLabel}</p>}

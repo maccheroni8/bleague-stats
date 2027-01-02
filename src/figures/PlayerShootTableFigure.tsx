@@ -69,7 +69,7 @@ export default function PlayerShootTableFigure({ season, category }: FigureProps
   const [urlFilter, setFilter] = useUrlState(rangeCodec, DEFAULT);
   const half = useHalfRange(season, category, urlFilter, setFilter, gameType);
   const filter = half.filter;
-  const bw = useFigureBiweek(season, category, filter);
+  const bw = useFigureBiweek(season, category, filter, gameType);
   const ps = useFigurePlayerSituation({ season, category, biweekPeriods: bw.periods, range: filter.range, biweekSelected: !!bw.scopeExtra, gameType });
   const [period, setPeriod] = useUrlState(FIGURE_PERIOD_PARAM, "all");
   const pp = useFigurePlayerPeriod(season, category, period);

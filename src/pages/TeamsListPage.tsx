@@ -7,7 +7,7 @@ import { foulColumnsSplit } from "../lib/ruleChange";
 import { GLOSSARY_ANCHORS } from "../lib/glossaryAnchors";
 import { GlossaryNote } from "../components/GlossaryNote";
 import { statConditionsBarExtra } from "../components/StatConditionsEditor";
-import { biweekScopeLabel, leagueBiweekPeriods } from "../lib/biweekSituation";
+import { leagueBiweekPeriods } from "../lib/biweekSituation";
 import { choiceNumberParam, clearUrlParams, enumParam, situationalParam, statConditionsParam, stringParam, useUrlState } from "../lib/urlState";
 import { CLASSIFICATION_PARAM, DISPLAY_MODE_PARAM, GAME_TYPE_PARAM, PERSPECTIVE_PARAM, TEAM_SEASON_PERIOD_PARAM, VENUE_PARAM } from "../lib/urlFilterParams";
 import { classificationFilterLabel } from "../lib/classificationFilter";
@@ -101,6 +101,7 @@ import {
   perspectiveLabels,
   teamClassLabels,
   SEASON_TOTAL_ONLY_LABELS,
+  rangeScopeLabel,
   situationalFilterLabels,
   type LeagueVenue,
 } from "../lib/conditionLabels";
@@ -1198,9 +1199,9 @@ function AllTeamsStatsTab({ season, league }: { season: string; league: League }
               : composeLabels(gameTypeLabels(gameType, season), situationalFilterLabels(filter, { season, gameType: gameType, biweekPeriods }), periodLabels(periodOption)),
   };
 
-  // 保存画像の見出しの2行目に出すバイウィークの区間名（対象期間が効いているタブだけ＝条件の行に書いてあるとき）
-  const biweekLabel = biweekScopeLabel(filter.range, biweekPeriods);
-  const biweekScope = biweekLabel && statsTitle.conditions.includes(biweekLabel) ? biweekLabel : undefined;
+  // 保存画像の見出しの1行目の下に出す、選んでいる対象期間の呼び名（対象期間が効いているタブだけ＝条件の行に書いてあるとき）
+  const rangeLabel = rangeScopeLabel(filter.range, { season, gameType, biweekPeriods });
+  const rangeScope = rangeLabel && statsTitle.conditions.includes(rangeLabel) ? rangeLabel : undefined;
 
   // スタッツの条件の書き方はランキングと同じ（同じ項目の下限と上限は「3PM 1.0〜1.49」。平均の項目は整数でも「1.0」）
   const statLabelOpts = { decimalRate: true, integerCounts: displayMode === "total", mergeByKey: true };
@@ -1358,7 +1359,7 @@ function AllTeamsStatsTab({ season, league }: { season: string; league: League }
       {!(boxTab === "foreignPlayers" && foreignRows) && (
         <ConditionTitle
           title={statsTitle.title}
-          exportScopeExtra={biweekScope}
+          exportScopeExtra={rangeScope}
           periodHead={periodHead}
           exportScope={`${season}シーズン`}
           conditions={savedConditions}
@@ -1459,7 +1460,7 @@ function AllTeamsStatsTab({ season, league }: { season: string; league: League }
           {foreignRows ? (
             <>
               <ExportTarget ref={exportRef} className={`export-target-oc${ocSavePart ? ` oc-save-${ocSavePart}` : ""}`} baseDate={{ kind: "season", season, gameType }}>
-                <ConditionTitle title={statsTitle.title} exportScopeExtra={biweekScope} periodHead={periodHead} conditions={statsTitle.conditions} />
+                <ConditionTitle title={statsTitle.title} exportScopeExtra={rangeScope} periodHead={periodHead} conditions={statsTitle.conditions} />
                 <div className="oc-save-chart-part">
                   <ForeignPlayerCourtTimeChart
                     teams={foreignRows.map((r) => r.team)}

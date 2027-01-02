@@ -8911,6 +8911,12 @@ table.sortable-table.lineup-search-table tbody th {
   --export-rank-width: 1312px;
 }
 
+/* 2人・3人の組み合わせの補足の列は、見出し「平均年齢 / 平均身長」が 190px に収まらず右端が欠けるので広げる（表も同じだけ広げ、名前の列は変えない）。写真なしは今の幅に収まる */
+.export-rendering.export-target-rankings-player.export-target-teamcol.export-target-lineup-profile:not(.export-plain) {
+  --export-rank-related-width: 216px;
+  --export-rank-width: 906px;
+}
+
 /* 達成記録の達成時の年齢は、値が「20歳120日」と長く、30px では 150px の列に収まらず右端が欠けるので、値の列を広げる（表も同じだけ広げ、名前の列は変えない）。写真なしは今の幅に収まる */
 .export-rendering.export-target-rankings-player.export-target-teamcol.export-target-age:not(.export-plain) {
   --export-rank-value-width: 172px;

@@ -415,7 +415,7 @@ export function PlayerLineupRanking({ season, teamColors }: { season: string; te
           />
           <ExportTarget
             ref={exportRef}
-            className={`export-target-compact export-target-rankings-player export-target-teamcol${unit === "onoff" ? "" : " export-target-pairs"}${unit === "trio" ? " export-target-trio" : ""}`}
+            className={`export-target-compact export-target-rankings-player export-target-teamcol${unit === "onoff" ? "" : " export-target-pairs export-target-lineup-profile"}${unit === "trio" ? " export-target-trio" : ""}`}
             baseDate={baseDateOf(allTime, season, gameType)}
           >
             <ConditionTitle title={title} exportScopeExtra={gameRange.scopeExtra} periodHead={periodTitleHead(periodOption)} periodHeadAfter={classTitle ? `${classTitle} ` : undefined} conditions={conditionLabels} exportTitle={exportTitle} exportConditions={exportConditionLabels} />

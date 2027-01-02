@@ -62,7 +62,7 @@ const valueText=(v:number|null,axis:ScorerAxis)=>v===null?'—':axis==='win'?for
 export default function TopScorersFigure({season,category}:FigureProps){
  const [urlFilter,setFilter]=useUrlState(rangeCodec,DEFAULT),[gameType,setGameType]=useUrlState(gameCodec,'regular');
  const half=useHalfRange(season,category,urlFilter,setFilter,gameType),filter=half.filter;
- const bw = useFigureBiweek(season, category, filter);
+ const bw = useFigureBiweek(season, category, filter, gameType);
  const ps = useFigurePlayerSituation({ season, category, biweekPeriods: bw.periods, range: filter.range, biweekSelected: !!bw.scopeExtra, gameType, recentByTeam: true });
  const [classification,setClassification]=useUrlState(clsCodec,'all'),[xParam,setX]=useUrlState(xCodec,'win');
  const [minRatio,setMinRatio]=useUrlState(ratioCodec,DEFAULT_RATIO);

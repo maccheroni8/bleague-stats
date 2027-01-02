@@ -15,7 +15,7 @@ import { withTierColors } from "../lib/teamTierColors";
 import { perspectiveFilePart, perspectiveTitleSuffix } from "../lib/titlePerspective";
 import { TeamLogo } from "./TeamLogo";
 import { CATEGORY_LABELS } from "../lib/categoryLabels";
-import { buildExportFilename, composeLabels, displayModeLabels, gameTypeLabels, periodLabels, periodTitleHead, perspectiveLabels, situationalFilterLabels } from "../lib/conditionLabels";
+import { buildExportFilename, composeLabels, displayModeLabels, gameTypeLabels, periodLabels, periodTitleHead, perspectiveLabels, rangeScopeLabel, situationalFilterLabels } from "../lib/conditionLabels";
 import { fetchSchedule, fetchTeams } from "../lib/data";
 import {
   displayModeAxis,
@@ -36,7 +36,7 @@ import { aggregatePeriodScoring, type PeriodScoringRow } from "../lib/teamPeriod
 import { filterByGameType } from "../lib/playerSeasonBoxscore";
 import { SEASON_PERIOD_OPTIONS, seasonPeriodOption } from "../lib/seasonPeriod";
 import { filterGameLogs, buildBackToBackStatus, type SituationalFilter } from "../lib/situational";
-import { biweekScopeLabel, leagueBiweekPeriods } from "../lib/biweekSituation";
+import { leagueBiweekPeriods } from "../lib/biweekSituation";
 import {
   buildAdvancedColumns,
   buildMiscColumns,
@@ -333,7 +333,7 @@ export function TeamSituationTab({ season, league }: { season: string; league: L
         baseDate={{ kind: "season", season, gameType }}
         className="export-target-standings"
       >
-        <ConditionTitle title={title} exportScopeExtra={biweekScopeLabel(filter.range, biweekPeriods)} periodHead={periodTab ? periodTitleHead(periodOption) : undefined} exportScope={`${season}シーズン`} conditions={conditions} />
+        <ConditionTitle title={title} exportScopeExtra={rangeScopeLabel(filter.range, { season, gameType, biweekPeriods })} periodHead={periodTab ? periodTitleHead(periodOption) : undefined} exportScope={`${season}シーズン`} conditions={conditions} />
         {loading ? (
           <p className="loading">読み込み中...</p>
         ) : periodActive && !periodSource ? (
