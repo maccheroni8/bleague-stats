@@ -4845,6 +4845,34 @@ td.schedule-team-cell.align-right :is(.cell-link, .schedule-cell-inner) {
   cursor: pointer;
 }
 
+/* 通算記録の平均の下限のつまみ（1本だけ）: 線のどこを押しても動く。指で操作する画面では、つまみと触れる高さを大きくする */
+.career-min-slider .dual-range {
+  margin-bottom: 4px;
+}
+
+.career-min-slider .dual-range-input {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+@media (pointer: coarse) {
+  .career-min-slider .dual-range-track-wrap,
+  .career-min-slider .dual-range-input {
+    height: 44px;
+  }
+
+  .career-min-slider .dual-range-input::-webkit-slider-thumb {
+    width: 28px;
+    height: 28px;
+    margin-top: 0;
+  }
+
+  .career-min-slider .dual-range-input::-moz-range-thumb {
+    width: 28px;
+    height: 28px;
+  }
+}
+
 .load-more-button {
   display: block;
   width: 100%;

@@ -1,0 +1,135 @@
+// ランキング > 個人 > 通算記録の「平均」: 通算の1試合平均（通算の合計 ÷ 出場試合数）と、通算の成功率（成功数 ÷ 試投数）の行を作る。
+// 元は選手ごとの通算の合計（careerTotalsFile.ts）。画面と検証の両方が使う
+import { PLAYER_CAREER_TOTAL_DEFS } from "../../shared/playerRecords";
+import type { LeaguePlayerInfo, LeagueRankingGameType } from "../../shared/types";
+import { CAREER_CLASSES, CAREER_TOTAL_COLUMNS, type CareerClass, type CareerSums, type CareerTotalsFile } from "./careerTotalsFile";
+import type { LeagueVenue } from "./conditionLabels";
+import { formatMinutesFromSeconds } from "./boxscoreAggregate";
+import { rankDirectionProps } from "./rankDirection";
+import { EXTRA_ELIGIBILITY_RULES, meetsExtraRule } from "./playerRankingEligibility";
+
+/** 平均では出さない項目（勝利数・試合数・回数の項目・率の項目） */
+const NO_AVERAGE = new Set(["wins", "games", "doubleDoubles", "tripleDoubles", "astedPct"]);
+
+type Made = "fgm" | "twoPm" | "tpm" | "ftm";
+type Tried = "fga" | "twoPa" | "tpa" | "fta";
+/** key は掲載基準（EXTRA_ELIGIBILITY_RULES）のキーと同じ */
+export const CAREER_PCT_ITEMS: readonly { key: string; label: string; made: Made; tried: Tried; relatedLabels: [string, string] }[] = [
+  { key: "fgPct", label: "FG%", made: "fgm", tried: "fga", relatedLabels: ["FGM", "FGA"] },
+  { key: "twoPct", label: "2P%", made: "twoPm", tried: "twoPa", relatedLabels: ["2PM", "2PA"] },
+  { key: "tpPct", label: "3P%", made: "tpm", tried: "tpa", relatedLabels: ["3PM", "3PA"] },
+  { key: "ftPct", label: "FT%", made: "ftm", tried: "fta", relatedLabels: ["FTM", "FTA"] },
+];
+export const CAREER_AVG_ITEMS: readonly { key: string; label: string }[] = PLAYER_CAREER_TOTAL_DEFS.filter((d) => !NO_AVERAGE.has(d.key)).map((d) => ({ key: d.key, label: d.label }));
+
+/** 割合の四捨五入を整数だけで行う（ちょうど半分は必ず切り上げ。割り算の誤差で下に落ちない）。負の数は絶対値で丸める */
+function divRound(numerator: number, denominator: number): number {
+  const sign = numerator < 0 ? -1 : 1;
+  const n = Math.abs(numerator);
+  return sign * Math.floor((2 * n + denominator) / (2 * denominator)) + 0;
+}
+
+/** 100倍した整数 → 小数第2位の文字列 */
+function hundredths(v: number): string {
+  const a = Math.abs(v);
+  return `${v < 0 ? "-" : ""}${Math.floor(a / 100)}.${String(a % 100).padStart(2, "0")}`;
+}
+
+/** 合計 ÷ 試合数 を小数第2位で */
+export const formatCareerAverage = (total: number, games: number): string => hundredths(divRound(total * 100, games));
+/** 成功数 ÷ 試投数 を「38.46%」の形で */
+export const formatCareerPct = (made: number, tried: number): string => `${hundredths(divRound(made * 10000, tried))}%`;
+
+const pctItemOf = (key: string) => CAREER_PCT_ITEMS.find((d) => d.key === key);
+/** 1試合平均の元になる合計（出場時間は秒） */
+function totalOf(s: CareerSums, key: string): number {
+  switch (key) {
+    case "minMinutes":
+      return s.minSec;
+    case "twoPm":
+      return s.fgm - s.tpm;
+    case "twoPa":
+      return s.fga - s.tpa;
+    case "stocks":
+      return s.stl + s.blk;
+    default:
+      return s[key as keyof CareerSums];
+  }
+}
+
+export interface CareerAverageRow {
+  playerId: string;
+  info: LeaguePlayerInfo;
+  games: number;
+  /** 並べ替えに使う値（丸める前） */
+  value: number;
+  /** 画面に出す値。同じ順位かどうかもこれで決める */
+  text: string;
+  /** 成功率の項目の、通算の成功数と試投数 */
+  made?: number;
+  tried?: number;
+}
+
+export interface CareerAverageQuery {
+  key: string;
+  gameType: LeagueRankingGameType;
+  venue: LeagueVenue;
+  /** 数える登録区分（試合の日の区分）。null は全部 */
+  classes: readonly CareerClass[] | null;
+  activeOnly: boolean;
+  /** 出場試合数の下限（選んだ試合区分・会場の試合で数える） */
+  minGames: number;
+}
+
+/** 条件に合う試合だけの通算で、基準を満たす選手の行（順位は付けない・並びは選手IDの小さい順） */
+export function careerAverageRows(file: CareerTotalsFile, q: CareerAverageQuery): CareerAverageRow[] {
+  const sums = new Map<number, CareerSums>();
+  const { player, cls, playoff, home } = file.rows;
+  for (let i = 0; i < player.length; i++) {
+    if (q.gameType !== "both" && (playoff[i] === 1) !== (q.gameType === "playoff")) continue;
+    if (q.venue !== "total" && (home[i] === 1) !== (q.venue === "home")) continue;
+    if (q.classes && !q.classes.includes(CAREER_CLASSES[cls[i]!]!)) continue;
+    const p = player[i]!;
+    if (q.activeOnly && !file.players[p]!.active) continue;
+    let s = sums.get(p);
+    if (!s) sums.set(p, (s = Object.fromEntries(CAREER_TOTAL_COLUMNS.map((c) => [c, 0])) as CareerSums));
+    for (const c of CAREER_TOTAL_COLUMNS) s[c] += file.sums[c][i]!;
+  }
+  const pct = pctItemOf(q.key);
+  const out: CareerAverageRow[] = [];
+  for (const [p, s] of sums) {
+    if (s.games < q.minGames) continue;
+    const { id: playerId, info } = file.players[p]!;
+    if (pct) {
+      const made = totalOf(s, pct.made);
+      const tried = totalOf(s, pct.tried);
+      if (tried === 0 || !meetsExtraRule({ gamesPlayed: s.games, totals: s }, pct.key, EXTRA_ELIGIBILITY_RULES[pct.key]!.defaultValue)) continue;
+      out.push({ playerId, info, games: s.games, value: made / tried, text: formatCareerPct(made, tried), made, tried });
+      continue;
+    }
+    const total = totalOf(s, q.key);
+    const text =
+      q.key === "minMinutes"
+        ? formatMinutesFromSeconds(divRound(total, s.games))
+        : q.key === "plusMinus" && divRound(total * 100, s.games) > 0
+          ? `+${formatCareerAverage(total, s.games)}`
+          : formatCareerAverage(total, s.games);
+    out.push({ playerId, info, games: s.games, value: total / s.games, text });
+  }
+  return out.sort((a, b) => Number(a.playerId) - Number(b.playerId));
+}
+
+/** 順位の向き（1位＝良いほう）は、シーズン成績のランキングと同じ決まり。項目のキーの書き方だけ違うものを読み替える */
+export const careerAverageDirection = (key: string) => rankDirectionProps(key === "blockedAgainst" ? "bsr" : key);
+
+/** 表に並べる行: 多い人が1位の項目では、平均が0.00と表示される選手を外す（出場中の得失点差・成功率・少ない人が1位の項目はそのまま）。「対象◯名」は外す前の人数 */
+export function listedCareerRows(rows: CareerAverageRow[], key: string): CareerAverageRow[] {
+  if (key === "plusMinus" || pctItemOf(key) || careerAverageDirection(key).higherIsBetter === false) return rows;
+  return rows.filter((r) => r.text !== "0.00");
+}
+
+/** 成功率の項目の、成功数の基準の書き方（「1試合平均3PM 1.5以上」）。ほかの項目は null */
+export function careerPctRuleLabel(key: string): string | null {
+  const rule = pctItemOf(key) ? EXTRA_ELIGIBILITY_RULES[key] : undefined;
+  return rule ? `1試合平均${rule.label} ${rule.defaultValue.toFixed(1)}以上` : null;
+}

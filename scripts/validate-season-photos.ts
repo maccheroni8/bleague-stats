@@ -121,6 +121,7 @@ assert.equal(isSeasonPhotoIndex(idx, "2023-24"), false);
 const CURRENT_PHOTO_ONLY: Record<string, string> = {
   "src/pages/HomePage.tsx": "ホームは今季のリーダーだけ（今の写真がそのシーズンの写真）",
   "src/components/CareerRecordRanking.tsx": "通算記録は1人1行の通算なので最新（今の写真）",
+  "src/components/CareerAverageRanking.tsx": "通算記録の平均（610章）。合計と同じく1人1行の通算なので最新（今の写真）",
   "src/components/PublicMediaImage.tsx": "257章の対応表が無いときの戻り先。チーム詳細の選手表は TeamDetailPublicMedia で season を渡す",
 };
 function walk(dir: string): string[] {

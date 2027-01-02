@@ -77,6 +77,7 @@ import { playerRecordPartPath, teamRecordPartPath, type PlayerRecordPartGroup, t
 import { replacementGameOf } from "./replacementGames";
 import { SEARCH_INDEX_FILE, type SearchIndexFile } from "./searchIndex";
 import { tovBallsPath, type TovBallsFile } from "./tovBallsFile";
+import { careerTotalsPath, type CareerTotalsFile } from "./careerTotalsFile";
 import { playerLogsPath, type PlayerLogsFile } from "./playerLogsFile";
 
 const dataBase = `${import.meta.env.BASE_URL}data`;
@@ -637,6 +638,11 @@ export async function fetchLeaguePlayerCareerTop(league: League = "premier"): Pr
   } catch {
     return null;
   }
+}
+
+/** 個人の通算記録の「平均」の元になる、選手ごとの通算の合計（公開用のビルドが毎回作る data/parts/career-totals.json）。平均を選んだときだけ読む */
+export function fetchCareerTotals(league: League = "premier"): Promise<CareerTotalsFile> {
+  return fetchJson<CareerTotalsFile>(`${dataBase}/${careerTotalsPath(league === "one" ? "one" : "premier")}`);
 }
 
 export function fetchSchedule(season: string, league: League = "premier"): Promise<ScheduleFileExtended> {

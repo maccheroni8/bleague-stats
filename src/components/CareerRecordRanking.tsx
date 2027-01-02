@@ -11,12 +11,16 @@ import type { LeaguePlayerCareerTopFileWithSplit, SplitCareerKey } from "../../s
 import { ClassificationNotes } from "./ClassificationNotes";
 import { formatLeaguePlayerRecordValue, formatLeagueTeamCareerValue } from "../lib/careerRecords";
 import { fetchDivisionHistory, fetchLeaguePlayerCareerTop, fetchLeagueTeamRankings } from "../lib/data";
-import { classificationAxis, gameTypeAxis, leagueVenueAxis, statItemAxis } from "../lib/filterAxes";
+import { classificationAxis, gameTypeAxis, leagueVenueAxis, simpleSelectAxis, statItemAxis } from "../lib/filterAxes";
 import { leagueTeamCurrentCategoryLabel, leagueTeamDisplayName, leagueTeamLinkPath } from "../lib/leagueTeamNames";
-import type { SeasonGameTypeFilter } from "../lib/playerSeasonBoxscore";
-import { stringParam, useUrlState } from "../lib/urlState";
+import { SEASON_DISPLAY_MODE_LABELS, type SeasonGameTypeFilter } from "../lib/playerSeasonBoxscore";
+import { deleteUrlParams, enumParam, numberParam, stringParam, useUrlState, type UrlCodec } from "../lib/urlState";
 import { CLASSIFICATION_PARAM, GAME_TYPE_PARAM, VENUE_PARAM } from "../lib/urlFilterParams";
 import { useJsonData } from "../lib/useJsonData";
+import { CAREER_AVG_ITEMS, CAREER_PCT_ITEMS } from "../lib/careerAverage";
+import { careerMinRange, type CareerMinRange } from "../lib/careerTotalsFile";
+import { CareerAverageRanking } from "./CareerAverageRanking";
+import { EligibilitySlider } from "./EligibilitySlider";
 import { ConditionTitle } from "./ConditionTitle";
 import { ExportImageButton } from "./ExportImageButton";
 import { ExportTarget } from "./ExportTarget";
@@ -47,7 +51,26 @@ const PLAYER_ITEMS = [
   ...PLAYER_CAREER_TOTAL_DEFS.map((d) => ({ key: d.key, label: d.label, group: "通算成績" })),
   ...PLAYER_COUNT_ITEMS.map((d) => ({ key: `${CAREER_CONDITION_KEY_PREFIX}${d.key}`, label: d.label, group: COUNT_GROUP })),
 ];
-const PLAYER_STAT_PARAM = stringParam("stat", "pts", (v) => PLAYER_ITEMS.some((d) => d.key === v));
+/** 平均の項目: 通算の1試合平均と、通算の成功率 */
+const PLAYER_AVG_ITEMS = [
+  ...CAREER_AVG_ITEMS.map((d) => ({ ...d, group: "1試合平均" })),
+  ...CAREER_PCT_ITEMS.map((d) => ({ key: d.key, label: d.label, group: "成功率" })),
+];
+const PLAYER_STAT_PARAM = stringParam("stat", "pts", (v) => [...PLAYER_ITEMS, ...PLAYER_AVG_ITEMS].some((d) => d.key === v));
+/** 合計／平均（URL agg=avg） */
+const AGG_PARAM = enumParam<"total" | "avg">("agg", ["total", "avg"], "total");
+/** 平均に載せる出場試合数の下限（URL cmin=60。最初の値は載せない。つまみに無い数は最初の値として扱う） */
+const MIN_GAMES_KEY = "cmin";
+function minGamesParam(r: CareerMinRange): UrlCodec<number> {
+  const base = numberParam(MIN_GAMES_KEY, r.initial, r);
+  return {
+    ...base,
+    read: (p) => {
+      const v = base.read(p);
+      return v !== undefined && (v - r.min) % r.step === 0 ? v : undefined;
+    },
+  };
+}
 const countNote = (league: League) =>
   `回数・在籍は、Bリーグ（2016-17シーズン）以降の${league === "one" ? "B2・B.ONE" : "B1・B.PREMIER"}の記録から数えた、各選手の最新の累計です（進行中のシーズンは現時点まで）。会場・試合区分は選べません。個人賞（MVP・ベストファイブ・最優秀新人賞・新人賞ベストファイブ・個人タイトル）は種類ごとの受賞数で、${league === "one" ? "B2の賞を数えます（B1・B.PREMIERの賞は数えません。B2の年間表彰はMVPだけです）" : "B2の賞は数えません"}。個人タイトルは、得点王・リバウンド王・アシスト王・スティール王・ブロック王・ベスト3P成功率賞・ベストFT成功率賞の受賞数の合計です。`;
 const TEAM_STAT_PARAM = stringParam("stat", "wins", (v) => CAREER_TOTAL_DEFS.some((d) => d.key === v));
@@ -80,13 +103,36 @@ export function PlayerCareerRecordRanking({ teamColors }: { teamColors: Record<s
   const [classification, setClassification] = useUrlState(CLASSIFICATION_PARAM, "all");
   const [activeParam, setActive] = useUrlState(ACTIVE_PARAM, "all");
   const [statParam, setStatKey] = useUrlState(PLAYER_STAT_PARAM, "pts");
+  const [agg, setAgg] = useUrlState(AGG_PARAM, "total");
+  const minRange = careerMinRange(gameType as LeagueRankingGameType, venue);
+  const [minGames, setMinGames] = useUrlState(minGamesParam(minRange), minRange.initial);
+  // 会場・試合区分を変えたら、下限をその条件の最初の値に戻す
+  const changeVenue: typeof setVenue = (v) => {
+    deleteUrlParams([MIN_GAMES_KEY]);
+    setVenue(v);
+  };
+  const changeGameType: typeof setGameType = (v) => {
+    deleteUrlParams([MIN_GAMES_KEY]);
+    setGameType(v);
+  };
+  const average = agg === "avg";
   const activeOn = activeParam === "active";
   const isLast = useLastTeamCheck(true);
   const league = useLeague();
-  const { data: file, loading } = useJsonData(() => fetchLeaguePlayerCareerTop(league) as Promise<LeaguePlayerCareerTopFileWithSplit>, [league]);
+  const { data: file, loading } = useJsonData(
+    () => (average ? Promise.resolve(null) : (fetchLeaguePlayerCareerTop(league) as Promise<LeaguePlayerCareerTopFileWithSplit>)),
+    [league, average],
+    { discardStale: true },
+  );
+  const avgItem = PLAYER_AVG_ITEMS.find((d) => d.key === statParam) ?? PLAYER_AVG_ITEMS.find((d) => d.key === "pts")!;
+  // 合計と平均を切り替えたとき、切り替え先に無い項目（勝利数・回数・3P% など）を選んでいたら、項目を得点に戻す
+  const changeAgg = (next: string) => {
+    setAgg(next === "avg" ? "avg" : "total");
+    if (!(next === "avg" ? PLAYER_AVG_ITEMS : PLAYER_ITEMS).some((d) => d.key === statParam)) setStatKey("pts");
+  };
 
-  const item = PLAYER_ITEMS.find((d) => d.key === statParam) ?? PLAYER_ITEMS[0]!;
-  const countDef = PLAYER_COUNT_ITEMS.find((d) => `${CAREER_CONDITION_KEY_PREFIX}${d.key}` === item.key);
+  const item = PLAYER_ITEMS.find((d) => d.key === statParam) ?? PLAYER_ITEMS.find((d) => d.key === "pts")!;
+  const countDef = average ? undefined : PLAYER_COUNT_ITEMS.find((d) => `${CAREER_CONDITION_KEY_PREFIX}${d.key}` === item.key);
   const def = { key: item.key, label: item.label };
   // 登録区分を選んだときは、その区分で出場した試合だけの通算での上位（区分ごとの表。DESIGN.md 197・298・388章）。分けた区分も全シーズンの試合
   const classKey = topFileClassKey(classification);
@@ -131,17 +177,58 @@ export function PlayerCareerRecordRanking({ teamColors }: { teamColors: Record<s
         simple
         stateKey="rankings:player:career"
         axes={[
+          simpleSelectAxis({
+            id: "careerAgg",
+            label: "表示",
+            options: [
+              { value: "total", label: SEASON_DISPLAY_MODE_LABELS.total },
+              { value: "avg", label: SEASON_DISPLAY_MODE_LABELS.perGame },
+            ],
+            value: agg,
+            defaultValue: "total",
+            onChange: changeAgg,
+          }),
           classificationAxis(classification, setClassification, { season: null }),
           activeAxis(activeParam, setActive),
-          { ...leagueVenueAxis(venue, setVenue), ...(countDef ? { disabledReason: countDisabled } : {}) },
-          gameTypeAxis(gameType, setGameType, null, countDef ? { disabledReason: countDisabled } : {}),
+          { ...leagueVenueAxis(venue, changeVenue), ...(countDef ? { disabledReason: countDisabled } : {}) },
+          gameTypeAxis(gameType, changeGameType, null, countDef ? { disabledReason: countDisabled } : {}),
+          ...(average
+            ? [
+                {
+                  kind: "popover" as const,
+                  id: "careerMinGames",
+                  label: "掲載基準",
+                  tier: "primary" as const,
+                  value: String(minGames),
+                  defaultValue: String(minRange.initial),
+                  onChange: () => setMinGames(minRange.initial),
+                  summary: `通算${minGames}試合以上`,
+                  chipValue: `通算${minGames}試合以上`,
+                  content: (
+                    <div className="career-min-slider">
+                      <EligibilitySlider
+                        label={venue === "total" ? "通算の出場試合数" : `${venue === "home" ? "ホーム" : "アウェイ"}の通算の出場試合数`}
+                        value={minGames}
+                        min={minRange.min}
+                        max={minRange.max}
+                        step={minRange.step}
+                        format={(v) => `${v}試合`}
+                        onChange={setMinGames}
+                      />
+                    </div>
+                  ),
+                },
+              ]
+            : []),
         ]}
       />
-      <FilterBar simple wide stateKey="rankings:player:career:stat" axes={[statItemAxis(PLAYER_ITEMS, def.key, setStatKey)]} />
+      <FilterBar simple wide stateKey="rankings:player:career:stat" axes={[average ? statItemAxis(PLAYER_AVG_ITEMS, avgItem.key, setStatKey) : statItemAxis(PLAYER_ITEMS, def.key, setStatKey)]} />
       {loading ? (
         <p className="loading">読み込み中...</p>
       ) : multiClassBlocked ? (
         <p className="empty-message">{MULTI_CLASS_REASON}</p>
+      ) : average ? (
+        <CareerAverageRanking item={avgItem} venue={venue} gameType={gameType} classification={classification} activeOn={activeOn} minGames={minGames} teamColors={teamColors} />
       ) : splitCountBlocked ? (
         <p className="empty-message">{SPLIT_COUNT_REASON}</p>
       ) : !file || !source ? (
